@@ -194,6 +194,7 @@ set(WINDOWED_MODULES
     ${REPO}/src/platform/platform_main.cpp
     ${REPO}/src/platform/sdl_present.cpp
     ${REPO}/src/platform/test_tools/presenter.cpp
+    ${REPO}/src/platform/test_tools/windowed_display.cpp
 )
 # Windows only: the Win32 hidden mode and the test tools built on Windows debugging and window APIs (their commands are
 # test_tool_stubs.cpp here).
@@ -203,7 +204,6 @@ set(WINDOWS_ONLY
     ${REPO}/src/platform/test_tools/cursor.cpp
     ${REPO}/src/platform/test_tools/expected_exit.cpp
     ${REPO}/src/platform/test_tools/profile.cpp
-    ${REPO}/src/platform/test_tools/windowed_display.cpp
 )
 list(REMOVE_ITEM COMMON_SOURCES ${WINDOWS_ONLY})
 list(REMOVE_ITEM HOST_SOURCES ${WINDOWS_ONLY})

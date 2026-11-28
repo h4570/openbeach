@@ -5,7 +5,6 @@
 #include "platform/test_tools/cursor.h"
 #include "platform/test_tools/expected_exit.h"
 #include "platform/test_tools/profile.h"
-#include "platform/test_tools/windowed_display.h"
 
 namespace obl::test {
 
@@ -26,11 +25,6 @@ bool ExecuteExpectedExitCommand(const std::string&, const std::vector<std::strin
 }
 
 bool ExecuteProfileCommand(const std::string&, const std::vector<std::string>&)
-{
-    return false;
-}
-
-bool ExecuteDisplayCommand(const std::string&, const std::vector<std::string>&)
 {
     return false;
 }

@@ -821,7 +821,7 @@ bool InitAutotest(const Text16& gameDirectory)
     if (!OBL_WINDOWS_ONLY(InitCrashDiagnostics())) return false;
     game::SetGameRenderPresentObserver(&OnPresent);
     return InitDeterminism() && RegisterBuildingEventTrace() && RegisterGuestDesireTrace() && RegisterCommodityProviderTrace() &&
-            RegisterGuiImageBarFrame() && OBL_WINDOWS_ONLY(RegisterDisplayTrace()) && OBL_WINDOWS_ONLY(RegisterCursorTrace()) &&
+            RegisterGuiImageBarFrame() && RegisterDisplayTrace() && OBL_WINDOWS_ONLY(RegisterCursorTrace()) &&
             game::WrapGameUpdate(&WrappedGameUpdate, &g_gameUpdate);
 }
 

@@ -31,10 +31,11 @@ Linux captures). CI (job `windowed`, [ci.md](../build/ci.md)) runs the same set;
 ## Skipped scripts
 `# @linux-windowed-skip <reason>`, all of one kind:
 - "Win32 test tool or probe": the command or probe exists only in a Windows test tool (`test_tools/cursor.cpp`,
-  `crash.cpp`, `expected_exit.cpp`, `windowed_display.cpp`, `profile.cpp`; `test_tool_stubs.cpp` answers for them) or
-  reads Win32 window state (class, style, capture, monitor). `test_tools/presenter.cpp` is built into the Linux windowed
-  host: posted keys become pushed SDL events, mouse bursts posted ones (the next pump pushes them), `window-size` is `SDL_SetWindowSize`, and of the window
-  probes only the client size, title and windowed flags answer.
+  `crash.cpp`, `expected_exit.cpp`, `profile.cpp`; `test_tool_stubs.cpp` answers for them), inspects loaded Windows DLLs,
+  or reads Win32 window state (class, style, capture, monitor). Linux supports the display contract and JPEG checks.
+  The Linux windowed host also builds `test_tools/presenter.cpp`. It pushes SDL events for posted keys, queues mouse
+  bursts for the next pump, and calls `SDL_SetWindowSize` for `window-size`. It exposes the client size, title and
+  windowed flags as probes.
 
 A real host difference gets no tag: it is fixed.
 
