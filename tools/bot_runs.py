@@ -51,9 +51,12 @@ def set_test_root(root: Path) -> None:
 END_LINE = re.compile(r"obl-sim: end ticks=(\d+) outcome=(\w+) day=(-?\d+) hour=([\d.]+) cash=(-?[\d.]+) guests=(-?\d+) "
                       r"rating=(-?\d+) [^\n]*?hash=(\w+)[^\n]*")
 SAMPLE_LINE = re.compile(r"obl-sim: sample tick=(\d+) day=(-?\d+) hour=(\d+) cash=(-?[\d.]+) guests=(-?\d+) rating=(-?\d+)")
+HASH_LINE = re.compile(r"obl-sim: hash tick=(\d+) day=(-?\d+) hour=(\d+) hash=(\w+)")
 EXIT_SKIP = 77  # the host's ctest SKIP: no prepared game directory
 DEFAULT_RECORD_SEEDS = [1, 2, 3]
 BANDS_SCHEMA = 1
+HASHES_SCHEMA = 1
+DEFAULT_HASH_EVERY = 6
 
 # The tolerance around the range the recorded seeds reached: a value passes inside [min - pad, max + pad] with
 # pad = max(floor, rel * max(|min|, |max|), (max - min) / 2). Wide enough for refactors that shift a purchase by an hour,
@@ -76,6 +79,10 @@ class Run:
         return self.path.with_name(self.path.stem + ".bands.json")
 
     @property
+    def hashes_path(self) -> Path:
+        return self.path.with_name(self.path.stem + ".hashes.json")
+
+    @property
     def is_l0(self) -> bool:
         return self.path.parent == L0_BOTS
 
@@ -90,7 +97,9 @@ class Outcome:
     seed: int = 1
     end: dict = field(default_factory=dict)  # ticks, day, hour, cash, guests, rating, hash
     samples: list = field(default_factory=list)  # [tick, day, hour, cash, guests, rating] at every new game hour
+    hashes: list = field(default_factory=list)  # [{"tick", "day", "hour", "hash"}] at every N-th game hour
     band: str = "none"  # pass / fail / none (no bands file)
+    hash_status: str = "none"  # pass / fail / none (no hashes file for this seed)
     violations: list = field(default_factory=list)
     skipped: bool = False
 
@@ -133,6 +142,61 @@ def parse_output(out: str) -> tuple[dict, list]:
         return {}, samples
     return {"ticks": int(m[1]), "outcome": m[2], "day": int(m[3]), "hour": float(m[4]), "cash": float(m[5]),
             "guests": int(m[6]), "rating": int(m[7]), "hash": m[8]}, samples
+
+
+def parse_hashes(out: str) -> list[dict]:
+    """World-hash checkpoints emitted by the host when OBL_BOT_HASH_EVERY is set."""
+    return [{"tick": int(m[1]), "day": int(m[2]), "hour": int(m[3]), "hash": m[4]} for m in HASH_LINE.finditer(out)]
+
+
+def load_hashes(run: Run) -> dict | None:
+    if not run.hashes_path.exists():
+        return None
+    data = json.loads(run.hashes_path.read_text(encoding="utf-8"))
+    if data.get("schema_version") != HASHES_SCHEMA or not data.get("every_hours") or "end" not in data:
+        raise ValueError(f"{run.hashes_path.name}: hashes need schema_version {HASHES_SCHEMA}, every_hours and end")
+    return data
+
+
+def record_hashes(run: Run, o: Outcome, every_hours: int) -> dict:
+    return {
+        "schema_version": HASHES_SCHEMA,
+        "run": run.path.name,
+        "seed": o.seed,
+        "every_hours": every_hours,
+        "checkpoints": o.hashes,
+        "end": {"tick": o.end["ticks"], "day": o.end["day"], "hour": o.end["hour"], "hash": o.end["hash"]},
+    }
+
+
+def dump_hashes(hashes: dict) -> str:
+    """A hashes file: one line per key and per checkpoint, so a re-recording diffs checkpoint by checkpoint."""
+    keys = [f' {json.dumps(k)}: {json.dumps(v)}' for k, v in hashes.items() if k != "checkpoints"]
+    points = [f"  {json.dumps(point)}" for point in hashes["checkpoints"]]
+    return "{\n" + ",\n".join(keys + [' "checkpoints": [\n' + ",\n".join(points) + "\n ]"]) + "\n}\n"
+
+
+def check_hashes(expected: dict, end: dict, checkpoints: list[dict]) -> list[str]:
+    """Compare recorded world-hash checkpoints and final hash; stops at the first differing checkpoint."""
+    exp_points = expected.get("checkpoints", [])
+    for idx, exp in enumerate(exp_points):
+        if idx >= len(checkpoints):
+            return [f"hash mismatch at checkpoint #{idx} (day {exp['day']} {exp['hour']:02d}:00, tick {exp['tick']}): "
+                    f"missing checkpoint (got {len(checkpoints)}, expected {len(exp_points)})"]
+        act = checkpoints[idx]
+        if act != exp:
+            return [f"hash mismatch at checkpoint #{idx} (day {exp['day']} {exp['hour']:02d}:00, tick {exp['tick']}): "
+                    f"got tick={act['tick']} day={act['day']} hour={act['hour']} hash={act['hash']}, "
+                    f"expected tick={exp['tick']} day={exp['day']} hour={exp['hour']} hash={exp['hash']}"]
+    if len(checkpoints) > len(exp_points):
+        extra = checkpoints[len(exp_points)]
+        return [f"hash mismatch at checkpoint #{len(exp_points)} (day {extra['day']} {extra['hour']:02d}:00, tick {extra['tick']}): "
+                f"unexpected extra checkpoint (got {len(checkpoints)}, expected {len(exp_points)})"]
+    exp_end = expected["end"]
+    if end.get("ticks") != exp_end["tick"] or end.get("hash") != exp_end["hash"]:
+        return [f"end hash mismatch (expected tick={exp_end['tick']} hash={exp_end['hash']}, "
+                f"got tick={end.get('ticks')} hash={end.get('hash')})"]
+    return []
 
 
 # --- tolerance bands -----------------------------------------------------------------------------------------------------
@@ -246,7 +310,7 @@ def default_host() -> Path | None:
     return sim if sim.exists() else None
 
 
-def run_one(host: Path, game_dir: Path, run: Run, seed: int, scratch: Path, timeout: int) -> Outcome:
+def run_one(host: Path, game_dir: Path, run: Run, seed: int, scratch: Path, timeout: int, hash_every: int = 0) -> Outcome:
     path = run.path
     if seed != run.seed:
         path = scratch / f"{run.path.stem}-seed{seed}.bot"
@@ -259,7 +323,10 @@ def run_one(host: Path, game_dir: Path, run: Run, seed: int, scratch: Path, time
     try:
         # The L0 runs select their own pack; the base pack stays installed for the others.
         # A run file's `# @env` lines (OBL_MODS: the same bot with mods) come last.
-        env = dict(os.environ, **({"OBL_PACK": "l0"} if run.is_l0 else {}), **sim_workers.header_env(run.path))
+        extra_env = {"OBL_PACK": "l0"} if run.is_l0 else {}
+        if hash_every > 0:
+            extra_env["OBL_BOT_HASH_EVERY"] = str(hash_every)
+        env = dict(os.environ, **extra_env, **sim_workers.header_env(run.path))
         proc = subprocess.run([str(host), "--game-dir", str(game_dir), "--headless", str(path)], stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, timeout=timeout, env=env)
         code, out = proc.returncode, proc.stdout.decode("utf-8", "replace")
@@ -269,13 +336,14 @@ def run_one(host: Path, game_dir: Path, run: Run, seed: int, scratch: Path, time
     if code == EXIT_SKIP:
         return Outcome(run, False, "running", seconds, "skipped: no prepared game directory", seed, skipped=True)
     end, samples = parse_output(out)
+    hashes = parse_hashes(out)
     if not end:
         silent = "" if out.strip() else " and no output (another game running in this game directory?)"
         failed = next((l for l in out.splitlines() if "FAILED" in l), f"no end line, exit code {code}{silent}")
-        return Outcome(run, False, "running", seconds, failed.strip()[:160], seed, samples=samples)
+        return Outcome(run, False, "running", seconds, failed.strip()[:160], seed, samples=samples, hashes=hashes)
     passed = code == 0 and "obl-sim: PASS" in out
     detail = END_LINE.search(out).group(0)[len("obl-sim: "):]
-    return Outcome(run, passed, end["outcome"], seconds, detail, seed, end, samples)
+    return Outcome(run, passed, end["outcome"], seconds, detail, seed, end, samples, hashes)
 
 
 def main() -> int:
@@ -289,6 +357,9 @@ def main() -> int:
     parser.add_argument("--run-seed", action="store_true", help="play only the run file's own seed, still inside the bands (ctest)")
     parser.add_argument("--first-seed", action="store_true", help="play only the first seed of each run file's bands (CI push to main)")
     parser.add_argument("--record", action="store_true", help="rewrite tests/bots/<run>.bands.json from these runs")
+    parser.add_argument("--record-hashes", action="store_true", help="rewrite tests/bots/<run>.hashes.json from the first seed")
+    parser.add_argument("--hash-every", type=int, default=DEFAULT_HASH_EVERY,
+                        help=f"game hours between hash checkpoints with --record-hashes (default: {DEFAULT_HASH_EVERY})")
     parser.add_argument("--timeout", type=int, default=900, help="seconds per run")
     parser.add_argument("--jobs", type=int, default=sim_workers.default_jobs(), help="runs at once (default: CPU count, 1 on Windows)")
     args = parser.parse_args()
@@ -309,18 +380,28 @@ def main() -> int:
     scratch.mkdir(parents=True, exist_ok=True)
     commit = revision()
     game_dir = Path(args.game_dir).resolve()
-    plan = []  # (run, bands, seeds) per run file
+    plan = []  # (run, bands, hashes, seeds) per run file
     for run in runs:
         try:
             bands = None if args.record else load_bands(run)
+            hashes = None if args.record_hashes else load_hashes(run)
         except (ValueError, json.JSONDecodeError) as e:
             print(f"FAIL {run.path.name}: {e}", file=sys.stderr)
             return 1
         seeds = [run.seed] if args.run_seed else args.seeds or (DEFAULT_RECORD_SEEDS if args.record else bands["seeds"] if bands else [run.seed])
-        plan.append((run, bands, seeds[:1] if args.first_seed else seeds))
-    tasks = [(run, bands, seed) for run, bands, seeds in plan for seed in seeds]
+        plan.append((run, bands, hashes, seeds[:1] if (args.first_seed or args.record_hashes) else seeds))
+    tasks = []
+    for run, bands, hashes, seeds in plan:
+        for idx, seed in enumerate(seeds):
+            if args.record_hashes and idx == 0:
+                hash_every = args.hash_every
+            elif hashes is not None and seed == hashes["seed"]:
+                hash_every = hashes["every_hours"]
+            else:
+                hash_every = 0
+            tasks.append((run, bands, hashes, seed, hash_every))
 
-    def judge(run: Run, bands: dict | None, o: Outcome) -> Outcome:
+    def judge(run: Run, bands: dict | None, hashes: dict | None, o: Outcome) -> Outcome:
         if o.end and not args.record:
             if bands is None:
                 o.band, o.violations = "fail", [f"no bands: record them with python tools/bot_runs.py --record --filter {run.path.stem}"]
@@ -328,12 +409,18 @@ def main() -> int:
                 o.violations = check_bands(bands, o.end, o.samples)
                 o.band = "fail" if o.violations else "pass"
             o.passed = o.passed and o.band == "pass"
+        if o.end and not args.record_hashes and hashes is not None and o.seed == hashes["seed"]:
+            hash_problems = check_hashes(hashes, o.end, o.hashes)
+            o.hash_status = "fail" if hash_problems else "pass"
+            o.violations.extend(hash_problems)
+            o.passed = o.passed and o.hash_status == "pass"
         return o
 
     def show(o: Outcome) -> None:
         run = o.run
+        hash_part = f" hashes={o.hash_status}" if o.hash_status != "none" else ""
         print(f"{'PASS' if o.passed else 'FAIL'} {run.path.name:<24} seed={o.seed} {run.bot} {run.start} expect={run.expect} "
-              f"outcome={o.outcome} bands={o.band} {o.seconds:.1f}s  {o.detail}", flush=True)
+              f"outcome={o.outcome} bands={o.band}{hash_part} {o.seconds:.1f}s  {o.detail}", flush=True)
         for problem in o.violations[:8]:
             print(f"     {problem}")
         if len(o.violations) > 8:
@@ -342,12 +429,12 @@ def main() -> int:
     results: list[Outcome | None] = [None] * len(tasks)
     workers = max(1, min(args.jobs, len(tasks)))
     if workers == 1:
-        for i, (run, bands, seed) in enumerate(tasks):
-            o = run_one(host, game_dir, run, seed, scratch, args.timeout)
+        for i, (run, bands, hashes, seed, hash_every) in enumerate(tasks):
+            o = run_one(host, game_dir, run, seed, scratch, args.timeout, hash_every)
             if o.skipped:
                 print(f"SKIP {run.path.name} seed={seed}: {o.detail}")
                 return EXIT_SKIP
-            results[i] = judge(run, bands, o)
+            results[i] = judge(run, bands, hashes, o)
             show(results[i])
     else:
         dirs = out.parent / "bot-workers"
@@ -356,10 +443,10 @@ def main() -> int:
             pool.put(sim_workers.worker_game_dir(game_dir, dirs / f"w{w}"))
 
         def play(i: int) -> int:
-            run, bands, seed = tasks[i]
+            run, bands, hashes, seed, hash_every = tasks[i]
             where = pool.get()
             try:
-                results[i] = judge(run, bands, run_one(host, where, run, seed, scratch, args.timeout))
+                results[i] = judge(run, bands, hashes, run_one(host, where, run, seed, scratch, args.timeout, hash_every))
             finally:
                 pool.put(where)
             return i
@@ -375,14 +462,23 @@ def main() -> int:
     outcomes = [o for o in results if o is not None]
     failed_record = False
     if args.record:
-        for run, _, seeds in plan:
+        for run, _, _, seeds in plan:
             mine = [o for o in outcomes if o.run is run]
             if all(o.passed for o in mine):
                 run.bands_path.write_text(dump_bands(record_bands(run, mine)), encoding="utf-8")
-                print(f"     recorded {run.bands_path.relative_to(REPO)} from seeds {seeds}")
+                print(f"     recorded {run.bands_path} from seeds {seeds}")
             else:
                 failed_record = True
                 print(f"     not recorded: {run.path.name}: a seed missed the expected outcome {run.expect}")
+    if args.record_hashes:
+        for run, _, _, seeds in plan:
+            mine = [o for o in outcomes if o.run is run and o.seed == seeds[0]]
+            if mine and mine[0].passed:
+                run.hashes_path.write_text(dump_hashes(record_hashes(run, mine[0], args.hash_every)), encoding="utf-8")
+                print(f"     recorded {run.hashes_path} from seed {seeds[0]} (every {args.hash_every}h)")
+            else:
+                failed_record = True
+                print(f"     not recorded: {run.path.name}: seed {seeds[0]} missed the expected outcome {run.expect}")
     report = evidence(outcomes, catalog, commit)
     out.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     completed = sum(r["completed"] for r in report["results"])

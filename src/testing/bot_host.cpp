@@ -184,6 +184,8 @@ std::optional<bot::BotPlan> LoadBotPlan()
 struct SampleClock {
     int32_t day = -1;
     int hour = -1;
+    int count = 0;
+    int hashEvery = 0;
 };
 
 // One `sample` line at the start and at every new game hour: the cash curve and guest satisfaction (the resort rating is the
@@ -231,7 +233,9 @@ void SampleIfNewHour(uint32_t tick, SampleClock& last)
     if (!world || !world->m_player) return;
     const int hour = world_queries::GetHour(*world);
     if (world->m_gameDay == last.day && hour == last.hour) return;
-    last = {world->m_gameDay, hour};
+    last.day = world->m_gameDay;
+    last.hour = hour;
+    const int sampleIndex = last.count++;
     // Leavers: the unhappy ones are the loss counter of scenarios 9 and 10. Fields after rating are appended, the band parser
     // ignores them.
     Report("sample tick=%u day=%d hour=%d cash=%.0f guests=%d rating=%d income=%.0f safety=%.2f accom=%.0f retail=%.0f attract=%.0f "
@@ -240,6 +244,11 @@ void SampleIfNewHour(uint32_t tick, SampleClock& last)
             world->m_averageSafety, world->m_accomIncomeToday, world->m_retailIncomeToday, world->m_attractIncomeToday, world->m_costsToday,
             world->m_constructCostToday, world->m_sceneryCostToday, world->m_wagesCostToday, world->m_stockCostToday,
             static_cast<uint32_t>(world->m_totalGuestUnhappyDepart[0] + world->m_totalGuestUnhappyDepart[1]));
+    if (last.hashEvery > 0 && sampleIndex % last.hashEvery == 0) {
+        WorldHash hash;
+        const char* error = nullptr;
+        Report("hash tick=%u day=%d hour=%d hash=%s", tick, last.day, hour, HashWorld(hash, error) ? hash.hash.c_str() : "none");
+    }
     if (std::getenv("OBL_BOT_OPINIONS") && world->m_objectManager->m_guests.size() > 0) { // diagnostics: mean opinion per kind
         double sum[7]{}, tol[14]{};
         const object::Manager* objects = world->m_objectManager;
@@ -530,6 +539,10 @@ int RunBot(game::Game& game)
     uint32_t submitted = 0;
     uint32_t tick = 0;
     SampleClock sampled;
+    if (const char* env = std::getenv("OBL_BOT_HASH_EVERY")) {
+        const int parsed = std::atoi(env);
+        if (parsed > 0) sampled.hashEvery = parsed;
+    }
     SampleIfNewHour(tick, sampled);
     for (; tick < run->maxTicks && game::GetScenarioOutcome() == bot::Outcome::Running; ++tick) {
         if (tick % 5000 == 0) {
