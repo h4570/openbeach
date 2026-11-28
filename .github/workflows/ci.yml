@@ -85,6 +85,7 @@ jobs:
       - name: Tool tests
         run: |
           python tests/tools/test_check_docs.py
+          python tests/tools/test_bot_hashes.py
           python tests/tools/test_gui_frame_checkers.py
           python -m unittest discover -s tools/tests
       - name: Site checks
