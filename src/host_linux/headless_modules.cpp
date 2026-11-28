@@ -7,6 +7,7 @@
 #include "platform/intro_movie.h"
 #include "platform/sdl_present.h"
 #include "platform/test_tools/presenter.h"
+#include "platform/test_tools/windowed_display.h"
 #include "core/log.h"
 
 #include <windows.h>
@@ -78,6 +79,17 @@ bool ExecutePresenterCommand(const std::string&, const std::vector<std::string>&
     return false;
 }
 bool ReadPresenterProbe(const std::string&, double&)
+{
+    return false;
+}
+
+// The display checks need the windowed renderer and presenter.
+bool RegisterDisplayTrace()
+{
+    return true;
+}
+
+bool ExecuteDisplayCommand(const std::string&, const std::vector<std::string>&)
 {
     return false;
 }

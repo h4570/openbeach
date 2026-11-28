@@ -3,6 +3,7 @@
 
 #include "core/config.h"
 #include "core/log.h"
+#include "core/rect.h"
 #include "platform/renderer_jpeg.h"
 #include "platform/renderer_display.h"
 #include "game/ui/file_output.h"
@@ -10,11 +11,14 @@
 #include "game/game/game_accessors.h"
 #include "platform/sdl_present.h"
 
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 #include <cstring>
 #include <fstream>
 #include <filesystem>
+#include <system_error>
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_JPEG
 #define STB_IMAGE_STATIC
@@ -60,6 +64,7 @@ void CheckContract()
     g_contractRequested = true;
 }
 
+#ifdef _WIN32
 // dgVoodoo replaces these system DLLs by sitting next to BeachLife.exe; the default run/ must not have them, so every
 // loaded one has to come from outside the game directory (System32/SysWOW64).
 void CheckGraphicsModules()
@@ -81,6 +86,7 @@ void CheckGraphicsModules()
     }
     OBL_LOG("autotest: graphics-modules loaded=%d game-dir=%d", loaded, inGameDir);
 }
+#endif
 
 bool JpegDecoded(const char* path, int width, int height, bool colorBands = false)
 {
@@ -96,7 +102,7 @@ bool JpegDecoded(const char* path, int width, int height, bool colorBands = fals
     return ok;
 }
 
-bool JpegMatches(const char* path, const ui::RendererSurface& surface, const RECT& rect, bool rgb555)
+bool JpegMatches(const char* path, const ui::RendererSurface& surface, const screen::Rect& rect, bool rgb555)
 {
     const int width = rect.right - rect.left, height = rect.bottom - rect.top;
     auto rgb = renderer_jpeg::ToRgb(surface.m_bits + rect.top * surface.m_width + rect.left, surface.m_width, width, height, rgb555);
@@ -127,10 +133,12 @@ bool ExecuteDisplayCommand(const std::string& name, const std::vector<std::strin
         CheckContract();
         return true;
     }
+#ifdef _WIN32
     if (name == "graphics-modules") {
         CheckGraphicsModules();
         return true;
     }
+#endif
     if (name != "display-jpeg") return false;
     ui::Renderer* renderer = game::GetRenderer();
     if (!renderer || args.size() != 1 || args[0].find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") != std::string::npos) {
@@ -139,13 +147,14 @@ bool ExecuteDisplayCommand(const std::string& name, const std::vector<std::strin
     }
     std::string rectPath = "captures/" + args[0] + "_rect.jpg";
     std::string surfacePath = "captures/" + args[0] + "_surface.jpg";
-    DeleteFileA(rectPath.c_str());
-    DeleteFileA(surfacePath.c_str());
+    std::error_code ignored;
+    std::filesystem::remove(rectPath, ignored);
+    std::filesystem::remove(surfacePath, ignored);
     // CaptureRect writes through its inline filename buffer.
     char saved[sizeof(renderer->m_captureFileName)];
     char* path = renderer->m_captureFileName;
     std::memcpy(saved, path, sizeof(saved));
-    RECT rect{13, 17, 333, 257};
+    const screen::Rect rect{13, 17, 333, 257};
     strcpy_s(path, sizeof(saved), rectPath.c_str());
     renderer->m_captureActive = 1;
     ui::renderer::CaptureRectToJpeg(renderer, &rect);
@@ -153,7 +162,7 @@ bool ExecuteDisplayCommand(const std::string& name, const std::vector<std::strin
     std::memcpy(path, saved, sizeof(saved));
     ui::renderer::CaptureSurfaceToJpeg(renderer, 0, surfacePath.c_str());
     const auto* back = ui::SurfaceAt(*renderer, 0);
-    const RECT full{0, 0, renderer->m_width, renderer->m_height};
+    const screen::Rect full{0, 0, renderer->m_width, renderer->m_height};
     bool ok = state && JpegDecoded(rectPath.c_str(), 320, 240) && JpegDecoded(surfacePath.c_str(), renderer->m_width, renderer->m_height) &&
             JpegMatches(rectPath.c_str(), *back, rect, renderer->m_rgb555 != 0) &&
             JpegMatches(surfacePath.c_str(), *back, full, renderer->m_rgb555 != 0);
@@ -162,7 +171,7 @@ bool ExecuteDisplayCommand(const std::string& name, const std::vector<std::strin
     for (int y = 0; y < 49; ++y)
         for (int x = 0; x < 35; ++x) surface->m_bits[y * 35 + x] = y < 24 ? 0x7c00 : 0x001f;
     const std::string bands = "captures/" + args[0] + "_bands.jpg";
-    DeleteFileA(bands.c_str());
+    std::filesystem::remove(bands, ignored);
     ui::renderer::CaptureSurfaceToJpeg(renderer, index, bands.c_str());
     ok &= JpegDecoded(bands.c_str(), 35, 49, true) && renderer->m_activeSurface == index && !renderer->m_surfaceLocked;
     // Exercise platform::JpegWrite independently of the renderer's 16-bit encoder.
@@ -171,7 +180,7 @@ bool ExecuteDisplayCommand(const std::string& name, const std::vector<std::strin
         for (int x = 0; x < 35; ++x) bgr[(y * 35 + x) * 3 + (y < 24 ? 2 : 0)] = 255;
     const int32_t bgrRect[]{7, 11, 42, 60};
     const auto bgrCapture = "captures/" + args[0] + "_bgr.jpg";
-    DeleteFileA(bgrCapture.c_str());
+    std::filesystem::remove(bgrCapture, ignored);
     platform::JpegWrite(bgrRect, bgr.data(), bgrCapture.c_str(), 95);
     ok &= JpegDecoded(bgrCapture.c_str(), 35, 49, true);
     std::filesystem::create_directory("photos");
@@ -183,7 +192,7 @@ bool ExecuteDisplayCommand(const std::string& name, const std::vector<std::strin
     else {
         ui::PhotoAlbumSavePhotoFile(index);
         ok &= JpegDecoded(photo.c_str(), 35, 49, true);
-        DeleteFileA(photo.c_str());
+        std::filesystem::remove(photo, ignored);
     }
     obl::ui::renderer::ReleaseSurface(renderer, index);
     renderer->m_activeSurface = 0;
