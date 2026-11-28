@@ -984,7 +984,7 @@ OBL_TEST_CASE("convert.building_traits_override_combine_and_refuse")
         OBL_CHECK(it->m_Traits.powerExempt);
     }
 
-    // 2. Novel combination no original building has: bar + idle_sound + boards_guests + contamination_safe + object_script.
+    // 2. Novel combination absent from the imported buildings: bar + idle_sound + boards_guests + contamination_safe + object_script.
     {
         nlohmann::json doc = baseDoc;
         doc["behavior"] = "none";

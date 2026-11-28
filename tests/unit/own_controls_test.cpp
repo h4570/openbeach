@@ -1,4 +1,4 @@
-// OpenBeach's own controls in the original dialogs' scripts (game/ui/own_controls.h).
+// OpenBeach's own controls in the imported dialog scripts (game/ui/own_controls.h).
 
 #include "unit_test.h"
 

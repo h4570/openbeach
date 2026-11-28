@@ -177,7 +177,7 @@ bool IsPortableName(std::string_view name)
                     device.back() <= '9');
 }
 
-bool IsNativeFile(const std::string& name)
+bool IsExecutableOrLibrary(const std::string& name)
 {
     const auto extension = fs::path(name).extension().string();
     return extension == ".exe" || extension == ".dll" || extension == ".so" || extension == ".dylib" || extension == ".com" ||
@@ -206,7 +206,7 @@ bool CheckPath(std::string_view name, bool directory, std::string& root, std::ma
         const bool leaf = end == std::string_view::npos;
         const auto prefix = name.substr(0, end);
         std::string lower = Lower(prefix);
-        if (leaf && !directory && IsNativeFile(lower)) return false;
+        if (leaf && !directory && IsExecutableOrLibrary(lower)) return false;
         const auto [it, inserted] = paths.try_emplace(std::move(lower), PathEntry{std::string(prefix), !leaf || directory, leaf});
         if (!inserted) {
             auto& existing = it->second;

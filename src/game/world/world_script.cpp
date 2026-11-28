@@ -237,7 +237,7 @@ ScriptValue BuildTreeExist(World& world, const int32_t* data)
 ScriptValue BarsBuilt(World& world)
 {
     int total = 0;
-    // Every building with the counts_as_bar trait (the five original bars and any mod bar), in list order.
+    // Every building with the counts_as_bar trait (pack bars and mod bars), in list order.
     const auto list = obl::object_manager::FindBuildingsByTrait(*game::GetObjectManager(), &BuildingTraits::countsAsBar);
     total += CountReady(list.data(), static_cast<uint32_t>(list.size()), true);
     world.m_barsConstructed = total;
@@ -1012,7 +1012,7 @@ ScenarioScriptScope::~ScenarioScriptScope()
 
 namespace {
 // Runs `run(script)` for each mod world script in load order, with that script's Flag<n>/Var<n>/ChangeState in scope.
-template<class Fn> void ForEachMod(World& world, Fn&& run)
+template<class Callback> void ForEachMod(World& world, Callback&& run)
 {
     if (!world.m_worldScriptHost) return;
     world.m_worldScriptHost->ForEachModWorldScript([&](world_script::WorldScript& script, world_script::ModWorldScript* mod, size_t index) {

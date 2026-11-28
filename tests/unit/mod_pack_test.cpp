@@ -43,25 +43,25 @@ OBL_TEST_CASE("mod_pack.layers_run_from_the_last_mod_to_the_pack")
     Write(pack / "gui" / "pack_only.json", "x");
     Write(pack / "gui" / "all.json", "x");
     Write(game.path / "mod" / "gui" / "all.json", "x");
-    Write(game.path / "mod" / "gui" / "legacy.json", "x");
+    Write(game.path / "mod" / "gui" / "loose.json", "x");
     Write(game.path / "mods" / "a" / "gui" / "all.json", "x");
     Write(game.path / "mods" / "a" / "gui" / "a_only.json", "x");
     Write(game.path / "mods" / "b" / "gui" / "all.json", "x");
 
-    // No active mods: the legacy layer shadows the pack, as before.
+    // No active mods: the loose override layer shadows the pack, as before.
     OBL_CHECK(pack_path::Resolve(pack, "gui/all.json") == game.path / "mod" / "gui" / "all.json");
     pack_path::SetActiveMods({"a", "b"});
     // Shadowed by three layers: the last mod wins.
     OBL_CHECK(pack_path::Resolve(pack, "gui/all.json") == game.path / "mods" / "b" / "gui" / "all.json");
     OBL_CHECK(pack_path::Resolve(pack, "gui/a_only.json") == game.path / "mods" / "a" / "gui" / "a_only.json");
-    OBL_CHECK(pack_path::Resolve(pack, "gui/legacy.json") == game.path / "mod" / "gui" / "legacy.json");
+    OBL_CHECK(pack_path::Resolve(pack, "gui/loose.json") == game.path / "mod" / "gui" / "loose.json");
     OBL_CHECK(pack_path::Resolve(pack, "gui/pack_only.json") == pack / "gui" / "pack_only.json");
     OBL_CHECK(pack_path::Resolve(pack, "gui/none.json") == pack / "gui" / "none.json");
     // A mod that is not active contributes nothing.
     pack_path::SetActiveMods({"b"});
     OBL_CHECK(pack_path::Resolve(pack, "gui/a_only.json") == pack / "gui" / "a_only.json");
     pack_path::SetActiveMods({"a", "b"});
-    const std::vector<std::string> expected = {"a_only", "all", "legacy", "pack_only"};
+    const std::vector<std::string> expected = {"a_only", "all", "loose", "pack_only"};
     OBL_CHECK(pack_path::ListStems(pack, "gui", ".json") == expected);
 }
 
@@ -412,7 +412,7 @@ OBL_TEST_CASE("mod_pack.settings_that_cannot_be_kept_in_an_ini_file_are_refused"
     refused(R"([{"id":"n","type":"number","label":"N","min":1,"max":1,"step":1}])", "min < max");
     refused(R"([{"id":"n","type":"number","label":"N","min":0,"max":4}])", "\"step\"");
     refused(R"([{"id":"n","type":"number","label":"N","min":0,"max":4,"step":1,"default":5}])", "default");
-    refused(R"([{"id":"t","type":"toggle","label":"T","default":"maybe"}])", "default");
+    refused(R"([{"id":"t","type":"toggle","label":"T","default":"not-a-boolean"}])", "default");
     // More than the limit.
     std::string many = "[";
     for (size_t i = 0; i <= mod_pack::kMaxSettings; ++i)

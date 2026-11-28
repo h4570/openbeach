@@ -356,7 +356,7 @@ void GuiOwnButton::Draw()
     if (!m_dirty && state == m_drawnState) return;
 
     uint32_t labelRgb = own::kWhite;
-    bool drewNative = false;
+    bool drewPackSprite = false;
     Renderer* renderer = game::GetRenderer();
     if (renderer && m_sprite && m_sprite->m_sprite && m_sprite->m_sprite->m_anims && m_sprite->m_sprite->m_palettes) {
         SpriteAnim* anim = m_sprite->m_sprite->m_anims[m_sprite->m_animIndex];
@@ -445,13 +445,13 @@ void GuiOwnButton::Draw()
                     }
                     if (direct) renderer::UnlockSurface(renderer);
                     labelRgb = SampleLabelColor(frame, pal, w, h, capW, rgb555);
-                    drewNative = true;
+                    drewPackSprite = true;
                 }
             }
         }
     }
 
-    if (!drewNative) {
+    if (!drewPackSprite) {
         const uint32_t fill = state == 2 ? own::kSeaDark : (state == 1 ? 0x2a82c4 : own::kSea);
         own::Fill(m_x0, m_y0, m_x1, m_y1, fill);
         own::Frame(m_x0, m_y0, m_x1, m_y1, own::kFoam);
@@ -461,8 +461,8 @@ void GuiOwnButton::Draw()
     const int y = m_y0 + (m_y1 - m_y0 - own::LineHeight(font)) / 2 + (state == 2 ? 1 : 0);
     const Char16* label = text_table::Lookup(m_text.c_str());
     own::Text(font, m_x0 + 8, y, m_x1 - m_x0 - 16, label, labelRgb, 2);
-    // Double-pass horizontal bolding matches the heavier weight of the native MainMenu button labels.
-    if (drewNative) own::Text(font, m_x0 + 9, y, m_x1 - m_x0 - 16, label, labelRgb, 2);
+    // Double-pass horizontal bolding matches the heavier weight of the MainMenu button labels from the pack.
+    if (drewPackSprite) own::Text(font, m_x0 + 9, y, m_x1 - m_x0 - 16, label, labelRgb, 2);
     m_dirty = 0;
     m_drawnState = state;
 }

@@ -18,7 +18,7 @@ namespace obl::mod_script {
 
 // Registers, as script values. The numbers follow the engine's value table (script_program_api.cpp) and skip 0x110, the interpreter's "no value".
 constexpr int32_t kArg1 = 280, kArg2 = 281, kArg3 = 282, kArg4 = 283, kResult = 284;
-// Functions: the numbers continue far after the original ones so a pack script never meets them.
+// Mod function IDs sit above the pack function IDs so the two ranges stay distinct.
 constexpr int32_t kFirstFunction = 1000;
 constexpr int32_t kFindNearestBuilding = 1000, kFindNearestCommodity = 1001, kWalkToObject = 1002, kChangeGuestsHappiness = 1003,
                   kChangeGuestsDesire = 1004, kPayMoney = 1005, kChargeMoney = 1006, kCreateObject = 1007, kRemoveObject = 1008,

@@ -75,13 +75,13 @@ public:
 
     // The scenario script first, then the mod world scripts in load order, each as `run(script, mod, index)` (`mod` null for the
     // scenario's): the order of one tick's OnUpdate lists.
-    template<class Fn> void ForEachWorldScript(Fn&& run)
+    template<class Callback> void ForEachWorldScript(Callback&& run)
     {
         if (m_worldScript) run(*m_worldScript, static_cast<world_script::ModWorldScript*>(nullptr), size_t{0});
         ForEachModWorldScript(run);
     }
     // Only the mod world scripts, in load order: world events, world messages after the scenario's handlers.
-    template<class Fn> void ForEachModWorldScript(Fn&& run)
+    template<class Callback> void ForEachModWorldScript(Callback&& run)
     {
         for (size_t i = 0; i < m_modWorldScripts.size(); ++i)
             if (m_modWorldScripts[i].script) run(*m_modWorldScripts[i].script, &m_modWorldScripts[i], i);

@@ -443,7 +443,7 @@ OBL_TEST_CASE("mod_catalog.official_source_is_first_cannot_be_removed_and_loads_
     mods::Catalog cat;
     const std::string thirdPartyUrl = "https://example.org/catalog.json";
     OBL_REQUIRE(mods::ParseCatalog(MakeSignedCatalog(SampleCatalogJson(), kSeedA), thirdPartyUrl, false, cat, error));
-    const nlohmann::json legacy = {
+    const nlohmann::json catalogsBeforeCommunitySource = {
             {"format", mods::kCatalogStoreFormat},
             {"version", mods::kCatalogStoreVersion},
             {"catalogs",
@@ -456,17 +456,17 @@ OBL_TEST_CASE("mod_catalog.official_source_is_first_cannot_be_removed_and_loads_
     };
     {
         std::ofstream out(dir.path / mods::kCatalogStoreFile, std::ios::binary);
-        out << legacy.dump(2) << '\n';
+        out << catalogsBeforeCommunitySource.dump(2) << '\n';
     }
-    mods::CatalogStore fromLegacy;
-    OBL_REQUIRE(fromLegacy.Load(dir.path, error));
-    OBL_REQUIRE(fromLegacy.Catalogs().size() == 3);
-    OBL_CHECK(fromLegacy.Catalogs()[0].official);
-    OBL_CHECK(fromLegacy.Catalogs()[0].enabled);
-    OBL_CHECK(fromLegacy.Catalogs()[1].url == mods::kCommunityCatalogUrl);
-    OBL_CHECK(!fromLegacy.Catalogs()[2].official);
-    OBL_CHECK(fromLegacy.Catalogs()[2].enabled);
-    OBL_CHECK(fromLegacy.Catalogs()[2].url == thirdPartyUrl);
+    mods::CatalogStore migratedStore;
+    OBL_REQUIRE(migratedStore.Load(dir.path, error));
+    OBL_REQUIRE(migratedStore.Catalogs().size() == 3);
+    OBL_CHECK(migratedStore.Catalogs()[0].official);
+    OBL_CHECK(migratedStore.Catalogs()[0].enabled);
+    OBL_CHECK(migratedStore.Catalogs()[1].url == mods::kCommunityCatalogUrl);
+    OBL_CHECK(!migratedStore.Catalogs()[2].official);
+    OBL_CHECK(migratedStore.Catalogs()[2].enabled);
+    OBL_CHECK(migratedStore.Catalogs()[2].url == thirdPartyUrl);
 }
 
 OBL_TEST_CASE("mod_catalog.community_source_is_listed_once_with_its_key_pinned")

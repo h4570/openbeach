@@ -31,7 +31,7 @@ using mod_pack::Scope;
 
 struct Copy {
     fs::path directory;
-    fs::path startupDirectory; // some host resources keep their original paths for the session
+    fs::path startupDirectory; // some host resources keep using their startup paths for the session
     std::string seen;
 };
 

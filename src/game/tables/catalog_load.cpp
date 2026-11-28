@@ -51,7 +51,8 @@ struct PatchFailure : std::runtime_error {
 
 // Walks every layer's `catalog/index.patch.json` from the bottom up (load order), validates the patch envelope, and hands
 // each added record name to `onEntry(mod, where, kind, key)`.
-template<class Fn> void ForEachIndexPatch(const std::filesystem::path& pack, Fn&& onEntry, std::vector<std::string>* errors = nullptr)
+template<class OnEntry>
+void ForEachIndexPatch(const std::filesystem::path& pack, OnEntry&& onEntry, std::vector<std::string>* errors = nullptr)
 {
     const auto layers = pack_path::Layers(pack);
     for (auto layer = layers.rbegin(); layer != layers.rend(); ++layer) {
