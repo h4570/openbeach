@@ -53,6 +53,9 @@ SDL_Renderer* g_renderer;
 SDL_Texture* g_texture;
 SDL_Texture* g_sharp; // nearest-enlarged copy of g_texture for fractional scales (SharpMultiple), drawn with linear filtering
 int g_sharpMultiple;
+// SDL's software renderer scales with linear filtering on the CPU: at 1.5x that pass costs several times the frame, so it
+// keeps the direct nearest path. OBL_SHARP_SCALE=1 forces the sharp path there (tests); 0 turns it off everywhere.
+bool g_sharpAllowed;
 SDL_PixelFormat g_sourceFormat = SDL_PIXELFORMAT_UNKNOWN;
 
 SdlEventCounts g_eventCounts;
@@ -164,6 +167,9 @@ bool Attach()
     // Frame pacing belongs to the game loop and the frame limiter ([Display] MaxFps).
     SDL_SetRenderVSync(g_renderer, 0);
 
+    const char* sharp = std::getenv("OBL_SHARP_SCALE");
+    const bool software = std::strcmp(SDL_GetRendererName(g_renderer), SDL_SOFTWARE_RENDERER) == 0;
+    g_sharpAllowed = sharp ? std::strcmp(sharp, "0") != 0 : !software;
     g_attached = true;
     g_stats.active = true;
     OBL_LOG("sdl presenter: SDL %d.%d.%d, renderer '%s' on the game window", SDL_MAJOR_VERSION, SDL_MINOR_VERSION, SDL_MICRO_VERSION,
@@ -264,15 +270,31 @@ void Verify(const uint16_t* bits, int pitch, int width, int height, const SDL_FR
         int db = std::abs(static_cast<int>(o & 0xff) - b);
         return dr <= 8 && dg <= 8 && db <= 8;
     };
-    // A sharp-bilinear frame (fractional scale) is blended on purpose, so the nearest comparison does not apply to it.
-    if (g_stats.sharpMultiple > 1) y1 = y0;
+    // A sharp-bilinear frame blends neighbouring source pixels on purpose: each output channel must then lie between the
+    // smallest and largest value of the source pixels around its nearest ones (a linear blend never leaves that range).
+    const int spread = g_stats.sharpMultiple > 1 ? 1 : 0;
+    auto within = [&](const Nearest& sx, const Nearest& sy, uint32_t o) {
+        int lo[3]{255, 255, 255}, hi[3]{0, 0, 0};
+        for (int row = std::max(0, sy.first - spread); row <= std::min(height - 1, sy.last + spread); ++row) {
+            auto line = reinterpret_cast<const uint16_t*>(reinterpret_cast<const uint8_t*>(bits) + row * pitch);
+            for (int column = std::max(0, sx.first - spread); column <= std::min(width - 1, sx.last + spread); ++column) {
+                Uint8 c[3];
+                SDL_GetRGB(line[column], src, nullptr, &c[0], &c[1], &c[2]);
+                for (int k = 0; k < 3; ++k) lo[k] = std::min<int>(lo[k], c[k]), hi[k] = std::max<int>(hi[k], c[k]);
+            }
+        }
+        const int v[3]{static_cast<int>((o >> 16) & 0xff), static_cast<int>((o >> 8) & 0xff), static_cast<int>(o & 0xff)};
+        for (int k = 0; k < 3; ++k)
+            if (v[k] < lo[k] - 8 || v[k] > hi[k] + 8) return false;
+        return true;
+    };
     for (int y = y0; y < y1; ++y) {
         const Nearest sy = nearest(y - y0, height, dstH);
         auto out = reinterpret_cast<const uint32_t*>(static_cast<const uint8_t*>(rgb->pixels) + y * rgb->pitch);
         for (int x = x0; x < x1; ++x) {
             const Nearest sx = nearest(x - x0, width, dstW);
-            bool match = false;
-            for (int row = sy.first; row <= sy.last && !match; ++row) {
+            bool match = spread && within(sx, sy, out[x]);
+            for (int row = sy.first; row <= sy.last && !match && !spread; ++row) {
                 auto line = reinterpret_cast<const uint16_t*>(reinterpret_cast<const uint8_t*>(bits) + row * pitch);
                 for (int column = sx.first; column <= sx.last && !match; ++column) match = matches(line[column], out[x]);
             }
@@ -305,7 +327,7 @@ bool Present(const uint16_t* bits, int pitch, int width, int height, SDL_PixelFo
     const int multiple = ui::SharpMultiple(width, height, ui::ImageRect(width, height, std::max(outW, 1), std::max(outH, 1)));
 #endif
     SDL_Texture* source = g_texture;
-    if (multiple > 1 && EnsureSharp(multiple, width, height)) {
+    if (multiple > 1 && g_sharpAllowed && EnsureSharp(multiple, width, height)) {
         // Nearest into a target of whole multiples, then linear down to the window: even strokes, soft only at the edges.
         SDL_SetRenderTarget(g_renderer, g_sharp);
         SDL_RenderTexture(g_renderer, g_texture, nullptr, nullptr);

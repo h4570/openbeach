@@ -11,7 +11,8 @@ namespace obl::test {
 bool ExecutePresenterCommand(const std::string& name, const std::vector<std::string>& args);
 
 // Probes over the SDL presenter: sdl-active, sdl-presents, sdl-texture-width/height, sdl-verified (completed checks),
-// sdl-mismatches / sdl-pixels / sdl-bar-pixels / sdl-bar-mismatches (last check), window-width/height,
+// sdl-mismatches / sdl-pixels / sdl-bar-pixels / sdl-bar-mismatches (last check), sdl-sharp (the last frame's
+// sharp-bilinear multiple, 1 = drawn directly), window-width/height,
 // display-scale and mouse-x/y (Input fields). SDL window state: sdl-wrapped, sdl-window-width/height,
 // sdl-keyboard / keyboard-device, key-<DIK> (0/1/2 state), camera-vx/vy (signed camera velocity),
 // window-capture (the game window holds the mouse capture), sdl-keyboard-events (key down/up) / sdl-mouse-motion-events / sdl-mouse-button-events / sdl-other-events (everything else:

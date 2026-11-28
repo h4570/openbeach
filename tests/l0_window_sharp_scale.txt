@@ -1,0 +1,31 @@
+# Sharp-bilinear presentation at a fractional window scale: at 1.5x the game buffer is enlarged with nearest sampling to 2x
+# and scaled to the window with linear filtering, so every output pixel only blends the source pixels around its nearest
+# ones (pixel-font strokes stay even), and the bars stay black. A whole scale is drawn directly, pixel for pixel.
+# OBL_SHARP_SCALE=1 takes the sharp path on SDL's software renderer too (hidden runs), which otherwise draws nearest.
+# @env OBL_PACK=l0
+# @env OBL_WINDOWED=1
+# @env OBL_SHARP_SCALE=1
+# @timeout 90
+# @gameini Language.Language=5
+# @gameini Sound.PlayListCount=0
+boot-gameplay scenario 1
+await gameplay
+res 800 600
+await frames 30
+window-size 1600 900
+await frames 10
+sdl-verify
+await sdl-verified >= 1 5000
+expect sdl-sharp 2
+expect sdl-pixels 1080000
+expect sdl-mismatches 0
+expect sdl-bar-pixels 360000
+expect sdl-bar-mismatches 0
+window-size 800 600
+await frames 10
+sdl-verify
+await sdl-verified >= 2 5000
+expect sdl-sharp 1
+expect sdl-pixels 480000
+expect sdl-mismatches 0
+quit
