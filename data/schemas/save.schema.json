@@ -4399,6 +4399,24 @@
           "description": "The worst spot of the day (object id), the counterpart of `best`.",
           "$ref": "#/$defs/i32"
         },
+        "missed_desire": {
+          "description": "Whether the guest's last chosen desire failed once (`OnUnmetDesire`); cleared when `SearchDesire` retries it.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "missed_desire_last": {
+          "description": "Copy of `missed_desire` taken at the start of `SearchDesire` so a repeated miss clears the desire and lowers variety.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "souvenirs_decided": {
+          "description": "Whether a departing guest has already been sent to buy souvenirs before leaving the resort.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
         "needs": {
           "description": "The guest needs mods add (catalog guest_needs), by key: [growth rate, desire]. Absent when the guest's type has none.",
           "type": "object",

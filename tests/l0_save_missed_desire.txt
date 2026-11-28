@@ -1,0 +1,35 @@
+# Guest missed-desire flags survive an obl.save round trip on L0: raising the kiosk price makes arriving guests fail
+# their soft-drinks desire once (m_missedDesire = 1 at step 800, then copied to m_missedDesireLast = 1 at step 1000),
+# and both flags must survive save-obl + load-obl-save.
+# @env OBL_PACK=l0
+# @timeout 120
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+object-find building KIOSK
+command set-price building=$id slot=0 price=999
+set-hour 13.9
+step 800
+call-report objects.guest-missed-desire
+expect-last calls 4
+object-find guest * 0
+object-report $id
+expect-last missed-desire 1
+save-obl testlogs/l0_save_missed_desire.obl.save
+load-obl-save testlogs/l0_save_missed_desire.obl.save
+await world-loaded
+object-find guest * 0
+object-report $id
+expect-last missed-desire 1
+step 200
+object-find guest * 0
+object-report $id
+expect-last missed-desire-last 1
+save-obl testlogs/l0_save_missed_desire_last.obl.save
+load-obl-save testlogs/l0_save_missed_desire_last.obl.save
+await world-loaded
+object-find guest * 0
+object-report $id
+expect-last missed-desire-last 1
+quit

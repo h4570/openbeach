@@ -42,8 +42,8 @@ struct Manager {
     std::optional<std::list<Boat>::iterator> cursor;
     std::list<Boat> performance; // the boats due now (the performances and the ones that were added with TimeFlags 3)
     GuestsLeft guests;
-    int lastArrived = 0; // guests of the last performance; not saved (the save keeps only the leavers' sums)
-    int lastLeft = 0; // leavers counted for the last performance; not saved
+    int lastArrived = 0; // guests of the last performance; write-only (never read), excluded from saves and snapshots
+    int lastLeft = 0; // leavers counted for the last performance; write-only (never read), excluded from saves and snapshots
 };
 
 } // namespace obl::ferry

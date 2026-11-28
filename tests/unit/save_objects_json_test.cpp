@@ -329,6 +329,9 @@ OBL_TEST_CASE("save_objects_json.guest_writes_name_arrays_and_catalog_building_k
     guest->m_NumTimesBlocked = 3;
     guest->m_moodIconTime = 2.0f;
     guest->m_Worst = 5;
+    guest->m_missedDesire = 1;
+    guest->m_missedDesireLast = 1;
+    guest->m_souvenirsDecided = 1;
     std::strcpy(guest->m_WalkAnimation, "WALK");
     ui::SpriteInstance sprite{};
     char spriteName[] = "GUEST";
@@ -355,8 +358,11 @@ OBL_TEST_CASE("save_objects_json.guest_writes_name_arrays_and_catalog_building_k
     OBL_CHECK_EQ(g["times_blocked"].get<int>(), 3);
     OBL_CHECK_EQ(g["mood_icon_time"].dump(), std::string("2.0"));
     OBL_CHECK_EQ(g["worst"].get<int>(), 5);
+    OBL_CHECK_EQ(g["missed_desire"].get<int>(), 1);
+    OBL_CHECK_EQ(g["missed_desire_last"].get<int>(), 1);
+    OBL_CHECK_EQ(g["souvenirs_decided"].get<int>(), 1);
     auto last = g.end();
-    OBL_CHECK_EQ((--last).key(), std::string("worst"));
+    OBL_CHECK_EQ((--last).key(), std::string("souvenirs_decided"));
     guest->m_name = nullptr;
 
     guest->m_BestType = 9; // no catalog entry
