@@ -92,7 +92,7 @@ template<class Env> void ApplyZoomRequest(ui::ViewState& view, Env& env)
 //   void AddVelocity(float x, float y)      adds to the camera velocity of the map view
 //   void ClearKeyHover()                    clears the GUI's key hover (an arrow key moved the camera)
 //   bool NudgeScroll()                      the [Game] NudgeScroll option: the screen edge scrolls
-//   float ScrollSpeed()                     the scroll speed setting as a factor (1 = the original speed)
+//   float ScrollSpeed()                     the scroll speed setting as a factor (1 = the default speed)
 //   int RenderWidth() / RenderHeight()      the renderer's size
 //   int RightButton() / MouseDeltaX() / MouseDeltaY()   the right button state and the mouse delta
 //   bool MainItemHovered()                  whether the GUI's main item is hovered

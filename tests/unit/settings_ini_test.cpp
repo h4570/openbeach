@@ -65,7 +65,7 @@ OBL_TEST_CASE("settings_ini.scroll_speed_is_a_percentage")
     FakeIni missing;
     VideoValues video;
     LoadVideo(missing, video);
-    OBL_CHECK_EQ(video.scrollSpeed, kDefaultScrollSpeed); // the original speed until set
+    OBL_CHECK_EQ(video.scrollSpeed, kDefaultScrollSpeed); // the default speed until set
     FakeIni set;
     set.values["Video/ScrollSpeed"] = "40";
     LoadVideo(set, video);

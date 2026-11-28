@@ -39,7 +39,7 @@ struct SoundValues {
 
 // The thumb stick's pointer speed on handhelds, in percent (the Video options slider; platform/pad_pointer.h).
 inline constexpr int kDefaultCursorSpeed = 30;
-// The map's scroll speed in percent of the original (the Video options slider); never applied below kMinScrollSpeed.
+// The map's scroll speed as a percentage of the default speed (the Video options slider); never applied below kMinScrollSpeed.
 inline constexpr int kDefaultScrollSpeed = 100;
 inline constexpr int kMinScrollSpeed = 10;
 

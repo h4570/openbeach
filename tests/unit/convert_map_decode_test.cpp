@@ -340,11 +340,11 @@ OBL_TEST_CASE("convert.maps_skip_when_inputs_are_unchanged")
 
 OBL_TEST_CASE("convert.maps_reconvert_when_any_input_changes")
 {
-    const auto original = MapSource();
+    const auto initialSource = MapSource();
     MemorySink out;
     int files = 0;
     bool upToDate = false;
-    OBL_REQUIRE(ConvertTo(original, out, files, upToDate));
+    OBL_REQUIRE(ConvertTo(initialSource, out, files, upToDate));
     std::string previous;
     {
         const auto stamp = *out.Read("maps/conversion.stamp");

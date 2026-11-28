@@ -24,7 +24,7 @@ namespace obl::mods {
 namespace {
 
 // The count hook runs every this many VM instructions; the budget is checked there.
-constexpr int kHookStep = 1000;
+constexpr int kInstructionSampleInterval = 1000;
 // Lines one mod may log between Start and Stop; a script printing every frame would bury the log otherwise.
 constexpr int kMaxLogLines = 200;
 constexpr size_t kMaxStoreKey = 256;
@@ -63,7 +63,7 @@ struct ScriptRuntime::Mod {
     std::filesystem::path storeFile;
     lua_State* L = nullptr;
     size_t used = 0; // bytes the state holds now
-    uint64_t counted = 0; // instructions of the current call, in kHookStep steps
+    uint64_t counted = 0; // instructions of the current call, in kInstructionSampleInterval steps
     bool exhausted = false; // the current call used up its budget
     bool running = false;
     int logLines = 0;
@@ -104,15 +104,15 @@ void* Allocate(void* data, void* block, size_t oldSize, size_t newSize)
 
 // The instruction budget. Once it is used up every further instruction fails, also one after a pcall that caught the first error,
 // so a script cannot keep running by catching it.
-void CountHook(lua_State* L, lua_Debug* ar)
+void CountInstructions(lua_State* L, lua_Debug* ar)
 {
     Mod& mod = Of(L);
     if (!mod.exhausted) {
-        mod.counted += kHookStep;
+        mod.counted += kInstructionSampleInterval;
         if (mod.counted <= mod.limits->instructionsPerCall) return;
         mod.exhausted = true;
     }
-    lua_sethook(L, CountHook, LUA_MASKCOUNT, 1);
+    lua_sethook(L, CountInstructions, LUA_MASKCOUNT, 1);
     lua_getinfo(L, "Sl", ar);
     std::string where = ar->currentline > 0 ? std::string(ar->short_src) + ":" + std::to_string(ar->currentline) + ": " : "";
     lua_pushstring(L,
@@ -999,7 +999,7 @@ bool Protected(Mod& mod, lua_CFunction function, void* data, std::string& error)
     lua_State* L = mod.L;
     mod.counted = 0;
     mod.exhausted = false;
-    lua_sethook(L, CountHook, LUA_MASKCOUNT, kHookStep);
+    lua_sethook(L, CountInstructions, LUA_MASKCOUNT, kInstructionSampleInterval);
     lua_settop(L, 0);
     lua_pushcfunction(L, function);
     lua_pushlightuserdata(L, data);

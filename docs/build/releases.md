@@ -112,7 +112,7 @@ Experimental: `arm64-v8a` only, Android 8.0 (API 26) or newer, targeting API 35 
   `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) so updates keep saves and imported data; without
   those secrets it falls back to a debug keystore.
 - **Smoke check:** `tools/ci/android_smoke.py` verifies `apksigner verify`, `zipalign -c -p 4`, `aapt2 dump badging`,
-  required assets, absence of original game data and `libmain.so`'s AArch64 16 KB `PT_LOAD` alignment. Real-device launch,
+  required assets, absence of Beach Life game data and `libmain.so`'s AArch64 16 KB `PT_LOAD` alignment. Real-device launch,
   GLES presentation, touch gestures and `.zip` import are not covered in CI (GitHub Linux runners have no nested KVM for
   arm64 emulation).
 

@@ -449,8 +449,8 @@ struct Parser {
             }
             // Peek ahead for Slot(...)
             const size_t saved = pos;
-            const std::string maybeSlot = ReadWord();
-            if (maybeSlot == "Slot") {
+            const std::string tagWord = ReadWord();
+            if (tagWord == "Slot") {
                 if (!ownerSlots) {
                     error = "Slot is only allowed inside a DialogItem or MainItem";
                     return false;

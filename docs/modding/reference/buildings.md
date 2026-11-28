@@ -113,12 +113,12 @@ Every `behavior` not listed below leaves all traits at their zero defaults (`fal
 
 ### Checks that remain tied to `behavior`
 
-A few special cases belong to one original building's fixed geometry, UI, or schedule and remain keyed to `behavior`:
+A few special cases belong to one imported building's fixed geometry, UI, or schedule and remain keyed to `behavior`:
 
-- `stage`: builds the original stage's fixed event schedule (`BuildingEvents`) tied to pack event slots and performer classes. For a mod stage or active building, attach an `object_script` instead.
+- `stage`: builds the imported stage's fixed event schedule (`BuildingEvents`) tied to pack event slots and performer classes. For a mod stage or active building, attach an `object_script` instead.
 - `cocktail_bar`: displays each beer's `cocktail` text key instead of its `brand` key in the bar dialog.
-- `beach_hut` and `main_pool`: place the original hardcoded loungers and pool ball offset on completion.
-- `dj_club_footprint` and `dj_club_offset`: position the nightclub DJ using the original clubs' fixed footprint or rotation offsets.
+- `beach_hut` and `main_pool`: place loungers and the pool ball at fixed offsets on completion.
+- `dj_club_footprint` and `dj_club_offset`: position the nightclub DJ using the imported clubs' fixed footprint or rotation offsets.
 - `mechanic_home`: spared on initial startup when a generator is broken (`currentPower < maxPower`).
 - `ship_stop`: switches the ferry panel button between the ship and coach graphics.
 - `complaints_hut`: target building for guest complaint huddles and `ComplaintsHut` script queries.

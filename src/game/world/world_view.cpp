@@ -62,7 +62,7 @@ public:
     void ClearKeyHover() { game::GetGuiManager()->m_selection = -1; }
     // A mod that took over the edge scroll or the right-button drag (game/mods/input_routing.h) moves the camera itself.
     bool NudgeScroll() { return game::settings_store::Current().m_nudgeScroll != 0 && !mods::IsTakenOver(mods::Area::CameraEdgeScroll); }
-    // The setting exists where a stick is the pointer (own_controls.h); elsewhere the map scrolls at the original speed.
+    // The setting exists where a stick is the pointer (own_controls.h); elsewhere the map scrolls at the default speed.
     float ScrollSpeed()
     {
         if (!own_controls::PadPointer()) return 1.0f;

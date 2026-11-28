@@ -2,9 +2,8 @@
 
 #include <string>
 
-// Controls OpenBeach adds to the original game's dialogs. The converted layouts are the original scripts, byte for byte (the
-// converter never edits them), so an own control is inserted into the script text after it is read, and its texts come from
-// own_texts.h. Today: the pointer speed slider in the Video options, for builds whose pointer is a thumb stick.
+// Conversion preserves imported dialog scripts byte for byte. OpenBeach inserts its controls after reading the layout
+// and supplies their labels from own_texts.h. The Video options gain a pointer speed slider on builds with a thumb stick pointer.
 namespace obl::own_controls {
 
 // Whether this host moves the pointer with a stick (set once by the platform's input backend); the speed slider is then added.
