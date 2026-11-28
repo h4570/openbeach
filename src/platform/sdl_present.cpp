@@ -51,6 +51,8 @@ bool g_attached; // the presenter's renderer is set up on g_window
 SDL_Window* g_window;
 SDL_Renderer* g_renderer;
 SDL_Texture* g_texture;
+SDL_Texture* g_sharp; // nearest-enlarged copy of g_texture for fractional scales (SharpMultiple), drawn with linear filtering
+int g_sharpMultiple;
 SDL_PixelFormat g_sourceFormat = SDL_PIXELFORMAT_UNKNOWN;
 
 SdlEventCounts g_eventCounts;
@@ -105,11 +107,19 @@ bool EnsureVideo()
     return true;
 }
 
+void DestroySharp()
+{
+    if (g_sharp) SDL_DestroyTexture(g_sharp);
+    g_sharp = nullptr;
+    g_sharpMultiple = 0;
+}
+
 void Shutdown()
 {
 #ifdef OBL_HANDHELD
     SharedFrameClose();
 #endif
+    DestroySharp();
     if (g_texture) SDL_DestroyTexture(g_texture);
     if (g_renderer) SDL_DestroyRenderer(g_renderer);
     g_texture = nullptr;
@@ -164,6 +174,7 @@ bool Attach()
 bool EnsureTexture(SDL_PixelFormat format, int width, int height)
 {
     if (g_texture && format == g_sourceFormat && width == g_stats.textureWidth && height == g_stats.textureHeight) return true;
+    DestroySharp();
     if (g_texture) SDL_DestroyTexture(g_texture);
     // GPUs sample B5G5R5A1 but have no X1R5G5B5 format, and SDL would convert XRGB1555 on the CPU
     // every frame (~10 FPS lost at 1920x1080). The game's unused top bit is 0; with blending off the
@@ -183,6 +194,22 @@ bool EnsureTexture(SDL_PixelFormat format, int width, int height)
     g_stats.textureHeight = height;
     OBL_LOG("sdl presenter: texture %dx%d %s from %s", width, height, SDL_GetPixelFormatName(textureFormat),
             SDL_GetPixelFormatName(format));
+    return true;
+}
+
+// The intermediate target for a fractional scale; kept while the multiple and buffer size stay the same.
+bool EnsureSharp(int multiple, int width, int height)
+{
+    if (g_sharp && g_sharpMultiple == multiple && g_stats.textureWidth == width && g_stats.textureHeight == height) return true;
+    DestroySharp();
+    g_sharp = SDL_CreateTexture(g_renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_TARGET, width * multiple, height * multiple);
+    if (!g_sharp) {
+        OBL_LOG("sdl presenter: sharp target %dx failed: %s - drawing nearest", multiple, SDL_GetError());
+        return false;
+    }
+    SDL_SetTextureBlendMode(g_sharp, SDL_BLENDMODE_NONE);
+    SDL_SetTextureScaleMode(g_sharp, SDL_SCALEMODE_LINEAR);
+    g_sharpMultiple = multiple;
     return true;
 }
 
@@ -237,6 +264,8 @@ void Verify(const uint16_t* bits, int pitch, int width, int height, const SDL_FR
         int db = std::abs(static_cast<int>(o & 0xff) - b);
         return dr <= 8 && dg <= 8 && db <= 8;
     };
+    // A sharp-bilinear frame (fractional scale) is blended on purpose, so the nearest comparison does not apply to it.
+    if (g_stats.sharpMultiple > 1) y1 = y0;
     for (int y = y0; y < y1; ++y) {
         const Nearest sy = nearest(y - y0, height, dstH);
         auto out = reinterpret_cast<const uint32_t*>(static_cast<const uint8_t*>(rgb->pixels) + y * rgb->pitch);
@@ -270,7 +299,21 @@ bool Present(const uint16_t* bits, int pitch, int width, int height, SDL_PixelFo
     SDL_FRect dst = LetterboxRect(width, height, std::max(outW, 1), std::max(outH, 1));
     SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_renderer);
-    SDL_RenderTexture(g_renderer, g_texture, nullptr, &dst);
+#ifdef __ANDROID__
+    const int multiple = 1; // linear sampling of the buffer itself (EnsureTexture)
+#else
+    const int multiple = ui::SharpMultiple(width, height, ui::ImageRect(width, height, std::max(outW, 1), std::max(outH, 1)));
+#endif
+    SDL_Texture* source = g_texture;
+    if (multiple > 1 && EnsureSharp(multiple, width, height)) {
+        // Nearest into a target of whole multiples, then linear down to the window: even strokes, soft only at the edges.
+        SDL_SetRenderTarget(g_renderer, g_sharp);
+        SDL_RenderTexture(g_renderer, g_texture, nullptr, nullptr);
+        SDL_SetRenderTarget(g_renderer, nullptr);
+        source = g_sharp;
+    }
+    g_stats.sharpMultiple = source == g_sharp ? multiple : 1;
+    SDL_RenderTexture(g_renderer, source, nullptr, &dst);
     if (g_verifyRequested) {
         g_verifyRequested = false;
         Verify(bits, pitch, width, height, dst);
@@ -486,6 +529,7 @@ SdlPumpResult PumpSdlEvents()
     while (SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_EVENT_QUIT, SDL_EVENT_TERMINATING) > 0) g_quitRequested = true;
     while (SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_EVENT_RENDER_TARGETS_RESET, SDL_EVENT_RENDER_DEVICE_RESET) > 0) {
         // Android can recreate the GLES surface after background/resume; drop the texture so the next frame recreates it.
+        DestroySharp();
         if (g_texture) {
             SDL_DestroyTexture(g_texture);
             g_texture = nullptr;

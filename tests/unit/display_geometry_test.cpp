@@ -155,3 +155,21 @@ OBL_TEST_CASE("geometry.scaled_client_size")
     OBL_CHECK(CoversMonitor(s, 1920, 1080));
     OBL_CHECK(CoversMonitor(ScaledClientSize(1920, 1080, 1.0, 1920, 1080), 1920, 1080)); // native = borderless
 }
+
+OBL_TEST_CASE("geometry.sharp_multiple_integer_scales_draw_directly")
+{
+    OBL_CHECK_EQ(SharpMultiple(800, 600, ImageRect(800, 600, 800, 600)), 1);
+    OBL_CHECK_EQ(SharpMultiple(800, 600, ImageRect(800, 600, 1600, 1200)), 1);
+    OBL_CHECK_EQ(SharpMultiple(800, 600, ImageRect(800, 600, 2400, 1800)), 1);
+    OBL_CHECK_EQ(SharpMultiple(800, 600, ImageRect(800, 600, 2000, 1200)), 1); // pillarboxed 2x
+    OBL_CHECK_EQ(SharpMultiple(800, 600, ImageRect(800, 600, 640, 480)), 1); // smaller than the buffer
+}
+
+OBL_TEST_CASE("geometry.sharp_multiple_fractional_scales_use_the_next_whole_multiple")
+{
+    OBL_CHECK_EQ(SharpMultiple(800, 600, ImageRect(800, 600, 1200, 900)), 2); // 1.5x
+    OBL_CHECK_EQ(SharpMultiple(800, 600, ImageRect(800, 600, 1000, 750)), 2); // 1.25x
+    OBL_CHECK_EQ(SharpMultiple(800, 600, ImageRect(800, 600, 2000, 1500)), 3); // 2.5x
+    OBL_CHECK_EQ(SharpMultiple(800, 600, ImageRect(800, 600, 1920, 1080)), 2); // letterboxed 1.8x
+    OBL_CHECK_EQ(SharpMultiple(800, 600, ImageRect(800, 600, 8200, 6150)), 8); // capped
+}

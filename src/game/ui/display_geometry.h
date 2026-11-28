@@ -32,6 +32,20 @@ inline screen::Rect ImageRect(int width, int height, int outputWidth, int output
     return {x, y, x + w, y + h};
 }
 
+// Sharp-bilinear presentation: the multiple `m` the game buffer is first enlarged by with nearest sampling before the
+// result is scaled to `image` with linear filtering, so a fractional scale keeps even pixel-font strokes. 1 means the
+// image is an exact integer multiple of the buffer (or smaller than it) and is drawn directly, pixel for pixel.
+inline int SharpMultiple(int width, int height, const screen::Rect& image)
+{
+    width = std::max(width, 1);
+    height = std::max(height, 1);
+    int w = image.right - image.left, h = image.bottom - image.top;
+    if (w <= width || h <= height) return 1;
+    if (w % width == 0 && h % height == 0) return 1;
+    int m = std::max((w + width - 1) / width, (h + height - 1) / height);
+    return std::min(m, 8); // a 4x window is the largest the settings offer; the cap bounds the target's memory
+}
+
 // [Display] Scale: a finite number in [1, 4], the whole text consumed (anything else falls back to 1).
 inline bool ParseScale(const Char16* text, double* scale)
 {

@@ -45,6 +45,7 @@ struct SdlPresenterStats {
     int windowWidth = 0, windowHeight = 0; // SDL's idea of the window client size (0 while inactive)
     unsigned long long presents = 0; // frames presented through SDL
     int textureWidth = 0, textureHeight = 0;
+    int sharpMultiple = 1; // last frame: the nearest enlargement before the linear scale to the window (1 = drawn directly)
     unsigned verifications = 0; // completed read-back checks (RequestSdlPresentVerify)
     long long lastMismatches = -1; // pixels that differ from the source buffer in the last check
     long long lastPixels = 0;
