@@ -107,6 +107,9 @@ void GuestExtras(const object::Guest& guest, ordered_json& out)
     out["times_blocked"] = guest.m_NumTimesBlocked;
     out["mood_icon_time"] = world_save::Float(guest.m_moodIconTime);
     out["worst"] = guest.m_Worst;
+    out["missed_desire"] = guest.m_missedDesire;
+    out["missed_desire_last"] = guest.m_missedDesireLast;
+    out["souvenirs_decided"] = guest.m_souvenirsDecided;
     // The needs mods add, by name as [growth rate, desire]: only when the guest's type has needs, so saves without them stay the same.
     if (guest.m_definition && !guest.m_definition->m_Needs.empty()) {
         ordered_json& needs = out["needs"];

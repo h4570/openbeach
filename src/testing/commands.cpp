@@ -179,8 +179,10 @@ void ReportObject(const std::vector<std::string>& args)
         // The guest's type, where it is heading and the needs mods add (need-<key>=<desire> rate-<key>=<growth rate>).
         const auto* guest = reinterpret_cast<const object::Guest*>(object);
         const tables::GuestDef* def = guest->m_definition;
-        used += std::snprintf(line + used, sizeof(line) - used, " guest-type=%s current=%d happiness=%.9g", def ? def->m_key.c_str() : "",
-                guest->m_CurID, guest->m_happiness);
+        used += std::snprintf(line + used, sizeof(line) - used,
+                " guest-type=%s current=%d happiness=%.9g missed-desire=%u missed-desire-last=%u souvenirs-decided=%u",
+                def ? def->m_key.c_str() : "", guest->m_CurID, guest->m_happiness, guest->m_missedDesire, guest->m_missedDesireLast,
+                guest->m_souvenirsDecided);
         for (size_t i = 0; def && i < def->m_Needs.size() && i < static_cast<size_t>(tables::kMaxGuestNeeds) && used < 1900; ++i)
             used += std::snprintf(line + used, sizeof(line) - used, " need-%s=%.9g rate-%s=%.9g", def->m_Needs[i].m_key.c_str(),
                     guest->m_needs[i], def->m_Needs[i].m_key.c_str(), guest->m_needRates[i]);

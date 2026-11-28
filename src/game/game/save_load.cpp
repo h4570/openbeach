@@ -199,6 +199,9 @@ void ApplyDroppedFields(const DroppedFields& fields)
         Put(section, "times_blocked", guest->m_NumTimesBlocked);
         Put(section, "mood_icon_time", guest->m_moodIconTime);
         Put(section, "worst", guest->m_Worst);
+        Put(section, "missed_desire", guest->m_missedDesire);
+        Put(section, "missed_desire_last", guest->m_missedDesireLast);
+        Put(section, "souvenirs_decided", guest->m_souvenirsDecided);
         // The needs mods add, by name; a name the world does not have is left (the mod list check warned the player before the load).
         // A guest from an old save without an entry for a named need gets the midpoint of its type's preference range (no RNG draw).
         if (guest->m_definition && !guest->m_definition->m_Needs.empty()) {

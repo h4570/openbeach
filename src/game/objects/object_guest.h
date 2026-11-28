@@ -181,9 +181,10 @@ struct Guest : Person {
     float m_moodIconTime = 0; // set to 2.0 on a spot opinion; not saved
     uint8_t m_leavingEarly = 0;
     uint8_t m_topless = 0; // script variable Topless (guest GetValue/SetValue 0x5c); not saved
-    uint8_t m_souvenirsDecided = 0; // CheckLeaveResort: souvenirs requested; not saved
-    uint8_t m_missedDesireLast = 0; // copy of m_missedDesire taken at the start of SearchDesire; not saved
-    uint8_t m_missedDesire = 0; // OnUnmetDesire: the chosen desire failed once; SearchDesire clears it when it picks a new one; not saved
+    uint8_t m_souvenirsDecided = 0; // CheckLeaveResort: souvenirs requested; stored as obl.save guest.souvenirs_decided
+    uint8_t m_missedDesireLast =
+            0; // copy of m_missedDesire taken at the start of SearchDesire; stored as obl.save guest.missed_desire_last
+    uint8_t m_missedDesire = 0; // OnUnmetDesire: the chosen desire failed once; stored as obl.save guest.missed_desire
     int32_t m_NumTimesBlocked = 0;
     uint32_t m_OffenceState = 0;
     float m_timeOfOffence = 0;
