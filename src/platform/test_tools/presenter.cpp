@@ -597,6 +597,8 @@ bool ReadPresenterProbe(const std::string& name, double& out)
         out = static_cast<double>(s.lastPixels);
     else if (name == "sdl-bar-pixels")
         out = static_cast<double>(s.lastBarPixels);
+    else if (name == "sdl-sharp")
+        out = s.sharpMultiple;
     else if (name == "sdl-bar-mismatches")
         out = static_cast<double>(s.lastBarMismatches);
     else if (name == "display-scale")
