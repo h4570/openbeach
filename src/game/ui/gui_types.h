@@ -5,6 +5,7 @@
 #include "sprite.h"
 
 #include <cstdint>
+#include <memory>
 #include <new>
 #include <string>
 
@@ -45,10 +46,12 @@ enum class GuiType : int32_t {
 // that the `Gui*Data` records link into the unit tests; GuiLeaf supplies the game behavior.
 struct GuiWidget {
     GuiWidget() = default;
+    GuiWidget(GuiWidget&&) noexcept = default;
+    GuiWidget& operator=(GuiWidget&&) noexcept = default;
     GuiWidget(int x0, int y0, int x1, int y1)
         : m_x0(x0), m_y0(y0), m_x1(x1), m_y1(y1), m_baseX0(x0), m_baseY0(y0), m_baseX1(x1), m_baseY1(y1), m_dirty(1)
     {}
-    virtual ~GuiWidget() = default; // GuiLeaf frees the tooltip
+    virtual ~GuiWidget() = default;
 
     virtual void Draw() {}
     virtual void DrawOverlay() {}
@@ -75,7 +78,7 @@ struct GuiWidget {
     int32_t m_id = 0;
     uint8_t m_visible = 0; // SetVisible (the base also drops a tooltip it owns when hiding)
     int32_t m_tooltipX = 0, m_tooltipY = 0; // cursor position the tooltip timer last saw (TrackTooltip)
-    char* m_tooltip = nullptr; // tooltip text on the game heap (SetTooltip allocates, the destructors free), null = none
+    std::unique_ptr<char[]> m_tooltip; // tooltip text (SetTooltip allocates), null = none
     uint8_t m_hovered = 0; // set by a successful HitTest, never cleared by the base
     uint8_t m_held = 0; // button held over the widget (state 2)
     uint8_t m_clicked = 0; // click pending, the consumer clears it
@@ -107,10 +110,7 @@ struct GuiWidget {
 // none of the game's widget code.
 template<class Data> struct GuiLeaf : Data {
     using Data::Data;
-    ~GuiLeaf() override
-    {
-        if (this->m_tooltip) ::operator delete(this->m_tooltip);
-    }
+    ~GuiLeaf() override = default;
     void SetVisible(uint32_t visible) override { GuiWidget::SetVisibleBase(visible); }
     bool HitTest(int x, int y) override { return GuiWidget::HitTestBase(x, y); }
     bool MouseLeft(int x, int y, int state) override { return GuiWidget::TrackTooltip(x, y, state); }
@@ -124,7 +124,7 @@ template<class Data> struct GuiLeaf : Data {
 struct GuiTextData : GuiWidget {
     using GuiWidget::GuiWidget;
     const Char16* m_text = nullptr; // borrowed from the text table
-    Char16* m_ownedText = nullptr; // optional fallback, freed by the destructor
+    std::unique_ptr<Char16[]> m_ownedText; // optional fallback, owned here
     int32_t m_font = 0;
     uint32_t m_color = 0;
     uint32_t m_alignFlags = 0;

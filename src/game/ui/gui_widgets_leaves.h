@@ -82,7 +82,7 @@ inline void DrawText(ui::GuiTextData& w, bool overlay, gui_canvas::Canvas& canva
 {
     if (overlay ? w.m_drawOnSurface != 0 : (!w.m_dirty || !w.m_drawOnSurface)) return;
     ConfigureText(w, canvas);
-    const Char16* text = w.m_text ? w.m_text : w.m_ownedText;
+    const Char16* text = w.m_text ? w.m_text : w.m_ownedText.get();
     if (text) canvas.DrawWrapped(w.m_font, 0, 0, text);
     if (!overlay) w.m_dirty = 0;
 }

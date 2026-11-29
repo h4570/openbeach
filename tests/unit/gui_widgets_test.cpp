@@ -69,6 +69,7 @@ Widget Filled(uint8_t byte)
     Widget w;
     const size_t fields = offsetof(Widget, m_x0);
     std::memset(reinterpret_cast<uint8_t*>(&w) + fields, byte, sizeof(w) - fields);
+    std::construct_at(&w.m_tooltip);
     return w;
 }
 
@@ -79,7 +80,8 @@ OBL_TEST_CASE("gui_widgets.text_gates_precedence_and_preserved_alignment")
     w.m_font = 2;
     w.m_color = 0x123456;
     w.m_text = u"borrowed";
-    w.m_ownedText = const_cast<obl::Char16*>(u"fallback");
+    w.m_ownedText = std::make_unique<obl::Char16[]>(9);
+    std::memcpy(w.m_ownedText.get(), u"fallback", 9 * sizeof(obl::Char16));
     w.m_drawOnSurface = 1;
     obl::gui_canvas::RecordingCanvas canvas;
     canvas.SeedText(2, {0, 0, 0, 0, 0, true, 2});
@@ -297,8 +299,8 @@ struct TooltipEnv {
 Widget TooltipWidget()
 {
     Widget w{};
-    static char text[] = "tip";
-    w.m_tooltip = text;
+    w.m_tooltip = std::make_unique<char[]>(4);
+    std::memcpy(w.m_tooltip.get(), "tip", 4);
     w.m_tooltipX = 10;
     w.m_tooltipY = 20;
     return w;

@@ -17,7 +17,7 @@ struct Env {
     uint32_t width = 800, height = 600;
     void* freed[4]{};
     int freeCount = 0;
-    obl::Char16 copy[16]{};
+    obl::Char16* copy = nullptr;
     const obl::Char16* Lookup(const char* key)
     {
         events.push_back(std::string("lookup ") + key);
@@ -44,10 +44,13 @@ struct Env {
     {
         events.push_back("widget " + std::to_string(x0) + " " + std::to_string(y0) + " " + std::to_string(x1) + " " + std::to_string(y1));
     }
-    obl::Char16* CopyText(const obl::Char16*)
+    std::unique_ptr<obl::Char16[]> CopyText(const obl::Char16*)
     {
         events.push_back("copy");
-        return copy;
+        auto result = std::make_unique<obl::Char16[]>(1);
+        result[0] = 0;
+        copy = result.get();
+        return result;
     }
     void Free(void* block) { freed[freeCount++] = block; }
     void DrawLoadingBar(float progress) { events.push_back("bar " + std::to_string(progress)); }
@@ -165,7 +168,7 @@ OBL_TEST_CASE("literal text widget owns a copy and fills the leaf fields after t
     const std::vector<std::string> expected = {"widget 1 2 3 4", "copy"};
     OBL_CHECK(env.events == expected);
     OBL_CHECK(w.m_text == nullptr);
-    OBL_CHECK(w.m_ownedText == env.copy);
+    OBL_CHECK(w.m_ownedText.get() == env.copy);
     OBL_CHECK_EQ(w.m_drawOnSurface, 1);
     OBL_CHECK_EQ(w.m_font, 5);
     OBL_CHECK_EQ(w.m_color, 0xff8000u);

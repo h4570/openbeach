@@ -642,7 +642,7 @@ void DriveLiveWheel(int which)
         OBL_LOG("autotest: FAILED GuiModesPlaceLiveWheel invalid mode/input");
         return;
     }
-    auto* base = static_cast<Base*>(manager->m_modeObject);
+    auto* base = static_cast<Base*>(manager->m_modeObject.get());
     const bool building = manager->m_mode == 5;
     auto* sprite = building ? static_cast<Building*>(base)->m_preview : static_cast<Scenery*>(base)->m_preview;
     const int delta = which == 1 ? 240 : which == 2 ? -240 : 0;
@@ -735,7 +735,7 @@ bool ViewOfMode(int mode, ModeView* out)
 {
     auto* tree = game::GetGuiManager();
     if (!tree || tree->m_mode != mode || !tree->m_modeObject) return false;
-    auto* base = static_cast<Base*>(tree->m_modeObject);
+    auto* base = static_cast<Base*>(tree->m_modeObject.get());
     if (mode == 1) {
         auto* scenery = static_cast<Scenery*>(base);
         *out = {tree, base, scenery->m_definition->m_Cost2Build, scenery->m_preview};
@@ -887,7 +887,7 @@ void DriveClickCheck(int arg)
         // Scenery is placed by the message the click posts, so the object appears a few frames later (the script steps before this check).
         expect(game::GetObjectManager()->m_others.size() == plan.others + (pays ? 1 : 0), "scenery objects");
         if (tree->m_mode == 1) {
-            const auto* current = static_cast<Scenery*>(tree->m_modeObject);
+            const auto* current = static_cast<Scenery*>(tree->m_modeObject.get());
             // OnMouse stores the tile under the cursor every frame; only a press turns it into the origin, and the last placement keeps it.
             expect(current->m_tileX == plan.tile.x && current->m_tileY == plan.tile.y, "tile under the cursor");
             expect(current->m_lastX == (pays ? static_cast<int32_t>(plan.origin.x) : plan.lastX) &&
@@ -904,7 +904,7 @@ void DriveClickCheck(int arg)
         }
     }
     if (building && variant == 3 && tree->m_mode == 5) {
-        const auto* preview = static_cast<Building*>(tree->m_modeObject)->m_preview;
+        const auto* preview = static_cast<Building*>(tree->m_modeObject.get())->m_preview;
         const auto* data = preview->m_sprite;
         expect(preview->m_direction ==
                         gui_modes_place::Rotate(
@@ -938,7 +938,7 @@ void DriveSceneryPick(int step)
         OBL_LOG("autotest: FAILED GuiModesPlaceSceneryPick needs the scenery mode and a step");
         return;
     }
-    auto* scenery = static_cast<Scenery*>(tree->m_modeObject);
+    auto* scenery = static_cast<Scenery*>(tree->m_modeObject.get());
     for (int i = 1; i <= params->m_numScenery; ++i) {
         const int id = (scenery->m_definitionId + i * step) % params->m_numScenery;
         if (std::strcmp(SceneryDefinition(params, id)->m_Sprite.c_str(), scenery->m_definition->m_Sprite.c_str()) == 0) continue;
@@ -959,7 +959,7 @@ void DrivePickedCheck(int)
         OBL_LOG("autotest: FAILED GuiModesPlaceSceneryPicked needs the scenery mode after Pick");
         return;
     }
-    const auto* scenery = static_cast<const Scenery*>(tree->m_modeObject);
+    const auto* scenery = static_cast<const Scenery*>(tree->m_modeObject.get());
     const SceneryDef* definition = SceneryDefinition(params, g_pickedId);
     std::string why;
     if (scenery->m_definitionId != g_pickedId) why += "id ";
@@ -1048,13 +1048,13 @@ void PaintSurfaceTile(const SceneryDef& definition, uint32_t x, uint32_t y)
     RebuildPathTile(x, y, 0);
 }
 
-ui::GuiMode* ConstructPlaceMode(int mode, ui::GuiManager* manager)
+std::unique_ptr<ui::GuiMode> ConstructPlaceMode(int mode, ui::GuiManager* manager)
 {
     switch (mode) {
-    case 1: return new Scenery(manager);
-    case 5: return new Building(manager);
-    case 7: return new Pavement(manager);
-    case 8: return new Grass(manager);
+    case 1: return std::make_unique<Scenery>(manager);
+    case 5: return std::make_unique<Building>(manager);
+    case 7: return std::make_unique<Pavement>(manager);
+    case 8: return std::make_unique<Grass>(manager);
     default: return nullptr;
     }
 }

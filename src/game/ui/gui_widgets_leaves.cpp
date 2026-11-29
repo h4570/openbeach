@@ -91,7 +91,6 @@ GuiText::~GuiText()
 {
     g_leafCalls.Count();
     g_textCalls.Count();
-    if (m_ownedText) ::operator delete(m_ownedText);
 }
 void GuiText::Draw()
 {

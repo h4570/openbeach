@@ -667,7 +667,7 @@ void DriveClickAim(int arg)
             bool fits = false;
             if (mode == 10) {
                 fits = land && BarePatch(tile[0], tile[1]) && (flags & 0x10007000) == 0 &&
-                        !static_cast<ui::GuiModeDozer*>(tree->m_modeObject)->CanRemove(tile);
+                        !static_cast<ui::GuiModeDozer*>(tree->m_modeObject.get())->CanRemove(tile);
             } else if (mode == 9) {
                 const bool walkable = (flags & 0x10) == 0 && (flags & 0x80000000u) != 0;
                 fits = variant == 0 ? walkable && BarePatch(tile[0], tile[1]) : (flags & 0x80000000u) == 0;
@@ -737,7 +737,7 @@ void DriveClickCheck(int arg)
             expect(flags == plan.flags, "tile flags"); // the grass painted by Aim is gone again, a bare tile is untouched
             expect(bits(world->m_incomeToday, plan.income), "income");
             expect(bits(world->m_demolishIncomeToday, removes ? plan.demolish + 5.0f : plan.demolish), "demolish income");
-            const auto* dozer = static_cast<const ui::GuiModeDozer*>(tree->m_modeObject);
+            const auto* dozer = static_cast<const ui::GuiModeDozer*>(tree->m_modeObject.get());
             expect(tree->m_mode == 10 && dozer->m_tile[0] == plan.tile[0] && dozer->m_tile[1] == plan.tile[1], "tile under the cursor");
             expect(tree->m_mode == 10 && dozer->m_overMap == 1, "over the map");
             expect(tree->m_mode == 10 && dozer->m_canRemove == 0, "removable after the click"); // grass removed, or nothing to remove
@@ -746,20 +746,20 @@ void DriveClickCheck(int arg)
                 expect(tree->m_mode == kModeDefault, "mode (order sent)");
             } else {
                 expect(tree->m_mode == 9, "mode (order refused)");
-                const auto* staff = static_cast<const ui::GuiModeSendStaff*>(tree->m_modeObject);
+                const auto* staff = static_cast<const ui::GuiModeSendStaff*>(tree->m_modeObject.get());
                 expect(tree->m_mode == 9 && staff->m_tile[0] == plan.tile[0] && staff->m_tile[1] == plan.tile[1], "tile under the cursor");
                 expect(tree->m_mode == 9 && staff->m_canDirect == 0, "cannot direct");
                 expect(tree->m_mode == 9 && staff->m_overMap == 1, "over the map");
             }
         } else if (mode == 4 && variant == 0) { // the button is down on bare ground: armed, then dragging
-            const auto* mode = static_cast<const ui::GuiModeDefault*>(tree->m_modeObject);
+            const auto* mode = static_cast<const ui::GuiModeDefault*>(tree->m_modeObject.get());
             expect(tree->m_mode == 4, "mode");
             expect(mode->m_pressed == 1, "pressed");
             expect(mode->m_dragging == 1, "dragging");
             expect(SameFloats(mode->m_pressWorld, plan.world), "press point");
             expect(view->m_radarMouseArmed == 0, "bar flag during the drag");
         } else if (mode == 4 && variant == 1) { // released elsewhere: the rectangle ends there
-            const auto* mode = static_cast<const ui::GuiModeDefault*>(tree->m_modeObject);
+            const auto* mode = static_cast<const ui::GuiModeDefault*>(tree->m_modeObject.get());
             expect(tree->m_mode == 4, "mode");
             expect(mode->m_pressed == 0 && mode->m_dragging == 0, "drag ended");
             expect(SameFloats(mode->m_releaseWorld, plan.world), "release point");
@@ -1147,15 +1147,15 @@ bool RegisterToolModeDrivers()
 }
 
 namespace gui_modes {
-ui::GuiMode* ConstructTool(int mode, ui::GuiManager* manager)
+std::unique_ptr<ui::GuiMode> ConstructTool(int mode, ui::GuiManager* manager)
 {
     switch (mode) {
-    case 0: return new ui::GuiModePaint(manager);
-    case 2: return new ui::GuiModeCamera(manager);
-    case 4: return new ui::GuiModeDefault(manager);
-    case 6: return new ui::GuiModeNone(manager);
-    case 9: return new ui::GuiModeSendStaff(manager);
-    case 10: return new ui::GuiModeDozer(manager);
+    case 0: return std::make_unique<ui::GuiModePaint>(manager);
+    case 2: return std::make_unique<ui::GuiModeCamera>(manager);
+    case 4: return std::make_unique<ui::GuiModeDefault>(manager);
+    case 6: return std::make_unique<ui::GuiModeNone>(manager);
+    case 9: return std::make_unique<ui::GuiModeSendStaff>(manager);
+    case 10: return std::make_unique<ui::GuiModeDozer>(manager);
     default: return nullptr;
     }
 }

@@ -81,8 +81,8 @@ public:
         json << "{\"render\":[" << game::GetRenderer()->m_width << ',' << game::GetRenderer()->m_height << "]";
         json << ",\"manager\":{\"selection\":" << gui.m_selection << ",\"mode\":" << gui.m_mode
              << ",\"requestedMode\":" << gui.m_requestedMode << ",\"provider\":" << reinterpret_cast<uintptr_t>(gui.m_variableProvider)
-             << ",\"main\":" << reinterpret_cast<uintptr_t>(main) << ",\"modeObject\":" << reinterpret_cast<uintptr_t>(gui.m_modeObject)
-             << '}';
+             << ",\"main\":" << reinterpret_cast<uintptr_t>(main)
+             << ",\"modeObject\":" << reinterpret_cast<uintptr_t>(gui.m_modeObject.get()) << '}';
         Addresses(json, "flat", flat);
         Addresses(json, "dialogs", dialogs);
         json << ",\"open\":[";
@@ -149,7 +149,7 @@ private:
             << w.m_y1 << "],\"base\":[" << w.m_baseX0 << ',' << w.m_baseY0 << ',' << w.m_baseX1 << ',' << w.m_baseY1
             << "],\"visible\":" << int(w.m_visible) << ",\"hovered\":" << int(w.m_hovered) << ",\"held\":" << int(w.m_held)
             << ",\"clicked\":" << int(w.m_clicked) << ",\"dirty\":" << int(w.m_dirty) << ",\"tooltip\":";
-        WriteText(out, w.m_tooltip);
+        WriteText(out, w.m_tooltip.get());
         if (w.m_type == static_cast<int32_t>(GuiType::Dialog)) {
             const auto& d = reinterpret_cast<const GuiDialogData&>(w);
             out << ",\"name\":";

@@ -558,7 +558,7 @@ ListSnapshot SnapshotList(List* list)
     for (auto** it = list->m_cellsBegin; it != list->m_cellsEnd; ++it) {
         const auto* cell = *it;
         const auto* widget = static_cast<ui::GuiText*>(cell->m_widget);
-        const auto* text = widget->m_text ? widget->m_text : widget->m_ownedText;
+        const auto* text = widget->m_text ? widget->m_text : widget->m_ownedText.get();
         out.cells.emplace_back(cell->m_row, widget->m_baseX0, widget->m_baseY0, widget->m_baseX1, widget->m_baseY1, text ? text : u"");
     }
     return out;
