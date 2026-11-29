@@ -1,5 +1,7 @@
 #include "importer/src/writers/resource_convert.h"
 
+#include "core/byte_reader.h"
+
 #include "importer/src/source/pe_file.h"
 #include "importer/src/source/source.h"
 
@@ -19,16 +21,6 @@ constexpr uint16_t kResCursor = 1;
 constexpr uint16_t kResIcon = 3;
 constexpr uint16_t kResGroupCursor = 12;
 constexpr uint16_t kResGroupIcon = 14;
-
-uint16_t U16(std::span<const uint8_t> b, size_t at)
-{
-    return uint16_t(b[at] | b[at + 1] << 8);
-}
-
-uint32_t U32(std::span<const uint8_t> b, size_t at)
-{
-    return uint32_t(U16(b, at)) | uint32_t(U16(b, at + 2)) << 16;
-}
 
 void Put16(std::vector<uint8_t>& out, uint32_t v)
 {
@@ -66,12 +58,12 @@ private:
     std::optional<uint32_t> Entry(uint32_t dir, uint32_t key) const
     {
         if (dir + 16 > m_data.size()) return std::nullopt;
-        const size_t named = U16(m_data, dir + 12);
-        const size_t ids = U16(m_data, dir + 14);
+        const size_t named = Read<uint16_t>(m_data, dir + 12).value();
+        const size_t ids = Read<uint16_t>(m_data, dir + 14).value();
         for (size_t i = named; i < named + ids; ++i) {
             const size_t at = dir + 16 + i * 8;
             if (at + 8 > m_data.size()) return std::nullopt;
-            if (U32(m_data, at) == key) return U32(m_data, at + 4);
+            if (Read<uint32_t>(m_data, at).value() == key) return Read<uint32_t>(m_data, at + 4).value();
         }
         return std::nullopt;
     }
@@ -86,11 +78,12 @@ private:
     // The first entry (any language) of the directory at `dir` must be a data entry.
     std::optional<std::span<const uint8_t>> Leaf(uint32_t dir) const
     {
-        if (dir + 24 > m_data.size() || U16(m_data, dir + 12) + U16(m_data, dir + 14) == 0) return std::nullopt;
-        const uint32_t entry = U32(m_data, dir + 20);
+        if (dir + 24 > m_data.size() || Read<uint16_t>(m_data, dir + 12).value() + Read<uint16_t>(m_data, dir + 14).value() == 0)
+            return std::nullopt;
+        const uint32_t entry = Read<uint32_t>(m_data, dir + 20).value();
         if (entry & 0x80000000u || entry + 16 > m_data.size()) return std::nullopt;
-        const uint32_t rva = U32(m_data, entry);
-        const uint32_t size = U32(m_data, entry + 4);
+        const uint32_t rva = Read<uint32_t>(m_data, entry).value();
+        const uint32_t size = Read<uint32_t>(m_data, entry + 4).value();
         if (rva < m_section.rva || rva - m_section.rva > m_data.size() || size > m_data.size() - (rva - m_section.rva)) return std::nullopt;
         return m_data.subspan(rva - m_section.rva, size);
     }
@@ -125,11 +118,11 @@ bool BuildIconFile(const PeFile& pe, uint16_t groupId, bool cursor, std::vector<
     const Resources resources(pe, *rsrc);
     const auto group = resources.Find(cursor ? kResGroupCursor : kResGroupIcon, groupId);
     const char* kind = cursor ? "cursor" : "icon";
-    if (!group || group->size() < 6 || U16(*group, 2) != (cursor ? 2 : 1)) {
+    if (!group || group->size() < 6 || Read<uint16_t>(*group, 2).value() != (cursor ? 2 : 1)) {
         error = std::string("no group ") + kind + " resource " + std::to_string(groupId);
         return false;
     }
-    const size_t count = U16(*group, 4);
+    const size_t count = Read<uint16_t>(*group, 4).value();
     if (count == 0 || group->size() < 6 + count * 14) {
         error = std::string("group ") + kind + " " + std::to_string(groupId) + " is truncated";
         return false;
@@ -143,7 +136,7 @@ bool BuildIconFile(const PeFile& pe, uint16_t groupId, bool cursor, std::vector<
     size_t offset = 6 + count * 16;
     for (size_t i = 0; i < count; ++i) {
         const size_t at = 6 + i * 14;
-        const uint16_t id = U16(*group, at + 12);
+        const uint16_t id = Read<uint16_t>(*group, at + 12).value();
         const auto image = resources.Find(cursor ? kResCursor : kResIcon, id);
         if (!image || (cursor && image->size() < 4)) {
             error = std::string("group ") + kind + " " + std::to_string(groupId) + " names the missing image " + std::to_string(id);
@@ -154,11 +147,11 @@ bool BuildIconFile(const PeFile& pe, uint16_t groupId, bool cursor, std::vector<
             // Cursor group entry: width, height (doubled, mask included), planes, bits, bytes, id. File entry: the
             // height is the image's, planes and bits hold the hotspot.
             file.push_back(group->data()[at]);
-            file.push_back(uint8_t(U16(*group, at + 2) / 2));
+            file.push_back(uint8_t(Read<uint16_t>(*group, at + 2).value() / 2));
             file.push_back(0);
             file.push_back(0);
-            Put16(file, U16(*image, 0));
-            Put16(file, U16(*image, 2));
+            Put16(file, Read<uint16_t>(*image, 0).value());
+            Put16(file, Read<uint16_t>(*image, 2).value());
         } else {
             file.insert(file.end(), group->begin() + at, group->begin() + at + 8);
         }

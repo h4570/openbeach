@@ -1,5 +1,7 @@
 #include "importer/src/writers/map_convert.h"
 
+#include "core/byte_reader.h"
+
 #include "core/image_decode.h"
 #include "formats/map_pack.h"
 
@@ -8,10 +10,6 @@
 
 namespace obl::convert {
 namespace {
-uint32_t U32(std::span<const uint8_t> b, size_t at)
-{
-    return b[at] | (uint32_t(b[at + 1]) << 8) | (uint32_t(b[at + 2]) << 16) | (uint32_t(b[at + 3]) << 24);
-}
 bool Fail(std::string& error, const char* message)
 {
     error = message;
@@ -25,7 +23,7 @@ bool DecodeMapTerrain(std::span<const uint8_t> bytes, std::vector<uint8_t>& indi
     indices.resize(128 * 128);
     for (size_t x = 0; x < 128; ++x)
         for (size_t y = 0; y < 128; ++y) {
-            const auto value = U32(bytes, (x * 128 + y) * 4);
+            const auto value = Read<uint32_t>(bytes, (x * 128 + y) * 4).value();
             const auto found = std::find(std::begin(map_pack::kTerrainFlags), std::end(map_pack::kTerrainFlags), value);
             if (found == std::end(map_pack::kTerrainFlags)) {
                 error = "unrecognized terrain flag " + std::to_string(value) + " at " + std::to_string(x) + "," + std::to_string(y);
@@ -95,7 +93,7 @@ bool DecodeMapBlock(std::span<const uint8_t> bytes, std::vector<uint16_t>& words
         } else {
             if (!literals(a & 3) || decoded.size() != 65536 || at != bytes.size()) return Fail(error, "invalid RefPack end");
             words.resize(32768);
-            for (size_t i = 0; i < words.size(); ++i) words[i] = uint16_t(decoded[i * 2] | (decoded[i * 2 + 1] << 8));
+            for (size_t i = 0; i < words.size(); ++i) words[i] = Read<uint16_t>(decoded, i * 2).value();
             return true;
         }
         if (!literals(literalCount) || distance > decoded.size() || count > 65536 - decoded.size())
@@ -107,10 +105,10 @@ bool DecodeMapBlock(std::span<const uint8_t> bytes, std::vector<uint16_t>& words
 
 bool DecodeMapWater(std::span<const uint8_t> bytes, std::vector<uint8_t>& sheet, std::string& error)
 {
-    if (bytes.size() < 124 || U32(bytes, 0) != bytes.size() - 124) return Fail(error, "invalid water animation size");
+    if (bytes.size() < 124 || Read<uint32_t>(bytes, 0).value() != bytes.size() - 124) return Fail(error, "invalid water animation size");
     sheet.assign(1920 * 512, 0);
     for (size_t frame = 0; frame < 15; ++frame) {
-        const auto offset = U32(bytes, 4 + frame * 4), runs = U32(bytes, 64 + frame * 4);
+        const auto offset = Read<uint32_t>(bytes, 4 + frame * 4).value(), runs = Read<uint32_t>(bytes, 64 + frame * 4).value();
         if (offset > bytes.size() - 124 || runs > bytes.size() - 124 - offset) return Fail(error, "invalid water frame range");
         size_t pixel = 0;
         for (size_t i = 0; i < runs; ++i) {

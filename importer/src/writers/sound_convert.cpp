@@ -1,4 +1,6 @@
 #include "importer/src/writers/sound_convert.h"
+
+#include "core/byte_reader.h"
 #include "importer/src/readers/save/save_stream.h"
 #include "importer/src/source/source.h"
 #include "core/ascii_case.h"
@@ -14,11 +16,6 @@ constexpr size_t kRecordSize = 40;
 constexpr size_t kNameSize = 32;
 constexpr uint64_t kMaxIndexBytes = 1u << 20;
 constexpr uint64_t kMaxSampleBytes = 64u << 20;
-
-uint32_t U32(const uint8_t* p)
-{
-    return p[0] | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24;
-}
 
 // The file name of a sample: ASCII, ".wav" dropped (any case), lowercase, and a content key (lowercase letters, digits and '_').
 bool SampleName(const uint8_t* field, std::string& name)
@@ -52,8 +49,8 @@ bool ParseSampleIndex(std::span<const uint8_t> header, uint64_t samplesSize, std
     for (size_t at = 0; at < header.size(); at += kRecordSize) {
         const uint8_t* record = header.data() + at;
         SoundSample sample;
-        sample.offset = U32(record);
-        sample.size = U32(record + 4);
+        sample.offset = Read<uint32_t>(header, at).value();
+        sample.size = Read<uint32_t>(header, at + 4).value();
         if (!SampleName(record + 8, sample.name)) {
             error = "sample name is not a content key at record " + std::to_string(at / kRecordSize);
             return false;
@@ -78,7 +75,7 @@ bool ParseSampleIndex(std::span<const uint8_t> header, uint64_t samplesSize, std
 bool IsWaveFile(std::span<const uint8_t> bytes)
 {
     if (bytes.size() < 12 || std::memcmp(bytes.data(), "RIFF", 4) != 0 || std::memcmp(bytes.data() + 8, "WAVE", 4) != 0) return false;
-    return uint64_t(U32(bytes.data() + 4)) + 8 == bytes.size();
+    return static_cast<uint64_t>(Read<uint32_t>(bytes, 4).value()) + 8 == bytes.size();
 }
 
 bool ConvertSamples(const ByteSource& source, PackSink& out, int& files, std::string& error)

@@ -1,24 +1,11 @@
 #include "importer/src/source/pe_file.h"
 
+#include "core/byte_reader.h"
+
 #include <algorithm>
 #include <cstring>
 
 namespace obl::convert {
-
-namespace {
-
-uint32_t LoadU32(const uint8_t* p)
-{
-    return static_cast<uint32_t>(p[0]) | static_cast<uint32_t>(p[1]) << 8 | static_cast<uint32_t>(p[2]) << 16 |
-            static_cast<uint32_t>(p[3]) << 24;
-}
-
-uint16_t LoadU16(const uint8_t* p)
-{
-    return static_cast<uint16_t>(p[0] | p[1] << 8);
-}
-
-} // namespace
 
 std::optional<PeFile> PeFile::Parse(std::vector<uint8_t> bytes, std::string& error)
 {
@@ -27,36 +14,36 @@ std::optional<PeFile> PeFile::Parse(std::vector<uint8_t> bytes, std::string& err
         error = "not an MZ executable";
         return std::nullopt;
     }
-    const uint32_t pe = LoadU32(&bytes[0x3C]);
+    const uint32_t pe = obl::Read<uint32_t>(bytes, 0x3C).value();
     if (pe > bytes.size() || bytes.size() - pe < 24 || std::memcmp(&bytes[pe], "PE\0\0", 4) != 0) {
         error = "no PE header";
         return std::nullopt;
     }
-    if (LoadU16(&bytes[pe + 4]) != 0x14C) {
+    if (obl::Read<uint16_t>(bytes, pe + 4).value() != 0x14C) {
         error = "not an i386 image";
         return std::nullopt;
     }
-    const uint16_t count = LoadU16(&bytes[pe + 6]);
-    const uint16_t optionalSize = LoadU16(&bytes[pe + 20]);
+    const uint16_t count = obl::Read<uint16_t>(bytes, pe + 6).value();
+    const uint16_t optionalSize = obl::Read<uint16_t>(bytes, pe + 20).value();
     const size_t optional = size_t{pe} + 24;
     const size_t table = optional + optionalSize;
-    if (optionalSize < 96 || table + size_t{count} * 40 > bytes.size() || LoadU16(&bytes[optional]) != 0x10B) {
+    if (optionalSize < 96 || table + size_t{count} * 40 > bytes.size() || obl::Read<uint16_t>(bytes, optional).value() != 0x10B) {
         error = "not a PE32 optional header or truncated section table";
         return std::nullopt;
     }
 
     PeFile file;
-    file.imageBase_ = LoadU32(&bytes[optional + 28]);
+    file.imageBase_ = obl::Read<uint32_t>(bytes, optional + 28).value();
     for (uint16_t i = 0; i < count; ++i) {
-        const uint8_t* s = &bytes[table + size_t{i} * 40];
+        const auto sectionBytes = std::span<const uint8_t>(bytes).subspan(table + size_t{i} * 40, 40);
         PeSection section;
-        const char* name = reinterpret_cast<const char*>(s);
+        const char* name = reinterpret_cast<const char*>(sectionBytes.data());
         section.name.assign(name, std::find(name, name + 8, '\0'));
-        section.virtualSize = LoadU32(s + 8);
-        section.rva = LoadU32(s + 12);
-        section.rawSize = LoadU32(s + 16);
-        section.rawOffset = LoadU32(s + 20);
-        section.characteristics = LoadU32(s + 36);
+        section.virtualSize = obl::Read<uint32_t>(sectionBytes, 8).value();
+        section.rva = obl::Read<uint32_t>(sectionBytes, 12).value();
+        section.rawSize = obl::Read<uint32_t>(sectionBytes, 16).value();
+        section.rawOffset = obl::Read<uint32_t>(sectionBytes, 20).value();
+        section.characteristics = obl::Read<uint32_t>(sectionBytes, 36).value();
         if (section.rawOffset > bytes.size() || bytes.size() - section.rawOffset < section.rawSize) {
             error = "section " + section.name + " lies outside the file";
             return std::nullopt;
@@ -106,9 +93,7 @@ std::span<const uint8_t> PeFile::Read(uint32_t va, uint32_t size) const
 
 std::optional<uint32_t> PeFile::ReadU32(uint32_t va) const
 {
-    auto bytes = Read(va, 4);
-    if (bytes.empty()) return std::nullopt;
-    return LoadU32(bytes.data());
+    return obl::Read<uint32_t>(Read(va, sizeof(uint32_t)), 0);
 }
 
 std::optional<std::string_view> PeFile::CString(uint32_t va, size_t maxLength) const

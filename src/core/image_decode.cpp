@@ -1,4 +1,6 @@
 #include "core/image_decode.h"
+
+#include "core/byte_reader.h"
 #include "core/ascii_case.h"
 #include "core/png_read.h"
 #include <fstream>
@@ -19,8 +21,7 @@ struct Reader {
     size_t size;
 
     bool Has(uint64_t offset, uint64_t length) const { return offset <= size && length <= size - offset; }
-    uint16_t U16(uint64_t at) const { return static_cast<uint16_t>(data[at] | (data[at + 1] << 8)); }
-    uint32_t U32(uint64_t at) const { return U16(at) | (static_cast<uint32_t>(U16(at + 2)) << 16); }
+    template<class T> T Read(uint64_t offset) const { return obl::Read<T>({data, size}, offset).value(); }
 };
 
 bool Allocate(Image& image, int32_t width, int32_t height, int32_t bpp, bool palette)
@@ -130,7 +131,7 @@ bool ReadArray(const Reader& file, uint32_t pointerOrValue, uint64_t count, std:
     if (count > 1) {
         if (!file.Has(pointerOrValue, count * 4)) return false;
         out.resize(static_cast<size_t>(count));
-        for (uint64_t i = 0; i < count; ++i) out[static_cast<size_t>(i)] = file.U32(pointerOrValue + i * 4);
+        for (uint64_t i = 0; i < count; ++i) out[static_cast<size_t>(i)] = file.Read<uint32_t>(pointerOrValue + i * 4);
     } else if (count == 1) {
         out.assign(1, pointerOrValue);
     }
@@ -141,13 +142,13 @@ bool ReadArray(const Reader& file, uint32_t pointerOrValue, uint64_t count, std:
 bool TiffReadIfd(const Reader& file, uint32_t ifd, TiffInfo& info)
 {
     if (!file.Has(ifd, 2)) return false;
-    uint32_t entries = file.U16(ifd);
+    uint32_t entries = file.Read<uint16_t>(ifd);
     uint64_t at = ifd + 2ull;
     for (uint32_t i = 0; i < entries; ++i, at += 12) {
         if (!file.Has(at, 12)) return false;
-        uint32_t tag = file.U16(at);
-        uint32_t count = file.U32(at + 4);
-        uint32_t value = file.U32(at + 8);
+        uint32_t tag = file.Read<uint16_t>(at);
+        uint32_t count = file.Read<uint32_t>(at + 4);
+        uint32_t value = file.Read<uint32_t>(at + 8);
         switch (tag) {
         case 0x100: info.width = value; break;
         case 0x101: info.length = value; break;
@@ -260,7 +261,7 @@ bool TiffReadColorMap(const Reader& file, uint32_t at, Image& out)
 {
     if (!file.Has(at, 1536)) return false;
     for (int channel = 0; channel < 3; ++channel)
-        for (int i = 0; i < 256; ++i) out.palette[i * 3 + channel] = TiffColorToByte(file.U16(at + (channel * 256 + i) * 2ull));
+        for (int i = 0; i < 256; ++i) out.palette[i * 3 + channel] = TiffColorToByte(file.Read<uint16_t>(at + (channel * 256 + i) * 2ull));
     return true;
 }
 
@@ -294,11 +295,11 @@ bool DecodeTgaImpl(const uint8_t* data, size_t size, Image& out)
     uint32_t idLength = data[0];
     uint32_t colorMapType = data[1];
     uint32_t imageType = data[2];
-    uint32_t colorMapStart = file.U16(3);
-    uint32_t colorMapLength = file.U16(5);
+    uint32_t colorMapStart = file.Read<uint16_t>(3);
+    uint32_t colorMapLength = file.Read<uint16_t>(5);
     uint32_t colorMapDepth = data[7];
-    uint32_t width = file.U16(12);
-    uint32_t height = file.U16(14);
+    uint32_t width = file.Read<uint16_t>(12);
+    uint32_t height = file.Read<uint16_t>(14);
     uint32_t bpp = data[16];
     uint32_t descriptor = data[17];
 
@@ -340,9 +341,9 @@ bool DecodeTgaImpl(const uint8_t* data, size_t size, Image& out)
 bool DecodeTiffImpl(const uint8_t* data, size_t size, Image& out)
 {
     Reader file{data, size};
-    if (size < 8 || file.U16(0) != 0x4949 || file.U16(2) != 0x2a) return false;
+    if (size < 8 || file.Read<uint16_t>(0) != 0x4949 || file.Read<uint16_t>(2) != 0x2a) return false;
     TiffInfo info;
-    if (!TiffReadIfd(file, file.U32(4), info)) return false;
+    if (!TiffReadIfd(file, file.Read<uint32_t>(4), info)) return false;
 
     if (info.width > 0x7fffffffu || info.length > 0x7fffffffu) return false;
     bool palette = info.colorMap != 0;

@@ -1,5 +1,7 @@
 #include "game/ui/sound_bank.h"
 
+#include "core/byte_reader.h"
+
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <cstring>
@@ -17,10 +19,6 @@ std::string Key(const char* name)
     for (char& c : key)
         if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
     return key;
-}
-uint32_t U32(const uint8_t* p)
-{
-    return p[0] | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24;
 }
 std::mutex g_waveMutex;
 struct WaveHint {
@@ -140,8 +138,9 @@ size_t SoundBank::CachedBytes() const
 bool DecodeWave(std::span<const uint8_t> bytes, Wave& wave)
 {
     wave = {};
-    if (bytes.size() < 12 || std::memcmp(bytes.data(), "RIFF", 4) || std::memcmp(bytes.data() + 8, "WAVE", 4) ||
-            uint64_t(U32(bytes.data() + 4)) + 8 > bytes.size())
+    const auto riffSize = Read<uint32_t>(bytes, 4);
+    if (!riffSize || bytes.size() < 12 || std::memcmp(bytes.data(), "RIFF", 4) || std::memcmp(bytes.data() + 8, "WAVE", 4) ||
+            static_cast<uint64_t>(*riffSize) + 8 > bytes.size())
         return false;
     SDL_AudioSpec spec{};
     std::lock_guard lock(g_waveMutex);
@@ -160,15 +159,15 @@ bool DecodeWave(std::span<const uint8_t> bytes, Wave& wave)
         wave.rate = spec.freq;
         wave.pcm.resize(length / sizeof(int16_t));
         std::memcpy(wave.pcm.data(), data, length);
-        const size_t end = size_t(U32(bytes.data() + 4)) + 8;
+        const size_t end = static_cast<size_t>(*riffSize) + 8;
         for (size_t p = 12; p + 8 <= end;) {
-            uint32_t size = U32(bytes.data() + p + 4);
+            uint32_t size = Read<uint32_t>(bytes, p + 4).value();
             if (uint64_t(p) + 8 + size > end) {
                 ok = false;
                 break;
             }
             if (!std::memcmp(bytes.data() + p, "fact", 4) && size >= 4) {
-                uint64_t frames = U32(bytes.data() + p + 8);
+                uint64_t frames = Read<uint32_t>(bytes, p + 8).value();
                 if (frames && frames * spec.channels < wave.pcm.size()) wave.pcm.resize(static_cast<size_t>(frames * spec.channels));
             }
             p += 8ull + size + (size & 1);

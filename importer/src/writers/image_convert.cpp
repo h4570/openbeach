@@ -1,5 +1,7 @@
 #include "importer/src/writers/image_convert.h"
 
+#include "core/byte_reader.h"
+
 #include "formats/palette_modifiers_pack.h"
 #include "core/image_decode.h"
 #include "core/png_write.h"
@@ -15,14 +17,6 @@
 namespace obl::convert {
 namespace {
 
-uint16_t U16(std::span<const uint8_t> b, size_t at)
-{
-    return b[at] | (b[at + 1] << 8);
-}
-uint32_t U32(std::span<const uint8_t> b, size_t at)
-{
-    return U16(b, at) | (uint32_t(U16(b, at + 2)) << 16);
-}
 bool Has(std::span<const uint8_t> b, size_t at, size_t size)
 {
     return at <= b.size() && size <= b.size() - at;
@@ -49,10 +43,10 @@ bool Tga(std::span<const uint8_t> b, bool cursor, int& width, int& height, std::
     if ((!indexed && type != 2 && type != 10) || b[1] != (indexed ? 1 : 0) ||
             (indexed ? depth != 8 || b[7] != 24 : depth != 16 && depth != 24 && depth != 32) || (b[17] & 0xc0) || (cursor && !indexed))
         return Fail(error, "unsupported TGA layout");
-    width = U16(b, 12);
-    height = U16(b, 14);
+    width = Read<uint16_t>(b, 12).value();
+    height = Read<uint16_t>(b, 14).value();
     if (!width || !height || uint64_t(width) * height > 16777216) return Fail(error, "invalid TGA dimensions");
-    const int first = U16(b, 3), colors = U16(b, 5);
+    const int first = Read<uint16_t>(b, 3).value(), colors = Read<uint16_t>(b, 5).value();
     size_t at = 18 + b[0];
     std::vector<uint8_t> palette;
     if (indexed) {
@@ -78,7 +72,7 @@ bool Tga(std::span<const uint8_t> b, bool cursor, int& width, int& height, std::
             dst[3] = cursor && index == 0 ? 0 : 255;
         } else if (depth == 16) {
             // TGA true color is RGB555; bit replication keeps a round trip exact.
-            const auto color = U16(b, pos);
+            const auto color = Read<uint16_t>(b, pos).value();
             for (int c = 0; c < 3; ++c) {
                 const int v = (color >> (10 - c * 5)) & 31;
                 dst[c] = uint8_t((v << 3) | (v >> 2));
@@ -112,25 +106,27 @@ bool Tga(std::span<const uint8_t> b, bool cursor, int& width, int& height, std::
 
 bool IndexedTiff(std::span<const uint8_t> b, int& width, int& height, std::vector<uint8_t>& pixels, std::string& error, bool font = false)
 {
-    if (!Has(b, 0, 8) || U16(b, 0) != 0x4949 || U16(b, 2) != 42) return Fail(error, "unsupported TIFF header");
-    const size_t ifd = U32(b, 4);
+    if (!Has(b, 0, 8) || Read<uint16_t>(b, 0).value() != 0x4949 || Read<uint16_t>(b, 2).value() != 42)
+        return Fail(error, "unsupported TIFF header");
+    const size_t ifd = Read<uint32_t>(b, 4).value();
     if (!Has(b, ifd, 2)) return Fail(error, "truncated TIFF IFD");
-    const int entries = U16(b, ifd);
+    const int entries = Read<uint16_t>(b, ifd).value();
     if (!Has(b, ifd + 2, size_t(entries) * 12 + 4)) return Fail(error, "truncated TIFF tags");
     std::map<int, std::vector<uint32_t>> tags;
     const std::set<int> used = {256, 257, 258, 259, 262, 273, 274, 277, 278, 279, 284};
     for (int i = 0; i < entries; ++i) {
         const size_t e = ifd + 2 + i * 12;
-        const int tag = U16(b, e);
+        const int tag = Read<uint16_t>(b, e).value();
         if (tag == 322 || tag == 323 || tag == 324 || tag == 325) return Fail(error, "tiled indexed TIFF is unsupported");
         if (!used.contains(tag)) continue;
-        const int type = U16(b, e + 2);
-        const size_t n = U32(b, e + 4), stride = type == 3 ? 2 : 4;
+        const int type = Read<uint16_t>(b, e + 2).value();
+        const size_t n = Read<uint32_t>(b, e + 4).value(), stride = type == 3 ? 2 : 4;
         if ((type != 3 && type != 4) || !n || n > 65536 || tags.contains(tag)) return Fail(error, "invalid TIFF tag");
-        const size_t at = n * stride <= 4 ? e + 8 : U32(b, e + 8);
+        const size_t at = n * stride <= 4 ? e + 8 : Read<uint32_t>(b, e + 8).value();
         if (!Has(b, at, n * stride)) return Fail(error, "truncated TIFF tag values");
         auto& values = tags[tag];
-        for (size_t j = 0; j < n; ++j) values.push_back(stride == 2 ? U16(b, at + j * stride) : U32(b, at + j * stride));
+        for (size_t j = 0; j < n; ++j)
+            values.push_back(stride == 2 ? Read<uint16_t>(b, at + j * stride).value() : Read<uint32_t>(b, at + j * stride).value());
     }
     auto scalar = [&](int tag, uint32_t fallback) {
         auto it = tags.find(tag);

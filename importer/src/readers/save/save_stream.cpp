@@ -1,5 +1,7 @@
 #include "importer/src/readers/save/save_stream.h"
 
+#include "core/byte_reader.h"
+
 #include <array>
 #include <bit>
 #include <cstdio>
@@ -27,13 +29,6 @@ bool Counted(SaveTag tag)
 {
     return tag == SaveTag::Class || tag == SaveTag::String || tag == SaveTag::WideString || tag == SaveTag::IntArray ||
             tag == SaveTag::ByteArray || tag == SaveTag::FloatArray;
-}
-
-uint32_t LittleEndian(std::span<const uint8_t> bytes)
-{
-    uint32_t value = 0;
-    for (size_t i = 0; i < bytes.size(); ++i) value |= uint32_t(bytes[i]) << (i * 8);
-    return value;
 }
 
 bool Fail(size_t offset, std::string_view why, std::string& error)
@@ -64,7 +59,12 @@ uint32_t SaveRecord::Bits(size_t index) const
 {
     const size_t width = Width(tag);
     if (index >= count || index >= bytes.size() / width) return 0;
-    return LittleEndian(bytes.subspan(index * width, width));
+    const size_t byteOffset = index * width;
+    switch (width) {
+    case 1: return Read<uint8_t>(bytes, byteOffset).value();
+    case 2: return Read<uint16_t>(bytes, byteOffset).value();
+    default: return Read<uint32_t>(bytes, byteOffset).value();
+    }
 }
 
 std::string_view SaveRecord::Text() const
@@ -92,8 +92,9 @@ bool SaveStream::Next(SaveRecord& record, std::string& error)
     const auto tag = static_cast<SaveTag>(rawTag);
     uint32_t count = 1;
     if (Counted(tag)) {
-        if (m_bytes.size() - pos < 4) return Fail(m_offset, "truncated record count", error);
-        count = LittleEndian(m_bytes.subspan(pos, 4));
+        const auto storedCount = Read<uint32_t>(m_bytes, pos);
+        if (!storedCount) return Fail(m_offset, "truncated record count", error);
+        count = *storedCount;
         pos += 4;
         if (count > INT32_MAX) return Fail(m_offset, "negative record count", error);
     }

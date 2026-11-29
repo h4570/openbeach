@@ -1,5 +1,7 @@
 #include "importer/src/source/cabinet.h"
 
+#include "core/byte_reader.h"
+
 #include "importer/src/source/source.h"
 
 #include "core/ascii_case.h"
@@ -44,24 +46,8 @@ public:
     explicit HeaderReader(const std::vector<uint8_t>& bytes) : bytes_(bytes) {}
 
     bool Has(uint64_t at, size_t width) const { return at <= bytes_.size() && bytes_.size() - at >= width; }
-    // At most 8 bytes: a wider shift is undefined (UBSan caught the file table's bounds check reading 87 bytes).
-    std::optional<uint64_t> Read(uint64_t at, size_t width) const
-    {
-        if (width > 8 || !Has(at, width)) return std::nullopt;
-        uint64_t v = 0;
-        for (size_t i = 0; i < width; ++i) v |= static_cast<uint64_t>(bytes_[static_cast<size_t>(at) + i]) << (8 * i);
-        return v;
-    }
-    std::optional<uint32_t> U32(uint64_t at) const
-    {
-        auto v = Read(at, 4);
-        return v ? std::optional<uint32_t>(static_cast<uint32_t>(*v)) : std::nullopt;
-    }
-    std::optional<uint16_t> U16(uint64_t at) const
-    {
-        auto v = Read(at, 2);
-        return v ? std::optional<uint16_t>(static_cast<uint16_t>(*v)) : std::nullopt;
-    }
+    template<class T> std::optional<T> Read(uint64_t offset) const { return obl::Read<T>(bytes_, offset); }
+
     // A NUL-terminated name in the CD's code page (Windows-1252), as UTF-8.
     std::optional<std::string> Name(uint64_t at) const
     {
@@ -125,13 +111,13 @@ std::optional<Cabinet> Cabinet::Open(const ByteSource& source, std::string_view 
         return std::nullopt;
     };
 
-    if (hdr.U32(0) != kSignature) return fail("not an InstallShield cabinet header");
-    if (hdr.U32(4) != kVersion) return fail("unsupported InstallShield version (only that of the Beach Life CDs is read)");
-    const uint64_t desc = hdr.U32(12).value_or(0);
-    const auto fileTable = hdr.U32(desc + kFileTableOffset);
-    const auto directoryCount = hdr.U32(desc + kDirectoryCount);
-    const auto fileCount = hdr.U32(desc + kFileCount);
-    const auto fileTable2 = hdr.U32(desc + kFileTableOffset2);
+    if (hdr.Read<uint32_t>(0) != kSignature) return fail("not an InstallShield cabinet header");
+    if (hdr.Read<uint32_t>(4) != kVersion) return fail("unsupported InstallShield version (only that of the Beach Life CDs is read)");
+    const uint64_t desc = hdr.Read<uint32_t>(12).value_or(0);
+    const auto fileTable = hdr.Read<uint32_t>(desc + kFileTableOffset);
+    const auto directoryCount = hdr.Read<uint32_t>(desc + kDirectoryCount);
+    const auto fileCount = hdr.Read<uint32_t>(desc + kFileCount);
+    const auto fileTable2 = hdr.Read<uint32_t>(desc + kFileTableOffset2);
     if (desc < kCommonHeaderSize || !fileTable || !directoryCount || !fileCount || !fileTable2) return fail("truncated cab descriptor");
     // Refused before anything is sized by the count: a damaged one would ask for gigabytes.
     if (*fileCount > bytes.size() / kFileDescriptorSize) return fail("truncated file table");
@@ -139,7 +125,7 @@ std::optional<Cabinet> Cabinet::Open(const ByteSource& source, std::string_view 
 
     std::vector<std::string> directories;
     for (uint32_t i = 0; i < *directoryCount; ++i) {
-        auto nameOffset = hdr.U32(table + 4 * uint64_t{i});
+        auto nameOffset = hdr.Read<uint32_t>(table + 4 * uint64_t{i});
         auto name = nameOffset ? hdr.Name(table + *nameOffset) : std::nullopt;
         if (!name) return fail("bad directory name " + std::to_string(i));
         std::replace(name->begin(), name->end(), '\\', '/');
@@ -149,17 +135,17 @@ std::optional<Cabinet> Cabinet::Open(const ByteSource& source, std::string_view 
     // File groups own index ranges of the file table.
     std::vector<std::string> groupOf(*fileCount);
     for (size_t slot = 0; slot < kFileGroupSlots; ++slot) {
-        auto node = hdr.U32(desc + kFileGroupOffsets + 4 * slot);
+        auto node = hdr.Read<uint32_t>(desc + kFileGroupOffsets + 4 * slot);
         if (!node) return fail("truncated file group table");
         for (size_t guard = 0; *node != 0; ++guard) {
-            auto descriptor = hdr.U32(desc + *node + 4);
-            auto next = hdr.U32(desc + *node + 8);
+            auto descriptor = hdr.Read<uint32_t>(desc + *node + 4);
+            auto next = hdr.Read<uint32_t>(desc + *node + 8);
             if (!descriptor || !next || guard > *fileCount) return fail("bad file group list");
             const uint64_t group = desc + *descriptor;
-            auto nameOffset = hdr.U32(group);
+            auto nameOffset = hdr.Read<uint32_t>(group);
             auto name = nameOffset ? hdr.Name(desc + *nameOffset) : std::nullopt;
-            auto first = hdr.U32(group + kGroupFirstFile);
-            auto last = hdr.U32(group + kGroupLastFile);
+            auto first = hdr.Read<uint32_t>(group + kGroupFirstFile);
+            auto last = hdr.Read<uint32_t>(group + kGroupLastFile);
             if (!name || !first || !last || *first > *last || *last >= *fileCount) return fail("bad file group descriptor");
             for (uint32_t i = *first; i <= *last; ++i) {
                 if (!groupOf[i].empty()) return fail("file " + std::to_string(i) + " is in two groups");
@@ -175,19 +161,19 @@ std::optional<Cabinet> Cabinet::Open(const ByteSource& source, std::string_view 
     cabinet.directory_ = slash == std::string_view::npos ? std::string() : std::string(headerPath.substr(0, slash));
     for (uint32_t i = 0; i < *fileCount; ++i) {
         const uint64_t fd = table + *fileTable2 + uint64_t{i} * kFileDescriptorSize;
-        auto flags = hdr.U16(fd + kFdFlags);
+        auto flags = hdr.Read<uint16_t>(fd + kFdFlags);
         if (!flags || !hdr.Has(fd, kFileDescriptorSize)) return fail("truncated file table");
         if (*flags & CabinetFile::kInvalid) continue;
         CabinetFile file;
         file.index = i;
         file.flags = *flags;
-        file.size = *hdr.Read(fd + kFdSize, 8);
-        file.compressedSize = *hdr.Read(fd + kFdCompressedSize, 8);
-        file.offset = *hdr.Read(fd + kFdOffset, 8);
+        file.size = *hdr.Read<uint64_t>(fd + kFdSize);
+        file.compressedSize = *hdr.Read<uint64_t>(fd + kFdCompressedSize);
+        file.offset = *hdr.Read<uint64_t>(fd + kFdOffset);
         std::copy_n(bytes.begin() + static_cast<ptrdiff_t>(fd + kFdMd5), file.md5.size(), file.md5.begin());
-        file.volume = *hdr.U16(fd + kFdVolume);
-        const uint16_t directory = *hdr.U16(fd + kFdDirectory);
-        auto name = hdr.Name(table + *hdr.U32(fd + kFdName));
+        file.volume = *hdr.Read<uint16_t>(fd + kFdVolume);
+        const uint16_t directory = *hdr.Read<uint16_t>(fd + kFdDirectory);
+        auto name = hdr.Name(table + *hdr.Read<uint32_t>(fd + kFdName));
         if (!name || directory >= directories.size()) return fail("bad name of file " + std::to_string(i));
         file.path = directories[directory].empty() ? *name : directories[directory] + "/" + *name;
         file.group = groupOf[i];
@@ -227,7 +213,7 @@ bool Cabinet::Extract(const CabinetFile& file, const std::function<bool(std::spa
     std::vector<uint8_t> commonBytes(kCommonHeaderSize);
     const bool commonRead = source.Read(*volumePath, 0, commonBytes);
     const HeaderReader volume(commonBytes);
-    if (!commonRead || volume.U32(0) != kSignature || volume.U32(4) != kVersion)
+    if (!commonRead || volume.Read<uint32_t>(0) != kSignature || volume.Read<uint32_t>(4) != kVersion)
         return fail(volumeName + " is not a matching cabinet volume");
 
     // The stored bytes must lie inside this volume: a file running past its end would be split, which is refused.
@@ -272,7 +258,7 @@ bool Cabinet::Extract(const CabinetFile& file, const std::function<bool(std::spa
         for (uint64_t left = file.compressedSize; left > 0;) {
             uint8_t lengthBytes[2];
             if (left < 2 || !readNext(lengthBytes, 2)) return fail("truncated chunk header");
-            const size_t length = lengthBytes[0] | static_cast<size_t>(lengthBytes[1]) << 8;
+            const size_t length = Read<uint16_t>(lengthBytes, 0).value();
             left -= 2;
             if (length > left) return fail("chunk runs past the stored size");
             input.resize(length);

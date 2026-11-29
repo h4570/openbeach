@@ -1,4 +1,6 @@
 // ISO 9660 (ECMA-119) with the Joliet extension, read-only and lazily: a directory is parsed when it is first listed.
+
+#include "core/byte_reader.h"
 // Every extent is checked against the image size, so a damaged image gives errors, never reads past its end.
 
 #include "importer/web/web_source.h"
@@ -18,12 +20,6 @@ constexpr uint64_t kMaxDescriptors = 64;
 // No directory of a game disc comes near this; a larger one is damage.
 constexpr uint32_t kMaxDirectoryBytes = 16u << 20;
 constexpr size_t kRecordHeader = 33;
-
-uint32_t Le32(const uint8_t* p)
-{
-    return static_cast<uint32_t>(p[0]) | static_cast<uint32_t>(p[1]) << 8 | static_cast<uint32_t>(p[2]) << 16 |
-            static_cast<uint32_t>(p[3]) << 24;
-}
 
 struct Extent {
     uint64_t offset = 0; // byte offset in the image
@@ -168,15 +164,16 @@ private:
                 continue;
             }
             if (length < kRecordHeader || at + length > bytes.size()) return nullptr;
-            const uint8_t* record = bytes.data() + at;
+            const auto record = std::span<const uint8_t>(bytes).subspan(at, length);
             at += length;
             const size_t idLength = record[32];
             if (kRecordHeader + idLength > length) return nullptr;
             if (idLength == 1 && (record[33] == 0 || record[33] == 1)) continue; // "." and ".."
             const uint8_t flags = record[25];
-            const Extent extent{static_cast<uint64_t>(Le32(record + 2)) * kSectorSize, Le32(record + 10)};
+            const Extent extent{
+                    static_cast<uint64_t>(obl::Read<uint32_t>(record, 2).value()) * kSectorSize, obl::Read<uint32_t>(record, 10).value()};
             if (extent.offset > size_ || extent.size > size_ - extent.offset) return nullptr;
-            std::string name = DecodeName(record + 33, idLength, joliet_);
+            std::string name = DecodeName(record.data() + 33, idLength, joliet_);
             if (name.empty() || name == "." || name == ".." || name.find('/') != std::string::npos) return nullptr;
             // The records of a multi-extent file follow each other; all but the last carry flag 0x80.
             if (!children.empty() && continued && children.back().name == name) {
@@ -209,8 +206,9 @@ std::unique_ptr<ByteSource> OpenIsoSource(uint64_t size, ReadAt read, std::strin
         const uint8_t type = sector[0];
         if (type == 255) break; // the set terminator
         if (type != 1 && type != 2) continue;
-        const uint8_t* root = sector.data() + 156;
-        const Extent extent{static_cast<uint64_t>(Le32(root + 2)) * kSectorSize, Le32(root + 10)};
+        const auto root = std::span<const uint8_t>(sector).subspan(156);
+        const Extent extent{
+                static_cast<uint64_t>(obl::Read<uint32_t>(root, 2).value()) * kSectorSize, obl::Read<uint32_t>(root, 10).value()};
         if (root[0] < kRecordHeader || (root[25] & 0x02) == 0 || extent.offset > size || extent.size > size - extent.offset) continue;
         Node node{"", true, {extent}};
         // Joliet: a supplementary descriptor whose escape sequence names UCS-2 level 1, 2 or 3.
