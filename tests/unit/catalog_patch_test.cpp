@@ -161,9 +161,14 @@ OBL_TEST_CASE("catalog_patch.refuses_a_bad_patch_and_names_the_mod")
     game.Patch("mod_a", {{"buildings", {"named"}}});
     refuse("key differs");
 
-    // The opening hours of the pack fill the engine's table already.
-    game.Record("mod_a", "opening_hours", "day", "late");
-    game.Patch("mod_a", {{"opening_hours", {"late"}}});
+    // Exceeding the opening hours mod headroom (the pack already fills kMaxOpeningHours).
+    json extraHours = json::array();
+    for (int i = 0; i < tables::WorldParams::kModOpeningHours + 1; ++i) {
+        const std::string key = "late_" + std::to_string(i);
+        game.Record("mod_a", "opening_hours", "day", key);
+        extraHours.push_back(key);
+    }
+    game.Patch("mod_a", {{"opening_hours", extraHours}});
     refuse("engine capacity exceeded");
 
     // A malformed patch file.
@@ -292,4 +297,107 @@ OBL_TEST_CASE("catalog_patch.guest_needs_load_headroom_and_refusals")
     // Same key added twice.
     game.Patch("mod_a", {{"commodity_families", {"yoga"}}, {"guest_needs", {"yoga", "yoga"}}});
     refuse("already exists");
+}
+
+OBL_TEST_CASE("catalog_patch.mod_headroom_beyond_full_pack_for_every_kind")
+{
+    ModsGuard guard;
+    Game game;
+    using tables::WorldParams;
+
+    // Pad every catalog category in the pack to 100% of its base kMax* capacity, matching a full pack.
+    const fs::path indexFile = game.pack / "catalog" / "index.json";
+    json index = ReadJson(indexFile);
+    struct Spec {
+        const char* kind;
+        int packCap;
+    };
+    constexpr Spec kSpecs[] = {
+            {"opening_hours", WorldParams::kMaxOpeningHours},
+            {"desires", WorldParams::kMaxDesires},
+            {"staff", WorldParams::kMaxStaff},
+            {"events", WorldParams::kMaxEvents},
+            {"beers", WorldParams::kMaxBeers},
+            {"fines", WorldParams::kMaxFines},
+            {"vehicles", WorldParams::kMaxVehicles},
+            {"tables", WorldParams::kMaxTables},
+            {"scenery", WorldParams::kMaxScenery},
+            {"buildings", WorldParams::kMaxBuildings},
+    };
+    auto templateFor = [&](const char* kind) -> json {
+        const auto& keys = index.at(kind);
+        if (!keys.empty()) return ReadJson(game.pack / "catalog" / kind / (keys.at(0).get<std::string>() + ".json"));
+        const std::string_view k(kind);
+        if (k == "events")
+            return {{"format", "obl.event"}, {"version", 2}, {"key", ""}, {"cost", 100}, {"price", 10}, {"intensity", {1.0, 2.0}}};
+        if (k == "beers")
+            return {{"format", "obl.beer"}, {"version", 2}, {"key", ""}, {"brand", "B"}, {"cocktail", "C"}, {"base_cost", 1},
+                    {"strength_cost", 1}, {"alcohol_strength", 5}, {"price", 5}, {"effect", "happy"}};
+        if (k == "fines") return {{"format", "obl.fine"}, {"version", 2}, {"key", ""}, {"cost", 50}};
+        if (k == "tables")
+            return {{"format", "obl.table"}, {"version", 2}, {"key", ""}, {"name", "T"}, {"table_sprite", "s"}, {"chair_sprite", "c"},
+                    {"sit_down_anim", "a"}, {"get_up_anim", "b"}, {"size", {1, 1}}, {"walk_points", {{0.0, 0.0}}},
+                    {"chairs", {{{"pos", {0.0, 0.0}}, {"dir", "n"}, {"walk_points", {0}}}}}};
+        return {{"format", "obl.scenery"}, {"version", 2}, {"key", ""}, {"name", "S"}, {"sprite", "s"}, {"anim", "a"}, {"menu", "m"},
+                {"category", "other"}, {"size", {1, 1}}, {"cost", 10}, {"icon", 0}, {"capacity", 0}, {"rating", 1.0}, {"path_flag", 0},
+                {"build_on", {"land"}}, {"collide", false}, {"clean", false}, {"repair", false}, {"burn", false}, {"user_remove", true},
+                {"vegetation", false}, {"water", false}};
+    };
+    json modAdd = json::object();
+    for (const Spec& spec : kSpecs) {
+        auto& keys = index.at(spec.kind);
+        const json templateDoc = templateFor(spec.kind);
+        for (int i = static_cast<int>(keys.size()); i < spec.packCap; ++i) {
+            const std::string padKey = std::string("pad_") + spec.kind + "_" + std::to_string(i);
+            json doc = templateDoc;
+            doc["key"] = padKey;
+            WriteJson(game.pack / "catalog" / spec.kind / (padKey + ".json"), doc);
+            keys.push_back(padKey);
+        }
+        const std::string modKey = std::string("mod_") + spec.kind + "_extra";
+        json modDoc = templateDoc;
+        modDoc["key"] = modKey;
+        WriteJson(game.dir.path / "mods" / "mod_full" / "catalog" / spec.kind / (modKey + ".json"), modDoc);
+        modAdd[spec.kind] = json::array({modKey});
+    }
+    WriteJson(indexFile, index);
+    game.Patch("mod_full", modAdd);
+
+    // Without active mods, the full pack loads at exact kMax* capacities.
+    std::string error;
+    auto plain = std::make_unique<WorldParams>();
+    const bool plainOk = game.Load(*plain, error);
+    if (!plainOk) std::printf("  plain full pack failed: %s\n", error.c_str());
+    OBL_REQUIRE(plainOk);
+    OBL_CHECK_EQ(plain->m_numOpeningHours, WorldParams::kMaxOpeningHours);
+    OBL_CHECK_EQ(plain->m_numDesires, WorldParams::kMaxDesires);
+    OBL_CHECK_EQ(plain->m_numStaff, WorldParams::kMaxStaff);
+    OBL_CHECK_EQ(plain->m_numEvents, WorldParams::kMaxEvents);
+    OBL_CHECK_EQ(plain->m_numBeers, WorldParams::kMaxBeers);
+    OBL_CHECK_EQ(plain->m_numFines, WorldParams::kMaxFines);
+    OBL_CHECK_EQ(plain->m_numVehicles, WorldParams::kMaxVehicles);
+    OBL_CHECK_EQ(plain->m_numTables, WorldParams::kMaxTables);
+    OBL_CHECK_EQ(plain->m_numScenery, WorldParams::kMaxScenery);
+    OBL_CHECK_EQ(plain->m_numBuildings, WorldParams::kMaxBuildings);
+
+    // With the mod active, every category grows past kMax* into its kMod* headroom.
+    pack_path::SetActiveMods({"mod_full"});
+    auto patched = std::make_unique<WorldParams>();
+    const bool patchedOk = game.Load(*patched, error);
+    if (!patchedOk) std::printf("  patched full pack failed: %s\n", error.c_str());
+    OBL_REQUIRE(patchedOk);
+    OBL_CHECK_EQ(patched->m_numOpeningHours, WorldParams::kMaxOpeningHours + 1);
+    OBL_CHECK_EQ(patched->m_numDesires, WorldParams::kMaxDesires + 1);
+    OBL_CHECK_EQ(patched->m_numStaff, WorldParams::kMaxStaff + 1);
+    OBL_CHECK_EQ(patched->m_numEvents, WorldParams::kMaxEvents + 1);
+    OBL_CHECK_EQ(patched->m_numBeers, WorldParams::kMaxBeers + 1);
+    OBL_CHECK_EQ(patched->m_numFines, WorldParams::kMaxFines + 1);
+    OBL_CHECK_EQ(patched->m_numVehicles, WorldParams::kMaxVehicles + 1);
+    OBL_CHECK_EQ(patched->m_numTables, WorldParams::kMaxTables + 1);
+    OBL_CHECK_EQ(patched->m_numScenery, WorldParams::kMaxScenery + 1);
+    OBL_CHECK_EQ(patched->m_numBuildings, WorldParams::kMaxBuildings + 1);
+    OBL_CHECK_EQ(patched->m_buildings[WorldParams::kMaxBuildings].m_id, WorldParams::kMaxBuildings);
+    OBL_CHECK_EQ(patched->m_buildings[WorldParams::kMaxBuildings].m_key, std::string("mod_buildings_extra"));
+    OBL_CHECK_EQ(patched->m_scenery[WorldParams::kMaxScenery].m_id, WorldParams::kMaxScenery);
+    OBL_CHECK_EQ(patched->m_scenery[WorldParams::kMaxScenery].m_key, std::string("mod_scenery_extra"));
 }

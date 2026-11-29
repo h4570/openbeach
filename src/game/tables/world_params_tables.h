@@ -17,8 +17,11 @@ struct WorldParams {
     static constexpr int kMaxCommodityFamilies = 24, kMaxCommodities = 41, kMaxOpeningHours = 5, kMaxBuildings = 59, kMaxDesires = 14,
                          kMaxStaff = 21, kMaxGuests = 20, kMaxVehicles = 6, kMaxNames = 0x370, kMaxEvents = 20, kMaxBeers = 5,
                          kMaxFines = 2, kMaxTables = 19, kMaxScenery = 94, kDesireSlots = 26;
-    // Room that mod catalog patches have beyond the pack's own families and commodities, so a mod can bring a new kind of business.
-    static constexpr int kModCommodityFamilies = 16, kModCommodities = 32;
+    // Room that mod catalog patches have beyond the pack's own tables, so mods can add buildings, scenery, staff, and other records
+    // on top of a full pack. `kMaxBuildings + kModBuildings` fits inside `World::m_validBuildingIDs[0x80]`.
+    static constexpr int kModCommodityFamilies = 16, kModCommodities = 32, kModOpeningHours = 16, kModBuildings = 64, kModDesires = 16,
+                         kModStaff = 32, kModVehicles = 16, kModEvents = 16, kModBeers = 16, kModFines = 16, kModTables = 32,
+                         kModScenery = 64;
 
     int m_numCommodityFamilies{};
     int m_numCommodities{};
