@@ -32,7 +32,7 @@ struct Host : scripted_sound::Host {
     std::vector<std::string> samples;
     int acquired = 0, released = 0;
     bool missingSound = false;
-    ~Host()
+    ~Host() override
     {
         for (auto* p : allocations) std::free(p);
     }
