@@ -110,7 +110,7 @@ namespace {
 class Host : public scripted_sound::Host {
 public:
     explicit Host(bool scratch) : m_scratch(scratch) {}
-    ~Host()
+    ~Host() override
     {
         ReleaseSprite();
         for (auto* p : m_allocations) std::free(p);
