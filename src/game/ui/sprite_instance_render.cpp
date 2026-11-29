@@ -52,15 +52,27 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
     uint32_t* dst = renderer->m_workBuffer;
     const int pitch = renderer->m_width;
     const Blitter blitter = ChooseFor(instance, f.anim, renderer);
+    const bool scaledUi =
+            instance->m_sprite->m_type == sprite_draw::kTypeUi && instance->m_sprite->m_scale != 1.0 && instance->m_sprite->m_scale > 0.0;
     switch (blitter) {
-    case Blitter::Ui32: ui::pixel_primitives::Ui32(dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right, bottom); break;
+    case Blitter::Ui32:
+        if (scaledUi)
+            blit::UiScaled(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom}, instance->m_sprite->m_scale);
+        else
+            ui::pixel_primitives::Ui32(dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right, bottom);
+        break;
     case Blitter::Ui16Direct: {
         if (auto* bits = obl::ui::renderer::GetBackBufferBits(renderer)) {
             const uint32_t pitchBytes = obl::ui::renderer::GetSurfacePitch(renderer);
             int origin[2];
             obl::ui::renderer::GetSurfaceOrigin(renderer, origin);
-            ui::pixel_primitives::Ui16(
-                    bits, f.rle, f.palette, pitchBytes >> 1, x - origin[0], y - origin[1], f.width, f.height, left, top, right, bottom);
+            if (scaledUi)
+                blit::UiScaled(bits, f.rle, f.palette,
+                        {static_cast<int>(pitchBytes >> 1), x - origin[0], y - origin[1], f.width, f.height, left, top, right, bottom},
+                        instance->m_sprite->m_scale);
+            else
+                ui::pixel_primitives::Ui16(
+                        bits, f.rle, f.palette, pitchBytes >> 1, x - origin[0], y - origin[1], f.width, f.height, left, top, right, bottom);
             obl::ui::renderer::UnlockSurface(renderer);
         }
         break;

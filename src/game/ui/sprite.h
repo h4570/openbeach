@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include "core/rect.h"
 
@@ -44,6 +46,32 @@ struct Sprite {
     int32_t m_type;
     int32_t m_paletteModifierId;
     uint8_t m_buildingExtra[4];
+    double m_scale;
+
+    int LogicalWidth(const SpriteAnim* anim) const
+    {
+        if (!anim) return 0;
+        if (m_scale == 1.0 || m_scale <= 0.0) return anim->m_width;
+        return anim->m_width > 0 ? std::max(1, static_cast<int>(std::lround(static_cast<double>(anim->m_width) / m_scale))) : 0;
+    }
+    int LogicalHeight(const SpriteAnim* anim) const
+    {
+        if (!anim) return 0;
+        if (m_scale == 1.0 || m_scale <= 0.0) return anim->m_height;
+        return anim->m_height > 0 ? std::max(1, static_cast<int>(std::lround(static_cast<double>(anim->m_height) / m_scale))) : 0;
+    }
+    int LogicalHotspotX(const SpriteAnim* anim) const
+    {
+        if (!anim) return 0;
+        if (m_scale == 1.0 || m_scale <= 0.0) return anim->m_hotspotX;
+        return static_cast<int>(std::lround(static_cast<double>(anim->m_hotspotX) / m_scale));
+    }
+    int LogicalHotspotY(const SpriteAnim* anim) const
+    {
+        if (!anim) return 0;
+        if (m_scale == 1.0 || m_scale <= 0.0) return anim->m_hotspotY;
+        return static_cast<int>(std::lround(static_cast<double>(anim->m_hotspotY) / m_scale));
+    }
 };
 
 struct SpriteInstance;

@@ -302,8 +302,8 @@ struct ControlEnv {
     Instance* CreateSprite(const char* name) { return Create(name); }
     Instance* CreateUnobservedSprite(const char* name) { return Bank()->CreateInstance(name); }
     void ReleaseSprite(Instance* sprite) { Release(Bank(), nullptr, sprite); }
-    int SpriteWidth(const Instance* sprite) { return Animation(sprite)->m_width; }
-    int SpriteHeight(const Instance* sprite) { return Animation(sprite)->m_height; }
+    int SpriteWidth(const Instance* sprite) { return sprite->m_sprite->LogicalWidth(Animation(sprite)); }
+    int SpriteHeight(const Instance* sprite) { return sprite->m_sprite->LogicalHeight(Animation(sprite)); }
     void SetAnimationType(Instance* sprite, int type) { sprite->m_animType = type; }
     Node* AllocateNode() { return static_cast<Node*>(::operator new(sizeof(Node))); }
 };
@@ -342,7 +342,8 @@ void ButtonVisible(Button* w, uint32_t visible)
 bool SpriteHit(Base* w, Instance* p, int x, int y)
 {
     const int dx = gui_widgets::Sub(x, w->m_x0), dy = gui_widgets::Sub(y, w->m_y0);
-    const bool hit = p && dx > 0 && dx < Animation(p)->m_width && dy > 0 && dy < Animation(p)->m_height && HitSprite(p, nullptr, dx, dy);
+    const bool hit = p && dx > 0 && dx < p->m_sprite->LogicalWidth(Animation(p)) && dy > 0 &&
+            dy < p->m_sprite->LogicalHeight(Animation(p)) && HitSprite(p, nullptr, dx, dy);
     w->m_hovered = hit;
     return hit;
 }

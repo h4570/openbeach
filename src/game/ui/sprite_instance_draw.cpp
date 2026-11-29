@@ -6,6 +6,7 @@
 #include "core/log.h"
 #include "game/ui/map_view_access.h"
 #include "render_geometry.h"
+#include "game/ui/sprite_draw.h"
 #include "game/ui/sprite_instance_geometry.h"
 #include "game/ui/sprite_instance_render.h"
 #include "game/ui/sprite_observer.h"
@@ -40,8 +41,13 @@ bool Clip(const Instance* instance, Plan* plan)
 {
     const Anim* anim = CurrentAnim(instance);
     plan->left = plan->top = 0;
-    plan->right = anim->m_width;
-    plan->bottom = anim->m_height;
+    if (instance->m_sprite->m_type == sprite_draw::kTypeUi && instance->m_sprite->m_scale != 1.0 && instance->m_sprite->m_scale > 0.0) {
+        plan->right = instance->m_sprite->LogicalWidth(anim);
+        plan->bottom = instance->m_sprite->LogicalHeight(anim);
+    } else {
+        plan->right = anim->m_width;
+        plan->bottom = anim->m_height;
+    }
     plan->draws =
             obl::ui::renderer::ClipRect(game::GetRenderer(), &plan->x, &plan->y, &plan->left, &plan->top, &plan->right, &plan->bottom) != 0;
     return plan->draws;

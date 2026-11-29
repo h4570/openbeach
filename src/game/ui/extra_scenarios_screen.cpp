@@ -154,7 +154,8 @@ void DrawScenarioPictureBox(int x0, int y0, int x1, int y1, const scenario_load:
         int drawY = y0;
         if (inst->m_sprite && inst->m_sprite->m_anims && inst->m_sprite->m_anims[inst->m_animIndex]) {
             const ui::SpriteAnim* anim = inst->m_sprite->m_anims[inst->m_animIndex];
-            if (anim->m_width > 0 && anim->m_width < boxW) drawX = x0 + (boxW - anim->m_width) / 2;
+            const int logicalWidth = inst->m_sprite->LogicalWidth(anim);
+            if (logicalWidth > 0 && logicalWidth < boxW) drawX = x0 + (boxW - logicalWidth) / 2;
             if (anim->m_height > 0 && anim->m_height < boxH) drawY = y0 + (boxH - anim->m_height) / 2;
         }
         inst->DrawClipped(drawX, drawY, 0x100u, 0.0f);

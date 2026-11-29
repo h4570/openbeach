@@ -40,7 +40,7 @@ gui_canvas::SpriteMetrics GameSpriteMetrics(const char* name)
     if (!sprite) sprite = FindSprite(bank, "dummy");
     if (!sprite || sprite->m_animCount <= 0) return {};
     const ui::SpriteAnim* anim = sprite->m_anims[0];
-    return {anim->m_directions, anim->m_width, anim->m_height};
+    return {anim->m_directions, sprite->LogicalWidth(anim), sprite->LogicalHeight(anim)};
 }
 
 ui::TextRenderer* TextRendererSlot(int renderer)
@@ -86,7 +86,7 @@ gui_canvas::SpriteMetrics LiveCanvas::Metrics(gui_canvas::SpriteId sprite) const
     const Instance* instance = InstanceOf(sprite);
     if (!instance) return {};
     const ui::SpriteAnim* anim = instance->m_sprite->m_anims[instance->m_animIndex];
-    return {anim->m_directions, anim->m_width, anim->m_height};
+    return {anim->m_directions, instance->m_sprite->LogicalWidth(anim), instance->m_sprite->LogicalHeight(anim)};
 }
 
 void LiveCanvas::SetAnimType(gui_canvas::SpriteId sprite, int type)

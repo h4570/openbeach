@@ -87,8 +87,39 @@ void Image(Renderer* r, const int* position, const int* rect, const RendererImag
         right = l + image->m_width;
         bottom = t + image->m_height;
     }
+    const int reqW = right - l, reqH = bottom - t;
+    const bool scaled = l == 0 && t == 0 && reqW > 0 && reqH > 0 && (image->m_width > reqW || image->m_height > reqH);
     if (!obl::ui::renderer::ClipRect(r, &x, &y, &l, &t, &right, &bottom)) return;
     const int width = right - l, height = bottom - t;
+
+    if (scaled) {
+        if (mode == 0) {
+            if (!(flags & 1)) {
+                blit::BitmapScaled(r->m_workBuffer, image->m_pixels, image->m_palette16,
+                        {image->m_width, image->m_height, reqW, reqH, r->m_width, l, t, x, y, width, height}, false);
+                g_opaque.Count();
+            } else if (static_cast<uint32_t>(y + height) < static_cast<uint32_t>(r->m_height)) {
+                blit::BitmapScaled(r->m_workBuffer, image->m_pixels, image->m_palette16,
+                        {image->m_width, image->m_height, reqW, reqH, r->m_width, l, t, x, y, width, height}, true);
+                g_keyed.Count();
+            }
+        } else if (mode == 10) {
+            blit::BitmapScaled(r->m_workBuffer, image->m_pixels, image->m_palette16,
+                    {image->m_width, image->m_height, reqW, reqH, r->m_width, l, t, x, y, width, height}, true,
+                    static_cast<uint16_t>(mask));
+            g_masked.Count();
+        } else if (mode == 11) {
+            auto* bits = obl::ui::renderer::GetBackBufferBits(r);
+            if (bits) {
+                blit::BitmapScaled(bits, image->m_pixels, image->m_palette16,
+                        {image->m_width, image->m_height, reqW, reqH, SurfaceAt(*r, r->m_activeSurface)->m_pitch >> 1, l, t, 0, 0, width,
+                                height});
+                obl::ui::renderer::UnlockSurface(r);
+                g_surface.Count();
+            }
+        }
+        return;
+    }
 
     if (mode == 0) {
         if (!(flags & 1)) {

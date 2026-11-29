@@ -63,6 +63,7 @@ void Apply(Sprite* instance, sprite_pack::Sprite& h, bool metadataOnly)
 {
     instance->m_name = Copy(h.name.c_str(), h.name.size() + 1);
     instance->m_type = static_cast<int32_t>(h.type);
+    instance->m_scale = h.m_scale > 0.0 ? h.m_scale : 1.0;
     if (h.type == 5) std::memcpy(instance->m_buildingExtra, h.depthExtents.data(), 4);
     instance->m_paletteModifierId = h.toneGroup;
     instance->m_paletteCount = h.paletteCount;
@@ -173,6 +174,7 @@ void ConstructSprite(Sprite* s)
     s->m_palettes = nullptr;
     s->m_type = 1;
     s->m_paletteModifierId = 0;
+    s->m_scale = 1.0;
 }
 
 // Deleter and anim destructor are parameters so the driver can record the exact order of releases.
