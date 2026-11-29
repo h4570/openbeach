@@ -182,11 +182,11 @@ template<class Env> screen::Rect* UpdateScreenRect(Env& env, Building& b)
     SpriteInstance& sprite = *MainSprite(b);
     const int32_t x = screen[0] + env.DrawOffsetX(&sprite) + env.CameraX();
     const SpriteAnim& anim = Anim(sprite);
-    const int32_t y = screen[1] + anim.m_hotspotY + env.CameraY();
+    const int32_t y = screen[1] + sprite.m_sprite->LogicalHotspotY(&anim) + env.CameraY();
     b.m_rScrRect.top = y;
     b.m_rScrRect.left = x;
-    b.m_rScrRect.bottom = anim.m_height + y;
-    b.m_rScrRect.right = anim.m_width + x;
+    b.m_rScrRect.bottom = sprite.m_sprite->LogicalHeight(&anim) + y;
+    b.m_rScrRect.right = sprite.m_sprite->LogicalWidth(&anim) + x;
     return &b.m_rScrRect;
 }
 
@@ -205,15 +205,15 @@ template<class Env> void UpdateScreenCells(Env& env, Building& b, float x, float
         sprite.m_frameIndex = 0;
     }
     int32_t left = screen[0] + env.DrawOffsetX(&sprite);
-    int32_t top = screen[1] + Anim(sprite).m_hotspotY;
+    int32_t top = screen[1] + sprite.m_sprite->LogicalHotspotY(&Anim(sprite));
     SetAnim(sprite, previous);
     left += env.CameraX();
     top += env.CameraY();
     b.m_rScrExtents.top = top / env.BlockSize();
     b.m_rScrExtents.left = left / env.BlockSize();
     const SpriteAnim& anim = Anim(sprite);
-    b.m_rScrExtents.bottom = (static_cast<int32_t>(anim.m_height) + top) / env.BlockSize() + 1;
-    b.m_rScrExtents.right = (static_cast<int32_t>(anim.m_width) + left) / env.BlockSize() + 1;
+    b.m_rScrExtents.bottom = (sprite.m_sprite->LogicalHeight(&anim) + top) / env.BlockSize() + 1;
+    b.m_rScrExtents.right = (sprite.m_sprite->LogicalWidth(&anim) + left) / env.BlockSize() + 1;
 }
 
 // A building that lights its own animation (m_lightMapOffset) into the mask: open (m_OpenStatus 0) and not in the night window of its lights
@@ -318,7 +318,8 @@ template<class Env> void DrawOverlay(Env& env, Building& b)
     const int32_t x = FloatToIntWrap(static_cast<double>(screen[0]) * zoom);
     const int32_t y = FloatToIntWrap(static_cast<double>(screen[1]) * zoom);
     const SpriteAnim& size = Anim(*b.m_shortageSprite);
-    env.Clipped(sign, x - (size.m_width >> 1), y - size.m_height * 2, 0, env.Time());
+    const ui::Sprite* sizeSprite = b.m_shortageSprite->m_sprite;
+    env.Clipped(sign, x - (sizeSprite->LogicalWidth(&size) >> 1), y - sizeSprite->LogicalHeight(&size) * 2, 0, env.Time());
 }
 
 // ---- Draw -----------------------------------------------------------------------------------------------------------------------------------------------
@@ -347,8 +348,8 @@ void ConstructionPreview(Env& env, Building& b, SpriteInstance& sprite, float pr
     const int32_t directions = Anim(ghost).m_directions;
     if (direction >= directions) direction = directions - 1;
     ghost.m_direction = direction;
-    const int32_t ghostHeight = Anim(ghost).m_height;
-    const int32_t spriteHeight = Anim(sprite).m_height;
+    const int32_t ghostHeight = ghost.m_sprite->LogicalHeight(&Anim(ghost));
+    const int32_t spriteHeight = sprite.m_sprite->LogicalHeight(&Anim(sprite));
     const float* world = b.m_WorldXYZ;
     if (build) {
         if (ghostHeight > spriteHeight) {
@@ -482,14 +483,15 @@ template<class Env> void Draw(Env& env, Building& b)
                 const SpriteAnim& partFirst = *part.m_sprite->m_anims[0];
                 if (static_cast<uint32_t>(direction) <= 3) {
                     if (direction == 0 || direction == 2) {
-                        shift = partFirst.m_hotspotX;
+                        shift = part.m_sprite->LogicalHotspotX(&partFirst);
                     } else {
                         const SpriteAnim& first = *sprite.m_sprite->m_anims[0];
-                        shift = partFirst.m_hotspotX - first.m_hotspotX * 2 - first.m_width;
+                        shift = part.m_sprite->LogicalHotspotX(&partFirst) - sprite.m_sprite->LogicalHotspotX(&first) * 2 -
+                                sprite.m_sprite->LogicalWidth(&first);
                     }
                 }
                 x += shift;
-                y += Anim(part).m_hotspotY;
+                y += part.m_sprite->LogicalHotspotY(&Anim(part));
                 const uint32_t depth = env.Depth(world);
                 env.Clipped(&part, x, y, depth, def.m_AnimSprites[i].m_animated ? env.Time() : b.m_buildingAnimTime);
             }
@@ -514,8 +516,9 @@ template<class Env> void Draw(Env& env, Building& b)
         env.WorldToScreen(top, b.m_TopWorldPos);
         SpriteInstance* smoke = env.CreateSprite("smoke");
         const SpriteAnim& anim = Anim(*smoke);
-        const uint32_t height = anim.m_height;
-        env.Clipped(smoke, top[0] - (anim.m_width >> 1), top[1] - static_cast<int32_t>(height), 0xffffu - (height << 4), env.Time());
+        const uint32_t height = static_cast<uint32_t>(smoke->m_sprite->LogicalHeight(&anim));
+        env.Clipped(smoke, top[0] - (smoke->m_sprite->LogicalWidth(&anim) >> 1), top[1] - static_cast<int32_t>(height),
+                0xffffu - (height << 4), env.Time());
         env.ReleaseSprite(smoke);
     }
 }

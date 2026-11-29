@@ -20,5 +20,7 @@ bool FindFirstOpaque(const uint8_t* frame, int width, int height, Opaque* result
 // run ending exactly at x decides, which makes the hit one pixel to the left of what the coordinates suggest.
 // A negative `y` skips no rows. The scan is unbounded: x at or beyond the width spills into the following rows.
 bool HitTest(const uint8_t* frame, int width, int x, int y, bool maskOnly);
+// Scaled hit test: maps logical (x, y) into texture pixel coordinates using `scale`.
+bool HitTestScaled(const uint8_t* frame, int width, int height, int x, int y, double scale, bool maskOnly);
 
 } // namespace obl::sprite_scan

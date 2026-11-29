@@ -105,7 +105,7 @@ double AverageOf(const Building& b, int column)
 int32_t OverlayYOffsetOf(const Building& b)
 {
     const auto* instance = static_cast<const ui::SpriteInstance*>(b.m_sprite);
-    return OverlayYOffset(instance->m_sprite->m_anims[instance->m_animIndex]->m_hotspotY);
+    return OverlayYOffset(instance->m_sprite->LogicalHotspotY(instance->m_sprite->m_anims[instance->m_animIndex]));
 }
 
 bool IsSelectableOf(const Building& b)

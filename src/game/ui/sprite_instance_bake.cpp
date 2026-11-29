@@ -69,6 +69,26 @@ PixelRect AsRect(const int* rect)
     return {rect[0], rect[1], rect[2], rect[3]};
 }
 
+sprite_bake::ScaledDepthFrames ScaledDepthFramesOf(Instance* instance)
+{
+    const Sprite* sprite = instance->m_sprite;
+    Anim* colorAnim = sprite->m_anims[0];
+    Anim* depthAnim = sprite->m_animCount > 1 ? sprite->m_anims[1] : nullptr;
+    const Anim* sizeAnim = CurrentAnim(instance);
+    return {FrameOf(instance, colorAnim), depthAnim ? FrameOf(instance, depthAnim) : nullptr, sprite->m_palettes[0], colorAnim->m_width,
+            colorAnim->m_height, depthAnim ? depthAnim->m_width : 0, depthAnim ? depthAnim->m_height : 0, sprite->LogicalWidth(sizeAnim),
+            sprite->LogicalHeight(sizeAnim), sprite->m_scale};
+}
+
+sprite_bake::ScaledColourFrame ScaledColourFrameOf(Instance* instance, Anim* frameAnim)
+{
+    const Sprite* sprite = instance->m_sprite;
+    const Anim* sizeAnim = CurrentAnim(instance);
+    return {FrameOf(instance, frameAnim), sprite->m_palettes[0], frameAnim->m_width, frameAnim->m_height, sprite->LogicalWidth(sizeAnim),
+            sprite->LogicalHeight(sizeAnim), sprite->LogicalHotspotY(sizeAnim), ui::pixel_primitives::GetRgb16HalfBlendMask(),
+            ui::pixel_primitives::GetRgb16QuarterBlendMask(), sprite->m_scale};
+}
+
 // BakeBuildingDepth: animation 0 is the colour frame, animation 1 the depth frame (fetched in that order); a sprite that is not a building does nothing.
 template<class Env>
 void RunDepth(
@@ -76,6 +96,10 @@ void RunDepth(
 {
     const Sprite* sprite = instance->m_sprite;
     if (sprite->m_type != kTypeBuilding) return;
+    if (sprite->IsScaled()) {
+        sprite_bake::BakeDepthScaled(env, rect, blockX, blockY, offsetX, offsetY, step, depth, ScaledDepthFramesOf(instance));
+        return;
+    }
     const sprite_bake::DepthFrames frames{FrameOf(instance, sprite->m_anims[0]), FrameOf(instance, sprite->m_anims[1]),
             sprite->m_palettes[0], CurrentAnim(instance)->m_width};
     sprite_bake::BakeDepth(env, rect, blockX, blockY, offsetX, offsetY, step, depth, frames);
@@ -94,6 +118,11 @@ sprite_bake::ColourFrame ColourFrameOf(const Instance* instance)
 template<class Env>
 void RunColour(Env& env, Instance* instance, const PixelRect& rect, int blockX, int blockY, int offsetX, int offsetY, uint32_t depth)
 {
+    if (instance->m_sprite->IsScaled()) {
+        sprite_bake::BakeColourScaled(
+                env, rect, blockX, blockY, offsetX, offsetY, depth, ScaledColourFrameOf(instance, CurrentAnim(instance)));
+        return;
+    }
     sprite_bake::BakeColour(env, rect, blockX, blockY, offsetX, offsetY, depth, ColourFrameOf(instance));
 }
 
@@ -101,6 +130,11 @@ template<class Env>
 void RunRectColour(Env& env, Instance* instance, const PixelRect& rect, int blockX, int blockY, int offsetX, int offsetY, uint32_t depth,
         int maskX, int maskY)
 {
+    if (instance->m_sprite->IsScaled()) {
+        sprite_bake::BakeRectColourScaled(
+                env, rect, blockX, blockY, offsetX, offsetY, depth, maskX, maskY, ScaledColourFrameOf(instance, CurrentAnim(instance)));
+        return;
+    }
     sprite_bake::BakeRectColour(env, rect, blockX, blockY, offsetX, offsetY, depth, maskX, maskY, ColourFrameOf(instance));
 }
 
@@ -123,7 +157,7 @@ void FrameOrigin(Instance* instance, const float* world, int* x, int* y)
     int screen[2];
     view->ProjectWorldPoint(screen, world);
     *x = screen[0] + instance->GetDrawOffsetX();
-    *y = screen[1] + CurrentAnim(instance)->m_hotspotY;
+    *y = screen[1] + instance->m_sprite->LogicalHotspotY(CurrentAnim(instance));
 }
 
 // BakeBuilding up to the writer call. A building that is not on its first animation is put back on it (animation and frame 0), the footprint is measured,
@@ -198,6 +232,10 @@ void CallRectColour(Instance* instance, int* rect, const Plan& plan)
 
 template<class Env> void RunMaskedColour(Env& env, Instance* instance, int bx, int by, int ox, int oy, uint32_t depth)
 {
+    if (instance->m_sprite->IsScaled()) {
+        sprite_bake::BakeMaskedColourScaled(env, bx, by, ox, oy, depth, ScaledColourFrameOf(instance, CurrentAnim(instance)));
+        return;
+    }
     const auto frame = ColourFrameOf(instance);
     sprite_bake::BakeMaskedColour(env, CurrentAnim(instance)->m_height, bx, by, ox, oy, depth, frame);
 }
@@ -207,6 +245,10 @@ void RunGhostWriter(Env& env, Instance* instance, const PixelRect& rect, int bx,
 {
     const Sprite* sprite = instance->m_sprite;
     if (sprite->m_type != kTypeBuilding) return;
+    if (sprite->IsScaled()) {
+        sprite_bake::BakeGhostScaled(env, rect, bx, by, ox, oy, step, depth, ScaledDepthFramesOf(instance));
+        return;
+    }
     const sprite_bake::DepthFrames frames{FrameOf(instance, sprite->m_anims[0]), FrameOf(instance, sprite->m_anims[1]),
             sprite->m_palettes[0], CurrentAnim(instance)->m_width};
     sprite_bake::BakeGhost(env, rect, bx, by, ox, oy, step, depth, frames);
@@ -216,6 +258,10 @@ void RunGhostWriter(Env& env, Instance* instance, const PixelRect& rect, int bx,
 template<class Env> void RunGroundBlock(Env& env, Instance* instance, int bx, int by, int ox, int oy, uint32_t depth)
 {
     const Sprite* sprite = instance->m_sprite;
+    if (sprite->IsScaled()) {
+        sprite_bake::BakeGroundTileScaled(env, bx, by, ox, oy, depth, ScaledColourFrameOf(instance, sprite->m_anims[0]));
+        return;
+    }
     const uint8_t* colour = FrameOf(instance, sprite->m_anims[0]);
     sprite_bake::GroundFrame frame{colour, sprite->m_palettes[0], CurrentAnim(instance)->m_width, CurrentAnim(instance)->m_height, 0, 0};
     frame.halfMask = ui::pixel_primitives::GetRgb16HalfBlendMask();
@@ -261,8 +307,9 @@ void PlanOverlay(Instance* instance, const float* world, bool ghost, int tilesDi
         instance->m_frameIndex = 0;
     }
     const int x = screen[0] + instance->GetDrawOffsetX() + view->m_cameraX;
-    const int y = screen[1] + CurrentAnim(instance)->m_hotspotY + view->m_cameraY;
-    const auto clip = sprite_bake::ClipFrame(x, y, CurrentAnim(instance)->m_width, CurrentAnim(instance)->m_height, !ghost);
+    const int y = screen[1] + sprite->LogicalHotspotY(CurrentAnim(instance)) + view->m_cameraY;
+    const auto clip =
+            sprite_bake::ClipFrame(x, y, sprite->LogicalWidth(CurrentAnim(instance)), sprite->LogicalHeight(CurrentAnim(instance)), !ghost);
     plan->active = true;
     const int bs = view->m_blockSize;
     plan->position = {clip.rect, clip.x / bs, clip.y / bs, clip.x % bs, clip.y % bs};
@@ -326,8 +373,10 @@ void MaskedColour(Instance* instance, int bx, int by, int ox, int oy, uint32_t d
 
 void GhostDepth(Instance* instance, int bx, int by, int ox, int oy, float step, uint32_t depth)
 {
-    const bool building = instance->m_sprite->m_type == kTypeBuilding;
-    const int rect[4] = {0, 0, building ? CurrentAnim(instance)->m_width : 0, building ? CurrentAnim(instance)->m_height : 0};
+    const Sprite* sprite = instance->m_sprite;
+    const bool building = sprite->m_type == kTypeBuilding;
+    const int rect[4] = {
+            0, 0, building ? sprite->LogicalWidth(CurrentAnim(instance)) : 0, building ? sprite->LogicalHeight(CurrentAnim(instance)) : 0};
     Write([&](auto& env) { RunGhostWriter(env, instance, AsRect(rect), bx, by, ox, oy, step, depth); });
 }
 

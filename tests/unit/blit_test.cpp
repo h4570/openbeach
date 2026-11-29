@@ -471,3 +471,152 @@ OBL_TEST_CASE("blit.bitmap_scaled_2x_screen_image_matches_1x_logical_rect")
     OBL_CHECK_EQ(dst2x[0], 0xaaaaaaaau);
     OBL_CHECK_EQ(dst2x[3], 0xaaaaaaaau);
 }
+
+OBL_TEST_CASE("blit.depth_scaled_2x_actor_matches_1x_color_and_depth")
+{
+    // 2x2 logical actor sprite: row 0 = [1, 0x80|2 (50% blend)], row 1 = [transparent, 3]
+    const uint8_t rle1x[]{
+            2,
+            1,
+            static_cast<uint8_t>(0x80u | 2),
+            static_cast<uint8_t>(-1),
+            1,
+            3,
+    };
+    // Exact 2x upscaled 4x4 texture.
+    const uint8_t rle2x[]{
+            4,
+            1,
+            1,
+            static_cast<uint8_t>(0x80u | 2),
+            static_cast<uint8_t>(0x80u | 2),
+            4,
+            1,
+            1,
+            static_cast<uint8_t>(0x80u | 2),
+            static_cast<uint8_t>(0x80u | 2),
+            static_cast<uint8_t>(-2),
+            2,
+            3,
+            3,
+            static_cast<uint8_t>(-2),
+            2,
+            3,
+            3,
+    };
+    std::array<uint16_t, 256> palette{};
+    palette[1] = 0x1234;
+    palette[2] = 0x4208;
+    palette[3] = 0x5678;
+
+    const Masks masks{0xf7de, 0xe79c};
+    std::array<uint32_t, 16> dst1x;
+    std::array<uint32_t, 16> dst2x;
+    dst1x.fill(0x01002104u);
+    // Put a closer pixel in the bottom-right logical cell so depth occlusion is exercised too.
+    dst1x[2 * 4 + 2] = 0x90009999u;
+    dst2x = dst1x;
+
+    Depth(dst1x.data(), rle1x, palette.data(), {4, 1, 1, 2, 2, 0, 0, 2, 2}, 0x0400, -1, masks, DepthKind::Actor);
+    DepthScaled(dst2x.data(), rle2x, palette.data(), {4, 1, 1, 4, 4, 0, 0, 2, 2}, 0x0400, -1, masks, DepthKind::Actor, 2.0);
+    OBL_CHECK(dst2x == dst1x);
+    // Occluded pixel stayed untouched.
+    OBL_CHECK_EQ(dst2x[2 * 4 + 2], 0x90009999u);
+    // Top-left pixel wrote color and depth.
+    OBL_CHECK_EQ(dst2x[1 * 4 + 1] & 0xffffu, 0x1234u);
+    OBL_CHECK(dst2x[1 * 4 + 1] >> 16 != 0x0100u);
+
+    // Type12 fixed-slope depth ramp also matches 1x.
+    dst1x.fill(0x00100000u);
+    dst2x = dst1x;
+    Depth(dst1x.data(), rle1x, palette.data(), {4, 1, 1, 2, 2, 0, 0, 2, 2}, 0x0500, 0, masks, DepthKind::Type12);
+    DepthScaled(dst2x.data(), rle2x, palette.data(), {4, 1, 1, 4, 4, 0, 0, 2, 2}, 0x0500, 0, masks, DepthKind::Type12, 2.0);
+    OBL_CHECK(dst2x == dst1x);
+
+    // TranslucentScaled matches Translucent at 2x.
+    dst1x.fill(0x00002104u);
+    dst2x = dst1x;
+    Translucent(dst1x.data(), rle1x, palette.data(), {4, 1, 1, 2, 2, 0, 0, 2, 2}, masks);
+    TranslucentScaled(dst2x.data(), rle2x, palette.data(), {4, 1, 1, 4, 4, 0, 0, 2, 2}, masks, 2.0);
+    OBL_CHECK(dst2x == dst1x);
+}
+
+OBL_TEST_CASE("blit.ramp_scaled_2x_building_matches_1x_and_handles_1x_or_missing_depth")
+{
+    const uint8_t color1x[]{2, 1, 2, static_cast<uint8_t>(-1), 1, 3};
+    const uint8_t depth1x[]{2, 10, 20, static_cast<uint8_t>(-1), 1, 30};
+    const uint8_t color2x[]{
+            4,
+            1,
+            1,
+            2,
+            2,
+            4,
+            1,
+            1,
+            2,
+            2,
+            static_cast<uint8_t>(-2),
+            2,
+            3,
+            3,
+            static_cast<uint8_t>(-2),
+            2,
+            3,
+            3,
+    };
+    const uint8_t depth2x[]{
+            4,
+            10,
+            10,
+            20,
+            20,
+            4,
+            10,
+            10,
+            20,
+            20,
+            static_cast<uint8_t>(-2),
+            2,
+            30,
+            30,
+            static_cast<uint8_t>(-2),
+            2,
+            30,
+            30,
+    };
+    std::array<uint16_t, 256> palette{};
+    palette[1] = 0x1111;
+    palette[2] = 0x2222;
+    palette[3] = 0x3333;
+    const Masks masks{0xf7de, 0xe79c};
+
+    std::array<uint32_t, 16> dst1x, dst2x, dst1xDepth, dstNoDepth;
+    dst1x.fill(0x00102104u);
+    dst2x = dst1x;
+    dst1xDepth = dst1x;
+    dstNoDepth = dst1x;
+
+    Ramp(dst1x.data(), color1x, depth1x, palette.data(), {4, 1, 1, 2, 2, 0, 0, 2, 2}, 0x0200, 2.0f, masks, false, false);
+    // 2x color + 2x depth matches 1x exactly.
+    RampScaled(dst2x.data(), color2x, depth2x, 4, 4, palette.data(), {4, 1, 1, 4, 4, 0, 0, 2, 2}, 0x0200, 2.0f, masks, false, false, 2.0);
+    OBL_CHECK(dst2x == dst1x);
+
+    // 2x color + 1x depth also matches 1x without crashing or misaligning.
+    RampScaled(
+            dst1xDepth.data(), color2x, depth1x, 2, 2, palette.data(), {4, 1, 1, 4, 4, 0, 0, 2, 2}, 0x0200, 2.0f, masks, false, false, 2.0);
+    OBL_CHECK(dst1xDepth == dst1x);
+
+    // 2x color + null depth plane draws cleanly with depth sample 0.
+    RampScaled(
+            dstNoDepth.data(), color2x, nullptr, 0, 0, palette.data(), {4, 1, 1, 4, 4, 0, 0, 2, 2}, 0x0200, 2.0f, masks, false, false, 2.0);
+    OBL_CHECK_EQ(dstNoDepth[1 * 4 + 1], (0x0200u << 16) | 0x1111u);
+    OBL_CHECK_EQ(dstNoDepth[2 * 4 + 2], (0x0200u << 16) | 0x3333u);
+
+    // Ghost mode matches 1x.
+    dst1x.fill(0x00102104u);
+    dst2x = dst1x;
+    Ramp(dst1x.data(), color1x, depth1x, palette.data(), {4, 1, 1, 2, 2, 0, 0, 2, 2}, 0x0200, 2.0f, masks, true, false);
+    RampScaled(dst2x.data(), color2x, depth2x, 4, 4, palette.data(), {4, 1, 1, 4, 4, 0, 0, 2, 2}, 0x0200, 2.0f, masks, true, false, 2.0);
+    OBL_CHECK(dst2x == dst1x);
+}

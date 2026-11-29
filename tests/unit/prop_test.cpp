@@ -356,6 +356,38 @@ OBL_TEST_CASE("hit_test.a_building_switches_to_its_first_pick_animation")
     OBL_CHECK_EQ(u.frame.instance.m_animIndex, 0);
 }
 
+OBL_TEST_CASE("hit_test.scaled_2x_world_sprite_uses_logical_hotspot_and_bounds")
+{
+    Fixture f;
+    f.frame.sprite.m_scale = 2.0;
+    // Double the texture dimensions & hotspot so logical size stays 10x8 with logical hotspotY = -4.
+    for (int i = 0; i < 3; ++i) {
+        f.frame.anims[i].m_width = 20;
+        f.frame.anims[i].m_height = 16;
+        f.frame.anims[i].m_hotspotY = -8;
+    }
+    // Logical frame origin: left = 100 + (-5) = 95, top = 200 + (-4) = 196; logical size 10x8 -> [95..104] x [196..203].
+    f.env.cursor[0] = 95;
+    f.env.cursor[1] = 196;
+    OBL_CHECK(hit::HitTestCursor(f.object.Object(), f.env));
+    OBL_CHECK_EQ(f.env.hitX, 0);
+    OBL_CHECK_EQ(f.env.hitY, 0);
+
+    f.env.cursor[0] = 104;
+    f.env.cursor[1] = 203;
+    OBL_CHECK(hit::HitTestCursor(f.object.Object(), f.env));
+    OBL_CHECK_EQ(f.env.hitX, 9);
+    OBL_CHECK_EQ(f.env.hitY, 7);
+
+    // Past logical width/height (would have been inside 20x16 raw texture bounds) must miss.
+    f.env.cursor[0] = 105;
+    f.env.cursor[1] = 200;
+    OBL_CHECK(!hit::HitTestCursor(f.object.Object(), f.env));
+    f.env.cursor[0] = 100;
+    f.env.cursor[1] = 204;
+    OBL_CHECK(!hit::HitTestCursor(f.object.Object(), f.env));
+}
+
 OBL_TEST_CASE("hit_test.selection_region_rewrites_both_points_and_boxes_the_sprite_point")
 {
     HitEnv env;

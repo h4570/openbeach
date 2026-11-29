@@ -49,7 +49,7 @@ struct SelectEnv {
         out[1] = at[1];
     }
     int32_t DrawOffsetX() { return Sprite()->GetDrawOffsetX(); }
-    int32_t HotspotY() const { return Sprite()->m_sprite->m_anims[Sprite()->m_animIndex]->m_hotspotY; }
+    int32_t HotspotY() const { return Sprite()->m_sprite->LogicalHotspotY(Sprite()->m_sprite->m_anims[Sprite()->m_animIndex]); }
     void FirstOpaquePixel(int32_t& x, int32_t& y) { Sprite()->FindFirstOpaque(reinterpret_cast<int*>(&x), reinterpret_cast<int*>(&y)); }
     bool HitTest(const int32_t* point, int32_t* screenPoint)
     {

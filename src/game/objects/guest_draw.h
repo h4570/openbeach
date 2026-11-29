@@ -155,7 +155,7 @@ template<class Env> void Overlay(Guest& g, Env& env)
         env.Anchor(g, p);
         auto* mood = g.m_moodIcon;
         const double zoom = env.Zoom();
-        env.Clipped(mood, Trunc(p[0] * zoom) + Trunc(zoom * -25), Trunc(p[1] * zoom) - Anim(*mood).m_height - 2);
+        env.Clipped(mood, Trunc(p[0] * zoom) + Trunc(zoom * -25), Trunc(p[1] * zoom) - mood->m_sprite->LogicalHeight(&Anim(*mood)) - 2);
     }
 }
 } // namespace obl::guest_draw

@@ -52,12 +52,13 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
     uint32_t* dst = renderer->m_workBuffer;
     const int pitch = renderer->m_width;
     const Blitter blitter = ChooseFor(instance, f.anim, renderer);
-    const bool scaledUi =
-            instance->m_sprite->m_type == sprite_draw::kTypeUi && instance->m_sprite->m_scale != 1.0 && instance->m_sprite->m_scale > 0.0;
+    const bool scaled = instance->m_sprite->IsScaled();
+    const double scale = instance->m_sprite->m_scale;
+    const auto masks = []() { return blit::Masks{game::GetBlitHalfMask(), game::GetBlitQuarterMask()}; };
     switch (blitter) {
     case Blitter::Ui32:
-        if (scaledUi)
-            blit::UiScaled(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom}, instance->m_sprite->m_scale);
+        if (scaled)
+            blit::UiScaled(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom}, scale);
         else
             ui::pixel_primitives::Ui32(dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right, bottom);
         break;
@@ -66,10 +67,10 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
             const uint32_t pitchBytes = obl::ui::renderer::GetSurfacePitch(renderer);
             int origin[2];
             obl::ui::renderer::GetSurfaceOrigin(renderer, origin);
-            if (scaledUi)
+            if (scaled)
                 blit::UiScaled(bits, f.rle, f.palette,
                         {static_cast<int>(pitchBytes >> 1), x - origin[0], y - origin[1], f.width, f.height, left, top, right, bottom},
-                        instance->m_sprite->m_scale);
+                        scale);
             else
                 ui::pixel_primitives::Ui16(
                         bits, f.rle, f.palette, pitchBytes >> 1, x - origin[0], y - origin[1], f.width, f.height, left, top, right, bottom);
@@ -78,26 +79,66 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
         break;
     }
     case Blitter::Type2:
-        ui::pixel_primitives::Type2(dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right, bottom);
+        if (scaled)
+            blit::Type2Scaled(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom}, scale);
+        else
+            ui::pixel_primitives::Type2(dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right, bottom);
         break;
     case Blitter::Actor:
-        ui::pixel_primitives::DrawActorSpriteRgb16Depth16(dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right, bottom,
-                depth, f.anim->m_hotspotY, instance->m_lit, instance->m_actorRenderOption, instance->m_keyline);
+        if (scaled) {
+            const bool zoom = renderer->m_zoomLevel == sprite_draw::kZoomOut;
+            const auto kind = instance->m_lit ? blit::DepthKind::Lit
+                    : zoom                    ? blit::DepthKind::Actor
+                    : instance->m_keyline     ? blit::DepthKind::Keyline
+                                              : blit::DepthKind::Actor;
+            blit::DepthScaled(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom}, depth,
+                    instance->m_sprite->LogicalHotspotY(f.anim), masks(), kind, scale, zoom, game::GetBlitKeylineColor(),
+                    kind == blit::DepthKind::Lit ? renderer->m_lightBuffer : nullptr, kind == blit::DepthKind::Lit ? renderer->m_width : 0);
+        } else {
+            ui::pixel_primitives::DrawActorSpriteRgb16Depth16(dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right,
+                    bottom, depth, f.anim->m_hotspotY, instance->m_lit, instance->m_actorRenderOption, instance->m_keyline);
+        }
         break;
     case Blitter::Shadow:
-    case Blitter::ShadowZoomOut:
+    case Blitter::ShadowZoomOut: {
+        int shadowRight = right, shadowBottom = bottom;
+        if (scaled) {
+            shadowRight = std::min(shadowRight, f.width);
+            shadowBottom = std::min(shadowBottom, f.height);
+            if (left >= shadowRight || top >= shadowBottom) break;
+        }
         (blitter == Blitter::Shadow ? ui::pixel_primitives::DrawShadowRgb16Depth16 : ui::pixel_primitives::DrawShadowZoomOutRgb16Depth16)(
-                dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right, bottom, depth);
+                dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, shadowRight, shadowBottom, depth);
         break;
+    }
     case Blitter::Translucent:
-        ui::pixel_primitives::DrawTranslucentSpriteRgb16Depth16(
-                dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right, bottom);
+        if (scaled) {
+            if (!renderer->m_directMode) {
+                blit::TranslucentScaled(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom}, masks(), scale);
+            } else if (auto* bits = obl::ui::renderer::GetBackBufferBits(renderer)) {
+                const uint32_t pitchBytes = obl::ui::renderer::GetSurfacePitch(renderer);
+                int origin[2];
+                obl::ui::renderer::GetSurfaceOrigin(renderer, origin);
+                blit::TranslucentScaled(bits, f.rle, f.palette,
+                        {static_cast<int>(pitchBytes >> 1), x - origin[0], y - origin[1], f.width, f.height, left, top, right, bottom},
+                        masks(), scale);
+                obl::ui::renderer::UnlockSurface(renderer);
+            }
+        } else {
+            ui::pixel_primitives::DrawTranslucentSpriteRgb16Depth16(
+                    dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right, bottom);
+        }
         break;
     case Blitter::Type12:
     case Blitter::Type12ZoomOut:
-        (blitter == Blitter::Type12 ? ui::pixel_primitives::DrawDepthTestedFixedSlopeRgb16Depth16
-                                    : ui::pixel_primitives::DrawDepthTestedFixedSlopeZoomOutRgb16Depth16)(
-                dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right, bottom, depth + sprite_draw::kType12DepthBias);
+        if (scaled) {
+            blit::DepthScaled(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom},
+                    depth + sprite_draw::kType12DepthBias, 0, masks(), blit::DepthKind::Type12, scale, blitter == Blitter::Type12ZoomOut);
+        } else {
+            (blitter == Blitter::Type12 ? ui::pixel_primitives::DrawDepthTestedFixedSlopeRgb16Depth16
+                                        : ui::pixel_primitives::DrawDepthTestedFixedSlopeZoomOutRgb16Depth16)(
+                    dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right, bottom, depth + sprite_draw::kType12DepthBias);
+        }
         break;
     case Blitter::None: break;
     }

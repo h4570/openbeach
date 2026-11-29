@@ -70,9 +70,33 @@ void Ui(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r)
 
 namespace {
 
-template<class Pixel> void DrawRleScaled(Pixel* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, double scale)
+std::vector<uint16_t> DecodeRle(const uint8_t* rle, int width, int height)
 {
-    if (!rle || !palette || r.width <= 0 || r.height <= 0 || scale <= 0.0) return;
+    // 0 = transparent, 0x100 | index = opaque pixel with palette/depth payload byte.
+    std::vector<uint16_t> tex(static_cast<size_t>(width) * static_cast<size_t>(height), 0);
+    for (int row = 0; row < height; ++row) {
+        int x = 0;
+        uint16_t* rowOut = tex.data() + static_cast<size_t>(row) * static_cast<size_t>(width);
+        while (x < width) {
+            const int run = static_cast<int8_t>(*rle++);
+            if (run <= 0) {
+                x -= run;
+                continue;
+            }
+            for (int i = 0; i < run; ++i, ++x) {
+                const uint8_t index = *rle++;
+                if (x < width) rowOut[x] = static_cast<uint16_t>(0x100u | index);
+            }
+        }
+    }
+    return tex;
+}
+
+template<class Pixel>
+void DrawRleScaled(
+        Pixel* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, double scale, bool translucent, Masks masks, bool retainDepth)
+{
+    if (!dst || !rle || !palette || r.width <= 0 || r.height <= 0 || scale <= 0.0) return;
     const int logicalW = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.width) / scale)));
     const int logicalH = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.height) / scale)));
     const int clipL = std::max(0, r.left);
@@ -81,24 +105,7 @@ template<class Pixel> void DrawRleScaled(Pixel* dst, const uint8_t* rle, const u
     const int clipB = std::min(logicalH, r.bottom);
     if (clipL >= clipR || clipT >= clipB) return;
 
-    // Decode texture RLE into an opaque-flagged indexed buffer (0 = transparent, 0x100 | index = opaque).
-    std::vector<uint16_t> tex(static_cast<size_t>(r.width) * static_cast<size_t>(r.height), 0);
-    for (int row = 0; row < r.height; ++row) {
-        int x = 0;
-        uint16_t* rowOut = tex.data() + static_cast<size_t>(row) * static_cast<size_t>(r.width);
-        while (x < r.width) {
-            const int run = static_cast<int8_t>(*rle++);
-            if (run <= 0) {
-                x -= run;
-                continue;
-            }
-            for (int i = 0; i < run; ++i, ++x) {
-                const uint8_t index = *rle++;
-                if (x < r.width) rowOut[x] = static_cast<uint16_t>(0x100u | index);
-            }
-        }
-    }
-
+    const auto tex = DecodeRle(rle, r.width, r.height);
     for (int ly = clipT; ly < clipB; ++ly) {
         const int sy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * scale), 0, r.height - 1);
         const uint16_t* srcRow = tex.data() + static_cast<size_t>(sy) * static_cast<size_t>(r.width);
@@ -107,11 +114,13 @@ template<class Pixel> void DrawRleScaled(Pixel* dst, const uint8_t* rle, const u
             const int sx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * scale), 0, r.width - 1);
             const uint16_t cell = srcRow[sx];
             if (!cell) continue;
-            const uint16_t color = palette[cell & 0xffu];
+            const uint8_t index = static_cast<uint8_t>(cell & 0xffu);
+            Pixel& out = dstRow[lx - clipL];
+            const uint16_t color = translucent ? Blend(index, static_cast<uint16_t>(out), palette, masks) : palette[index];
             if constexpr (sizeof(Pixel) == 4)
-                dstRow[lx - clipL] = 0xffff0000u | color;
+                out = (retainDepth ? (out & 0xffff0000u) : 0xffff0000u) | color;
             else
-                dstRow[lx - clipL] = color;
+                out = color;
         }
     }
 }
@@ -120,12 +129,27 @@ template<class Pixel> void DrawRleScaled(Pixel* dst, const uint8_t* rle, const u
 
 void UiScaled(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, double scale)
 {
-    DrawRleScaled(dst, rle, palette, r, scale);
+    DrawRleScaled(dst, rle, palette, r, scale, false, {}, false);
 }
 
 void UiScaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, double scale)
 {
-    DrawRleScaled(dst, rle, palette, r, scale);
+    DrawRleScaled(dst, rle, palette, r, scale, false, {}, false);
+}
+
+void Type2Scaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, double scale)
+{
+    DrawRleScaled(dst, rle, palette, r, scale, false, {}, true);
+}
+
+void TranslucentScaled(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, Masks masks, double scale)
+{
+    DrawRleScaled(dst, rle, palette, r, scale, true, masks, false);
+}
+
+void TranslucentScaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, Masks masks, double scale)
+{
+    DrawRleScaled(dst, rle, palette, r, scale, true, masks, false);
 }
 
 void Translucent(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, Masks masks)
@@ -321,6 +345,63 @@ void Depth(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r
     }
 }
 
+void DepthScaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, uint32_t depth, int slant, Masks masks,
+        DepthKind kind, double scale, bool zoom, uint16_t keyline, uint8_t* light, int lightPitch)
+{
+    if (!dst || !rle || !palette || r.width <= 0 || r.height <= 0 || scale <= 0.0) return;
+    const int logicalW = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.width) / scale)));
+    const int logicalH = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.height) / scale)));
+    const int clipL = std::max(0, r.left);
+    const int clipT = std::max(0, r.top);
+    const int clipR = std::min(logicalW, r.right);
+    const int clipB = std::min(logicalH, r.bottom);
+    if (clipL >= clipR || clipT >= clipB) return;
+
+    const auto tex = DecodeRle(rle, r.width, r.height);
+    const bool full = r.left <= 0 && r.top <= 0 && logicalW <= r.right && logicalH <= r.bottom;
+    const bool type12 = kind == DepthKind::Type12;
+    const bool lit = kind == DepthKind::Lit;
+    const bool actor = kind == DepthKind::Actor;
+
+    if (zoom && actor && (r.y & 1)) depth += 8;
+    uint32_t z = ((depth & 0xffffu) - (type12 ? logicalH * 16u : slant * 8u)) << 16;
+    for (int ly = 0; ly < clipB; ++ly, ++slant) {
+        z += type12 || slant >= 0 ? 0x100000u : 0xfff80000u;
+        if (ly < clipT) continue;
+        const int localRow = ly - clipT;
+        const bool drawRow = !zoom || ((localRow & 1) == (full && actor ? 0 : 1));
+        if (!drawRow) continue;
+        const int outY = zoom ? r.y / 2 + localRow / 2 : r.y + localRow;
+        const int sy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * scale), 0, r.height - 1);
+        const uint16_t* srcRow = tex.data() + static_cast<size_t>(sy) * static_cast<size_t>(r.width);
+        const auto isOpaque = [&](int lx) {
+            if (lx < clipL || lx >= clipR) return false;
+            const int sx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * scale), 0, r.width - 1);
+            return srcRow[sx] != 0;
+        };
+        for (int lx = clipL; lx < clipR; ++lx) {
+            const int localCol = lx - clipL;
+            if (zoom && ((localCol & 1) != (full && actor ? 0 : 1))) continue;
+            const int sx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * scale), 0, r.width - 1);
+            const uint16_t cell = srcRow[sx];
+            if (!cell) continue;
+            const uint8_t index = static_cast<uint8_t>(cell & 0xffu);
+            const int outX = zoom ? r.x / 2 + localCol / 2 : r.x + localCol;
+            uint32_t& out = dst[outY * r.pitch + outX];
+            const uint32_t oldZ = out & 0xffff0000u;
+            if (oldZ > z) {
+                if (kind == DepthKind::Keyline && full && (!isOpaque(lx - 1) || !isOpaque(lx + 1))) out = keyline;
+                continue;
+            }
+            uint32_t newZ = z;
+            if (!lit && kind != DepthKind::Keyline && ((!zoom && (index & 0xc0)) || (zoom && actor && ((index & 0xc0) || slant >= 0))))
+                newZ = oldZ;
+            out = newZ | Blend(index, static_cast<uint16_t>(out), palette, masks);
+            if (lit && light) light[outY * lightPitch + outX] = full && !zoom && (!isOpaque(lx - 1) || !isOpaque(lx + 1)) ? 4 : 2;
+        }
+    }
+}
+
 void Bitmap(uint32_t* dst, const uint8_t* src, const uint16_t* palette, BitmapRect r, bool keyed, uint16_t colorMask)
 {
     for (int y = r.height - 1; y >= 0; --y) {
@@ -390,6 +471,60 @@ void Ramp(uint32_t* dst, const uint8_t* rle, const uint8_t* depthFrame, const ui
                         out = z | color;
                     }
                 }
+            }
+        }
+    }
+}
+
+void RampScaled(uint32_t* dst, const uint8_t* rle, const uint8_t* depthFrame, int depthWidth, int depthHeight, const uint16_t* palette,
+        RleRect r, uint32_t depth, float depthPerPixel, Masks masks, bool ghost, bool zoom, double scale)
+{
+    if (!dst || !rle || !palette || r.width <= 0 || r.height <= 0 || scale <= 0.0) return;
+    const int logicalW = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.width) / scale)));
+    const int logicalH = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.height) / scale)));
+    const int clipL = std::max(0, r.left);
+    const int clipT = std::max(0, r.top);
+    const int clipR = std::min(logicalW, r.right);
+    const int clipB = std::min(logicalH, r.bottom);
+    if (clipL >= clipR || clipT >= clipB) return;
+
+    const auto colorTex = DecodeRle(rle, r.width, r.height);
+    const bool hasDepth = depthFrame && depthWidth > 0 && depthHeight > 0;
+    const auto depthTex = hasDepth ? DecodeRle(depthFrame, depthWidth, depthHeight) : std::vector<uint16_t>{};
+
+    const bool full = r.left <= 0 && r.top <= 0 && logicalW <= r.right && logicalH <= r.bottom;
+    const int originY = zoom ? (r.y - (!ghost && (r.top & 1) ? 1 : 0)) / 2 : r.y;
+    for (int ly = clipT; ly < clipB; ++ly) {
+        const int local = ly - clipT;
+        const bool draw = !zoom || ((ghost ? local : full ? ly + r.top : ly) & 1);
+        if (!draw) continue;
+        const int y = zoom ? originY + local / 2 : originY + local;
+        const int sy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * scale), 0, r.height - 1);
+        const uint16_t* colorRow = colorTex.data() + static_cast<size_t>(sy) * static_cast<size_t>(r.width);
+        const uint16_t* depthRow = nullptr;
+        if (hasDepth) {
+            const int dy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * depthHeight / logicalH), 0, depthHeight - 1);
+            depthRow = depthTex.data() + static_cast<size_t>(dy) * static_cast<size_t>(depthWidth);
+        }
+        for (int lx = clipL; lx < clipR; ++lx) {
+            if (zoom && !(lx & 1)) continue;
+            const int sx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * scale), 0, r.width - 1);
+            const uint16_t colorCell = colorRow[sx];
+            if (!colorCell) continue;
+            const uint8_t index = static_cast<uint8_t>(colorCell & 0xffu);
+            uint8_t sample = 0;
+            if (depthRow) {
+                const int dx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * depthWidth / logicalW), 0, depthWidth - 1);
+                if (const uint16_t depthCell = depthRow[dx]) sample = static_cast<uint8_t>(depthCell & 0xffu);
+            }
+            const int outX = zoom ? r.x / 2 + (lx - clipL) / 2 : r.x + (lx - clipL);
+            uint32_t& out = dst[y * r.pitch + outX];
+            const auto delta = static_cast<int64_t>((static_cast<double>(sample) + (full ? 0 : 1)) * static_cast<double>(depthPerPixel));
+            const uint32_t z = (depth + static_cast<uint32_t>(delta)) << 16;
+            if ((out & 0xffff0000u) <= z) {
+                const uint16_t color =
+                        ghost ? static_cast<uint16_t>(((out & masks.half) >> 1) + ((palette[index] & masks.half) >> 1)) : palette[index];
+                out = z | color;
             }
         }
     }

@@ -77,7 +77,7 @@ struct Env {
         const int* at = GetMapView()->ProjectWorldPoint(p, position);
         auto* s = guest_draw::Sprite(g.m_sprite);
         out[0] = at[0] + (s)->GetDrawOffsetX();
-        out[1] = at[1] + guest_draw::Anim(*s).m_hotspotY;
+        out[1] = at[1] + s->m_sprite->LogicalHotspotY(&guest_draw::Anim(*s));
         int x, y;
         (s)->FindFirstOpaque(&x, &y);
         out[0] += x;

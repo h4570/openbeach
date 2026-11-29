@@ -147,8 +147,9 @@ template<class Env> void DrawOverlay(Staff& member, Env& env)
     const float world[3] = {member.m_WorldXYZ[0], member.m_WorldXYZ[1], member.m_WorldXYZ[2]};
     int32_t point[2] = {};
     env.WorldToScreen(world, point);
+    const auto* sprite = SpriteOf(member.m_sprite);
     point[0] += env.DrawOffsetX();
-    point[1] += guest_draw::Anim(*SpriteOf(member.m_sprite)).m_hotspotY;
+    point[1] += sprite->m_sprite->LogicalHotspotY(&guest_draw::Anim(*sprite));
     int32_t pixelX = 0, pixelY = 0;
     env.FirstOpaquePixel(pixelX, pixelY);
     point[0] += pixelX;

@@ -53,13 +53,14 @@ struct Target {
 // position and the clip. false = clipped away entirely.
 bool ClipFrame(Instance* instance, const float* world, Target* t, const Anim* sizeAnim)
 {
+    const Sprite* sprite = instance->m_sprite;
     t->left = t->top = 0;
-    t->right = t->width = sizeAnim->m_width;
-    t->bottom = t->height = sizeAnim->m_height;
+    t->right = t->width = sprite->LogicalWidth(sizeAnim);
+    t->bottom = t->height = sprite->LogicalHeight(sizeAnim);
     int screen[2];
     GetMapView()->WorldToScreen(world, screen);
     t->x = screen[0] + instance->GetDrawOffsetX();
-    t->y = screen[1] + CurrentAnim(instance)->m_hotspotY;
+    t->y = screen[1] + sprite->LogicalHotspotY(CurrentAnim(instance));
     return obl::ui::renderer::ClipRect(game::GetRenderer(), &t->x, &t->y, &t->left, &t->top, &t->right, &t->bottom) != 0;
 }
 
@@ -123,6 +124,18 @@ void BlitRamp(Instance* instance, const Target& t, uint32_t depth, float step, R
     ui::Renderer* renderer = game::GetRenderer();
     const Sprite* sprite = instance->m_sprite;
     const uint16_t* palette = sprite->m_palettes[0];
+    if (sprite->IsScaled()) {
+        Anim* colorAnim = sprite->m_anims[0];
+        const uint8_t* colorFrame = FrameOf(instance, colorAnim);
+        Anim* depthAnim = sprite->m_animCount > 1 ? sprite->m_anims[1] : nullptr;
+        const uint8_t* depthFrame = depthAnim ? FrameOf(instance, depthAnim) : nullptr;
+        const blit::Masks masks{game::GetBlitHalfMask(), game::GetBlitQuarterMask()};
+        blit::RampScaled(renderer->m_workBuffer, colorFrame, depthFrame, depthAnim ? depthAnim->m_width : 0,
+                depthAnim ? depthAnim->m_height : 0, palette,
+                {renderer->m_width, t.x, t.y, colorAnim->m_width, colorAnim->m_height, t.left, t.top, t.right, t.bottom}, depth, step,
+                masks, ramp.ghost, ramp.zoomOut, sprite->m_scale);
+        return;
+    }
     const uint8_t* depthFrame = FrameOf(instance, sprite->m_anims[1]);
     const uint8_t* colorFrame = FrameOf(instance, sprite->m_anims[0]);
     static const PixelBlitter blitters[4] = {ui::pixel_primitives::DrawDepthRampRgb16Depth16,
@@ -214,12 +227,12 @@ void AltImpl(Instance* instance, const float* world, int tilesDir6, int tilesDir
     GetMapView()->WorldToScreen(world, screen);
     Target t;
     t.x = screen[0] + instance->GetDrawOffsetX();
-    t.y = screen[1] + CurrentAnim(instance)->m_hotspotY;
+    t.y = screen[1] + sprite->LogicalHotspotY(CurrentAnim(instance));
     if (run.draw && run.update) instance->UpdateAnimNoSound(game::GetWorld()->m_gameTime);
     Anim* anim = CurrentAnim(instance);
     t.left = t.top = 0;
-    t.right = t.width = anim->m_width;
-    t.bottom = t.height = anim->m_height;
+    t.right = t.width = sprite->LogicalWidth(anim);
+    t.bottom = t.height = sprite->LogicalHeight(anim);
     if (!obl::ui::renderer::ClipRect(renderer, &t.x, &t.y, &t.left, &t.top, &t.right, &t.bottom)) return;
     const uint32_t depth = GetMapView()->GetDepth(world) & 0xffff;
     const uint8_t* frame = FrameOf(instance, anim);
@@ -229,9 +242,17 @@ void AltImpl(Instance* instance, const float* world, int tilesDir6, int tilesDir
     t.bottom = window.bottom;
     out->drew = renderer->m_zoomLevel == 1;
     out->target = t;
-    if (run.draw && out->drew)
-        ui::pixel_primitives::DrawActorSpriteRgb16Depth16(renderer->m_workBuffer, frame, palette, renderer->m_width, t.x, t.y, t.width,
-                t.height, t.left, t.top, t.right, t.bottom, depth + 0x10, anim->m_hotspotY, 0, 0, 0);
+    if (run.draw && out->drew) {
+        if (sprite->IsScaled()) {
+            const blit::Masks masks{game::GetBlitHalfMask(), game::GetBlitQuarterMask()};
+            blit::DepthScaled(renderer->m_workBuffer, frame, palette,
+                    {renderer->m_width, t.x, t.y, anim->m_width, anim->m_height, t.left, t.top, t.right, t.bottom}, depth + 0x10,
+                    sprite->LogicalHotspotY(anim), masks, blit::DepthKind::Actor, sprite->m_scale);
+        } else {
+            ui::pixel_primitives::DrawActorSpriteRgb16Depth16(renderer->m_workBuffer, frame, palette, renderer->m_width, t.x, t.y, t.width,
+                    t.height, t.left, t.top, t.right, t.bottom, depth + 0x10, anim->m_hotspotY, 0, 0, 0);
+        }
+    }
 }
 
 } // namespace

@@ -1,5 +1,7 @@
 #include "game/ui/sprite_scan.h"
 
+#include <cmath>
+
 namespace obl::sprite_scan {
 
 bool FindFirstOpaque(const uint8_t* frame, int width, int height, Opaque* result)
@@ -50,6 +52,16 @@ bool HitTest(const uint8_t* frame, int width, int x, int y, bool maskOnly)
             if (x <= column) return false;
         }
     }
+}
+
+bool HitTestScaled(const uint8_t* frame, int width, int height, int x, int y, double scale, bool maskOnly)
+{
+    if (!frame || width <= 0 || height <= 0 || scale <= 0.0) return false;
+    const int texX = static_cast<int>(std::floor((static_cast<double>(x) + 0.5) * scale));
+    const int texY = static_cast<int>(std::floor((static_cast<double>(y) + 0.5) * scale));
+    if (texX < 0 || texX >= width || texY < 0 || texY >= height) return false;
+    // HitTest uses 1-based column coordinates (column c tests 0-based pixel c - 1).
+    return HitTest(frame, width, texX + 1, texY, maskOnly);
 }
 
 } // namespace obl::sprite_scan

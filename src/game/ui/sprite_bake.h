@@ -3,7 +3,10 @@
 #include "core/float_to_int.h"
 #include "game/ui/map_restore.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <vector>
 
 namespace obl::sprite_bake {
 
@@ -376,6 +379,261 @@ void BakeGroundTile(Env& env, int blockX, int blockY, int offsetX, int offsetY, 
                     view[index] = result + existing;
                 }
             }
+        }
+    }
+}
+
+inline std::vector<uint16_t> DecodeBakeRle(const uint8_t* stream, int width, int height)
+{
+    std::vector<uint16_t> tex(static_cast<size_t>(width) * static_cast<size_t>(height), 0);
+    if (!stream || width <= 0 || height <= 0) return tex;
+    for (int row = 0; row < height; ++row) {
+        int col = 0;
+        uint16_t* rowOut = tex.data() + static_cast<size_t>(row) * static_cast<size_t>(width);
+        while (col < width) {
+            const int8_t code = static_cast<int8_t>(*stream++);
+            if (code > 0) {
+                for (int i = 0; i < code; ++i, ++col) {
+                    const uint8_t value = *stream++;
+                    if (col < width) rowOut[col] = static_cast<uint16_t>(0x100u | value);
+                }
+            } else {
+                col -= code;
+            }
+        }
+    }
+    return tex;
+}
+
+struct ScaledDepthFrames {
+    const uint8_t* colour;
+    const uint8_t* depth;
+    const uint16_t* palette;
+    int colourWidth, colourHeight;
+    int depthWidth, depthHeight;
+    int logicalWidth, logicalHeight;
+    double scale;
+};
+
+template<class Env>
+void BakeDepthScaled(Env& env, const PixelRect& rect, int blockX, int blockY, int offsetX, int offsetY, float depthStep, uint32_t depthBase,
+        const ScaledDepthFrames& frames)
+{
+    if (!frames.colour || !frames.palette || frames.colourWidth <= 0 || frames.colourHeight <= 0 || frames.logicalWidth <= 0 ||
+            frames.logicalHeight <= 0 || frames.scale <= 0.0)
+        return;
+    const int x0 = std::max(0, rect.x0);
+    const int y0 = std::max(0, rect.y0);
+    const int x1 = std::min(frames.logicalWidth, rect.x1);
+    const int y1 = std::min(frames.logicalHeight, rect.y1);
+    if (x0 >= x1 || y0 >= y1) return;
+
+    const auto colorTex = DecodeBakeRle(frames.colour, frames.colourWidth, frames.colourHeight);
+    const bool hasDepth = frames.depth && frames.depthWidth > 0 && frames.depthHeight > 0;
+    const auto depthTex = hasDepth ? DecodeBakeRle(frames.depth, frames.depthWidth, frames.depthHeight) : std::vector<uint16_t>{};
+
+    for (int ly = y0; ly < y1; ++ly) {
+        const int rowPosition = offsetY + ly;
+        const int sy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * frames.scale), 0, frames.colourHeight - 1);
+        const uint16_t* colorRow = colorTex.data() + static_cast<size_t>(sy) * static_cast<size_t>(frames.colourWidth);
+        const uint16_t* depthRow = nullptr;
+        if (hasDepth) {
+            const int dy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * frames.depthHeight / frames.logicalHeight), 0,
+                    frames.depthHeight - 1);
+            depthRow = depthTex.data() + static_cast<size_t>(dy) * static_cast<size_t>(frames.depthWidth);
+        }
+        for (int lx = x0; lx < x1; ++lx) {
+            const int sx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * frames.scale), 0, frames.colourWidth - 1);
+            const uint16_t cell = colorRow[sx];
+            if (!cell) continue;
+            uint8_t sample = 0;
+            if (depthRow) {
+                const int dx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * frames.depthWidth / frames.logicalWidth), 0,
+                        frames.depthWidth - 1);
+                if (const uint16_t dcell = depthRow[dx]) sample = static_cast<uint8_t>(dcell & 0xffu);
+            }
+            const int position = lx + offsetX;
+            const int blockXi = position / kBlockEdge + blockX;
+            const int blockYi = rowPosition / kBlockEdge + blockY;
+            EnsureMapped(env, static_cast<uint32_t>(blockXi), static_cast<uint32_t>(blockYi));
+            uint32_t* view = env.View(static_cast<uint32_t>(blockXi), static_cast<uint32_t>(blockYi));
+            const uint32_t word = DepthWord(sample, depthStep, depthBase);
+            uint32_t& target = view[(rowPosition % kBlockEdge) * kBlockEdge + position % kBlockEdge];
+            if ((target & 0xffff0000u) <= word) target = frames.palette[cell & 0xffu] + word;
+        }
+    }
+}
+
+template<class Env>
+void BakeGhostScaled(Env& env, const PixelRect& rect, int blockX, int blockY, int offsetX, int offsetY, float step, uint32_t depthBase,
+        const ScaledDepthFrames& frames)
+{
+    if (!frames.colour || !frames.palette || frames.colourWidth <= 0 || frames.colourHeight <= 0 || frames.logicalWidth <= 0 ||
+            frames.logicalHeight <= 0 || frames.scale <= 0.0)
+        return;
+    const int y0 = std::max(0, rect.y0);
+    const int y1 = std::min(frames.logicalHeight, rect.y1);
+    if (y0 >= y1) return;
+
+    const auto colorTex = DecodeBakeRle(frames.colour, frames.colourWidth, frames.colourHeight);
+    const bool hasDepth = frames.depth && frames.depthWidth > 0 && frames.depthHeight > 0;
+    const auto depthTex = hasDepth ? DecodeBakeRle(frames.depth, frames.depthWidth, frames.depthHeight) : std::vector<uint16_t>{};
+
+    const int bs = env.BlockSize();
+    for (int ly = y0; ly < y1; ++ly) {
+        const int y = ly - y0 + offsetY;
+        const int by = y >= bs ? y / bs + blockY : blockY;
+        const int rowIndex = (y % bs) * bs;
+        const int sy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * frames.scale), 0, frames.colourHeight - 1);
+        const uint16_t* colorRow = colorTex.data() + static_cast<size_t>(sy) * static_cast<size_t>(frames.colourWidth);
+        const uint16_t* depthRow = nullptr;
+        if (hasDepth) {
+            const int dy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * frames.depthHeight / frames.logicalHeight), 0,
+                    frames.depthHeight - 1);
+            depthRow = depthTex.data() + static_cast<size_t>(dy) * static_cast<size_t>(frames.depthWidth);
+        }
+        for (int lx = 0; lx < frames.logicalWidth; ++lx) {
+            const int sx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * frames.scale), 0, frames.colourWidth - 1);
+            const uint16_t cell = colorRow[sx];
+            if (!cell) continue;
+            uint8_t sample = 0;
+            if (depthRow) {
+                const int dx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * frames.depthWidth / frames.logicalWidth), 0,
+                        frames.depthWidth - 1);
+                if (const uint16_t dcell = depthRow[dx]) sample = static_cast<uint8_t>(dcell & 0xffu);
+            }
+            const int x = offsetX + lx;
+            const int bx = (blockX + x / bs) % env.BlocksPerRow();
+            EnsureMapped(env, static_cast<uint32_t>(bx), static_cast<uint32_t>(by));
+            uint32_t* view = env.View(static_cast<uint32_t>(bx), static_cast<uint32_t>(by));
+            const uint32_t word = DepthWord(sample, step, depthBase);
+            uint32_t& target = view[rowIndex + (x % bs)];
+            if ((target & 0xffff0000u) <= word) target = frames.palette[cell & 0xffu] + word;
+        }
+    }
+}
+
+struct ScaledColourFrame {
+    const uint8_t* colour;
+    const uint16_t* palette;
+    int width, height;
+    int logicalWidth, logicalHeight;
+    int hotspotY;
+    uint16_t halfMask, quarterMask;
+    double scale;
+};
+
+template<class Env, class Gate>
+void BakeColourBodyScaled(Env& env, const PixelRect& rect, int blockX, int blockY, int offsetX, int offsetY, uint32_t depth,
+        const ScaledColourFrame& frame, bool relativeToRect, Gate&& gate)
+{
+    if (!frame.colour || !frame.palette || frame.width <= 0 || frame.height <= 0 || frame.logicalWidth <= 0 || frame.logicalHeight <= 0 ||
+            frame.scale <= 0.0)
+        return;
+    const int x0 = std::max(0, rect.x0);
+    const int y0 = std::max(0, rect.y0);
+    const int x1 = std::min(frame.logicalWidth, rect.x1);
+    const int y1 = std::min(frame.logicalHeight, rect.y1);
+    if (x0 >= x1 || y0 >= y1) return;
+
+    const auto tex = DecodeBakeRle(frame.colour, frame.width, frame.height);
+    const int blockSize = env.BlockSize();
+    uint32_t rowDepth = ((depth & 0xffffu) + static_cast<uint32_t>(frame.hotspotY) * 0xfff8u) << 16;
+    int rowCounter = frame.hotspotY;
+    const auto step = [&] {
+        rowDepth = rowCounter < 0 ? rowDepth - 0x80000u : rowDepth + 0x100000u;
+        ++rowCounter;
+    };
+    for (int skipped = y0; skipped > 0; --skipped) step();
+    for (int ly = y0; ly < y1; ++ly) {
+        step();
+        const int sy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * frame.scale), 0, frame.height - 1);
+        const uint16_t* srcRow = tex.data() + static_cast<size_t>(sy) * static_cast<size_t>(frame.width);
+        for (int lx = x0; lx < x1; ++lx) {
+            const int sx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * frame.scale), 0, frame.width - 1);
+            const uint16_t cell = srcRow[sx];
+            if (!cell) continue;
+            const int positionX = (relativeToRect ? lx - rect.x0 : lx) + offsetX;
+            const int positionY = (relativeToRect ? ly - rect.y0 : ly) + offsetY;
+            const int blockXi = positionX / blockSize + blockX;
+            const int blockYi = positionY / blockSize + blockY;
+            EnsureMapped(env, static_cast<uint32_t>(blockXi), static_cast<uint32_t>(blockYi));
+            uint32_t* view = env.View(static_cast<uint32_t>(blockXi), static_cast<uint32_t>(blockYi));
+            uint32_t& target = view[(positionY % kBlockEdge) * kBlockEdge + positionX % kBlockEdge];
+            const uint32_t existing = target & 0xffff0000u;
+            if (existing > rowDepth) continue;
+            const uint8_t value = static_cast<uint8_t>(cell & 0xffu);
+            const unsigned mode = value & 0xc0u;
+            const uint16_t source = frame.palette[value - mode];
+            const uint16_t dest = static_cast<uint16_t>(target);
+            uint16_t result;
+            uint32_t newDepth;
+            if (mode == 0) {
+                result = source;
+                newDepth = rowDepth;
+            } else {
+                result = BlendColour(mode, source, dest, frame.halfMask, frame.quarterMask);
+                newDepth = existing;
+            }
+            if (gate(lx, ly)) target = result + newDepth;
+        }
+    }
+}
+
+template<class Env>
+void BakeColourScaled(
+        Env& env, const PixelRect& rect, int blockX, int blockY, int offsetX, int offsetY, uint32_t depth, const ScaledColourFrame& frame)
+{
+    BakeColourBodyScaled(env, rect, blockX, blockY, offsetX, offsetY, depth, frame, true, [](int, int) { return true; });
+}
+
+template<class Env>
+void BakeRectColourScaled(Env& env, const PixelRect& rect, int blockX, int blockY, int offsetX, int offsetY, uint32_t depth, int maskX,
+        int maskY, const ScaledColourFrame& frame)
+{
+    BakeColourBodyScaled(env, rect, blockX, blockY, offsetX, offsetY, depth, frame, false,
+            [&](int column, int row) { return env.Mask(((row - rect.y0) + maskY) * kTileMaskStride - rect.x0 + column + maskX) != 0; });
+}
+
+template<class Env>
+void BakeMaskedColourScaled(Env& env, int blockX, int blockY, int offsetX, int offsetY, uint32_t depth, const ScaledColourFrame& frame)
+{
+    BakeColourBodyScaled(env, {0, 0, frame.logicalWidth, frame.logicalHeight}, blockX, blockY, offsetX, offsetY, depth, frame, false,
+            [](int, int) { return true; });
+}
+
+template<class Env>
+void BakeGroundTileScaled(Env& env, int blockX, int blockY, int offsetX, int offsetY, uint32_t depth, const ScaledColourFrame& frame)
+{
+    if (!frame.colour || !frame.palette || frame.width <= 0 || frame.height <= 0 || frame.logicalWidth <= 0 || frame.logicalHeight <= 0 ||
+            frame.scale <= 0.0)
+        return;
+    const auto tex = DecodeBakeRle(frame.colour, frame.width, frame.height);
+    const int bs = env.BlockSize();
+    uint32_t rowDepth = 0;
+    for (int ly = 0, rowPosition = offsetY; ly < frame.logicalHeight; ++ly, ++rowPosition, rowDepth += 0x10u) {
+        const int by = bs - 1 < rowPosition ? rowPosition / bs + blockY : blockY;
+        const int rowIndex = (rowPosition % bs) * bs;
+        const uint32_t limit = ((depth & 0xffffu) + rowDepth) << 16;
+        const int sy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * frame.scale), 0, frame.height - 1);
+        const uint16_t* srcRow = tex.data() + static_cast<size_t>(sy) * static_cast<size_t>(frame.width);
+        for (int lx = 0; lx < frame.logicalWidth; ++lx) {
+            const int sx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * frame.scale), 0, frame.width - 1);
+            const uint16_t cell = srcRow[sx];
+            if (!cell) continue;
+            const int x = offsetX + lx;
+            const int bx = (blockX + x / bs) % env.BlocksPerRow();
+            EnsureMapped(env, static_cast<uint32_t>(bx), static_cast<uint32_t>(by));
+            uint32_t* view = env.View(static_cast<uint32_t>(bx), static_cast<uint32_t>(by));
+            uint32_t& target = view[rowIndex + (x % bs)];
+            const uint32_t existing = target & 0xffff0000u;
+            if (existing > limit) continue;
+            const uint8_t value = static_cast<uint8_t>(cell & 0xffu);
+            const unsigned mode = value & 0xc0u;
+            const uint16_t source = frame.palette[value - mode];
+            const uint16_t result =
+                    mode == 0 ? source : BlendColour(mode, source, static_cast<uint16_t>(target), frame.halfMask, frame.quarterMask);
+            target = result + existing;
         }
     }
 }
