@@ -118,6 +118,80 @@ class MakeSpriteTest(unittest.TestCase):
             self.assertEqual(doc2["animations"][0]["unique_frames"], 1)
             self.assertEqual(doc2["animations"][0]["frame_map"], [0, 0, 0, 0])
 
+    def test_scale_preserves_pixel_assets_and_omits_one(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            icon = make_png(root / "icon.png", (96, 48), (60, 180, 120, 255))
+            args = ("--name", "icon", "--kind", "ui", "--hotspot", "-24", "-12", "--frames", str(icon))
+
+            baseline = root / "default"
+            result = run_tool(*args, "--out", str(baseline))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            original = (baseline / "icon.json").read_bytes()
+            original_doc = json.loads(original)
+            self.assertNotIn("scale", original_doc)
+            anim = original_doc["animations"][0]
+            self.assertEqual(anim["size"], [96, 48])
+            self.assertEqual(anim["hotspot"], [-24, -12])
+
+            for scale in (1, 2, 1.5, 0.5):
+                with self.subTest(scale=scale):
+                    out = root / str(scale)
+                    result = run_tool(*args, "--scale", str(scale), "--out", str(out))
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    manifest = (out / "icon.json").read_bytes()
+                    if scale == 1:
+                        self.assertEqual(manifest, original)
+                    else:
+                        doc = json.loads(manifest)
+                        self.assertEqual(doc.pop("scale"), scale)
+                        self.assertEqual(doc, original_doc)
+                    for name in (original_doc["palettes"], *anim["sheets"]):
+                        self.assertEqual((out / name).read_bytes(), (baseline / name).read_bytes())
+
+    def test_scale_from_spec_and_cli_override(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_png(root / "icon.png", (12, 8), (60, 180, 120, 255))
+            spec = root / "spec.json"
+            spec.write_text(json.dumps({
+                "name": "icon", "kind": "ui", "scale": 1.5,
+                "animations": [{"name": "image", "frames": ["icon.png"]}],
+            }), encoding="utf-8")
+            out = root / "sprites"
+            args = ("--spec", str(spec), "--out", str(out))
+            for extra_args, expected in (((), 1.5), (("--scale", "2"), 2)):
+                with self.subTest(extra_args=extra_args):
+                    result = run_tool(*args, *extra_args)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    doc = json.loads((out / "icon.json").read_bytes())
+                    self.assertEqual(doc["scale"], expected)
+
+    def test_invalid_scales_are_refused_before_writing_assets(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            icon = make_png(root / "icon.png", (8, 8), (60, 180, 120, 255))
+            out = root / "sprites"
+            args = ("--name", "icon", "--kind", "ui", "--out", str(out), "--frames", str(icon))
+            for scale in ("0", "-2", "bad", "nan", "inf", "1e9999", "1e-9999"):
+                with self.subTest(cli_scale=scale):
+                    result = run_tool(*args, f"--scale={scale}")
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("scale", result.stderr)
+                    self.assertFalse(out.exists())
+
+            spec = root / "spec.json"
+            for scale in ("2", True, None, [], 10**400, float("nan"), float("inf")):
+                with self.subTest(spec_scale=scale):
+                    spec.write_text(json.dumps({
+                        "name": "icon", "kind": "ui", "scale": scale,
+                        "animations": [{"name": "image", "frames": ["icon.png"]}],
+                    }), encoding="utf-8")
+                    result = run_tool("--spec", str(spec), "--out", str(out))
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("scale must be a positive finite number", result.stderr)
+                    self.assertFalse(out.exists())
+
     def test_bad_frame_size_is_refused_with_message(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

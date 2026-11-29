@@ -22,9 +22,10 @@
     "palette_colors": { "enum": [64, 256] },
     "palette_count": { "type": "integer", "minimum": 1 },
     "scale": {
-      "description": "Texture pixels per logical unit (HD sheets); default 1.",
+      "description": "Finite texture pixels per logical unit, shared by all animations. Divide frame sizes and hotspots by this value to get logical coordinates.",
       "type": "number",
-      "exclusiveMinimum": 0
+      "exclusiveMinimum": 0,
+      "default": 1
     },
     "depth_extents": {
       "description": "Buildings: per direction (0..3), the extent in pixels over which a construction preview spreads the footprint's depth difference.",

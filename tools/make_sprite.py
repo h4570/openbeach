@@ -225,7 +225,10 @@ def build_sprite(
     animations: Sequence[dict],
     depth_extents: Sequence[int] | None = None,
     alpha_threshold: int = 128,
+    scale: float = 1.0,
 ) -> Path:
+    if isinstance(scale, bool) or not isinstance(scale, (int, float)) or not 0 < scale <= sys.float_info.max:
+        raise SpriteError("scale must be a positive finite number")
     validate_key(name, "sprite name")
     if kind not in PALETTE_SIZES:
         raise SpriteError(f"unsupported sprite kind {kind!r}: expected one of {', '.join(PALETTE_SIZES)}")
@@ -384,6 +387,8 @@ def build_sprite(
         "palette_count": 1,
         "animations": json_anims,
     }
+    if scale != 1:
+        doc["scale"] = float(scale)
     if kind == "building":
         extents = list(depth_extents) if depth_extents is not None else [255, 255, 255, 255]
         if len(extents) != 4 or any(not (0 <= int(e) <= 255) for e in extents):
@@ -422,6 +427,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("--anim-name", help="Animation name (default: 'color' for building, else sprite name)")
     p.add_argument("--directions", type=int, default=1, help="Number of directions (default: 1)")
     p.add_argument("--repeat-directions", action="store_true", help="Reuse the input frame(s) across all directions")
+    p.add_argument("--scale", type=float, help="Texture pixels per logical unit, positive and finite (default: 1)")
     p.add_argument("--hotspot", nargs=2, type=int, metavar=("X", "Y"), help="Hotspot offset in pixels")
     p.add_argument("--columns", type=int, help="Frames per sheet row (default: up to 16)")
     p.add_argument("--depth", nargs="+", type=Path, help="Optional depth PNGs for building sprites")
@@ -446,6 +452,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 animations=spec["animations"],
                 depth_extents=spec.get("depth_extents"),
                 alpha_threshold=int(spec.get("alpha_threshold", args.alpha_threshold)),
+                scale=args.scale if args.scale is not None else spec.get("scale", 1.0),
             )
         else:
             if not args.name:
@@ -493,6 +500,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 animations=animations,
                 depth_extents=args.depth_extents,
                 alpha_threshold=args.alpha_threshold,
+                scale=args.scale if args.scale is not None else 1.0,
             )
     except SpriteError as exc:
         print(f"make_sprite: {exc}", file=sys.stderr)

@@ -56,6 +56,7 @@ struct Sprite {
     std::string name; // the key
     uint32_t type = 0;
     int toneGroup = 0;
+    double m_scale = 1.0; // Texture pixels per logical unit for all animations.
     std::array<uint8_t, 4> depthExtents{};
     int paletteCount = 0; // L1: variant selection consumes random numbers using this count
     std::optional<Autotile> autotile;
