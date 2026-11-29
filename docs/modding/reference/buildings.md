@@ -135,4 +135,8 @@ Run `tools/make_sprite.py` to convert PNG frames into an indexed `obl.sprite` v1
 - `--kind ui` writes a 256-color UI sprite with default hotspot `[0, 0]`, suitable for `icon_sprite` (48x48 on L0), `icon_locked_sprite`, and `preview_sprite`.
 - `--directions N` splits frames across `N` rotations; pass `--repeat-directions` to reuse one set of frames across all directions via `frame_map`.
 - `--spec <file.json>` builds multi-animation sprites from a JSON description.
+- `--scale N` sets the number of texture pixels per logical unit for the sprite. Use a positive finite number, such as
+  `2` for a 96×96 PNG with a logical size of 48×48. A JSON spec can set a top-level `"scale"`, which `--scale` overrides.
+  The tool writes the original pixel dimensions and hotspot offsets and omits `scale` at 1×. The engine currently reads
+  this metadata and renders at the original pixel dimensions.
 - All frames in an animation must share the same pixel dimensions; mismatched sizes are refused with an error.

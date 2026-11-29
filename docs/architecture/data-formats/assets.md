@@ -42,7 +42,11 @@ sprites/gail/d_cabaret_p1.png    further pages of a large animation
 - `kind`: `ui`, `character`, `building`, `object_variants`, `special` (the source types 1, 3, 5, 6 and the single
   type-2 sprite; the loader's type 11, absent from the data, needs no kind). `tone_group` replaces the four guest model
   names hard-coded in the engine (palette toning, `PaletteModifiers`); 0 or absent = none.
-- `size` and `hotspot` are per animation, shared by its frames, in logical units. Optional `"scale"` for HD sheets.
+- `size` and `hotspot` are per animation, shared by its frames, in texture pixels. The optional sprite-wide `scale`
+  gives texture pixels per logical unit as a positive finite number, including fractions. It defaults to `1`.
+  Divide `size` and `hotspot` by `scale` to get logical coordinates. For example, at `"scale": 2` a frame of
+  `[96, 96]` with hotspot `[-48, -80]` has logical size `[48, 48]` and logical hotspot `[-24, -40]`.
+  The loader reads the scale as metadata. Rendering still uses the stored pixel sizes and offsets.
 - The sheets hold the **unique** frames left to right, wrapping after `columns`, and continue on the next page after
   `rows` rows (absent: one page). The converter keeps pages within 4096 x 4096 pixels: one animation of the source
   has 4000 frames of 320 x 240, far beyond a single texture. `frame_map` maps

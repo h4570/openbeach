@@ -1,6 +1,8 @@
 #include "unit_test.h"
 #include "importer/src/source/source.h"
 #include "importer/src/readers/sprite_bank.h"
+#include "core/json_schema.h"
+#include "formats/schemas.h"
 #include "formats/sprite_pack.h"
 #include "temp_dir.h"
 #include "game/map/path_tiles_lifecycle.h"
@@ -13,6 +15,8 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 // On failure the reason goes to stderr before the check reports it.
@@ -147,6 +151,58 @@ OBL_TEST_CASE("sprite_pack.metadata_without_palette_or_sheet_pngs")
     write();
     OBL_CHECK(!ReadSprite(tmp.path, "hut", false, sprite, error, ReadMode::Metadata));
     OBL_CHECK(error.find("autotile") != std::string::npos);
+}
+
+OBL_TEST_CASE("sprite_pack.reads_and_validates_scale")
+{
+    using namespace obl::sprite_pack;
+    const obl::test::TempPath tmp("obl-sprite-scale");
+    std::filesystem::create_directories(tmp.path);
+    const auto file = tmp.path / "icon.json";
+    constexpr std::string_view kManifest = R"({
+        "format":"obl.sprite", "version":1, "name":"icon", "kind":"ui",
+        "pixels":"indexed", "palettes":"icon.palettes.png", "palette_colors":256, "palette_count":1,
+        "animations":[{"name":"image", "frames":1, "directions":1, "size":[96,48], "hotspot":[-24,-12],
+            "unique_frames":1, "columns":1, "sheets":["icon/image.png"]}]
+    })";
+    const auto writeManifest = [&](std::string_view scale) {
+        if (scale.empty())
+            std::ofstream(file) << kManifest;
+        else
+            std::ofstream(file) << R"({"scale":)" << scale << ',' << kManifest.substr(1);
+    };
+
+    obl::json_schema::Registry schemas;
+    Sprite sprite;
+    std::string error;
+    OBL_REQUIRE_OK(obl::formats::LoadEmbeddedSchemas(schemas, error));
+    using ScaleCase = std::pair<std::string_view, double>;
+    for (const auto& [scale, expected] :
+            {ScaleCase{"2", 2.0}, ScaleCase{"1.5", 1.5}, ScaleCase{"0.5", 0.5}, ScaleCase{"1", 1.0}, ScaleCase{"", 1.0}}) {
+        writeManifest(scale);
+        std::ifstream in(file);
+        const auto doc = nlohmann::ordered_json::parse(in);
+        OBL_REQUIRE_OK(obl::formats::ValidateDocument(schemas, "obl.sprite", doc, error));
+        OBL_REQUIRE_OK(ReadSprite(tmp.path, "icon", false, sprite, error, ReadMode::Metadata));
+        OBL_CHECK_EQ(sprite.m_scale, expected);
+        OBL_REQUIRE(sprite.anims.size() == 1);
+        const auto& anim = sprite.anims.front();
+        OBL_CHECK_EQ(anim.width, 96);
+        OBL_CHECK_EQ(anim.height, 48);
+        OBL_CHECK_EQ(anim.hotspotX, -24);
+        OBL_CHECK_EQ(anim.hotspotY, -12);
+        OBL_CHECK_EQ(anim.width / sprite.m_scale, 96 / expected);
+        OBL_CHECK_EQ(anim.height / sprite.m_scale, 48 / expected);
+    }
+
+    for (std::string_view scale : {"0", "-2", R"("2")", "true", "null", "[]", "{}", "NaN", "Infinity", "1e9999", "1e-9999"}) {
+        writeManifest(scale);
+        std::ifstream in(file);
+        const auto doc = nlohmann::ordered_json::parse(in, nullptr, false);
+        if (!doc.is_discarded()) OBL_CHECK(!obl::formats::ValidateDocument(schemas, "obl.sprite", doc, error));
+        OBL_CHECK_FOR(!ReadSprite(tmp.path, "icon", false, sprite, error, ReadMode::Metadata), scale);
+        OBL_CHECK(error.find("icon.json") != std::string::npos);
+    }
 }
 
 OBL_TEST_CASE("sprite_pack.encode_frame_splits_runs")

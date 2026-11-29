@@ -7,6 +7,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <fstream>
 #include <iterator>
@@ -151,6 +152,11 @@ bool ReadSpriteWith(Resolve resolve, std::string_view key, bool is555, Sprite& s
         sprite.type = TypeOf(doc.at("kind").get<std::string>());
         if (!sprite.type) throw std::runtime_error("unrecognized kind");
         sprite.toneGroup = doc.value("tone_group", 0);
+        if (const auto scale = doc.find("scale"); scale != doc.end()) {
+            if (!scale->is_number()) throw std::runtime_error("scale must be a positive finite number");
+            sprite.m_scale = scale->get<double>();
+            if (!std::isfinite(sprite.m_scale) || sprite.m_scale <= 0) throw std::runtime_error("scale must be a positive finite number");
+        }
         if (doc.contains("autotile")) {
             auto& tiles = sprite.autotile.emplace();
             if (doc.at("autotile").at("masks").size() != 256) throw std::runtime_error("autotile requires 256 masks");
