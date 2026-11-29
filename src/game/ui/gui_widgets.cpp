@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 
 namespace obl::gui {
 namespace {
@@ -30,14 +31,13 @@ test::CallCounter g_treeCounter("ui.gui-widget-tree");
 void ManagerShow(Gui* gui, Base* widget, int x, int y, const char* text)
 {
     gui->m_tooltipOwner = widget;
-    auto* tooltip = static_cast<ui::GuiTooltip*>(gui->m_tooltip);
-    tooltip->SetText(text);
-    tooltip->Show(x, y);
+    gui->m_tooltip->SetText(text);
+    gui->m_tooltip->Show(x, y);
 }
 void ManagerHide(Gui* gui, Base* widget)
 {
     if (gui->m_tooltipOwner != widget) return;
-    static_cast<ui::GuiTooltip*>(gui->m_tooltip)->Hide();
+    gui->m_tooltip->Hide();
     gui->m_tooltipOwner = nullptr;
     gui->m_tooltipCooldown = 2.5f;
 }
@@ -54,9 +54,8 @@ struct TooltipEnv {
 void RunSetTooltip(Base* widget, const char* text)
 {
     const size_t size = std::strlen(text) + 1;
-    widget->m_tooltip = static_cast<char*>(::operator new(size));
-
-    std::memcpy(widget->m_tooltip, text, size);
+    widget->m_tooltip = std::make_unique<char[]>(size);
+    std::memcpy(widget->m_tooltip.get(), text, size);
 }
 
 } // namespace

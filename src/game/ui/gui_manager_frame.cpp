@@ -127,7 +127,7 @@ void SetCursorHidden(void* cursor, bool hide)
 }
 
 // The ten mode constructors of SwitchMode by mode number (none for 3): the place modes and the tool modes.
-ui::GuiMode* ConstructMode(int mode, View* manager)
+std::unique_ptr<ui::GuiMode> ConstructMode(int mode, View* manager)
 {
     if (mode == 1 || mode == 5 || mode == 7 || mode == 8) return ConstructPlaceMode(mode, manager);
     return gui_modes::ConstructTool(mode, manager);
@@ -232,17 +232,21 @@ void CreateBarSurfacesCall(View* manager)
 static_assert(std::is_trivially_destructible_v<ui::GuiTooltip>);
 static_assert(std::is_trivially_destructible_v<audio::MusicPlayer>);
 static_assert(std::is_trivially_destructible_v<ui::TickerList>);
-void* NewTooltipCall()
+std::unique_ptr<ui::GuiTooltip> NewTooltipCall()
 {
-    return (new ui::GuiTooltip())->Construct(0);
+    auto tooltip = std::make_unique<ui::GuiTooltip>();
+    tooltip->Construct(0);
+    return tooltip;
 }
 void* NewMusicPlayerCall()
 {
     return (new audio::MusicPlayer())->Construct();
 }
-void* NewTickerListCall()
+std::unique_ptr<ui::TickerList> NewTickerListCall()
 {
-    return TickerListConstruct(new ui::TickerList());
+    auto ticker = std::make_unique<ui::TickerList>();
+    TickerListConstruct(ticker.get());
+    return ticker;
 }
 void CreateProgressBarCall(View* manager)
 {
@@ -330,11 +334,11 @@ struct GameEnv {
     void SetButtonGraphic(Widget* w, const char* action, const char* sprite) { gui::SetButtonGraphic(w, action, sprite); }
     void SetGuiBarHeight(void* renderer, int height) { gui::SetGuiBarHeight(renderer, height); }
     void ModeExit(ui::GuiMode* mode) { mode->Exit(); }
-    void ModeDelete(ui::GuiMode* mode) { delete mode; }
+    void ModeDelete(std::unique_ptr<ui::GuiMode>& mode) { mode.reset(); }
     void ModeEnter(ui::GuiMode* mode) { mode->Enter(); }
     void ModeWheel(ui::GuiMode* mode, int x, int y, int wheel) { mode->OnMouseWheel(x, y, wheel); }
     void ModeMouse(ui::GuiMode* mode, int x, int y, int left, int right) { mode->OnMouse(x, y, left, right); }
-    ui::GuiMode* NewMode(View* manager, int mode) { return ConstructMode(mode, manager); }
+    std::unique_ptr<ui::GuiMode> NewMode(View* manager, int mode) { return ConstructMode(mode, manager); }
     void SyncBarSurfaces(View* manager) { gui::SyncBarSurfaces(manager); }
     int CursorX() { return game::GetInput()->m_x; }
     int CursorY() { return game::GetInput()->m_y; }
@@ -359,14 +363,16 @@ struct GameEnv {
         head->m_next = fresh;
     }
     void ShowDialog(View* manager, const char* name, void* provider, bool modal) { gui::ShowDialog(manager, name, provider, modal); }
-    GuiCredits* NewCredits()
+    std::unique_ptr<GuiCredits> NewCredits()
     {
         static_assert(std::is_trivially_destructible_v<GuiCredits>);
-        return (new GuiCredits())->Construct();
+        auto credits = std::make_unique<GuiCredits>();
+        credits->Construct();
+        return credits;
     }
     void ResetCredits(GuiCredits* credits) { credits->Reset(); }
     void DestructCredits(GuiCredits* credits) { credits->Destruct(); }
-    void FreeCredits(GuiCredits* credits) { delete credits; }
+    void FreeCredits(std::unique_ptr<GuiCredits>& credits) { credits.reset(); }
     void* AllocateNode() { return ::operator new(sizeof(GuiCreditsNode)); }
     void FreeNode(void* node) { ::operator delete(node); }
 
@@ -392,6 +398,7 @@ struct GameEnv {
     void ReleaseSurface(int surface) { ReleaseSurfaceCall(game::GetRenderer(), surface); }
     void DeleteEntry(void* entry) { DeleteCall(entry); }
     void Delete(void* object) { DeleteCall(object); }
+    template<class T> void Delete(std::unique_ptr<T>& object) { object.reset(); }
     void MusicPanelVisible(void* player, bool visible)
     {
         static_cast<audio::MusicPlayer*>(player)->OnPanelVisibilityChanged(visible ? 1 : 0);
@@ -513,9 +520,9 @@ struct GameEnv {
     void FreeListHead(Node* head) { FreeNodesCall(head, 1); }
     void* Renderer() { return game::GetRenderer(); }
     void CreateBarSurfaces(View* manager) { CreateBarSurfacesCall(manager); }
-    void* NewTooltip() { return NewTooltipCall(); }
+    std::unique_ptr<ui::GuiTooltip> NewTooltip() { return NewTooltipCall(); }
     void* NewMusicPlayer() { return NewMusicPlayerCall(); }
-    void* NewTickerList() { return NewTickerListCall(); }
+    std::unique_ptr<ui::TickerList> NewTickerList() { return NewTickerListCall(); }
     void CreateProgressBar(View* manager) { CreateProgressBarCall(manager); }
     int32_t CreateSurface(void* renderer, int width, int height, int flags) { return CreateSurfaceCall(renderer, width, height, flags); }
     const char* RadarPanelSpriteName() { return gui_data::g_RadarPanelDownSprite; }

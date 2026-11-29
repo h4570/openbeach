@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <cstring>
 #include <functional>
+#include <memory>
 #include <string>
 
 namespace obl::gui_modes_tools {
@@ -239,6 +240,6 @@ bool DozerRemoveAt(uint32_t x, uint32_t y);
 namespace gui_modes {
 // A new tool mode `mode` (0 paint, 2 camera, 4 default, 6 none, 9 send staff, 10 dozer), as GuiManager::SwitchMode builds it; null for
 // any other mode.
-ui::GuiMode* ConstructTool(int mode, ui::GuiManager* manager);
+std::unique_ptr<ui::GuiMode> ConstructTool(int mode, ui::GuiManager* manager);
 } // namespace gui_modes
 } // namespace obl::gui

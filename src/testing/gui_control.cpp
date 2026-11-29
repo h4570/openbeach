@@ -140,7 +140,7 @@ const GuiWidget* FindWidget(const GuiWidget& dialog, const std::vector<std::stri
     if (selector.size() == 2 && ascii::EqualsNoCase(selector[0], "tip")) {
         Walk(dialog, [&](const GuiWidget& w) {
             std::string tip;
-            if (!found && w.m_tooltip && SafeString(w.m_tooltip, 256, tip) && tip == selector[1]) found = &w;
+            if (!found && w.m_tooltip && SafeString(w.m_tooltip.get(), 256, tip) && tip == selector[1]) found = &w;
             return found != nullptr;
         });
         if (!found) why = "no widget with tooltip " + selector[1];
@@ -219,7 +219,7 @@ bool ReadGuiProbe(const std::string& name, double& out)
         out = obl::gui::AlbumComposeCount();
     else if (name == "gui-camera-photos") {
         // Thumbnails on the photo mode's strip (GuiModeCamera::m_thumbs); -1 outside that mode.
-        const auto* camera = static_cast<const GuiModeCamera*>(gui->m_modeObject);
+        const auto* camera = static_cast<const GuiModeCamera*>(gui->m_modeObject.get());
         out = -1;
         if (gui->m_mode == 2 && camera && Readable(camera, sizeof(*camera)) && Readable(camera->m_thumbs, sizeof(GuiModeCameraThumb))) {
             int count = 0;

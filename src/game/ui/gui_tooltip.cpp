@@ -64,10 +64,10 @@ struct GameEnv {
     uint32_t ScreenWidth() { return static_cast<uint32_t>(game::GetRenderer()->m_width); }
     uint32_t ScreenHeight() { return static_cast<uint32_t>(game::GetRenderer()->m_height); }
     void ConstructWidget(ui::GuiTextData* w, int x0, int y0, int x1, int y1) { new (static_cast<void*>(w)) Text(x0, y0, x1, y1); }
-    Char16* CopyText(const Char16* text)
+    std::unique_ptr<Char16[]> CopyText(const Char16* text)
     {
-        auto* copy = static_cast<Char16*>(::operator new(text16::Length(text) * 2 + 2));
-        text16::Copy(copy, text);
+        auto copy = std::make_unique<Char16[]>(text16::Length(text) + 1);
+        text16::Copy(copy.get(), text);
         return copy;
     }
     void Free(void* block) { ::operator delete(block); }

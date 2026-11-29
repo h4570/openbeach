@@ -196,9 +196,9 @@ template<class Env> void SwitchMode(Env& env, View* manager)
 {
     if (manager->m_requestedMode == manager->m_mode && (manager->m_modeObject || !HasModeObject(manager->m_mode))) return;
     if (manager->m_modeObject) {
-        env.ModeExit(manager->m_modeObject);
+        env.ModeExit(manager->m_modeObject.get());
         if (manager->m_modeObject) env.ModeDelete(manager->m_modeObject);
-        manager->m_modeObject = nullptr;
+        manager->m_modeObject.reset();
     }
     const int mode = manager->m_requestedMode;
     if (HasModeObject(mode)) {
@@ -206,7 +206,7 @@ template<class Env> void SwitchMode(Env& env, View* manager)
         if (mode == kNoGuiMode) env.SetGuiBarHeight(manager->m_renderer, 0);
     }
     manager->m_mode = manager->m_requestedMode;
-    if (manager->m_modeObject) env.ModeEnter(manager->m_modeObject);
+    if (manager->m_modeObject) env.ModeEnter(manager->m_modeObject.get());
     env.SyncBarSurfaces(manager);
 }
 
@@ -241,7 +241,7 @@ template<class Env> void UpdateMouse(Env& env, View* manager)
             manager->m_variableProvider = first->m_entry->m_provider;
             taken = env.DialogWheel(first->m_entry->m_dialog, x, y, wheel);
         }
-        if (!taken && manager->m_modeObject) env.ModeWheel(manager->m_modeObject, x, y, wheel);
+        if (!taken && manager->m_modeObject) env.ModeWheel(manager->m_modeObject.get(), x, y, wheel);
     }
 
     bool taken = false, modal = false;
@@ -268,7 +268,7 @@ template<class Env> void UpdateMouse(Env& env, View* manager)
     if (manager->m_mode != kCameraMode && manager->m_mainItem) env.WidgetMouseRight(manager->m_mainItem, x, y, right);
     env.RadarMouse(manager, x, y, left);
     env.ProgressBarMouse(manager, x, y, left);
-    if (manager->m_modeObject && !taken) env.ModeMouse(manager->m_modeObject, x, y, left, right);
+    if (manager->m_modeObject && !taken) env.ModeMouse(manager->m_modeObject.get(), x, y, left, right);
 }
 
 // ---- Credits ----
@@ -309,18 +309,17 @@ template<class Env> void DestructCredits(Env& env, ui::GuiCredits* manager)
 // The credits object of the end-of-game roll: built and reset here, its lines are added later by GuiManager::Update.
 template<class Env> void CreateCredits(Env& env, View* manager)
 {
-    auto* credits = env.NewCredits();
-    manager->m_credits = credits;
-    env.ResetCredits(credits);
+    auto credits = env.NewCredits();
+    manager->m_credits = std::move(credits);
+    env.ResetCredits(manager->m_credits.get());
 }
 
 template<class Env> void DestroyCredits(Env& env, View* manager)
 {
-    auto* credits = manager->m_credits;
-    if (!credits) return;
-    env.DestructCredits(credits);
-    env.FreeCredits(credits);
-    manager->m_credits = nullptr;
+    if (!manager->m_credits) return;
+    env.DestructCredits(manager->m_credits.get());
+    env.FreeCredits(manager->m_credits);
+    manager->m_credits.reset();
 }
 
 inline constexpr int32_t kCreditLastKind = 1;
@@ -485,7 +484,7 @@ template<class Env> void DrawSurfaces(Env& env, View* manager)
         if (manager->m_radarBig) env.WidgetDraw(manager->m_radarWidget);
     }
     env.DrawProgressBar(manager);
-    if (manager->m_modeObject) env.ModeDraw(manager->m_modeObject);
+    if (manager->m_modeObject) env.ModeDraw(manager->m_modeObject.get());
     if (manager->m_mainItem) {
         env.SetActiveSurface(renderer, manager->m_barSurface);
         env.WidgetDraw(manager->m_mainItem);
@@ -528,7 +527,7 @@ template<class Env> void Update(Env& env, View* manager, float dt)
     if (manager->m_mainItem) env.WidgetUpdate(manager->m_mainItem, dt);
     env.UpdateDialogs(manager, dt);
     env.UpdateMouse(manager);
-    if (manager->m_modeObject) env.ModeUpdate(manager->m_modeObject, dt);
+    if (manager->m_modeObject) env.ModeUpdate(manager->m_modeObject.get(), dt);
 
     if (manager->m_resolutionRequested) {
         manager->m_requestedMode = kDefaultMode;
@@ -548,7 +547,7 @@ template<class Env> void Update(Env& env, View* manager, float dt)
         if (left < 0.0) manager->m_tooltipCooldown = 0.0f;
     }
     env.UpdateMusicPlayer(manager->m_musicPlayer);
-    env.UpdateTickerList(manager->m_tickerList);
+    env.UpdateTickerList(manager->m_tickerList.get());
     if (manager->m_radarEnabled) {
         env.WidgetUpdate(manager->m_radarButton, dt);
         env.ShiftRadarViewRect(manager);
@@ -556,8 +555,8 @@ template<class Env> void Update(Env& env, View* manager, float dt)
     if (manager->m_progressVisible) env.WidgetUpdate(manager->m_progressButton, dt);
 
     if (manager->m_credits) {
-        env.UpdateCredits(manager->m_credits, dt);
-        if (env.CreditsFinished(manager->m_credits)) {
+        env.UpdateCredits(manager->m_credits.get(), dt);
+        if (env.CreditsFinished(manager->m_credits.get())) {
             DestroyCredits(env, manager);
             // The roll is over: every dialog closes, remembering where the player left it, and the extras screen opens.
             for (Node* node = manager->m_dialogs->m_next; node != manager->m_dialogs; node = node->m_next) {
@@ -642,7 +641,7 @@ template<class Env> void LoadScript(Env& env, View* manager, const char* path)
     ReleaseDialogEntries(env, manager);
     manager->m_variableProvider = nullptr;
     env.MusicPanelVisible(manager->m_musicPlayer, false);
-    env.TickerVisible(manager->m_tickerList, false);
+    env.TickerVisible(manager->m_tickerList.get(), false);
     DestroyWidgetLists(env, manager);
     ReleaseFonts(env, manager, true);
     if (manager->m_mainItem) env.DeleteWidget(manager->m_mainItem);
@@ -794,12 +793,12 @@ template<class Env> void Destruct(Env& env, View* manager)
     ReleaseFonts(env, manager, false);
     if (manager->m_mainItem) env.DeleteWidget(manager->m_mainItem);
     if (manager->m_modeObject) {
-        env.ModeExit(manager->m_modeObject);
+        env.ModeExit(manager->m_modeObject.get());
         if (manager->m_modeObject) env.ModeDelete(manager->m_modeObject);
     }
-    if (void* tooltip = manager->m_tooltip) {
-        env.DestructTooltip(tooltip);
-        env.Delete(tooltip);
+    if (manager->m_tooltip) {
+        env.DestructTooltip(manager->m_tooltip.get());
+        env.Delete(manager->m_tooltip);
     }
     if (void* player = manager->m_musicPlayer) {
         env.DestructMusicPlayer(player);
@@ -811,9 +810,9 @@ template<class Env> void Destruct(Env& env, View* manager)
     if (manager->m_radarButton) env.DeleteWidget(manager->m_radarButton);
     env.ReleaseSprite(manager->m_progressSprite);
     if (manager->m_progressButton) env.DeleteWidget(manager->m_progressButton);
-    if (ui::GuiCredits* credits = manager->m_credits) {
-        env.DestructCreditsObject(credits);
-        env.Delete(credits);
+    if (manager->m_credits) {
+        env.DestructCreditsObject(manager->m_credits.get());
+        env.Delete(manager->m_credits);
     }
     // The list is empty after ReleaseDialogEntries, so only the sentinel is left to free.
     env.FreeListHead(manager->m_dialogs);

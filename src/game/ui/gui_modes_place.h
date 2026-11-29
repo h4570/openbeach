@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 #include <utility>
 #include "game/tables/world_params_tables.h"
 
@@ -246,7 +247,7 @@ struct GuiMode;
 namespace obl::gui {
 bool RegisterPlaceModeDrivers();
 // A new place mode `mode` (1 scenery, 5 building, 7 paving, 8 grass), as GuiManager::SwitchMode builds it; null for any other mode.
-ui::GuiMode* ConstructPlaceMode(int mode, ui::GuiManager* manager);
+std::unique_ptr<ui::GuiMode> ConstructPlaceMode(int mode, ui::GuiManager* manager);
 
 // The fit checks and the purchase of the building and scenery place modes, shared by the GUI click and the command executor
 // (command_executor.cpp). x/y is the footprint origin, direction the preview's. Buy* pays and posts the create command when the cash

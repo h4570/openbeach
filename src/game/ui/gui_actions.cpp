@@ -109,7 +109,7 @@ struct LiveEnv {
     void SetMode(int mode) { Gui()->SetMode(mode); }
     bool IsSandbox() { return game::GetGame()->m_sandbox != 0; }
     void SetButtonGraphic(const char* button, const char* graphic) { Gui()->SetActionButtonGraphic(button, graphic); }
-    void SetTickerVisible(bool visible) { static_cast<ui::TickerList*>(Gui()->m_tickerList)->SetVisible(visible); }
+    void SetTickerVisible(bool visible) { Gui()->m_tickerList->SetVisible(visible); }
     void ToggleMusicPanel() { Gui()->ToggleMusicPanel(); }
     void MusicCommand(int command) { static_cast<audio::MusicPlayer*>(Gui()->m_musicPlayer)->Command(command); }
     float MusicVolume() { return Sound()->musicVolume; }

@@ -29,14 +29,16 @@ struct Fixture {
     std::array<Dialog, 4> dialogs{};
     std::array<GuiManagerDialogEntry, 4> entries{};
     std::array<Node, 5> nodes{};
-    View* view = reinterpret_cast<View*>(manager.data());
+    View* view = nullptr;
     Renderer* render = &renderer;
     Fixture()
     {
+        view = new (manager.data()) View();
         view->m_renderer = render;
         nodes[4].m_next = nodes[4].m_previous = &nodes[4];
         view->m_dialogs = &nodes[4];
     }
+    ~Fixture() { view->~View(); }
     Dialog* D(int i) { return &dialogs[i]; }
     void Add(int i, int state, bool modal, const char* name = "Dialog")
     {
@@ -111,12 +113,16 @@ struct Env {
         head->m_next = node;
     }
     void ModeExit(void*) { log.push_back("exit"); }
-    void ModeDelete(void*) { log.push_back("delete"); }
+    void ModeDelete(std::unique_ptr<obl::ui::GuiMode>& mode)
+    {
+        log.push_back("delete");
+        mode.reset();
+    }
     void ModeEnter(void*) { log.push_back("enter"); }
-    obl::ui::GuiMode* NewMode(View*, int mode)
+    std::unique_ptr<obl::ui::GuiMode> NewMode(View*, int mode)
     {
         log.push_back("new" + std::to_string(mode));
-        return &g_newMode;
+        return std::make_unique<FakeMode>();
     }
     void SetGuiBarHeight(void*, int height) { log.push_back("bar" + std::to_string(height)); }
     void SyncBarSurfaces(View*) { log.push_back("sync"); }
@@ -154,8 +160,7 @@ OBL_TEST_CASE("UpdateMouse forces state 3 below a hovered dialog and moves the t
     env.hovered[0] = true;
     env.takes[2] = true;
     env.right = 2;
-    FakeMode mode;
-    f.view->m_modeObject = &mode;
+    f.view->m_modeObject = std::make_unique<FakeMode>();
     f.view->m_mode = 4;
     UpdateMouse(env, f.view);
     const std::vector<std::string> expected = {"M0:1", "H0", "M2:3", "H2", "front2", "radar:3", "progress:3"};
@@ -171,10 +176,9 @@ OBL_TEST_CASE("UpdateMouse keeps the order while any dialog is modal and gives t
     f.Add(1, 0, true); // not active, but modal: still blocks the reordering
     Env env{f};
     env.wheel = 120;
-    FakeMode mode;
-    f.view->m_modeObject = &mode;
+    f.view->m_modeObject = std::make_unique<FakeMode>();
     f.view->m_mode = 4;
-    f.view->m_mainItem = reinterpret_cast<Widget*>(&mode);
+    f.view->m_mainItem = reinterpret_cast<Widget*>(f.view->m_modeObject.get());
     UpdateMouse(env, f.view);
     const std::vector<std::string> expected = {"W0:120", "modeW", "M0:1", "H0", "mainL:1", "mainR:0", "radar:1", "progress:1", "modeM:1,0"};
     OBL_CHECK(env.log == expected);
@@ -190,8 +194,7 @@ OBL_TEST_CASE("UpdateMouse keeps the order while any dialog is modal and gives t
 OBL_TEST_CASE("SwitchMode replaces the mode object; mode 3 has none and mode 6 drops the bar")
 {
     Fixture f;
-    FakeMode old;
-    f.view->m_modeObject = &old;
+    f.view->m_modeObject = std::make_unique<FakeMode>();
     f.view->m_mode = 4;
     f.view->m_requestedMode = 3;
     Env env{f};
@@ -368,7 +371,11 @@ struct FrameEnv : Env {
     void UpdateCredits(obl::ui::GuiCredits*, float) { log.push_back("credits"); }
     bool CreditsFinished(obl::ui::GuiCredits*) { return creditsFinished; }
     void DestructCredits(obl::ui::GuiCredits*) { log.push_back("destruct"); }
-    void FreeCredits(obl::ui::GuiCredits*) { log.push_back("free"); }
+    void FreeCredits(std::unique_ptr<obl::ui::GuiCredits>& credits)
+    {
+        log.push_back("free");
+        credits.reset();
+    }
     void StoreDialogPosition(int px, int py, int key) { log.push_back("store" + S(px) + "," + S(py) + "," + S(key)); }
     void ProviderClosed(void*) { log.push_back("provider"); }
     void ShowDialog(View*, const char* name, void*, bool) { log.push_back(std::string("show:") + name); }
@@ -454,11 +461,10 @@ OBL_TEST_CASE("Update runs the frame in order, applies a pending resolution and 
 {
     Fixture f;
     FrameEnv env{{f}};
-    FakeMode mode;
     f.view->m_mainItem = reinterpret_cast<obl::ui::GuiWidget*>(&env.widgets[0]);
     f.view->m_radarButton = reinterpret_cast<obl::ui::GuiWidget*>(&env.widgets[4]);
     f.view->m_progressButton = reinterpret_cast<obl::ui::GuiWidget*>(&env.widgets[1]);
-    f.view->m_modeObject = &mode;
+    f.view->m_modeObject = std::make_unique<FakeMode>();
     f.view->m_resolutionRequested = 1;
     f.view->m_requestedWidth = 1280;
     f.view->m_requestedHeight = 720;
@@ -466,7 +472,7 @@ OBL_TEST_CASE("Update runs the frame in order, applies a pending resolution and 
     f.view->m_tooltipCooldown = 0.5f;
     f.view->m_radarEnabled = 1;
     f.view->m_progressVisible = 1;
-    f.view->m_variableProvider = &mode;
+    f.view->m_variableProvider = f.view->m_modeObject.get();
     Update(env, f.view, 0.75f);
     OBL_CHECK((env.log ==
             std::vector<std::string>{"switch", "update:main", "dialogs", "mouse", "modeupdate", "res1280x720", "setres1280x720",
@@ -492,14 +498,14 @@ OBL_TEST_CASE("Update ends the credits: closes every dialog, remembers where it 
     f.Add(0, 1, false);
     f.Add(1, 1, false);
     f.D(0)->m_positionKey = 7;
-    obl::ui::GuiCredits credits{};
-    f.view->m_credits = &credits;
+    f.view->m_credits = std::make_unique<obl::ui::GuiCredits>();
+    const auto* credits = f.view->m_credits.get();
     f.view->m_mode = 4;
     f.view->m_requestedMode = 4;
     FrameEnv running{{f}};
     Update(running, f.view, 0.1f);
     OBL_CHECK((running.log == std::vector<std::string>{"switch", "dialogs", "mouse", "music", "ticker", "credits"}));
-    OBL_CHECK(f.view->m_credits == &credits);
+    OBL_CHECK(f.view->m_credits.get() == credits);
 
     FrameEnv env{{f}};
     env.creditsFinished = true;
@@ -512,7 +518,7 @@ OBL_TEST_CASE("Update ends the credits: closes every dialog, remembers where it 
     OBL_CHECK(f.entries[1].m_state == 2);
 
     // Without a GUI bar (mode 6) the positions are not remembered.
-    f.view->m_credits = &credits;
+    f.view->m_credits = std::make_unique<obl::ui::GuiCredits>();
     f.view->m_requestedMode = 6;
     FrameEnv bare{{f}};
     bare.creditsFinished = true;
@@ -547,20 +553,20 @@ struct LifeEnv : FrameEnv {
     void FreeListHead(Node*) { log.push_back("freehead"); }
     void* Renderer() { return f.render; }
     void CreateBarSurfaces(View*) { log.push_back("barsurfaces"); }
-    void* NewTooltip()
+    std::unique_ptr<obl::ui::GuiTooltip> NewTooltip()
     {
         log.push_back("tooltip");
-        return objects[news++].data();
+        return std::make_unique<obl::ui::GuiTooltip>();
     }
     void* NewMusicPlayer()
     {
         log.push_back("music");
         return objects[news++].data();
     }
-    void* NewTickerList()
+    std::unique_ptr<obl::ui::TickerList> NewTickerList()
     {
         log.push_back("ticker");
-        return objects[news++].data();
+        return std::make_unique<obl::ui::TickerList>();
     }
     void CreateProgressBar(View*) { log.push_back("progressbar"); }
     int32_t CreateSurface(void*, int w, int h, int)
@@ -587,6 +593,11 @@ struct LifeEnv : FrameEnv {
     void FreeNode(void*) { log.push_back("freenode"); }
     void DestroyListNode(void*) { log.push_back("destroynode"); }
     void Delete(void*) { log.push_back("delete"); }
+    template<class T> void Delete(std::unique_ptr<T>& p)
+    {
+        log.push_back("delete");
+        p.reset();
+    }
     void ReleaseFont(const void*) { log.push_back("font"); }
     void DeleteWidget(void* w) { log.push_back("deletewidget:" + W(w)); }
     void DestructTooltip(void*) { log.push_back("~tooltip"); }
@@ -628,7 +639,7 @@ OBL_TEST_CASE("Construct starts in the default mode with the no-GUI mode request
     OBL_CHECK(f.view->m_context[4] == -1);
     OBL_CHECK(f.view->m_context[0] == 0);
     OBL_CHECK(f.view->m_cameraGrabSurface == -1);
-    OBL_CHECK(f.view->m_tickerList == env.objects[2].data());
+    OBL_CHECK(f.view->m_tickerList != nullptr);
 }
 
 // The game allocates the manager raw. Headless, no TickerText sets the strip, and the balloon's scrolling compares against it: left
@@ -636,7 +647,9 @@ OBL_TEST_CASE("Construct starts in the default mode with the no-GUI mode request
 OBL_TEST_CASE("Construct clears the ticker strip of a manager in reused memory")
 {
     Fixture f;
+    f.view->~View();
     f.manager.fill(0xa5);
+    new (f.manager.data()) View();
     LifeEnv env{{{f}}};
     Construct(env, f.view);
     OBL_CHECK(f.view->m_tickerLeft == 0);
@@ -659,10 +672,9 @@ OBL_TEST_CASE("Destruct tears everything down in the fixed order and clears the 
     f.view->m_textRenderers[4] = reinterpret_cast<obl::ui::TextRenderer*>(renderer.data()); // no font in slot 4: the renderer stays
     f.view->m_mainItem = reinterpret_cast<obl::ui::GuiWidget*>(&env.widgets[0]);
     f.view->m_progressButton = reinterpret_cast<obl::ui::GuiWidget*>(&env.widgets[1]);
-    FakeMode mode;
-    f.view->m_modeObject = &mode;
-    f.view->m_tooltip = &env.objects[1];
-    f.view->m_tickerList = &env.objects[2];
+    f.view->m_modeObject = std::make_unique<FakeMode>();
+    f.view->m_tooltip = std::make_unique<obl::ui::GuiTooltip>();
+    f.view->m_tickerList = std::make_unique<obl::ui::TickerList>();
     f.view->m_variableProvider = &env;
     Destruct(env, f.view);
     OBL_CHECK((env.log ==

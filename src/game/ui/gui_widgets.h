@@ -150,7 +150,7 @@ template<class Env> bool TrackTooltip(ui::GuiWidget& w, int x, int y, int state,
             if (w.m_hoverTime >= 7.0f)
                 env.Hide(w);
             else if (w.m_hoverTime >= delay) {
-                env.Show(w, x, y, w.m_tooltip);
+                env.Show(w, x, y, w.m_tooltip.get());
                 w.m_hoverTime += dt;
             }
         }

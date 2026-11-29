@@ -788,8 +788,8 @@ void DrawOverlay(ui::GuiManager* gui)
             ui::renderer::BlitSurfaceRect(gui->m_renderer, dst, src, gui->m_cursorSurface);
         }
     }
-    if (gui->m_credits) gui::CreditsDraw(reinterpret_cast<ui::GuiCredits*>(gui->m_credits));
-    static_cast<ui::GuiTooltip*>(gui->m_tooltip)->Draw();
+    if (gui->m_credits) gui::CreditsDraw(gui->m_credits.get());
+    gui->m_tooltip->Draw();
     gui->m_renderer->m_directMode = 0;
 }
 

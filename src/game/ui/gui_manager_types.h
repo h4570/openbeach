@@ -1,9 +1,11 @@
 #pragma once
 
 #include "font.h"
+#include "gui_modes_types.h"
 #include "gui_types.h"
 
 #include <cstdint>
+#include <memory>
 
 namespace obl::ui {
 struct Renderer; // game/ui/renderer_types.h
@@ -138,16 +140,16 @@ struct GuiManager {
     uint8_t m_radarHovered; // the cursor is over the panel (IsRadarHovered)
     // only a map click moves the camera while it is set (Construct and the default mode's Exit set it)
     uint8_t m_radarMouseArmed;
-    GuiMode* m_modeObject; // the current mode, owned here
+    std::unique_ptr<GuiMode> m_modeObject; // the current mode, owned here
     // mode of m_modeObject (0 paint .. 10 dozer, 3 has no object); 6 draws only the cursor and the tooltip, 2
     // (camera) no HUD bar or balloon and blocks the panel toggles; position memory is off while this or the request is 6
     int32_t m_mode;
     int32_t m_requestedMode; // SetMode writes it, SwitchMode (the next Update) applies it
-    void* m_tooltip; // GuiTooltip
+    std::unique_ptr<GuiTooltip> m_tooltip;
     GuiWidget* m_tooltipOwner; // only this widget may hide the current tooltip
     float m_tooltipCooldown; // positive: short delay after hiding; counted down by Update, clamped at 0
     void* m_musicPlayer; // audio::MusicPlayer (its Update runs every frame, the buttons call Command)
-    void* m_tickerList; // TickerList (its Update runs every frame, the dialog calls SetVisible)
+    std::unique_ptr<TickerList> m_tickerList; // its Update runs every frame, the dialog calls SetVisible
     // set by the DoCameraGrab action: the next overlay copies the screen interior into a surface
     uint8_t m_cameraGrabRequested;
     int32_t m_cameraGrabSurface; // the photo surface for the album, -1 none; GuiModeCamera::ComposePhoto resets it
@@ -162,7 +164,7 @@ struct GuiManager {
     // the cursor is over the bar; IsCursorOverGui returns it when no dialog claims the cursor
     uint8_t m_progressHovered;
     char m_progressDialogName[0x23]; // dialog name for ActivateProgressDialog (SetProgressDialog copies it unbounded)
-    GuiCredits* m_credits; // while the credits run
+    std::unique_ptr<GuiCredits> m_credits; // while the credits run
 
     // The action-button walks (gui_manager_buttons.cpp over gui_manager_buttons.h): each visits every button the script
     // created and applies the change to those bound to `action`. SelectStaff cycles the staff of a class and returns the
