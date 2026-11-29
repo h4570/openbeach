@@ -50,6 +50,8 @@ A state may hold `OnEntry`, `OnExit`, `OnUpdate`, `Message <MT_NAME> OnReceipt .
 blocks. Every mod script needs `STATE_WORLD_STARTUP`.
 
 ## World events
+> **Experimental:** The `OnEvent` blocks, their event list and the `EventKey`, `EventObjectId` and `EventValue` values are experimental and may change before stabilizing, until a real mod (official or ported) uses them.
+
 An `OnEvent <Event> [Filter] ... End` block runs when the event happens while the script is in that state. Events reach the mod
 scripts in load order at a fixed point of the tick, so they are as deterministic as the rest of the simulation. Scenario scripts
 do not get them.
@@ -91,6 +93,8 @@ Inside an `OnEvent` block, three read-only values carry the event's arguments (o
 | `BeerChanged` | A building's beer type changes after start-up. | Beer key | Building id | Beer id |
 
 ## Named and shared mod variables
+> **Experimental:** The named variables `ModVar.<name>` and the shared variables `ModVar.<modId>.<name>` (with their save fields) are experimental and may change before stabilizing, until a real mod (official or ported) uses them.
+
 Besides `Var0`..`Var31`, mod world scripts may use any number of named 32-bit integer variables:
 - `ModVar.<name>` belongs to the script itself (no 32-slot limit). Unset variables read as `0`.
 - `ModVar.<modId>.<name>` is shared across all scripts of `<modId>` and readable/writable by any other mod script. Because mod

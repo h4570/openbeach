@@ -90,6 +90,8 @@ The engine's fixed list of script variables and constants (matched ignoring ASCI
 
 ## Generic functions for mod characters
 
+> **Experimental:** The generic functions for mod characters, their argument registers (`Arg1`..`Arg4`, `Result`) and their limits are experimental and may change before stabilizing, until a real mod (official or ported) uses them.
+
 A mod script (never a pack script: the parser refuses these names there) can use eleven generic functions to make a character that does something, such as a busker or a vendor. A function reads its arguments from the registers Arg1 to Arg4 and leaves its answer in Result. Set the arguments with `Set`, read the answer with `If` or `Set`:
 
 ```text

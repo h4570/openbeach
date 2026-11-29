@@ -12,10 +12,10 @@ the DSL commands and the actions.
 | [data-patches.md](data-patches.md) | Set or merge a member, address an array by key, append records, and resolve conflicts between mods. |
 | [gui-patches.md](gui-patches.md) | GUI layout patches (`gui/<layout>.patch.json`, `obl.gui_patch` v1): control IDs, slots, anchors, patch operations, `Mod:<id>.<event>` button actions, and runtime control lookup. |
 | [actions.md](actions.md) | Named game actions with their default keys, how a mod declares, moves or takes over an action, the player's `[Keys]` section, and key conflicts. |
-| [object-scripts.md](object-scripts.md) | Object scripts (`scripts/object/*.obs`), `scripts/object_vocabulary.patch.json`, per-type guest/staff script selection, and the built-in DSL functions and values. |
+| [object-scripts.md](object-scripts.md) | Object scripts (`scripts/object/*.obs`), `scripts/object_vocabulary.patch.json`, per-type guest/staff script selection, the built-in DSL functions and values, and experimental generic functions for mod characters. |
 | [scripting.md](scripting.md) | Presentation scripts: `scripts/presentation/*.lua`, the `presentation` scope, the lifecycle, the sandbox and its limits, the `obl` API, the commands open to scripts, the per-mod store, the API version and the interpreter. |
 | [recipes.md](recipes.md) | Asset recipes (`recipes/*.json`, `obl.asset_recipe` v1): deterministic integer/fixed-point image operations, PNG and indexed `obl.sprite` outputs, `mod-cache/<id>/` caching, missing sources, and the presentation scope rule. |
-| [world-scripts.md](world-scripts.md) | World mod scripts: `scripts/world/*.wsc`, load order beside the scenario script, per-script state and variable budgets, `OnEvent` hooks, refused winning/losing calls, and save/replay behavior. |
+| [world-scripts.md](world-scripts.md) | World mod scripts: `scripts/world/*.wsc`, load order beside the scenario script, per-script state and variable budgets, refused winning/losing calls, save/replay behavior; experimental: `OnEvent` hooks and `ModVar` variables. |
 | [scenarios.md](scenarios.md) | Mod scenario sets (`scenarios/sets/<id>.json`, `obl.scenario_set` v1): ids, unlock rules, pictures, texts, scenario scripts, progress, saves and replays. |
 | [check-mods.md](check-mods.md) | Check an active mod list or one source directory in a terminal or CI. |
 | [API versions](api-versions.md) | Presentation script versions and migration notes. |
