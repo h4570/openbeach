@@ -9,6 +9,7 @@
 #include "game/ui/gui_radar.h"
 #include "game/ui/palette_modifiers.h"
 #include "game/ui/music_player.h"
+#include "game/ui/playlist_services.h"
 #include "game/ui/renderer_api.h"
 #include "game/ui/cursor.h"
 #include "game/game/diagnostics.h"
@@ -590,6 +591,7 @@ void Update(Game* game)
                 gui::gui_layouts::Reload();
             }
             if (changes.texts) ReloadModTexts(game);
+            if (changes.music) platform::RefreshModPlaylist(audio::GetMusicPlayer());
         }
         game->m_currentState->Enter();
         UpdateClock(&game->m_clock);
@@ -639,6 +641,7 @@ void ReloadFrontEndNow(Game* game)
     const std::string dialog = std::move(g_frontEndReloadDialog);
     g_frontEndReloadDialog.clear();
     ReloadModTexts(game);
+    platform::RefreshModPlaylist(audio::GetMusicPlayer());
     ui::GuiManager* gui = game->m_guiManager.get();
     gui->LoadScript(game->m_currentState->GetGuiScript());
     gui->ShowDialog(dialog.c_str(), nullptr, false);
@@ -647,6 +650,7 @@ void ReloadFrontEndNow(Game* game)
 void Render(Game* game)
 {
     const auto changes = mods::dev::Poll();
+    if (changes.music) platform::RefreshModPlaylist(audio::GetMusicPlayer());
     if (changes.gui || changes.texts) {
         ui::GuiManager* gui = game->m_guiManager.get();
         const bool mainMenu = gui->IsDialogOpen("MainMenu");

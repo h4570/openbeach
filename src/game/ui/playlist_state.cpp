@@ -13,6 +13,8 @@ using audio::Playlist;
 using audio::PlaylistTrack;
 using Items = PlaylistTrack**;
 
+GameRng g_modTrackRand;
+
 // `call-report ui.playlist-state` counts the operations.
 test::CallCounter g_counter("ui.playlist-state");
 
@@ -131,9 +133,19 @@ char Playlist::IsRepeat(int index)
     return Query<char>([&] { return static_cast<char>(ItemsOf(this)[index]->repeat); });
 }
 
-void Playlist::Shuffle()
+void Playlist::Shuffle(std::span<const int> rows)
 {
-    Mutate(this, [&](Items items, int count, int&, auto&&) { playlist::Shuffle(items, count, [] { return game::Rand(); }); });
+    auto shuffle = [](Items items, int count) {
+        playlist::ShuffleWithModTracks(items, count, [] { return game::Rand(); }, [] { return g_modTrackRand.Draw(); });
+    };
+    if (rows.empty()) {
+        Mutate(this, [&](Items items, int count, int&, auto&&) { shuffle(items, count); });
+    } else {
+        std::vector<PlaylistTrack*> picked;
+        for (int row : rows) picked.push_back(tracks[row]);
+        shuffle(picked.data(), static_cast<int>(picked.size()));
+        for (size_t i = 0; i < rows.size(); ++i) tracks[rows[i]] = picked[i];
+    }
 }
 
 void Playlist::MarkForDelete(int index)

@@ -2,10 +2,10 @@
 #include "game/ui/gui_manager_buttons.h"
 #include "game/ui/playlist_services.h"
 #include "game/ui/music_player.h"
+#include "game/ui/media_pack.h"
 #include "game/game/settings_store.h"
 
 #include "game/game/game_accessors.h"
-#include "game/game/rng.h"
 #include "game/ui/gui_lists.h"
 #include "game/ui/sound_api.h"
 #include "game/ui/gui_lists_types.h"
@@ -106,7 +106,11 @@ void DeleteSelectedTracks(MusicPlayer* player)
     const int selected = SelectionCount(player->list);
     if (selected == 0) return;
     const std::vector<int> rows = TakeSelection(player->list);
-    for (int row : rows) list->MarkForDelete(row);
+    for (int row : rows) {
+        const PlaylistTrack* track = list->tracks[row];
+        if (track->directory == media_pack::kModTrackDirectory) platform::MarkModTrackRemoved(track->file);
+        list->MarkForDelete(row);
+    }
     const auto plan = playlist::PlanDelete(rows.data(), selected, list->current);
     list->RemoveMarked();
     if (plan.currentDeleted && list->IsStreamActive()) {
@@ -128,12 +132,7 @@ void ShuffleSelectedTracks(MusicPlayer* player)
     if (selected < 2) {
         list->Shuffle();
     } else {
-        const std::vector<int> rows = TakeSelection(player->list);
-        audio::PlaylistTrack** items = list->tracks.data();
-        std::vector<audio::PlaylistTrack*> picked;
-        for (int row : rows) picked.push_back(items[row]);
-        playlist::Shuffle(picked.data(), selected, [] { return game::Rand(); });
-        for (int i = 0; i < selected; ++i) items[rows[i]] = picked[i];
+        list->Shuffle(TakeSelection(player->list));
     }
     player->RebuildList(0);
 }

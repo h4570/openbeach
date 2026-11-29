@@ -1,14 +1,16 @@
 #include "game/ui/playlist_services.h"
 #include "game/game/settings_store.h"
 
-#include "game/game/game_accessors.h"
 #include "game/ui/sound_types.h"
-#include "game/game/game.h"
 #include "game/ui/playlist_scan.h"
+#include "game/ui/sound_api.h"
 #include "core/call_counter.h"
 #include "core/os.h"
+#include "core/pack_path.h"
 
+#include <algorithm>
 #include <string>
+#include <utility>
 #include <vector>
 
 // Folder scan of the music playlist: finds the playable tracks of the soundtrack folder and keeps the saved playlist
@@ -74,15 +76,21 @@ std::vector<SavedTrack> ReadTracks(Playlist* list)
 // The end of the scan and of every list edit.
 void SyncToSettings(audio::MusicPlayer* player)
 {
-    // The saved playlist becomes a copy of the whole playlist.
-    game::settings_store::Current().m_playList = ReadTracks(PlaylistOf(player));
+    auto& saved = game::settings_store::Current().m_playList;
+    saved = playlist::KeepMissingModTracks(saved, ReadTracks(PlaylistOf(player)));
 }
 
 void Scan(audio::MusicPlayer* player, bool rescan)
 {
-    const game::Settings& settings = game::settings_store::Current();
+    game::Settings& settings = game::settings_store::Current();
     Env env{PlaylistOf(player)};
-    playlist::ScanFolder(env, settings.m_playListPresent != 0, settings.m_playList, rescan);
+    const auto names = media_pack::NewModTrackNames(env.list->m_modMusic);
+    if (!names.empty()) {
+        if (!settings.m_playListPresent) settings.m_playList.clear();
+        playlist::AddModTracks(settings.m_playList, names);
+        settings.m_playListPresent = 1;
+    }
+    playlist::ScanFolder(env, settings.m_playListPresent != 0, settings.m_playList, rescan, names);
     SyncToSettings(player);
 }
 
@@ -91,6 +99,7 @@ void Scan(audio::MusicPlayer* player, bool rescan)
 void ScanMusicFolder(audio::MusicPlayer* player, bool rescan)
 {
     g_scanCalls.Count();
+    player->playlist->m_modMusic = media_pack::ListModMusic(pack_path::Selected());
     Scan(player, rescan);
 }
 
@@ -98,6 +107,49 @@ void SyncPlaylistToSettings(audio::MusicPlayer* player)
 {
     g_syncCalls.Count();
     SyncToSettings(player);
+}
+
+void MarkModTrackRemoved(std::string_view file)
+{
+    playlist::MarkModTrackRemoved(game::settings_store::Current().m_playList, file);
+}
+
+void RefreshModPlaylist(audio::MusicPlayer* player)
+{
+    if (!player || !player->playlist) return;
+    Playlist* list = player->playlist;
+    auto music = media_pack::ListModMusic(pack_path::Selected());
+    if (music == list->m_modMusic) return;
+    list->m_modMusic = std::move(music);
+
+    const bool playing = list->playing != 0;
+    const bool paused = playing && list->sound->IsStreamStopped();
+    std::string file;
+    std::string directory;
+    if (!list->tracks.empty()) {
+        const PlaylistTrack* current = list->tracks[list->current];
+        file = current->file;
+        directory = current->directory;
+    }
+    if (playing) list->StopStream();
+    list->Clear();
+    list->SetCurrentIndex(0);
+    player->lastIndex = -1;
+    Scan(player, false);
+
+    const auto current = std::ranges::find_if(
+            list->tracks, [&](const PlaylistTrack* track) { return file == track->file && directory == track->directory; });
+    if (current != list->tracks.end()) {
+        list->SetCurrentIndex(static_cast<int>(current - list->tracks.begin()));
+        if (playing) list->PlayCurrent(0);
+    } else if (playing) {
+        list->RestartTimeOfDay();
+    }
+    if (paused && list->playing) list->TogglePause();
+    if (player->panelVisible && player->list) {
+        player->RebuildList(1);
+        player->EnableTrackButtons();
+    }
 }
 
 } // namespace obl::platform

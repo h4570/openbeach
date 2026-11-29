@@ -256,3 +256,25 @@ OBL_TEST_CASE("playlist.navigate_filter_without_match_closes_the_stream")
     OBL_CHECK(result.closeStream);
     OBL_CHECK(!result.play);
 }
+
+OBL_TEST_CASE("playlist.mod_tracks_do_not_increase_game_rng_draws")
+{
+    List list(5);
+    list.storage[1].directory = obl::media_pack::kModTrackDirectory.data();
+    list.storage[3].directory = obl::media_pack::kModTrackDirectory.data();
+    int gameDraws = 0;
+    int musicDraws = 0;
+    ShuffleWithModTracks(
+            list.items.data(), list.Count(),
+            [&] {
+                ++gameDraws;
+                return 0;
+            },
+            [&] {
+                ++musicDraws;
+                return 0;
+            });
+    OBL_CHECK_EQ(gameDraws, 2);
+    OBL_CHECK_EQ(musicDraws, 2);
+    OBL_CHECK_EQ(list.Order(), std::string("40123"));
+}

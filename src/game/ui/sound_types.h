@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -121,6 +123,7 @@ struct PlaylistTrack {
 struct Playlist {
     Sound* sound;
     std::vector<PlaylistTrack*> tracks;
+    std::vector<std::filesystem::path> m_modMusic;
     int current; // index into tracks
     int repeatMode; // 0 stop after the track, 1 advance to the next one
     uint8_t playing;
@@ -139,7 +142,7 @@ struct Playlist {
     void SetNightFlag(int index, int night);
     void SetRepeat(int index, int repeat);
     char IsRepeat(int index);
-    void Shuffle();
+    void Shuffle(std::span<const int> rows = {});
     void MarkForDelete(int index);
     void RemoveMarked();
     void MoveUp(int index);

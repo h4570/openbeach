@@ -20,8 +20,10 @@
 #include "game/tables/text_load.h"
 #include "game/ui/gui_manager_types.h"
 #include "game/ui/gui_types.h"
+#include "game/ui/music_player.h"
 #include "game/ui/own_layer.h"
 #include "game/ui/own_widgets.h"
+#include "game/ui/playlist_services.h"
 #include "game/ui/text_table.h"
 
 #include <SDL3/SDL_clipboard.h>
@@ -630,6 +632,7 @@ struct GuiModsPanel final : ui::GuiLeaf<ui::GuiWidget> {
             return false;
         }
         mods::RestartPresentationScripts();
+        platform::RefreshModPlaylist(audio::GetMusicPlayer());
         OBL_LOG("mods screen: released %s", id.c_str());
         m_settle = true;
         m_pendingReload = true; // the menus drop what the mod patched, also when it does not come back

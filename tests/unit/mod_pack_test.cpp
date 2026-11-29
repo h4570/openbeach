@@ -190,6 +190,8 @@ OBL_TEST_CASE("mod_pack.a_presentation_mod_ships_no_simulation_data")
     Write(game.path / "mods/look/text/en.patch.json", "{}");
     Write(game.path / "mods/look/README.md", "");
     Write(game.path / "mods/look/LICENSE", "");
+    Write(game.path / "mods/look/music/day1.mp3", "replacement");
+    Write(game.path / "mods/look/music/night-pier.mp3", "additional track");
     std::string error;
     OBL_CHECK(Accepted(game.path, "l0", "look", error));
     std::vector<mod_pack::ActiveMod> mods;
@@ -219,6 +221,8 @@ OBL_TEST_CASE("mod_pack.a_presentation_mod_ships_no_simulation_data")
 
     refused("overlay/sub/icon.png");
     refused("overlay/icon.tga");
+    refused("music/sub/track.mp3");
+    refused("music/track.wav");
     refused("images/icon.png"); // the pack's own directory: the file would shadow a pack image
 
     // The overlay's images are drawn by scripts only.
