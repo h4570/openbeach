@@ -347,8 +347,8 @@ OBL_TEST_CASE("building_text.commodity_names")
 OBL_TEST_CASE("building_text.thoughts")
 {
     Fixture f;
-    object::ThoughtEntry first{const_cast<Char16*>(u"warm"), 7}, second{const_cast<Char16*>(u"crowded"), 9};
-    f.building->m_ThoughtList = {&first, &second};
+    AddBuildingThought(f.building->m_ThoughtList, u"crowded", 9);
+    AddBuildingThought(f.building->m_ThoughtList, u"warm", 7);
     f.Text("BUILDING_THOUGHTS_0");
     OBL_CHECK(Text16(f.out) == u"[warm]");
     f.Text("BUILDING_THOUGHTS_1");

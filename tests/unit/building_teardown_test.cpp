@@ -26,10 +26,10 @@ struct Fixture {
         definition.m_NumAnimSprites = static_cast<int>(animSprites);
         object.m_definition = &definition;
         for (size_t i = 0; i < count; ++i) {
-            auto* entry = static_cast<ThoughtEntry*>(::operator new(sizeof(ThoughtEntry)));
+            auto entry = std::make_unique<ThoughtEntry>();
             entry->m_objectId = static_cast<int32_t>(i);
-            entry->m_text = i % 2 ? static_cast<Char16*>(::operator new(4 * sizeof(Char16))) : nullptr;
-            object.m_ThoughtList.push_back(entry);
+            entry->m_text = i % 2 ? std::make_unique<Char16[]>(4) : nullptr;
+            object.m_ThoughtList.push_back(std::move(entry));
         }
     }
 };
