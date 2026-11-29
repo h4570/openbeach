@@ -166,6 +166,11 @@ void Update(BuildingEvents* events)
     float hour = GetWorld()->m_gameDayTime;
     if (events->m_eventActive) {
         if (!building_events::PastEnd(Current(events), hour)) return;
+        // Custom shows with no cast have no actor to send the reply that advances the schedule.
+        if (building_events::GetCast(Definition(Current(events).m_EventID)->m_key.c_str()).count == 0) {
+            Advance(events);
+            return;
+        }
         for (int i = 0, id = 0; i < Current(events).m_NumActors; ++i)
             if (IdAt(Current(events).m_actors, i, id)) Post(events, id, messages::MT_EVENT_FINISHED);
         Current(events).m_actors.clear();

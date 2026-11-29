@@ -1,0 +1,12 @@
+{
+  "format": "obl.beer",
+  "version": 2,
+  "key": "l0_sand_amber",
+  "brand": "Sand Amber",
+  "cocktail": "Sand Fizz",
+  "base_cost": 0.8,
+  "strength_cost": 0.6,
+  "alcohol_strength": 0.4,
+  "price": 3,
+  "effect": "happy"
+}

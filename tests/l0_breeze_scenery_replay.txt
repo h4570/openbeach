@@ -1,0 +1,6 @@
+# Replay placement, painting and removal with the new fixtures on the first L0 island.
+# @env OBL_PACK=l0
+replay replays/l0_breeze_scenery.replay
+expect-last applied 4
+expect-last mismatches 0
+quit

@@ -1,0 +1,38 @@
+#obl-script 1 world
+// Breeze Island is free play with a pavilion that doubles as the cleaners' home.
+State STATE_WORLD_STARTUP
+	OnEntry
+		LoadScript GuestLogic data/script/object/guest.lgc;
+		LoadScript BuilderLogic data/script/object/builder.lgc;
+		Area Beach 1 54 54 50 50 78 50 50 78 78 78;
+		BoatEntry 2300 4000 6 -32 0;
+		BoatPoint 2300 4000;
+		BoatPoint 2112 4000 Unload;
+		BoatPoint 2300 4000 Destroy;
+		BoatExit 2300 4000 6 -32 0;
+		BoatEvent Day 0 Time 14 6;
+		Create Building REP 60 60 0;
+		Create Building KIOSK 66 60 0;
+		Create Building BUILDERYARD 56 66 0;
+		LoadScript CleanerLogic data/script/object/l0_cleaner.lgc;
+		Set EventActiveL0_KITE_SHOW 1;
+		Set EventActiveL0_LANTERN_SHOW 1;
+		Create Building CLEANERSHACK 66 66 0;
+		Set PlayerCash 20000;
+		MoveCamera 2048 2048 0;
+		ChangeState STATE_WORLD_AFTERGAME;
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End
+
+State STATE_WORLD_AFTERGAME
+	OnEntry
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End

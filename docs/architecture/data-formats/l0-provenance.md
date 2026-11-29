@@ -1,12 +1,12 @@
 # L0 pack provenance
 
-Every member of `data/packs/l0/` (233 files) is either produced by `tools/gen_l0_pack.py` or
+Every member of `data/packs/l0/` (277 files) is either produced by `tools/gen_l0_pack.py` or
 hand-authored. `tests/tools/test_l0_pack_reproducible.py` regenerates the pack into a temporary directory and compares
 every generated member byte for byte; it pins the remaining hand-authored members by SHA-256 and checks their exact set.
 
-## Generated members (229)
+## Generated members (273)
 Images and screens, sprites and sprite metadata, menu and play sprites, palette modifiers, fonts, maps and water masks,
-the catalog (buildings, commodities, families, desires, opening hours, staff, vehicles), the text table, the scenario,
+the catalog (buildings, commodities, families, desires, opening hours, staff, vehicles, scenery, events and beers), the text table, both scenarios,
 the world and object scripts, the object vocabulary, guests, `gui/in_game.gui`, `gui/credits.json`,
 `gui/object_browser.json`, `gui/main_menu.gui`, `gui/intro.gui`, `rules/game_parameters.json`, sounds (synthesized PCM tones), and the silent `music/*.mp3` and `video/intro.mpg` (ffmpeg
 from synthetic sources with metadata stripped). All content is written by code in the generator from numbers and shapes
@@ -18,7 +18,7 @@ chosen for L0; no game content input file is read (the message vocabulary reads 
 | `pack.json` | Pack manifest written by hand when the L0 pack was installed (`01b00c477`); fields follow `obl.pack`. |
 | `gui/layouts.json` | Maps layout names to the `.gui` files of this pack; names are our own screen identifiers. |
 | `gui/game_won.gui` | Empty layout (header only). |
-| `scenarios/campaign.json` | One-scenario campaign naming the own scenario `s1`. |
+| `scenarios/campaign.json` | Campaign and sandbox order for the two own scenarios `s1` and `s2`. |
 
 ## Format vocabulary and pack choices
 The startup files are authored as literals in `write_startup_content`; their geometry and parameter values are L0

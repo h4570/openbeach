@@ -1,0 +1,29 @@
+{
+  "format": "obl.scenery",
+  "version": 2,
+  "key": "l0_sand_path",
+  "name": "Sand Path",
+  "category": "paths",
+  "sprite": "pathtile_01",
+  "anim": "set1",
+  "icon": 0,
+  "size": [
+    1,
+    1
+  ],
+  "cost": 8,
+  "build_on": [
+    "land",
+    "beach"
+  ],
+  "collide": false,
+  "capacity": 0,
+  "rating": 0,
+  "clean": false,
+  "repair": false,
+  "burn": false,
+  "user_remove": true,
+  "vegetation": false,
+  "water": false,
+  "path_flag": 0
+}

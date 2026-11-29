@@ -131,6 +131,23 @@ OBL_TEST_CASE("Game logic resets progress from a broken progress file")
     OBL_CHECK(StateOf(game, 1) == State::Unlocked);
 }
 
+OBL_TEST_CASE("Game logic opens always available islands after loading older progress")
+{
+    Game game{};
+    FakeEnv env;
+    const auto campaign = logic::Campaign(env);
+    game.m_scenarioRegistry = obl::scenario_load::ScenarioRegistry::FromCampaign(campaign);
+    const int32_t oldProgress[12] = {1, 8, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+    env.files[obl::progress_file::kFileName] = obl::progress_file::ToJson(oldProgress);
+    logic::SetSandbox(game, 1, env);
+    const auto island = game.m_scenarioRegistry.FindByMenuSlot(0, Kind::Sandbox);
+    OBL_REQUIRE(island.has_value());
+    OBL_CHECK(game.m_scenarioProgress.IsSelectable(game.m_scenarioRegistry, *island, true));
+    OBL_CHECK(StateOf(game, 0) == State::AlwaysAvailable);
+    OBL_CHECK(DoneOf(game, 1));
+    OBL_CHECK(StateOf(game, 2) == State::Unlocked);
+}
+
 OBL_TEST_CASE("Game logic lists campaign and sandbox scenarios in name order")
 {
     Game game{};

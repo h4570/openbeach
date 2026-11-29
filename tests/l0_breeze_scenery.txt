@@ -1,0 +1,36 @@
+# Both L0 islands offer a wind marker and a sand path to the placement commands.
+# @env OBL_PACK=l0
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+place-find scenery L0_WIND_MARKER
+expect-last found 1
+log marker marker-x=$x marker-y=$y
+command place-scenery key=L0_WIND_MARKER x=$marker-x y=$marker-y dir=0
+step 5
+object-find scenery L0_WIND_MARKER
+expect-last count 1
+expect cash 19965
+command dozer x=$marker-x y=$marker-y
+step 80
+object-find scenery L0_WIND_MARKER
+expect-last count 0
+
+place-find surface L0_SAND_PATH
+expect-last found 1
+log path path-x=$x path-y=$y
+tile-report $path-x $path-y
+expect-last path 0
+command paint-surface key=L0_SAND_PATH x=$path-x y=$path-y
+step 1
+tile-report $path-x $path-y
+expect-last path 1
+command dozer x=$path-x y=$path-y
+step 1
+tile-report $path-x $path-y
+expect-last path 0
+command-report
+expect-last applied 4
+expect-last rejected 0
+quit

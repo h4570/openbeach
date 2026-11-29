@@ -1,6 +1,6 @@
 # Recording script of the own reference replay l0_construction.replay (docs/testing/replays.md): L0 scenario 1, builders erect a
 # hut, a toilet block and a kiosk (the second builder works shorter shifts), wages and shifts change, the buildings are priced, opened,
-# closed and demolished. Surfaces and scenery have no L0 content (gap in docs/build/ci-l0.md). Re-record with
+# closed and demolished. The l0_breeze_scenery replay covers scenery and surface commands. Re-record with
 #   ./tools/replay.ps1 -Record tests/replays/l0_construction.record.txt
 # @env OBL_PACK=l0
 # @timeout 300

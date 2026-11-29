@@ -1,0 +1,19 @@
+{
+  "format": "obl.staff",
+  "version": 2,
+  "key": "l0_cleaner",
+  "name": "Island Cleaner",
+  "gender": "f",
+  "sprite": "dummy",
+  "script": "CLEANER",
+  "menu": "CleanerInfo",
+  "wage": 12,
+  "recommended_wage": 12,
+  "scale": 0.0002,
+  "expectation_growth": 1.0,
+  "initial_happiness": 0.85,
+  "hours": [
+    8,
+    20
+  ]
+}

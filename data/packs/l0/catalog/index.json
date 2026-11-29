@@ -122,16 +122,26 @@
     "scared"
   ],
   "staff": [
-    "builder"
+    "builder",
+    "l0_cleaner"
   ],
-  "events": [],
-  "beers": [],
+  "events": [
+    "l0_kite_show",
+    "l0_lantern_show"
+  ],
+  "beers": [
+    "l0_sand_amber",
+    "l0_tide_pale"
+  ],
   "fines": [],
   "vehicles": [
     "bus"
   ],
   "tables": [],
-  "scenery": [],
+  "scenery": [
+    "l0_wind_marker",
+    "l0_sand_path"
+  ],
   "buildings": [
     "loo",
     "kiosk",

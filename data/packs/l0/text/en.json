@@ -20,6 +20,22 @@
       "17:00 on day 2: finish the buildings and serve visitors. Scenario lost."
     ],
     [
+      "L0_BREEZE_TITLE",
+      "Breeze Island"
+    ],
+    [
+      "L0_BREEZE_DESC",
+      "A free-play island with a pavilion for staff, shows and drinks."
+    ],
+    [
+      "L0_WIND_MARKER",
+      "Wind Marker"
+    ],
+    [
+      "BUILDING_NAME_CLEANERSHACK",
+      "Breeze Pavilion"
+    ],
+    [
       "BUILDING_NAME_HUT",
       "Beach Hut"
     ],
@@ -36,6 +52,10 @@
       "Rep Office"
     ],
     [
+      "BUILD_DESC_CLEANERSHACK",
+      "Build a breeze pavilion on the island."
+    ],
+    [
       "BUILD_DESC_HUT",
       "Build a beach hut on the island."
     ],
@@ -50,6 +70,10 @@
     [
       "BUILD_DESC_REP",
       "Build a rep office on the island."
+    ],
+    [
+      "BUILD_TIPTEXT_CLEANERSHACK",
+      "Breeze Pavilion"
     ],
     [
       "BUILD_TIPTEXT_HUT",

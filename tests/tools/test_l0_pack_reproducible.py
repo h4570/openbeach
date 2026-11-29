@@ -21,10 +21,10 @@ HAND_AUTHORED = {
 
 # Frozen authored documents are checked too, rather than merely exempted from generation.
 HAND_AUTHORED_SHA256 = {
-    'pack.json': 'e47212c14e5d53f137053c08122e22bb03f810d42ad3c1b4b986580d06c7c228',
+    'pack.json': '0a2ab6eabdae754feb78237790e77c5f9dc4ffde669942c4c06671585cb75db4',
     'gui/layouts.json': '593adb7865de2ddef6928247a5e8a468631b226f6f76692de8c9b1eba8c6f7e6',
     'gui/game_won.gui': '650c71c83afc37f439e8e99e67159acefa3fb24a75ce5035aff54dca05d9521b',
-    'scenarios/campaign.json': 'fda158b129e1f3f835c07cb59e56c43d71c6ba8402a3ace0e19c24fe08269128',
+    'scenarios/campaign.json': '5e47bc1abfc18998eafc2e154c4921a7c7aebfaa0676bd0702466221daeaf2ac',
 }
 
 

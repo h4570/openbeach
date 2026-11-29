@@ -234,24 +234,30 @@ OBL_TEST_CASE("scenario_registry.loads_multiple_mod_scenario_sets_and_progress")
 
     sl::ScenarioRegistry registry;
     OBL_REQUIRE(sl::ScenarioRegistry::LoadFromPack(env.packDir, registry, error));
-    OBL_CHECK_EQ(registry.CampaignCount(), 1);
-    OBL_CHECK_EQ(registry.SandboxCount(), 1);
+    OBL_CHECK_EQ(registry.CampaignCount(), 2);
+    OBL_CHECK_EQ(registry.SandboxCount(), 2);
     OBL_CHECK_EQ(registry.Sets().size(), 3u);
-    OBL_CHECK_EQ(registry.Entries().size(), 7u);
+    OBL_REQUIRE(registry.Entries().size() == 9u);
 
     // Pack entries stay at the front; extra entries follow in mod load order then set order with menuSlot = -1.
     OBL_CHECK_EQ(registry.Entries()[0].id, "s1");
     OBL_CHECK_EQ(registry.Entries()[0].menuSlot, 0);
-    OBL_CHECK_EQ(registry.Entries()[1].id, "s1");
-    OBL_CHECK_EQ(registry.Entries()[1].menuSlot, 0);
-    OBL_CHECK_EQ(registry.Entries()[2].id, "l0_scenarios_a_first");
-    OBL_CHECK_EQ(registry.Entries()[2].menuSlot, -1);
-    OBL_CHECK_EQ(registry.Entries()[3].id, "l0_scenarios_a_second");
-    OBL_CHECK_EQ(registry.Entries()[4].id, "l0_scenarios_b_locked");
-    OBL_CHECK_EQ(registry.Entries()[5].id, "l0_scenarios_b_free");
-    OBL_CHECK(registry.Entries()[5].IsSandbox());
-    OBL_CHECK_EQ(registry.Entries()[6].id, "l0_scenarios_c_pic");
-    OBL_CHECK_EQ(std::get<std::string>(registry.Entries()[6].pictures.large), "scenarios/l0_scenarios_c_pic/preview.png");
+    OBL_CHECK_EQ(registry.Entries()[1].id, "s2");
+    OBL_CHECK_EQ(registry.Entries()[1].menuSlot, 1);
+    OBL_CHECK_EQ(registry.Entries()[2].id, "s1");
+    OBL_CHECK_EQ(registry.Entries()[2].menuSlot, 0);
+    OBL_CHECK(registry.Entries()[2].IsSandbox());
+    OBL_CHECK_EQ(registry.Entries()[3].id, "s2");
+    OBL_CHECK_EQ(registry.Entries()[3].menuSlot, 1);
+    OBL_CHECK(registry.Entries()[3].IsSandbox());
+    OBL_CHECK_EQ(registry.Entries()[4].id, "l0_scenarios_a_first");
+    OBL_CHECK_EQ(registry.Entries()[4].menuSlot, -1);
+    OBL_CHECK_EQ(registry.Entries()[5].id, "l0_scenarios_a_second");
+    OBL_CHECK_EQ(registry.Entries()[6].id, "l0_scenarios_b_locked");
+    OBL_CHECK_EQ(registry.Entries()[7].id, "l0_scenarios_b_free");
+    OBL_CHECK(registry.Entries()[7].IsSandbox());
+    OBL_CHECK_EQ(registry.Entries()[8].id, "l0_scenarios_c_pic");
+    OBL_CHECK_EQ(std::get<std::string>(registry.Entries()[8].pictures.large), "scenarios/l0_scenarios_c_pic/preview.png");
 
     const auto refA1 = registry.FindByStartName("l0_scenarios_a_first");
     const auto refA2 = registry.FindByStartName("l0_scenarios_a_second");

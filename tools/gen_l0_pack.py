@@ -134,6 +134,21 @@ def write_sprites(out: Path) -> None:
                         "sheets": ["pathtile_01/set1.png"], "columns": 16, "unique_frames": 16}],
         "autotile": {"masks": masks, "full": 15}})
 
+    write_palette(sprites / "l0_wind_marker.palettes.png", 256, (100, 230, 200))
+
+    def marker(d, i, w, h):
+        d.ellipse((4, 30, 23, 37), fill=(90, 255))
+        d.rectangle((12, 4, 15, 33), fill=(160, 255))
+        d.polygon([(15, 4), (26, 10), (15, 16)], fill=(255, 255))
+        d.polygon([(12, 17), (2, 22), (12, 27)], fill=(205, 255))
+
+    sheet(sprites / "l0_wind_marker/idle.png", 1, 1, (28, 38), marker)
+    write_json(sprites / "l0_wind_marker.json", {
+        "format": "obl.sprite", "version": 1, "name": "l0_wind_marker", "kind": "special", "pixels": "indexed",
+        "palettes": "l0_wind_marker.palettes.png", "palette_colors": 256, "palette_count": 1,
+        "animations": [{"name": "idle", "directions": 1, "frames": 1, "size": [28, 38], "hotspot": [-14, -36],
+                        "sheets": ["l0_wind_marker/idle.png"], "columns": 1, "unique_frames": 1}]})
+
 
 def write_wav(path: Path, hz: int, seconds: float) -> None:
     """A short 16-bit mono sine tone with a linear fade out."""
@@ -367,7 +382,7 @@ def building(key: str, name: str, category: str, behavior: str, size: int, cost:
 
 
 def write_catalog(out: Path) -> None:
-    """A small own vocabulary (two commodity families, two desires, two commodities, one opening time) and three buildings."""
+    """The engine's catalog vocabulary and L0's own resort fixtures."""
     root = out / "catalog"
     # The engine looks these keys up by name (guest desires, building lifecycle), so the vocabulary is complete; names, family
     # assignments and desire groups are our own.
@@ -383,6 +398,7 @@ def write_catalog(out: Path) -> None:
         "swimfun": ["lilos", "pedhire", "snorkel", "surfboard", "swimming", "surfhire"], "firstaid": ["medical"],
         "shower": ["soaks", "showers"], "softdrnk": ["sodas"], "lotion": ["sunlotion"], "relief": ["toilet"]}
     commodities = {c: (c.capitalize(), f) for f, cs in by_family.items() for c in cs}
+    commodities["beers"] = ("Beer", "alcohol")  # The bar slot lookup matches the display name.
     desires = {
         "hungry": ["meals", "snacks"], "thirsty": ["softdrnk"], "sleepy": ["accomdtn"], "drunk": ["alcohol"], "horny": ["flirt"],
         "bladder": ["relief"], "ill": ["firstaid"], "angry": ["fight"], "scared": ["leave"],
@@ -398,7 +414,7 @@ def write_catalog(out: Path) -> None:
                  building("kiosk", "Soda Kiosk", "food", "none", 3, 600, "softdrnk", "sodas", 2.0),
                  building("hut", "Beach Hut", "leisure", "none", 2, 300, "softdrnk", "sodas", 1.5)]
     # The engine looks up the staff homes by name (the staff buttons ask whether each is in the scenario), so they exist in the
-    # catalog; the scenario does not offer them yet.
+    # catalog; the second island uses the cleaner home.
     for key, name in [("baywatch", "Lifeguard Post"), ("handyman", "Handyman Shed"), ("rep", "Rep Office"),
                       ("builderyard", "Builder Yard"), ("cleanershack", "Cleaner Shack"), ("security_post", "Security Post")]:
         buildings.append(building(key, name, "other", "none", 2, 500, "none", None, 0.0))
@@ -417,6 +433,13 @@ def write_catalog(out: Path) -> None:
         if doc["key"] == "builderyard":
             # Its two builders spawn with it (SpawnInitialStaff) and build every placed site (scripts/object/builder.obs).
             doc["operation"]["staff"] = {"types": ["builder", "builder"], "max": 4}
+        if doc["key"] == "cleanershack":
+            # Breeze uses the existing stub's slot so recorded mods keep their appended building IDs.
+            doc.update(building("cleanershack", "Breeze Pavilion", "leisure", "stage", 2, 500, "partyfun", "beers", 3.0))
+            doc.update(counts_as_bar=True, events=["l0_kite_show", "l0_lantern_show"], requires="rep",
+                       staff_files={"male": "l0_cleaner", "female": "l0_cleaner"})
+            doc["commodities"].append({**doc["commodities"][0], "commodity": "livevent", "price": 4.0})
+            doc["operation"]["staff"] = {"types": ["l0_cleaner"], "max": 3}
         if doc["key"] in ("loo", "kiosk", "hut"):
             doc["requires"] = "rep"  # the build tree: these unlock once the rep office stands
         write_json(root / "buildings" / f"{doc['key']}.json", doc)
@@ -424,10 +447,34 @@ def write_catalog(out: Path) -> None:
         "format": "obl.staff", "version": 2, "key": "builder", "name": "Builder", "gender": "m", "sprite": "dummy", "script": "BUILDER",
         "menu": "BuilderInfo", "wage": 10, "recommended_wage": 10, "scale": 0.0002, "expectation_growth": 1.0, "initial_happiness": 0.8,
         "hours": [6, 22]})
+    write_json(root / "staff" / "l0_cleaner.json", {
+        "format": "obl.staff", "version": 2, "key": "l0_cleaner", "name": "Island Cleaner", "gender": "f",
+        "sprite": "dummy", "script": "CLEANER", "menu": "CleanerInfo", "wage": 12, "recommended_wage": 12,
+        "scale": 0.0002, "expectation_growth": 1.0, "initial_happiness": 0.85, "hours": [8, 20]})
+    events = {"l0_kite_show": (18, 4, [0.4, 0.5]), "l0_lantern_show": (28, 6, [0.6, 0.6])}
+    for key, (cost, price, intensity) in events.items():
+        write_json(root / "events" / f"{key}.json", {
+            "format": "obl.event", "version": 2, "key": key, "cost": cost, "price": price, "intensity": intensity})
+    beers = {"l0_sand_amber": ("Sand Amber", "Sand Fizz", 0.8, 3), "l0_tide_pale": ("Tide Pale", "Tide Cooler", 1.2, 5)}
+    for key, (brand, cocktail, cost, price) in beers.items():
+        write_json(root / "beers" / f"{key}.json", {
+            "format": "obl.beer", "version": 2, "key": key, "brand": brand, "cocktail": cocktail, "base_cost": cost,
+            "strength_cost": 0.6, "alcohol_strength": 0.4, "price": price, "effect": "happy"})
+    scenery = {
+        "l0_wind_marker": ("L0_WIND_MARKER", "ornaments", "l0_wind_marker", "idle", 35),
+        "l0_sand_path": ("Sand Path", "paths", "pathtile_01", "set1", 8),
+    }
+    for key, (name, category, sprite, anim, cost) in scenery.items():
+        write_json(root / "scenery" / f"{key}.json", {
+            "format": "obl.scenery", "version": 2, "key": key, "name": name, "category": category, "sprite": sprite,
+            "anim": anim, "icon": 0, "size": [1, 1], "cost": cost, "build_on": ["land", "beach"], "collide": False,
+            "capacity": 0, "rating": 0, "clean": False, "repair": False, "burn": False, "user_remove": True,
+            "vegetation": False, "water": False, "path_flag": 0})
     write_json(root / "index.json", {
         "format": "obl.catalog_index", "version": 2, "commodity_families": list(families), "commodities": list(commodities),
-        "opening_hours": list(hours), "desires": list(desires), "desire_slots": slots, "staff": ["builder"], "events": [], "beers": [], "fines": [],
-        "vehicles": ["bus"], "tables": [], "scenery": [], "buildings": [b["key"] for b in buildings],
+        "opening_hours": list(hours), "desires": list(desires), "desire_slots": slots, "staff": ["builder", "l0_cleaner"],
+        "events": list(events), "beers": list(beers), "fines": [], "vehicles": ["bus"], "tables": [], "scenery": list(scenery),
+        "buildings": [b["key"] for b in buildings],
     })
     # BoatEvent uses BUS on an island without a WHARF.
     write_json(root / "vehicles" / "bus.json", {
@@ -442,16 +489,24 @@ def write_texts(out: Path) -> None:
         "format": "obl.text", "version": 1, "language": "en",
         "entries": [["L0_TITLE", "OpenBeach L0"], ["L0_DESC", "Finish every offered building and earn 1 from visitors before 17:00 on day 2."],
                     ["L0_WON", "Every building is ready and visitors have bought drinks. Scenario won."],
-                    ["L0_LOST", "17:00 on day 2: finish the buildings and serve visitors. Scenario lost."]],
+                    ["L0_LOST", "17:00 on day 2: finish the buildings and serve visitors. Scenario lost."],
+                    ["L0_BREEZE_TITLE", "Breeze Island"],
+                    ["L0_BREEZE_DESC", "A free-play island with a pavilion for staff, shows and drinks."],
+                    ["L0_WIND_MARKER", "Wind Marker"]],
     })
 
 
 def write_scenario(out: Path) -> None:
     keys = ["loo", "kiosk", "hut"]
-    write_json(out / "scenarios" / "s1" / "scenario.json", {
+    scenario = {
         "format": "obl.scenario", "version": 1, "id": "s1", "kind": "campaign", "title": "L0_TITLE", "description": "L0_DESC",
         "map": "scenario1", "start_view": [2048, 2048], "catalog": "catalog/index.json", "guests": "l0",
         "available_buildings": keys, "tilesets": {"pavement": "pathtile_01"}, "radar": {"image": "dummy", "pos": [9, 0]}, "progress_dialog": "L0Progress", "script": "world.wsc",
+    }
+    write_json(out / "scenarios" / "s1" / "scenario.json", scenario)
+    write_json(out / "scenarios" / "s2" / "scenario.json", {
+        **scenario, "id": "s2", "title": "L0_BREEZE_TITLE", "description": "L0_BREEZE_DESC",
+        "available_buildings": [*keys, "cleanershack"],
     })
 
 
@@ -464,9 +519,7 @@ def write_world_script(out: Path) -> None:
     rows = lambda pairs: [{"id": i, "name": n} for i, n in pairs]
     write_json(out / "scripts" / "world_vocabulary.json", {
         "format": "obl.world_script_vocabulary", "version": 1, "messages": rows(messages)})
-    script = "\n".join([
-        "#obl-script 1 world",
-        "// The own L0 scenario: a small island, three buildings (the kiosk stands from the start, for the guests) and the own guest script.",
+    startup = [
         "State STATE_WORLD_STARTUP",
         "	OnEntry",
         "		LoadScript GuestLogic data/script/object/guest.lgc;",
@@ -481,9 +534,12 @@ def write_world_script(out: Path) -> None:
         "		Create Building REP 60 60 0;",
         "		Create Building KIOSK 66 60 0;",
         "		Create Building BUILDERYARD 56 66 0;",
+    ]
+    startup_view = [
         "		Set PlayerCash 20000;",
         "		MoveCamera 2048 2048 0;",
-        "		ChangeState STATE_WORLD_RUNGAME;",
+    ]
+    startup_end = [
         "	End",
         "	OnUpdate",
         "	End",
@@ -491,6 +547,24 @@ def write_world_script(out: Path) -> None:
         "	End",
         "End",
         "",
+    ]
+    aftergame = [
+        "State STATE_WORLD_AFTERGAME",
+        "	OnEntry",
+        "	End",
+        "	OnUpdate",
+        "	End",
+        "	OnExit",
+        "	End",
+        "End", "",
+    ]
+    script = [
+        "#obl-script 1 world",
+        "// The own L0 scenario: a small island, three buildings (the kiosk stands from the start, for the guests) and the own guest script.",
+        *startup,
+        *startup_view,
+        "		ChangeState STATE_WORLD_RUNGAME;",
+        *startup_end,
         "// The goal: every offered building finished and at least 1 earned from visitors before 17:00 on day 1",
         "// (day 2 to the player). tests/bots/l0/build_tree.bot wins it headless.",
         "State STATE_WORLD_RUNGAME",
@@ -518,18 +592,25 @@ def write_world_script(out: Path) -> None:
         "	End",
         "End",
         "",
-        "State STATE_WORLD_AFTERGAME",
-        "	OnEntry",
-        "	End",
-        "	OnUpdate",
-        "	End",
-        "	OnExit",
-        "	End",
-        "End", ""])
-    path = out / "scenarios" / "s1" / "world.wsc"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(script)
+        *aftergame,
+    ]
+    breeze = [
+        "#obl-script 1 world",
+        "// Breeze Island is free play with a pavilion that doubles as the cleaners' home.",
+        *startup,
+        "		LoadScript CleanerLogic data/script/object/l0_cleaner.lgc;",
+        "		Set EventActiveL0_KITE_SHOW 1;",
+        "		Set EventActiveL0_LANTERN_SHOW 1;",
+        "		Create Building CLEANERSHACK 66 66 0;",
+        *startup_view,
+        "		ChangeState STATE_WORLD_AFTERGAME;",
+        *startup_end,
+        *aftergame,
+    ]
+    for scenario, lines in [("s1", script), ("s2", breeze)]:
+        path = out / "scenarios" / scenario / "world.wsc"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
 
 GUEST_SCRIPT = """#obl-script 1 object
@@ -1072,9 +1153,25 @@ def write_feedback_vocabulary(out: Path) -> None:
         "professions": [{"name": name, "hire_type": i} for i, name in enumerate(professions)]})
 
 
+CLEANER_SCRIPT = """#obl-script 1 object
+// The sample cleaner waits at the shack so roster and script mods can exercise it.
+State STATE_NULL
+	OnEntry
+		PlayAnimation "D_STAND_NORMAL";
+		ChangeState STATE_STARTUP;
+	End
+End
+
+State STATE_STARTUP
+	OnUpdate
+	End
+End
+"""
+
+
 def write_object_script(out: Path) -> None:
-    """The own guest and builder behavior, in the syntax the engine parses (`data/script/object/<name>.lgc` is `<name>.obs`)."""
-    for name, text in (("guest", GUEST_SCRIPT), ("builder", BUILDER_SCRIPT)):
+    """Own object behavior (`data/script/object/<name>.lgc` resolves to `<name>.obs`)."""
+    for name, text in (("guest", GUEST_SCRIPT), ("builder", BUILDER_SCRIPT), ("l0_cleaner", CLEANER_SCRIPT)):
         path = out / "scripts" / "object" / f"{name}.obs"
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "w", encoding="utf-8", newline="\n") as f:
@@ -1129,7 +1226,7 @@ def write_menu_sprites(out: Path) -> None:
         "1": "00100 01100 00100 00100 00100 00100 01110", " ": "00000 " * 6 + "00000",
     }
     sprites = out / "sprites"
-    for label in ("START", "SANDBOX", "LOAD", "EXTRAS", "EXIT", "ISLAND 1", "MENU", "PLAY", "CREDITS", "RESET"):
+    for label in ("START", "SANDBOX", "LOAD", "EXTRAS", "EXIT", "ISLAND 1", "BREEZE", "MENU", "PLAY", "CREDITS", "RESET"):
         name = "l0_menu_" + label.lower().replace(" ", "_")
         write_palette(sprites / f"{name}.palettes.png", 256, (150, 210, 240))
 
@@ -1179,7 +1276,7 @@ def write_play_gui(out: Path) -> None:
         return "\n".join([f"DialogItem {name}(210, 120, 590, 380, l0_play_panel, 0, 1)", "{", *children, "}"])
     # BUILD_* image lists support categories 0..2. Give our public buildings selectable categories;
     # the startup representative station is a helper and stays outside the build palette.
-    for key in ["loo", "kiosk", "hut", "rep"]:
+    for key in ["loo", "kiosk", "hut", "rep", "cleanershack"]:
         path = out / "catalog" / "buildings" / f"{key}.json"
         doc = json.loads(path.read_text(encoding="utf-8"))
         doc["menu"] = "L0Building"
@@ -1318,6 +1415,7 @@ DialogItem ScenarioScreen(0, 0, 800, 600, NONE, 0, 0)
 	RadioGroup(0, 0, 532, 476, GAME_SCENARIO_SELECT, None)
 	{
 		RadioButton(168, 408, 348, 448, l0_menu_island_1, 0, 0, None, L0_MENU_TIP_ISLAND)
+		RadioButton(168, 360, 348, 400, l0_menu_breeze, 0, 1, None, L0_MENU_TIP_BREEZE)
 	}
 	Variable(561, 289, 777, 319, SS_CUR_SCENARIO_TITLE, 1, 0, 2)
 	Variable(561, 319, 777, 349, SS_CUR_SCENARIO_STATUS, 0, 0, 2)

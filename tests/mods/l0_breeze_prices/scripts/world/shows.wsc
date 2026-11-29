@@ -1,0 +1,15 @@
+#obl-script 1 world
+State STATE_WORLD_STARTUP
+	OnEntry
+		Set ModVar.lantern 0;
+	End
+	OnEvent BeerChanged L0_TIDE_PALE
+		Add ModVar.beer 1;
+	End
+	OnEvent ShowStarted L0_KITE_SHOW
+		Add ModVar.kite 1;
+	End
+	OnEvent ShowStarted L0_LANTERN_SHOW
+		Add ModVar.lantern 1;
+	End
+End
