@@ -24,8 +24,10 @@ void Type2(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r
 void Type2Scaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, double scale);
 // Byte RLE takes max(dst, int(sample)-24), without wrapping negative samples.
 void RleToBytes(uint8_t* dst, const uint8_t* rle, RleRect rect, bool zoom);
+void RleToBytesScaled(uint8_t* dst, const uint8_t* rle, RleRect rect, bool zoom, double scale);
 // Positive controls clear bytes; there is no literal payload.
 void RleClear(uint8_t* dst, const uint8_t* runs, RleRect rect);
+void RleClearScaled(uint8_t* dst, const uint8_t* runs, RleRect rect, double scale);
 void MaxBytes(uint8_t* dst, const uint8_t* src, RleRect rect);
 void Translucent(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks);
 void Translucent(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks);
@@ -42,6 +44,7 @@ void RampScaled(uint32_t* dst, const uint8_t* rle, const uint8_t* depthFrame, in
         RleRect rect, uint32_t depth, float depthPerPixel, Masks masks, bool ghost, bool zoom, double scale);
 // Shadow runs have no literal payload, unlike the palette-based RLE families.
 void Shadow(uint32_t* dst, const uint8_t* runs, RleRect rect, uint32_t depth, Masks masks, bool zoom);
+void ShadowScaled(uint32_t* dst, const uint8_t* runs, RleRect rect, uint32_t depth, Masks masks, bool zoom, double scale);
 
 struct WaterColors {
     uint16_t quarterWhite, halfWhite, threeQuarterWhite;

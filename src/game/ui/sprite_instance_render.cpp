@@ -100,17 +100,16 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
         }
         break;
     case Blitter::Shadow:
-    case Blitter::ShadowZoomOut: {
-        int shadowRight = right, shadowBottom = bottom;
+    case Blitter::ShadowZoomOut:
         if (scaled) {
-            shadowRight = std::min(shadowRight, f.width);
-            shadowBottom = std::min(shadowBottom, f.height);
-            if (left >= shadowRight || top >= shadowBottom) break;
+            blit::ShadowScaled(dst, f.rle, {pitch, x, y, f.width, f.height, left, top, right, bottom}, depth, masks(),
+                    blitter == Blitter::ShadowZoomOut, scale);
+        } else {
+            (blitter == Blitter::Shadow ? ui::pixel_primitives::DrawShadowRgb16Depth16
+                                        : ui::pixel_primitives::DrawShadowZoomOutRgb16Depth16)(
+                    dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right, bottom, depth);
         }
-        (blitter == Blitter::Shadow ? ui::pixel_primitives::DrawShadowRgb16Depth16 : ui::pixel_primitives::DrawShadowZoomOutRgb16Depth16)(
-                dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, shadowRight, shadowBottom, depth);
         break;
-    }
     case Blitter::Translucent:
         if (scaled) {
             if (!renderer->m_directMode) {

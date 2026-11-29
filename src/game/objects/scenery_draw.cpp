@@ -101,21 +101,26 @@ void Draw(Scenery& s, int kind)
             return;
         auto* light = s.m_lightSprite;
         const int offset = (light)->GetDrawOffsetX();
-        const int hotY = light->m_sprite->m_anims[light->m_animIndex]->m_hotspotY;
+        const int hotY = light->m_sprite->LogicalHotspotY(light->m_sprite->m_anims[light->m_animIndex]);
         int xy[2];
         GetMapView()->ProjectWorldPoint(xy, s.m_WorldXYZ);
         xy[0] += offset;
         xy[1] += hotY;
         s.m_flashLight = 0;
         auto* anim = light->m_sprite->m_anims[0];
-        int l = 0, t = 0, w = anim->m_width, h = anim->m_height;
+        int l = 0, t = 0, w = light->m_sprite->LogicalWidth(anim), h = light->m_sprite->LogicalHeight(anim);
         auto* renderer = GetRenderer();
         if (!obl::ui::renderer::ClipRect(renderer, &xy[0], &xy[1], &l, &t, &w, &h)) return;
         auto* frame = (anim)->GetFrame(0, sprite->m_direction);
         const int zoom = renderer->m_zoomLevel;
-        if (zoom == 0 || zoom == 1 || zoom == 2)
-            (zoom == 2 ? ui::pixel_primitives::RleToBytes8ZoomOut : ui::pixel_primitives::RleToBytes8)(
-                    renderer->m_lightBuffer, frame, 0u, renderer->m_width, xy[0], xy[1], anim->m_width, anim->m_height, l, t, w, h);
+        if (zoom == 0 || zoom == 1 || zoom == 2) {
+            if (light->m_sprite->IsScaled())
+                blit::RleToBytesScaled(renderer->m_lightBuffer, frame,
+                        {renderer->m_width, xy[0], xy[1], anim->m_width, anim->m_height, l, t, w, h}, zoom == 2, light->m_sprite->m_scale);
+            else
+                (zoom == 2 ? ui::pixel_primitives::RleToBytes8ZoomOut : ui::pixel_primitives::RleToBytes8)(
+                        renderer->m_lightBuffer, frame, 0u, renderer->m_width, xy[0], xy[1], anim->m_width, anim->m_height, l, t, w, h);
+        }
     }
 }
 template<int Kind> void Run(Scenery& s)

@@ -109,6 +109,12 @@ struct FakeEnv {
                 std::to_string(h) + " " + std::to_string(clip->left) + "," + std::to_string(clip->top) + "," + std::to_string(clip->right) +
                 "," + std::to_string(clip->bottom));
     }
+    void CopyRleScaled(uint8_t*, uint8_t*, int pitch, int x, int y, int w, int h, screen::Rect* clipRect, double scale)
+    {
+        L("copy-scaled " + std::to_string(pitch) + " " + std::to_string(x) + "," + std::to_string(y) + " " + std::to_string(w) + "x" +
+                std::to_string(h) + " " + std::to_string(clipRect->left) + "," + std::to_string(clipRect->top) + "," +
+                std::to_string(clipRect->right) + "," + std::to_string(clipRect->bottom) + " " + F(scale));
+    }
     void ScreenCells(object::Building&) { L("cells"); }
     void LightMask(object::Building&, uint8_t* b) { L(std::string("mask ") + (b == buffer ? "buffer" : "other")); }
     void Bake(SpriteInstance* s, const float*, int a, int c) { L("bake " + Name(s) + " " + std::to_string(a) + "," + std::to_string(c)); }
@@ -143,6 +149,12 @@ struct FakeEnv {
                 std::to_string(ch));
     }
     void BlitZoomOut(uint8_t*, uint8_t*, uint32_t, int, int, int, int, int, int, int, int, int) { L("blit-zoom-out"); }
+    void BlitScaled(uint8_t*, uint8_t*, int pitch, int x, int y, int w, int h, int l, int t, int cw, int ch, bool zoom, double scale)
+    {
+        L(std::string(zoom ? "blit-scaled-zoom " : "blit-scaled ") + std::to_string(pitch) + " " + std::to_string(x) + "," +
+                std::to_string(y) + " " + std::to_string(w) + "x" + std::to_string(h) + " " + std::to_string(l) + "," + std::to_string(t) +
+                " " + std::to_string(cw) + "x" + std::to_string(ch) + " " + F(scale));
+    }
     SpriteInstance* CreateSprite(const char* name)
     {
         L(std::string("create ") + name);
@@ -772,5 +784,38 @@ OBL_TEST_CASE("building_draw.light_mask_clips_to_the_buffer_and_leaves_the_sprit
         scene.env.height = 50;
         scene.Run();
         OBL_CHECK_EQ(scene.env.offsetAnims.size(), size_t(1));
+    }
+}
+
+OBL_TEST_CASE("building_draw.scaled_light_map_and_mask_use_logical_bounds")
+{
+    {
+        MaskScene scene;
+        scene.masked.sprite.sprite.m_scale = 2.0;
+        scene.lit.sprite.sprite.m_scale = 2.0;
+        for (auto& a : scene.masked.sprite.anims) {
+            a.m_width = static_cast<uint16_t>(a.m_width * 2);
+            a.m_height = static_cast<uint16_t>(a.m_height * 2);
+            a.m_hotspotY = static_cast<int16_t>(a.m_hotspotY * 2);
+        }
+        for (auto& a : scene.lit.sprite.anims) {
+            a.m_width = static_cast<uint16_t>(a.m_width * 2);
+            a.m_height = static_cast<uint16_t>(a.m_height * 2);
+            a.m_hotspotY = static_cast<int16_t>(a.m_hotspotY * 2);
+        }
+        scene.Run();
+        OBL_CHECK(Has(scene.env.Joined(), "copy-scaled 800 120,110 100x80 20,10,50,40 2\n"));
+    }
+    {
+        MaskScene scene;
+        scene.lit.sprite.sprite.m_scale = 2.0;
+        auto& lightAnim = scene.lit.sprite.anims[scene.lit.object.m_lightMapOffset];
+        lightAnim.m_width = static_cast<uint16_t>(lightAnim.m_width * 2);
+        lightAnim.m_height = static_cast<uint16_t>(lightAnim.m_height * 2);
+        lightAnim.m_hotspotY = static_cast<int16_t>(lightAnim.m_hotspotY * 2);
+        DrawLightMap(scene.env, scene.lit.object, scene.lit.sprite.instance, scene.env.buffer);
+        const std::string log = scene.env.Joined();
+        OBL_CHECK(Has(log, "clip 120,110 0,0 60,30\n"));
+        OBL_CHECK(Has(log, "blit-scaled 800 120,110 120x60 0,0 60x30 2\n"));
     }
 }

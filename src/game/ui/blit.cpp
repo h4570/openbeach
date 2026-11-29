@@ -92,6 +92,26 @@ std::vector<uint16_t> DecodeRle(const uint8_t* rle, int width, int height)
     return tex;
 }
 
+std::vector<uint8_t> DecodeMaskRle(const uint8_t* runs, int width, int height)
+{
+    std::vector<uint8_t> mask(static_cast<size_t>(width) * static_cast<size_t>(height), 0);
+    for (int row = 0; row < height; ++row) {
+        int x = 0;
+        uint8_t* rowOut = mask.data() + static_cast<size_t>(row) * static_cast<size_t>(width);
+        while (x < width) {
+            const int run = static_cast<int8_t>(*runs++);
+            if (run <= 0) {
+                x -= run;
+                continue;
+            }
+            for (int i = 0; i < run; ++i, ++x) {
+                if (x < width) rowOut[x] = 1;
+            }
+        }
+    }
+    return mask;
+}
+
 template<class Pixel>
 void DrawRleScaled(
         Pixel* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, double scale, bool translucent, Masks masks, bool retainDepth)
@@ -221,6 +241,37 @@ void RleToBytes(uint8_t* dst, const uint8_t* rle, RleRect r, bool zoom)
     }
 }
 
+void RleToBytesScaled(uint8_t* dst, const uint8_t* rle, RleRect r, bool zoom, double scale)
+{
+    if (!dst || !rle || r.width <= 0 || r.height <= 0 || scale <= 0.0) return;
+    const int logicalW = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.width) / scale)));
+    const int logicalH = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.height) / scale)));
+    const int clipL = std::max(0, r.left);
+    const int clipT = std::max(0, r.top);
+    const int clipR = std::min(logicalW, r.right);
+    const int clipB = std::min(logicalH, r.bottom);
+    if (clipL >= clipR || clipT >= clipB) return;
+
+    const auto tex = DecodeRle(rle, r.width, r.height);
+    for (int ly = clipT; ly < clipB; ++ly) {
+        const int local = ly - clipT;
+        if (zoom && ((r.y + local) & 1) != 0) continue;
+        const int outY = zoom ? r.y / 2 + local / 2 : r.y + local;
+        const int sy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * scale), 0, r.height - 1);
+        const uint16_t* srcRow = tex.data() + static_cast<size_t>(sy) * static_cast<size_t>(r.width);
+        uint8_t* dstRow = dst + outY * r.pitch + (zoom ? r.x / 2 : r.x);
+        for (int lx = clipL; lx < clipR; ++lx) {
+            if (zoom && ((r.x + lx) & 1) != 0) continue;
+            const int sx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * scale), 0, r.width - 1);
+            const uint16_t cell = srcRow[sx];
+            if (!cell) continue;
+            const int value = static_cast<int>(cell & 0xffu) - 24;
+            uint8_t& out = dstRow[zoom ? (lx - clipL) / 2 : (lx - clipL)];
+            if (out < value) out = static_cast<uint8_t>(value);
+        }
+    }
+}
+
 void RleClear(uint8_t* dst, const uint8_t* runs, RleRect r)
 {
     const bool full = r.left <= 0 && r.top <= 0 && r.width <= r.right && r.height <= r.bottom;
@@ -241,6 +292,29 @@ void RleClear(uint8_t* dst, const uint8_t* runs, RleRect r)
                     dst[(r.y + row - first) * r.pitch + r.x + outX++] = 0;
                 }
             }
+        }
+    }
+}
+
+void RleClearScaled(uint8_t* dst, const uint8_t* runs, RleRect r, double scale)
+{
+    if (!dst || !runs || r.width <= 0 || r.height <= 0 || scale <= 0.0) return;
+    const int logicalW = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.width) / scale)));
+    const int logicalH = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.height) / scale)));
+    const int clipL = std::max(0, r.left);
+    const int clipT = std::max(0, r.top);
+    const int clipR = std::min(logicalW, r.right);
+    const int clipB = std::min(logicalH, r.bottom);
+    if (clipL >= clipR || clipT >= clipB) return;
+
+    const auto mask = DecodeMaskRle(runs, r.width, r.height);
+    for (int ly = clipT; ly < clipB; ++ly) {
+        const int sy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * scale), 0, r.height - 1);
+        const uint8_t* srcRow = mask.data() + static_cast<size_t>(sy) * static_cast<size_t>(r.width);
+        uint8_t* dstRow = dst + (r.y + ly - clipT) * r.pitch + r.x;
+        for (int lx = clipL; lx < clipR; ++lx) {
+            const int sx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * scale), 0, r.width - 1);
+            if (srcRow[sx]) dstRow[lx - clipL] = 0;
         }
     }
 }
@@ -492,6 +566,7 @@ void RampScaled(uint32_t* dst, const uint8_t* rle, const uint8_t* depthFrame, in
     const bool hasDepth = depthFrame && depthWidth > 0 && depthHeight > 0;
     const auto depthTex = hasDepth ? DecodeRle(depthFrame, depthWidth, depthHeight) : std::vector<uint16_t>{};
 
+    const bool sameDepthSize = hasDepth && depthWidth == r.width && depthHeight == r.height;
     const bool full = r.left <= 0 && r.top <= 0 && logicalW <= r.right && logicalH <= r.bottom;
     const int originY = zoom ? (r.y - (!ghost && (r.top & 1) ? 1 : 0)) / 2 : r.y;
     for (int ly = clipT; ly < clipB; ++ly) {
@@ -503,7 +578,9 @@ void RampScaled(uint32_t* dst, const uint8_t* rle, const uint8_t* depthFrame, in
         const uint16_t* colorRow = colorTex.data() + static_cast<size_t>(sy) * static_cast<size_t>(r.width);
         const uint16_t* depthRow = nullptr;
         if (hasDepth) {
-            const int dy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * depthHeight / logicalH), 0, depthHeight - 1);
+            const int dy = sameDepthSize
+                    ? sy
+                    : std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * depthHeight / logicalH), 0, depthHeight - 1);
             depthRow = depthTex.data() + static_cast<size_t>(dy) * static_cast<size_t>(depthWidth);
         }
         for (int lx = clipL; lx < clipR; ++lx) {
@@ -514,7 +591,9 @@ void RampScaled(uint32_t* dst, const uint8_t* rle, const uint8_t* depthFrame, in
             const uint8_t index = static_cast<uint8_t>(colorCell & 0xffu);
             uint8_t sample = 0;
             if (depthRow) {
-                const int dx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * depthWidth / logicalW), 0, depthWidth - 1);
+                const int dx = sameDepthSize
+                        ? sx
+                        : std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * depthWidth / logicalW), 0, depthWidth - 1);
                 if (const uint16_t depthCell = depthRow[dx]) sample = static_cast<uint8_t>(depthCell & 0xffu);
             }
             const int outX = zoom ? r.x / 2 + (lx - clipL) / 2 : r.x + (lx - clipL);
@@ -572,6 +651,39 @@ void Shadow(uint32_t* dst, const uint8_t* runs, RleRect r, uint32_t depth, Masks
             const bool advance = r.left > 0 || (full ? draw : x < r.right);
             if (advance) outX += zoom ? length / 2 : length;
             x += length;
+        }
+    }
+}
+
+void ShadowScaled(uint32_t* dst, const uint8_t* runs, RleRect r, uint32_t depth, Masks masks, bool zoom, double scale)
+{
+    if (!dst || !runs || r.width <= 0 || r.height <= 0 || scale <= 0.0) return;
+    const int logicalW = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.width) / scale)));
+    const int logicalH = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.height) / scale)));
+    const int clipL = std::max(0, r.left);
+    const int clipT = std::max(0, r.top);
+    const int clipR = std::min(logicalW, r.right);
+    const int clipB = std::min(logicalH, r.bottom);
+    if (clipL >= clipR || clipT >= clipB) return;
+
+    const auto mask = DecodeMaskRle(runs, r.width, r.height);
+    uint32_t z = (depth - static_cast<uint32_t>(logicalH) * 16u) << 16;
+    for (int ly = 0; ly < clipB; ++ly) {
+        z += 0x100000u;
+        if (ly < clipT) continue;
+        const int local = ly - clipT;
+        if (zoom && !(local & 1)) continue;
+        const int y = zoom ? r.y / 2 + local / 2 : r.y + local;
+        const int sy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * scale), 0, r.height - 1);
+        const uint8_t* srcRow = mask.data() + static_cast<size_t>(sy) * static_cast<size_t>(r.width);
+        for (int lx = clipL; lx < clipR; ++lx) {
+            const int localX = lx - clipL;
+            if (zoom && (localX & 1)) continue;
+            const int sx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * scale), 0, r.width - 1);
+            if (!srcRow[sx]) continue;
+            const int outX = zoom ? r.x / 2 + localX / 2 : r.x + localX;
+            uint32_t& out = dst[y * r.pitch + outX];
+            if ((out & 0xffff0000u) <= z) out = z | ((out & masks.half) >> 1);
         }
     }
 }

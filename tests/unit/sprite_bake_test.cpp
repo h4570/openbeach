@@ -528,4 +528,18 @@ OBL_TEST_CASE("sprite_bake.scaled_2x_depth_and_colour_match_1x_logical_bake")
     BakeColour(col1x, {0, 0, 2, 2}, 0, 0, 4, 5, 0x0201, {color1x, palette, 2, -1, kHalf, kQuarter});
     BakeColourScaled(col2x, {0, 0, 2, 2}, 0, 0, 4, 5, 0x0201, {color2x, palette, 4, 4, 2, 2, -1, kHalf, kQuarter, 2.0});
     OBL_CHECK(col2x.m_views == col1x.m_views);
+
+    // Ghost depth baking at 2x matches 1x logical depth bake.
+    FakeEnv ghost1x, ghost2x;
+    BakeGhost(ghost1x, {0, 0, 2, 2}, 0, 0, 4, 5, 2.0f, 0x0200, {color1x, depth1x, palette, 2});
+    BakeGhostScaled(ghost2x, {0, 0, 2, 2}, 0, 0, 4, 5, 2.0f, 0x0200, {color2x, depth2x, palette, 4, 4, 4, 4, 2, 2, 2.0});
+    OBL_CHECK(ghost2x.m_views == ghost1x.m_views);
+
+    // Non-multiple 5x1 texture at 2x scale keeps color and depth pixel-locked.
+    const uint8_t colorOdd[]{static_cast<uint8_t>(-3), 2, 1, 2};
+    const uint8_t depthOdd[]{static_cast<uint8_t>(-3), 2, 40, 50};
+    FakeEnv oddEnv;
+    BakeDepthScaled(oddEnv, {0, 0, 3, 1}, 0, 0, 0, 0, 1.0f, 0x0100, {colorOdd, depthOdd, palette, 5, 1, 5, 1, 3, 1, 2.0});
+    OBL_CHECK_EQ(oddEnv.Word(1, 0), palette[1] + DepthWord(40, 1.0f, 0x0100));
+    OBL_CHECK_EQ(oddEnv.Word(2, 0), palette[2] + DepthWord(50, 1.0f, 0x0100));
 }

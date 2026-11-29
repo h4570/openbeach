@@ -90,6 +90,10 @@ struct Env {
     {
         ui::pixel_primitives::RleCopy32(dst, runs, pitch, xBytes, y, w, h, *clip);
     }
+    void CopyRleScaled(uint8_t* dst, uint8_t* runs, int pitch, int xBytes, int y, int w, int h, screen::Rect* clip, double scale)
+    {
+        blit::RleClearScaled(dst, runs, {pitch, xBytes, y, w, h, clip->left, clip->top, clip->right, clip->bottom}, scale);
+    }
     void LightMask(object::Building& b, uint8_t* buffer) { b.DrawLightMask(buffer); }
     void Bake(S* s, const float* world, int a, int c) { s->BakeGhost(world, a, c); }
     void Preview(S* s, const float* world, int a, int c, char ghost) { s->DrawBuildingPreview(world, a, c, ghost); }
@@ -111,6 +115,11 @@ struct Env {
     void BlitZoomOut(uint8_t* dst, uint8_t* frame, uint32_t palette, int pitch, int x, int y, int w, int h, int l, int t, int cw, int ch)
     {
         ui::pixel_primitives::RleToBytes8ZoomOut(dst, frame, palette, pitch, x, y, w, h, l, t, cw, ch);
+    }
+    void BlitScaled(
+            uint8_t* dst, uint8_t* frame, int pitch, int x, int y, int w, int h, int l, int t, int cw, int ch, bool zoom, double scale)
+    {
+        blit::RleToBytesScaled(dst, frame, {pitch, x, y, w, h, l, t, cw, ch}, zoom, scale);
     }
     S* CreateSprite(const char* name)
     {

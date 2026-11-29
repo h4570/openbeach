@@ -619,4 +619,165 @@ OBL_TEST_CASE("blit.ramp_scaled_2x_building_matches_1x_and_handles_1x_or_missing
     Ramp(dst1x.data(), color1x, depth1x, palette.data(), {4, 1, 1, 2, 2, 0, 0, 2, 2}, 0x0200, 2.0f, masks, true, false);
     RampScaled(dst2x.data(), color2x, depth2x, 4, 4, palette.data(), {4, 1, 1, 4, 4, 0, 0, 2, 2}, 0x0200, 2.0f, masks, true, false, 2.0);
     OBL_CHECK(dst2x == dst1x);
+
+    // Clipped and zoom-out RampScaled match 1x Ramp.
+    dst1x.fill(0x00102104u);
+    dst2x = dst1x;
+    Ramp(dst1x.data(), color1x, depth1x, palette.data(), {4, 1, 1, 2, 2, 1, 0, 2, 2}, 0x0200, 2.0f, masks, false, false);
+    RampScaled(dst2x.data(), color2x, depth2x, 4, 4, palette.data(), {4, 1, 1, 4, 4, 1, 0, 2, 2}, 0x0200, 2.0f, masks, false, false, 2.0);
+    OBL_CHECK(dst2x == dst1x);
+
+    dst1x.fill(0x00102104u);
+    dst2x = dst1x;
+    Ramp(dst1x.data(), color1x, depth1x, palette.data(), {4, 2, 2, 2, 2, 0, 0, 2, 2}, 0x0200, 2.0f, masks, false, true);
+    RampScaled(dst2x.data(), color2x, depth2x, 4, 4, palette.data(), {4, 2, 2, 4, 4, 0, 0, 2, 2}, 0x0200, 2.0f, masks, false, true, 2.0);
+    OBL_CHECK(dst2x == dst1x);
+}
+
+OBL_TEST_CASE("blit.rle_to_bytes_scaled_2x_lightmap_matches_1x_normal_and_zoom")
+{
+    // 4x2 logical lightmap exercising signed -24 bias, transparent skip, and high values.
+    const uint8_t rle1x[]{
+            2,
+            0,
+            24,
+            static_cast<uint8_t>(-1),
+            1,
+            100,
+            4,
+            255,
+            60,
+            200,
+            40,
+    };
+    // Exact 2x upscaled 8x4 texture.
+    const uint8_t rle2x[]{
+            4,
+            0,
+            0,
+            24,
+            24,
+            static_cast<uint8_t>(-2),
+            2,
+            100,
+            100,
+            4,
+            0,
+            0,
+            24,
+            24,
+            static_cast<uint8_t>(-2),
+            2,
+            100,
+            100,
+            8,
+            255,
+            255,
+            60,
+            60,
+            200,
+            200,
+            40,
+            40,
+            8,
+            255,
+            255,
+            60,
+            60,
+            200,
+            200,
+            40,
+            40,
+    };
+
+    std::array<uint8_t, 32> dst1x, dst2x;
+    dst1x.fill(5);
+    dst2x = dst1x;
+    RleToBytes(dst1x.data(), rle1x, {8, 1, 1, 4, 2, 0, 0, 4, 2}, false);
+    RleToBytesScaled(dst2x.data(), rle2x, {8, 1, 1, 8, 4, 0, 0, 4, 2}, false, 2.0);
+    OBL_CHECK(dst2x == dst1x);
+    OBL_CHECK_EQ(dst2x[9], 5);
+    OBL_CHECK_EQ(dst2x[12], 76);
+    OBL_CHECK_EQ(dst2x[17], 231);
+
+    // Clipped normal lightmap matches 1x.
+    dst1x.fill(10);
+    dst2x = dst1x;
+    RleToBytes(dst1x.data(), rle1x, {8, 2, 1, 4, 2, 1, 0, 4, 2}, false);
+    RleToBytesScaled(dst2x.data(), rle2x, {8, 2, 1, 8, 4, 1, 0, 4, 2}, false, 2.0);
+    OBL_CHECK(dst2x == dst1x);
+
+    // Zoom-out lightmap matches 1x destination parity and sampling.
+    dst1x.fill(5);
+    dst2x = dst1x;
+    RleToBytes(dst1x.data(), rle1x, {8, 1, 1, 4, 2, 0, 0, 4, 2}, true);
+    RleToBytesScaled(dst2x.data(), rle2x, {8, 1, 1, 8, 4, 0, 0, 4, 2}, true, 2.0);
+    OBL_CHECK(dst2x == dst1x);
+}
+
+OBL_TEST_CASE("blit.rle_clear_scaled_2x_matches_1x")
+{
+    // 6x2 logical payload-free mask runs: row 0 = [2 opaque, 2 skip, 2 opaque], row 1 = [6 opaque].
+    const uint8_t runs1x[]{2, static_cast<uint8_t>(-2), 2, 6};
+    // Exact 2x upscaled 12x4 runs.
+    const uint8_t runs2x[]{4, static_cast<uint8_t>(-4), 4, 4, static_cast<uint8_t>(-4), 4, 12, 12};
+
+    std::array<uint8_t, 32> dst1x, dst2x;
+    dst1x.fill(77);
+    dst2x = dst1x;
+    RleClear(dst1x.data(), runs1x, {8, 1, 1, 6, 2, 0, 0, 6, 2});
+    RleClearScaled(dst2x.data(), runs2x, {8, 1, 1, 12, 4, 0, 0, 6, 2}, 2.0);
+    OBL_CHECK(dst2x == dst1x);
+
+    dst1x.fill(77);
+    dst2x = dst1x;
+    RleClear(dst1x.data(), runs1x, {8, 1, 1, 6, 2, 1, 0, 4, 2});
+    RleClearScaled(dst2x.data(), runs2x, {8, 1, 1, 12, 4, 1, 0, 4, 2}, 2.0);
+    OBL_CHECK(dst2x == dst1x);
+}
+
+OBL_TEST_CASE("blit.shadow_scaled_2x_matches_1x_normal_and_zoom")
+{
+    // 4x2 logical payload-free shadow runs: row 0 = [2 shadow, 1 skip, 1 shadow], row 1 = [2 skip, 2 shadow].
+    const uint8_t runs1x[]{2, static_cast<uint8_t>(-1), 1, static_cast<uint8_t>(-2), 2};
+    // Exact 2x upscaled 8x4 runs.
+    const uint8_t runs2x[]{
+            4,
+            static_cast<uint8_t>(-2),
+            2,
+            4,
+            static_cast<uint8_t>(-2),
+            2,
+            static_cast<uint8_t>(-4),
+            4,
+            static_cast<uint8_t>(-4),
+            4,
+    };
+    const Masks masks{0xf7de, 0xe79c};
+
+    std::array<uint32_t, 32> dst1x, dst2x;
+    dst1x.fill(0x01008410u);
+    // Closer pixel at (1 + 3, 1 + 0) must stay untouched by depth test.
+    dst1x[1 * 8 + 4] = 0x9000ffffu;
+    dst2x = dst1x;
+
+    Shadow(dst1x.data(), runs1x, {8, 1, 1, 4, 2, 0, 0, 4, 2}, 0x0400, masks, false);
+    ShadowScaled(dst2x.data(), runs2x, {8, 1, 1, 8, 4, 0, 0, 4, 2}, 0x0400, masks, false, 2.0);
+    OBL_CHECK(dst2x == dst1x);
+    OBL_CHECK_EQ(dst2x[1 * 8 + 4], 0x9000ffffu);
+    OBL_CHECK_EQ(dst2x[1 * 8 + 1] & 0xffffu, 0x4208u);
+
+    // Clipped shadow matches 1x.
+    dst1x.fill(0x01008410u);
+    dst2x = dst1x;
+    Shadow(dst1x.data(), runs1x, {8, 1, 1, 4, 2, 1, 0, 3, 2}, 0x0400, masks, false);
+    ShadowScaled(dst2x.data(), runs2x, {8, 1, 1, 8, 4, 1, 0, 3, 2}, 0x0400, masks, false, 2.0);
+    OBL_CHECK(dst2x == dst1x);
+
+    // Zoom-out shadow matches 1x.
+    dst1x.fill(0x01008410u);
+    dst2x = dst1x;
+    Shadow(dst1x.data(), runs1x, {8, 2, 2, 4, 2, 0, 0, 4, 2}, 0x0400, masks, true);
+    ShadowScaled(dst2x.data(), runs2x, {8, 2, 2, 8, 4, 0, 0, 4, 2}, 0x0400, masks, true, 2.0);
+    OBL_CHECK(dst2x == dst1x);
 }
