@@ -1,0 +1,33 @@
+# Breeze Island's cleaner shack supports the normal hire and dismiss commands.
+# @env OBL_PACK=l0
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 2
+await gameplay
+object-find building CLEANERSHACK
+expect-last count 1
+log shack shack=$id
+object-report $shack
+expect-last staff 1
+command hire-staff profession=Cleaner
+step 5
+command-report
+expect-last applied 1
+object-report $shack
+expect-last staff 2
+object-find staff Cleaner 1
+expect-last count 2
+log cleaner cleaner=$id
+object-report $cleaner
+expect-last home $shack
+expect-last wage 12
+expect-last start 8
+expect-last end 20
+command dismiss-staff staff=$cleaner
+step 5
+command-report
+expect-last applied 2
+expect-last rejected 0
+object-report $shack
+expect-last staff 1
+quit

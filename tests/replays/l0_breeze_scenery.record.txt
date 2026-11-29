@@ -1,0 +1,19 @@
+# Record with ./tools/replay.ps1 -Record tests/replays/l0_breeze_scenery.record.txt
+# @env OBL_PACK=l0
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+record replays/l0_breeze_scenery.replay every 10
+await gameplay
+place-find scenery L0_WIND_MARKER
+command place-scenery key=L0_WIND_MARKER x=$x y=$y dir=0
+step 5
+command dozer x=$x y=$y
+step 80
+place-find surface L0_SAND_PATH
+command paint-surface key=L0_SAND_PATH x=$x y=$y
+step 1
+command dozer x=$x y=$y
+step 1
+record end
+quit

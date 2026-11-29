@@ -27,4 +27,4 @@ done
 # (settings::LoadMain keeps the defaults) and l0_gameplay reads language 0.
 printf '[Beach Life Options]\nVersion=1\n' > "$game/BeachLife.ini"
 python3 "$root/tools/obl_sim_tests.py" --no-build --build-dir "$build" --game-dir "$game" \
-    --filter l0_boot l0_gameplay l0_guests l0_goal l0_builders "l0_bot_*"
+    --filter l0_boot l0_gameplay l0_guests l0_goal l0_builders "l0_breeze_*" "l0_bot_*"

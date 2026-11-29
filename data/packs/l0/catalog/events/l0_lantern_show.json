@@ -1,0 +1,11 @@
+{
+  "format": "obl.event",
+  "version": 2,
+  "key": "l0_lantern_show",
+  "cost": 28,
+  "price": 6,
+  "intensity": [
+    0.6,
+    0.6
+  ]
+}

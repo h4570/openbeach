@@ -1,0 +1,30 @@
+{
+  "format": "obl.sprite",
+  "version": 1,
+  "name": "l0_wind_marker",
+  "kind": "special",
+  "pixels": "indexed",
+  "palettes": "l0_wind_marker.palettes.png",
+  "palette_colors": 256,
+  "palette_count": 1,
+  "animations": [
+    {
+      "name": "idle",
+      "directions": 1,
+      "frames": 1,
+      "size": [
+        28,
+        38
+      ],
+      "hotspot": [
+        -14,
+        -36
+      ],
+      "sheets": [
+        "l0_wind_marker/idle.png"
+      ],
+      "columns": 1,
+      "unique_frames": 1
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+#obl-script 1 object
+// The sample cleaner waits at the shack so roster and script mods can exercise it.
+State STATE_NULL
+	OnEntry
+		PlayAnimation "D_STAND_NORMAL";
+		ChangeState STATE_STARTUP;
+	End
+End
+
+State STATE_STARTUP
+	OnUpdate
+	End
+End

@@ -1,10 +1,19 @@
 # The L0 scenario
 
-The minimal own scenario uses exactly these formats in an own pack in git (`data/packs/l0/`, provenance
+The two L0 islands share an own pack in git (`data/packs/l0/`, provenance
 `own`): a small map (the loader accepts only 4096 x 4096 maps, so the L0 map is a mostly empty sea with a small
 island), a few buildings with own numbers, placeholder sprites as `rgba` PNG, PCM WAV sounds, an English text table and
 a short world script. It needs no L2 file in headless runs, so Linux CI runs scenario tests and a bot on it without the
 encrypted archive.
+
+Choose **Breeze** in the campaign or sandbox picker to start Breeze Island (`s2`). It shares the first island's map and
+has free play with a working staff roster and show schedule.
+
+| Sample | Catalog keys and commands |
+|---|---|
+| Island Cleaner | `l0_cleaner` at `cleanershack`. Use `hire-staff profession=Cleaner` and `dismiss-staff`. The sample script keeps the cleaner idle at the shack for roster and script testing. |
+| Wind Marker and Sand Path | `l0_wind_marker` for `place-scenery`, `l0_sand_path` for `paint-surface`. Use `dozer` on either. Both islands load these records. |
+| Breeze Pavilion | The `cleanershack` also sells `l0_sand_amber` and `l0_tide_pale` and schedules `l0_kite_show` and `l0_lantern_show`. Use `set-show`, `set-event-price`, and `set-beer`. The shows run without performer sprites. The `l0_breeze_prices` test mod patches the lantern show and Tide Pale prices and listens for both shows. |
 
 **Pack selection.** Every loader reads `pack_path::Selected()`: `packs/<id>` under the game directory, `<id>` from
 `OBL_PACK` (lowercase letters, digits, `_`, `-`), default `base`. The start stops (`InitGame` returns 8, the log names the reason) when the
@@ -29,8 +38,8 @@ first `OBL_PACK=l0` boot must confirm):
 | `gui/layouts.json` + `gui/*.gui` | always | the five layouts `in_game`, `intro`, `main_menu`, `reset_menu`, `game_won`; own menu buttons have readable captions baked into `l0_menu_*` sprites; `in_game.gui` supplies the HUD, play panels and scenario progress dialog |
 | `catalog/index.json` + its documents | at world start | the engine's vocabulary (desires, commodity families, opening hours, staff kinds) keeps its keys, values are ours; only capacities are upper bounds; a few own buildings |
 | `guests/<set>.json` | at world start | the set the scenario names; guest types with own sprites |
-| `scripts/object/<name>.obs` | per spawned kind | L0 uses own guest and builder scripts. Buildings need no object script |
-| `scenarios/campaign.json` | always | 1 to 12 entries per list, equal counts; L0 has one campaign and one sandbox entry, id `l0` |
+| `scripts/object/<name>.obs` | per spawned kind | L0 uses own guest, builder and cleaner scripts. Buildings need no object script |
+| `scenarios/campaign.json` | always | 1 to 12 entries per list, equal counts; both lists contain `s1` and `s2` |
 | `scenarios/<id>/scenario.json`, `world.wsc` | at world start | own short world script |
 | `maps/<id>/map.json`, `terrain.png` | at world start | 4096 x 4096 only; `height.png` optional |
 | `maps/water/<k>.png` | at world start | read headless too, although the doc calls it L2: an own mask sheet or a headless skip |
@@ -57,7 +66,7 @@ file is a `FatalError` and fails them; both pass with `run/packs/base` moved awa
 **What the World item settled** (traps the first `boot-gameplay` hit, in the order it hit them):
 - **Ids.** The scenario is `s1` (map `scenario1`, guest set `l0`): the script path the engine builds is
   `Data/Scenario/scenario<n>/...` and maps back to `scenarios/s<n>/world.wsc`, and a map id is `scenario<n>`. `campaign.json`
-  lists `s1` in both lists (one entry each; the sandbox shares the scenario).
+  lists `s1` first in both lists. Breeze Island uses `s2`.
 - **Map.** `terrain.png` is 128 x 128 with the base legend (the engine overwrites the border); `map.json` needs `color` and
   `depth` (schema), so L0 ships a flat 4096 x 4096 colour and depth too (a few KB each; headless skips them). The water sheet
   `maps/water/1.png` is own dots, 15 x 4 masks.
@@ -87,9 +96,9 @@ file is a `FatalError` and fails them; both pass with `run/packs/base` moved awa
   `opinion_sounds` must exist, may be empty.
 - **Catalog vocabulary.** The engine finds families, commodities, desires and opening hours by their key,
   so the index lists the complete engine vocabulary (24 families, 41 commodities, 14 desires, 5
-  opening hours) with our names and groupings; events, beers, fines, tables and scenery are empty. The staff
+  opening hours) with our names and groupings, plus L0 staff, scenery, shows and beers. The staff
   buttons look up the six staff homes by name (`BAYWATCH`, `HANDYMAN`, `REP`, `BUILDERYARD`, `CLEANERSHACK`,
-  `SECURITY_POST`), so they exist as small stub buildings the scenario does not offer. The build tree: a building without
+  `SECURITY_POST`), so the catalog includes all six homes. The build tree: a building without
   `requires` is "locked" (`NONE`), so the three own buildings (`loo`, `kiosk`, `hut`) require `REP`, which the script creates.
   `LOO` is also the engine's key for the toilet behavior.
 - **World script vocabulary.** `scripts/world_vocabulary.json` (108 messages, 9 functions, 35 values) is written by the
@@ -129,8 +138,8 @@ file is a `FatalError` and fails them; both pass with `run/packs/base` moved awa
   by `guest.obs` yet: a handler that walks the guest there gave the same guest positions as no handler in a trial run, so
   the walk is not proven by position samples yet.
 
-Test scripts still start scenarios by menu index (`boot-gameplay island=1` = `campaign[0]`), which is enough for one
-L0 scenario. Provenance: the L0 files are written by us or generated by our scripts, never derived from converted
+Test scripts start by one-based menu index (`boot-gameplay scenario 1` starts `s1`).
+The L0 files are written by us or generated by our scripts, never derived from converted
 files; `check_content.py` must accept `data/packs/l0/` as `own`. The GUI tables (`gui/credits.json`,
 `gui/object_browser.json`) carry `provenance: own` and their schemas accept it (`tools/gen_l0_pack.py` writes them).
 

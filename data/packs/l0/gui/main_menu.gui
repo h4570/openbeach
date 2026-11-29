@@ -20,6 +20,7 @@ DialogItem ScenarioScreen(0, 0, 800, 600, NONE, 0, 0)
 	RadioGroup(0, 0, 532, 476, GAME_SCENARIO_SELECT, None)
 	{
 		RadioButton(168, 408, 348, 448, l0_menu_island_1, 0, 0, None, L0_MENU_TIP_ISLAND)
+		RadioButton(168, 360, 348, 400, l0_menu_breeze, 0, 1, None, L0_MENU_TIP_BREEZE)
 	}
 	Variable(561, 289, 777, 319, SS_CUR_SCENARIO_TITLE, 1, 0, 2)
 	Variable(561, 319, 777, 349, SS_CUR_SCENARIO_STATUS, 0, 0, 2)

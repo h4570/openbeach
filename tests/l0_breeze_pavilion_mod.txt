@@ -1,0 +1,35 @@
+# A world mod changes the prices that the pavilion takes from existing L0 records.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_breeze_prices
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 2
+await gameplay
+object-find building CLEANERSHACK
+log pavilion pavilion=$id
+command set-show building=$pavilion slot=1 key=L0_LANTERN_SHOW
+command set-beer building=$pavilion key=L0_TIDE_PALE
+step 1
+command-report
+expect-last applied 2
+expect-last rejected 0
+object-report $pavilion
+expect-last event-id1 1
+expect-last event-price1 9
+expect-last beer 1
+expect-last price0 7
+mod-world-script-report l0_breeze_prices/shows.wsc
+expect-last beer 1
+set-hour 9.5
+step 5
+mod-world-script-report l0_breeze_prices/shows.wsc
+expect-last kite 1
+expect-last lantern 0
+set-hour 12
+step 5
+set-hour 13.5
+step 5
+mod-world-script-report l0_breeze_prices/shows.wsc
+expect-last kite 1
+expect-last lantern 1
+quit

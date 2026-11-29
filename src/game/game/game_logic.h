@@ -38,7 +38,10 @@ template<class Env> void LoadProgress(game::Game& game, Env& env)
     } else if (env.ReadFile(progress_file::kSeedFileName, text)) {
         if (!game.m_scenarioProgress.FromSeedFile(text)) ResetProgress(game, env);
     }
-    const auto count = static_cast<int32_t>(Campaign(env).campaign.size());
+    const auto campaign = Campaign(env);
+    // A pack update can add an always-available island to a slot that saved progress had locked.
+    game.m_scenarioProgress.ApplyAlwaysAvailable(campaign.alwaysAvailable);
+    const auto count = static_cast<int32_t>(campaign.campaign.size());
     game::SelectMenuSlot(game, game.m_scenarioProgress.SelectAfterLoad(game.m_sandbox != 0, count));
 }
 

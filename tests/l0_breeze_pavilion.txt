@@ -1,0 +1,29 @@
+# Breeze Pavilion schedules shows and sells beer from the L0 catalog.
+# @env OBL_PACK=l0
+seed 1
+fixed-dt 0.02
+boot-gameplay sandbox 2
+await gameplay
+object-find building CLEANERSHACK
+expect-last count 1
+log pavilion pavilion=$id
+object-report $pavilion
+expect-last events 1
+expect-last event-id1 0
+expect-last beer 0
+command set-show building=$pavilion slot=1 key=L0_LANTERN_SHOW
+command set-beer building=$pavilion key=L0_TIDE_PALE
+step 1
+object-report $pavilion
+expect-last event-id1 1
+expect-last event-price1 6
+expect-last beer 1
+expect-last price0 5
+command set-event-price building=$pavilion slot=1 price=7
+step 1
+object-report $pavilion
+expect-last event-price1 7
+command-report
+expect-last applied 3
+expect-last rejected 0
+quit

@@ -19,6 +19,11 @@ l0_boot.txt @headless @l0
 l0_gameplay.txt @headless @l0
 l0_goal.txt @headless @l0
 l0_builders.txt @headless @l0
+l0_breeze_staff.txt @headless @l0
+l0_breeze_scenery.txt @headless @l0
+l0_breeze_pavilion.txt @headless @l0
+l0_breeze_pavilion_mod.txt @headless @l0
+l0_breeze_scenery_replay.txt @headless @l0
 l0_play_gui.txt @l0
 l0_menu_transition.txt @l0
 m6_gui_golden_l0.txt @l0

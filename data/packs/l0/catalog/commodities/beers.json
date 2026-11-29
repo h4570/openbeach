@@ -2,6 +2,6 @@
   "format": "obl.commodity",
   "version": 2,
   "key": "beers",
-  "name": "Beers",
+  "name": "Beer",
   "family": "alcohol"
 }

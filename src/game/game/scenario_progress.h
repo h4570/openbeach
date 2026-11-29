@@ -30,6 +30,11 @@ public:
         m_extra.clear();
     }
 
+    void ApplyAlwaysAvailable(std::span<const int32_t> slots)
+    {
+        for (const int32_t slot : slots) m_slots[slot] = (m_slots[slot] & ~1) | 4;
+    }
+
     ScenarioState State(const Registry& registry, Ref ref) const
     {
         const int32_t flags = Flags(registry, ref);

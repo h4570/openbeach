@@ -1,9 +1,9 @@
 {
   "format": "obl.campaign",
   "version": 1,
-  "campaign": [{ "scenario": "s1" }],
+  "campaign": [{ "scenario": "s1" }, { "scenario": "s2" }],
   "unlock": "sequential",
-  "always_available": ["s1"],
+  "always_available": ["s1", "s2"],
   "sandbox_unlock": "campaign_completed_or_always",
-  "sandboxes": [{ "scenario": "s1" }]
+  "sandboxes": [{ "scenario": "s1" }, { "scenario": "s2" }]
 }

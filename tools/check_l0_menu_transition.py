@@ -12,7 +12,7 @@ def check(run: Path) -> None:
     for capture, buttons in (
         ("l0_menu_labels", [(310, 314, "start"), (300, 363, "sandbox"), (290, 412, "load"),
                             (280, 461, "extras"), (270, 510, "exit")]),
-        ("l0_scenario_labels", [(168, 408, "island_1"), (20, 534, "menu"), (598, 534, "play")]),
+        ("l0_scenario_labels", [(168, 408, "island_1"), (168, 360, "breeze"), (20, 534, "menu"), (598, 534, "play")]),
     ):
         screen = Image.open(run / "captures" / f"{capture}.png").convert("RGB")
         for x, y, name in buttons:

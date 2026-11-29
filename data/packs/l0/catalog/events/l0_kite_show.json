@@ -1,0 +1,11 @@
+{
+  "format": "obl.event",
+  "version": 2,
+  "key": "l0_kite_show",
+  "cost": 18,
+  "price": 4,
+  "intensity": [
+    0.4,
+    0.5
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "format": "obl.beer",
+  "version": 2,
+  "key": "l0_tide_pale",
+  "brand": "Tide Pale",
+  "cocktail": "Tide Cooler",
+  "base_cost": 1.2,
+  "strength_cost": 0.6,
+  "alcohol_strength": 0.4,
+  "price": 5,
+  "effect": "happy"
+}
