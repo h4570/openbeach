@@ -1,4 +1,5 @@
 #include "game/ui/blit.h"
+#include "game/ui/sprite.h"
 #include "unit_test.h"
 
 #include <array>
@@ -364,4 +365,109 @@ OBL_TEST_CASE("blit.water_masked_alias_reads_prior_writes_and_half_alias_samples
     Water(pixels.data(), pixels.data(), nullptr, {4, 0, 0, 4, 2, 4, 2, 0}, masks, colors, true);
     const std::array<uint32_t, 8> half{1, 1, 3, 4, 5, 6, 7, 8};
     OBL_CHECK(pixels == half);
+}
+
+OBL_TEST_CASE("blit.sprite_logical_dimensions_respect_scale")
+{
+    obl::ui::Sprite sprite{};
+    obl::ui::SpriteAnim anim{};
+    anim.m_width = 64;
+    anim.m_height = 48;
+    anim.m_hotspotX = -16;
+    anim.m_hotspotY = -24;
+
+    sprite.m_scale = 1.0;
+    OBL_CHECK_EQ(sprite.LogicalWidth(&anim), 64);
+    OBL_CHECK_EQ(sprite.LogicalHeight(&anim), 48);
+    OBL_CHECK_EQ(sprite.LogicalHotspotX(&anim), -16);
+    OBL_CHECK_EQ(sprite.LogicalHotspotY(&anim), -24);
+
+    sprite.m_scale = 2.0;
+    OBL_CHECK_EQ(sprite.LogicalWidth(&anim), 32);
+    OBL_CHECK_EQ(sprite.LogicalHeight(&anim), 24);
+    OBL_CHECK_EQ(sprite.LogicalHotspotX(&anim), -8);
+    OBL_CHECK_EQ(sprite.LogicalHotspotY(&anim), -12);
+}
+
+OBL_TEST_CASE("blit.ui_scaled_2x_fits_logical_bounds_and_leaves_1x_identical")
+{
+    // 4x4 texture at 2x scale -> 2x2 logical box.
+    // Row 0: [1, 1, 2, 2], Row 1: [1, 1, 2, 2], Row 2: [0(trans), 0(trans), 3, 3], Row 3: [0(trans), 0(trans), 3, 3]
+    const uint8_t rle2x[]{
+            4,
+            1,
+            1,
+            2,
+            2,
+            4,
+            1,
+            1,
+            2,
+            2,
+            static_cast<uint8_t>(-2),
+            2,
+            3,
+            3,
+            static_cast<uint8_t>(-2),
+            2,
+            3,
+            3,
+    };
+    // Equivalent 2x2 texture at 1x scale.
+    const uint8_t rle1x[]{
+            2,
+            1,
+            2,
+            static_cast<uint8_t>(-1),
+            1,
+            3,
+    };
+    std::array<uint16_t, 256> palette{};
+    palette[1] = 0x1111;
+    palette[2] = 0x2222;
+    palette[3] = 0x3333;
+
+    std::array<uint32_t, 16> dst1x;
+    std::array<uint32_t, 16> dst2x;
+    dst1x.fill(0xdeadbeef);
+    dst2x.fill(0xdeadbeef);
+
+    Ui(dst1x.data(), rle1x, palette.data(), {4, 1, 1, 2, 2, 0, 0, 2, 2});
+    UiScaled(dst2x.data(), rle2x, palette.data(), {4, 1, 1, 4, 4, 0, 0, 2, 2}, 2.0);
+    OBL_CHECK(dst2x == dst1x);
+    OBL_CHECK_EQ(dst2x[1 * 4 + 1], 0xffff1111u);
+    OBL_CHECK_EQ(dst2x[1 * 4 + 2], 0xffff2222u);
+    OBL_CHECK_EQ(dst2x[2 * 4 + 1], 0xdeadbeefu);
+    OBL_CHECK_EQ(dst2x[2 * 4 + 2], 0xffff3333u);
+
+    // 16-bit direct path also fits logical bounds and supports clipping.
+    std::array<uint16_t, 16> words;
+    words.fill(0x7777);
+    UiScaled(words.data(), rle2x, palette.data(), {4, 1, 1, 4, 4, 1, 0, 2, 2}, 2.0);
+    OBL_CHECK_EQ(words[1 * 4 + 1], 0x2222u);
+    OBL_CHECK_EQ(words[2 * 4 + 1], 0x3333u);
+    OBL_CHECK_EQ(words[1 * 4 + 2], 0x7777u);
+}
+
+OBL_TEST_CASE("blit.bitmap_scaled_2x_screen_image_matches_1x_logical_rect")
+{
+    // 4x2 source image scaled into 2x1 logical target.
+    const uint8_t src2x[]{1, 1, 2, 2, 1, 1, 2, 2};
+    const uint8_t src1x[]{1, 2};
+    std::array<uint16_t, 256> palette{};
+    palette[1] = 0x1234;
+    palette[2] = 0x5678;
+
+    std::array<uint32_t, 8> dst1x;
+    std::array<uint32_t, 8> dst2x;
+    dst1x.fill(0xaaaaaaaa);
+    dst2x.fill(0xaaaaaaaa);
+
+    Bitmap(dst1x.data(), src1x, palette.data(), {2, 4, 0, 0, 1, 0, 2, 1}, false);
+    BitmapScaled(dst2x.data(), src2x, palette.data(), {4, 2, 2, 1, 4, 0, 0, 1, 0, 2, 1}, false);
+    OBL_CHECK(dst2x == dst1x);
+    OBL_CHECK_EQ(dst2x[1], 0xaaaa1234u);
+    OBL_CHECK_EQ(dst2x[2], 0xaaaa5678u);
+    OBL_CHECK_EQ(dst2x[0], 0xaaaaaaaau);
+    OBL_CHECK_EQ(dst2x[3], 0xaaaaaaaau);
 }

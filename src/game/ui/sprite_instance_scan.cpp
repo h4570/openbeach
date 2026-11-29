@@ -2,11 +2,13 @@
 #include "game/ui/sprite.h"
 
 #include "game/game/game_accessors.h"
+#include "game/ui/sprite_draw.h"
 #include "game/ui/sprite_scan.h"
 #include "core/call_counter.h"
 
 #include <algorithm>
 #include <climits>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 
@@ -35,8 +37,13 @@ void FindFirstOpaque(const Instance* instance, int* outX, int* outY, bool* found
     sprite_scan::Opaque opaque;
     const bool hit = sprite_scan::FindFirstOpaque(frame, size->m_width, size->m_height, &opaque);
     if (hit) {
-        *outX = opaque.x;
-        *outY = opaque.y;
+        if (sprite->m_type == sprite_draw::kTypeUi && sprite->m_scale != 1.0 && sprite->m_scale > 0.0) {
+            *outX = static_cast<int>(std::lround(static_cast<double>(opaque.x) / sprite->m_scale));
+            *outY = static_cast<int>(std::lround(static_cast<double>(opaque.y) / sprite->m_scale));
+        } else {
+            *outX = opaque.x;
+            *outY = opaque.y;
+        }
     }
     if (found) *found = hit;
 }
@@ -68,7 +75,13 @@ HitPlan PlanHit(const Instance* instance, int x, int y)
         }
     }
     Anim* anim = sprite->m_anims[plan.animIndex];
-    plan.result = sprite_scan::HitTest(FrameOf(instance, anim), anim->m_width, x, y, plan.maskOnly);
+    int texX = x, texY = y;
+    if (sprite->m_type == sprite_draw::kTypeUi && sprite->m_scale != 1.0 && sprite->m_scale > 0.0) {
+        texX = static_cast<int>(std::floor((static_cast<double>(x) + 0.5) * sprite->m_scale));
+        texY = static_cast<int>(std::floor((static_cast<double>(y) + 0.5) * sprite->m_scale));
+        if (texX < 0 || texX >= anim->m_width || texY < 0 || texY >= anim->m_height) return plan;
+    }
+    plan.result = sprite_scan::HitTest(FrameOf(instance, anim), anim->m_width, texX, texY, plan.maskOnly);
     return plan;
 }
 

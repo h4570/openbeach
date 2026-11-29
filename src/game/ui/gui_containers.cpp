@@ -144,7 +144,7 @@ struct GameEnv {
     gui_dialog::Size SpriteSize(ui::SpriteInstance* sprite)
     {
         const ui::SpriteAnim* anim = sprite->m_sprite->m_anims[sprite->m_animIndex];
-        return {anim->m_width, anim->m_height};
+        return {sprite->m_sprite->LogicalWidth(anim), sprite->m_sprite->LogicalHeight(anim)};
     }
     uint8_t SpriteHit(ui::SpriteInstance* sprite, int x, int y) { return (sprite)->HitTest(x, y); }
     void InvalidateDialog(char* name) { CallInvalidateDialog(game::GetGuiManager(), name, 0); }

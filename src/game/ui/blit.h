@@ -16,6 +16,9 @@ struct Masks {
 // Source clip bounds are exclusive. The destination origin has already been clipped by the caller.
 void Ui(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect);
 void Ui(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect);
+// Scaled UI sprite draw: rect.width/height are texture pixels; rect.left/top/right/bottom are logical clip bounds.
+void UiScaled(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, double scale);
+void UiScaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, double scale);
 // Type2 retains depth and marks the first literal after each gap with the source width.
 void Type2(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect);
 // Byte RLE takes max(dst, int(sample)-24), without wrapping negative samples.
@@ -58,6 +61,15 @@ struct BitmapRect {
 
 void Bitmap(uint32_t* dst, const uint8_t* src, const uint16_t* palette, BitmapRect rect, bool keyed, uint16_t colorMask = 0xffff);
 void Bitmap(uint16_t* dst, const uint8_t* src, const uint16_t* palette, BitmapRect rect);
+
+struct ScaledBitmapRect {
+    int srcWidth, srcHeight, logicalWidth, logicalHeight;
+    int dstPitch, srcX, srcY, dstX, dstY, width, height;
+};
+
+void BitmapScaled(
+        uint32_t* dst, const uint8_t* src, const uint16_t* palette, ScaledBitmapRect rect, bool keyed, uint16_t colorMask = 0xffff);
+void BitmapScaled(uint16_t* dst, const uint8_t* src, const uint16_t* palette, ScaledBitmapRect rect);
 
 } // namespace obl::blit
 

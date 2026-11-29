@@ -1,7 +1,9 @@
 #include "blit.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
+#include <vector>
 
 namespace obl::blit {
 namespace {
@@ -64,6 +66,66 @@ void Ui(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r)
 void Ui(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r)
 {
     DrawRle(dst, rle, palette, r, false, {});
+}
+
+namespace {
+
+template<class Pixel> void DrawRleScaled(Pixel* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, double scale)
+{
+    if (!rle || !palette || r.width <= 0 || r.height <= 0 || scale <= 0.0) return;
+    const int logicalW = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.width) / scale)));
+    const int logicalH = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.height) / scale)));
+    const int clipL = std::max(0, r.left);
+    const int clipT = std::max(0, r.top);
+    const int clipR = std::min(logicalW, r.right);
+    const int clipB = std::min(logicalH, r.bottom);
+    if (clipL >= clipR || clipT >= clipB) return;
+
+    // Decode texture RLE into an opaque-flagged indexed buffer (0 = transparent, 0x100 | index = opaque).
+    std::vector<uint16_t> tex(static_cast<size_t>(r.width) * static_cast<size_t>(r.height), 0);
+    for (int row = 0; row < r.height; ++row) {
+        int x = 0;
+        uint16_t* rowOut = tex.data() + static_cast<size_t>(row) * static_cast<size_t>(r.width);
+        while (x < r.width) {
+            const int run = static_cast<int8_t>(*rle++);
+            if (run <= 0) {
+                x -= run;
+                continue;
+            }
+            for (int i = 0; i < run; ++i, ++x) {
+                const uint8_t index = *rle++;
+                if (x < r.width) rowOut[x] = static_cast<uint16_t>(0x100u | index);
+            }
+        }
+    }
+
+    for (int ly = clipT; ly < clipB; ++ly) {
+        const int sy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * scale), 0, r.height - 1);
+        const uint16_t* srcRow = tex.data() + static_cast<size_t>(sy) * static_cast<size_t>(r.width);
+        Pixel* dstRow = dst + (r.y + ly - clipT) * r.pitch + r.x;
+        for (int lx = clipL; lx < clipR; ++lx) {
+            const int sx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * scale), 0, r.width - 1);
+            const uint16_t cell = srcRow[sx];
+            if (!cell) continue;
+            const uint16_t color = palette[cell & 0xffu];
+            if constexpr (sizeof(Pixel) == 4)
+                dstRow[lx - clipL] = 0xffff0000u | color;
+            else
+                dstRow[lx - clipL] = color;
+        }
+    }
+}
+
+} // namespace
+
+void UiScaled(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, double scale)
+{
+    DrawRleScaled(dst, rle, palette, r, scale);
+}
+
+void UiScaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, double scale)
+{
+    DrawRleScaled(dst, rle, palette, r, scale);
 }
 
 void Translucent(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, Masks masks)
@@ -424,6 +486,47 @@ void Water(uint32_t* dst, const uint32_t* src, const uint8_t* mask, WaterRect r,
             }
             const int dx = (halfRes ? static_cast<uint32_t>(r.dstX) >> 1 : r.dstX) + (halfRes ? x / 2 : x);
             dst[dy * r.dstPitch + dx] = value;
+        }
+    }
+}
+
+void BitmapScaled(uint32_t* dst, const uint8_t* src, const uint16_t* palette, ScaledBitmapRect r, bool keyed, uint16_t colorMask)
+{
+    if (!dst || !src || !palette || r.srcWidth <= 0 || r.srcHeight <= 0 || r.logicalWidth <= 0 || r.logicalHeight <= 0 || r.width <= 0 ||
+            r.height <= 0)
+        return;
+    for (int y = 0; y < r.height; ++y) {
+        const int sy =
+                std::clamp(static_cast<int>((static_cast<double>(r.srcY + y) + 0.5) * r.srcHeight / r.logicalHeight), 0, r.srcHeight - 1);
+        const uint8_t* srcRow = src + static_cast<size_t>(sy) * static_cast<size_t>(r.srcWidth);
+        uint32_t* dstRow = dst + (r.dstY + y) * r.dstPitch + r.dstX;
+        for (int x = 0; x < r.width; ++x) {
+            const int sx =
+                    std::clamp(static_cast<int>((static_cast<double>(r.srcX + x) + 0.5) * r.srcWidth / r.logicalWidth), 0, r.srcWidth - 1);
+            const uint8_t index = srcRow[sx];
+            if (keyed && index == 0) continue;
+            const uint16_t color = static_cast<uint16_t>(palette[index] & colorMask);
+            dstRow[x] = (dstRow[x] & 0xffff0000u) | color;
+        }
+    }
+}
+
+void BitmapScaled(uint16_t* dst, const uint8_t* src, const uint16_t* palette, ScaledBitmapRect r)
+{
+    if (!dst || !src || !palette || r.srcWidth <= 0 || r.srcHeight <= 0 || r.logicalWidth <= 0 || r.logicalHeight <= 0 || r.width <= 0 ||
+            r.height <= 0)
+        return;
+    for (int y = 0; y < r.height; ++y) {
+        const int sy =
+                std::clamp(static_cast<int>((static_cast<double>(r.srcY + y) + 0.5) * r.srcHeight / r.logicalHeight), 0, r.srcHeight - 1);
+        const uint8_t* srcRow = src + static_cast<size_t>(sy) * static_cast<size_t>(r.srcWidth);
+        uint16_t* dstRow = dst + (r.dstY + y) * r.dstPitch + r.dstX;
+        for (int x = 0; x < r.width; ++x) {
+            const int sx =
+                    std::clamp(static_cast<int>((static_cast<double>(r.srcX + x) + 0.5) * r.srcWidth / r.logicalWidth), 0, r.srcWidth - 1);
+            const uint8_t index = srcRow[sx];
+            if (index == 0) continue;
+            dstRow[x] = palette[index];
         }
     }
 }
