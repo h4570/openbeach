@@ -140,7 +140,7 @@ OBL_TEST_CASE("mod_archive.refuses_truncated_corrupt_and_oversized_entries")
     OBL_CHECK(error.find("corrupt") != std::string::npos);
 
     zip = Zip({{"sample/mod.json", kManifest}});
-    const auto central = Read<uint32_t>(zip, zip.size() - 6);
+    const auto central = Read<uint32_t>(zip, zip.size() - 6).value();
     zip[central + 27] = 16; // expands to more than the per-file limit
     OBL_CHECK(!archive.Read(zip, "l0", error));
     OBL_CHECK(error.find("expanded size") != std::string::npos);

@@ -1,4 +1,6 @@
 #include "importer/src/writers/font_convert.h"
+
+#include "core/byte_reader.h"
 #include "core/ascii_case.h"
 #include "core/code_pages.h"
 #include "importer/src/writers/image_convert.h"
@@ -15,14 +17,6 @@ namespace obl::convert {
 using obl::code_pages::CodePoint;
 using obl::code_pages::kUndefinedCodePoint;
 namespace {
-unsigned U16(std::span<const uint8_t> b, size_t at)
-{
-    return b[at] | (unsigned(b[at + 1]) << 8);
-}
-unsigned U32(std::span<const uint8_t> b, size_t at)
-{
-    return U16(b, at) | (U16(b, at + 2) << 16);
-}
 std::string Lower(std::string s)
 {
     for (auto& c : s) c = ascii::Lower(c);
@@ -32,7 +26,8 @@ std::string Lower(std::string s)
 bool ConvertFont(const std::string& name, std::span<const uint8_t> metrics, std::span<const uint8_t> kerning,
         std::span<const uint8_t> atlas, const json_schema::Registry& schemas, const ConvertedFileSink& sink, std::string& error)
 {
-    if (metrics.size() != 2056 || kerning.size() != 65536 || !U32(metrics, 0) || U32(metrics, 4) > 1) {
+    if (metrics.size() != 2056 || kerning.size() != 65536 || !Read<uint32_t>(metrics, 0).value() ||
+            Read<uint32_t>(metrics, 4).value() > 1) {
         error = "invalid font metrics or kerning size";
         return false;
     }
@@ -61,7 +56,8 @@ bool ConvertFont(const std::string& name, std::span<const uint8_t> metrics, std:
         std::snprintf(code, sizeof(code), "%04x", cp);
         codes[b] = code;
         const size_t at = 8 + b * 8;
-        const auto l = U16(metrics, at), t = U16(metrics, at + 2), r = U16(metrics, at + 4), bottom = U16(metrics, at + 6);
+        const auto l = Read<uint16_t>(metrics, at).value(), t = Read<uint16_t>(metrics, at + 2).value(),
+                   r = Read<uint16_t>(metrics, at + 4).value(), bottom = Read<uint16_t>(metrics, at + 6).value();
         if (l > r || t > bottom || r > unsigned(width) || bottom > unsigned(height)) {
             error = "font rectangle outside atlas";
             return false;
@@ -73,8 +69,8 @@ bool ConvertFont(const std::string& name, std::span<const uint8_t> metrics, std:
             const int v = kerning[a * 255 + b] < 128 ? kerning[a * 255 + b] : int(kerning[a * 255 + b]) - 256;
             if (v && !codes[a].empty() && !codes[b].empty()) pairs.push_back({codes[a], codes[b], v});
         }
-    nlohmann::ordered_json doc = {{"format", "obl.font"}, {"version", 1}, {"name", key}, {"size", U32(metrics, 0)},
-            {"bold", U32(metrics, 4) != 0}, {"atlas", key + ".png"}, {"glyphs", glyphs}, {"kerning", pairs}};
+    nlohmann::ordered_json doc = {{"format", "obl.font"}, {"version", 1}, {"name", key}, {"size", Read<uint32_t>(metrics, 0).value()},
+            {"bold", Read<uint32_t>(metrics, 4).value() != 0}, {"atlas", key + ".png"}, {"glyphs", glyphs}, {"kerning", pairs}};
     if (!formats::ValidateDocument(schemas, "obl.font", doc, error)) return false;
     const auto png = EncodePng(width, height, 2, indexed);
     if (png.empty()) {

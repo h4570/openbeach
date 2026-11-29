@@ -1,5 +1,7 @@
 #include "importer/src/readers/gui_tables.h"
 
+#include "core/byte_reader.h"
+
 #include "importer/src/source/exe_scan.h"
 #include "formats/gui_content.h"
 
@@ -12,8 +14,6 @@
 namespace obl::convert {
 
 namespace {
-
-using scan::LoadU32;
 
 // The object browser's lists, column headings and row buttons are our own definitions; only the text keys name entries of
 // the user's text tables. A filter is named as in gui_content (its numeric id is the engine adapter's business).
@@ -99,9 +99,8 @@ constexpr uint32_t kMaxCreditColor = 0xFFFFFF; // 0x00RRGGBB
 std::optional<GuiCreditRow> CreditRowAt(std::span<const uint8_t> bytes, size_t pos)
 {
     if (pos + kCreditRowSize > bytes.size()) return std::nullopt;
-    const uint8_t* p = bytes.data() + pos;
-    GuiCreditRow row{static_cast<int32_t>(LoadU32(p)), static_cast<int32_t>(LoadU32(p + 4)), LoadU32(p + 8), LoadU32(p + 12),
-            static_cast<int32_t>(LoadU32(p + 16))};
+    GuiCreditRow row{Read<int32_t>(bytes, pos).value(), Read<int32_t>(bytes, pos + 4).value(), Read<uint32_t>(bytes, pos + 8).value(),
+            Read<uint32_t>(bytes, pos + 12).value(), Read<int32_t>(bytes, pos + 16).value()};
     if (row.font < 0 || row.font > kMaxCreditFontOrKind || row.kind < 0 || row.kind > kMaxCreditFontOrKind) return std::nullopt;
     if (row.color > kMaxCreditColor || row.isLong > 1) return std::nullopt;
     return row;

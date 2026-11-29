@@ -61,7 +61,7 @@ std::optional<size_t> FindCentralEnd(Bytes zip)
     const size_t last = zip.size() - kEndSize;
     const size_t first = last - std::min<size_t>(last, 65535);
     for (size_t at = last + 1; at-- > first;) {
-        if (obl::Read<uint32_t>(zip, at) == kEndSignature && obl::Read<uint16_t>(zip, at + 20) == last - at) return at;
+        if (obl::Read<uint32_t>(zip, at).value() == kEndSignature && obl::Read<uint16_t>(zip, at + 20).value() == last - at) return at;
     }
     return std::nullopt;
 }
@@ -70,8 +70,8 @@ bool CheckExtra(Bytes extra)
 {
     for (size_t at = 0; at < extra.size();) {
         if (!Contains(extra, at, 4)) return false;
-        const auto tag = obl::Read<uint16_t>(extra, at);
-        const auto length = obl::Read<uint16_t>(extra, at + 2);
+        const auto tag = obl::Read<uint16_t>(extra, at).value();
+        const auto length = obl::Read<uint16_t>(extra, at + 2).value();
         at += 4;
         // PKWARE/ASi Unix extras may carry link targets. ZIP64 is outside this bounded format.
         if (tag == 0x0001 || tag == 0x000d || tag == 0x756e || !Contains(extra, at, length)) return false;
@@ -82,22 +82,23 @@ bool CheckExtra(Bytes extra)
 
 std::optional<Entry> ReadCentralEntry(Bytes central, size_t& at)
 {
-    if (!Contains(central, at, kCentralSize) || obl::Read<uint32_t>(central, at) != kCentralSignature) return std::nullopt;
-    const auto nameLength = obl::Read<uint16_t>(central, at + 28);
-    const auto extraLength = obl::Read<uint16_t>(central, at + 30);
-    const auto commentLength = obl::Read<uint16_t>(central, at + 32);
+    if (!Contains(central, at, kCentralSize) || obl::Read<uint32_t>(central, at).value() != kCentralSignature) return std::nullopt;
+    const auto nameLength = obl::Read<uint16_t>(central, at + 28).value();
+    const auto extraLength = obl::Read<uint16_t>(central, at + 30).value();
+    const auto commentLength = obl::Read<uint16_t>(central, at + 32).value();
     const size_t size = kCentralSize + nameLength + extraLength + commentLength;
-    if (!nameLength || !Contains(central, at, size) || obl::Read<uint16_t>(central, at + 34) != 0) return std::nullopt;
+    if (!nameLength || !Contains(central, at, size) || obl::Read<uint16_t>(central, at + 34).value() != 0) return std::nullopt;
     if (!CheckExtra(central.subspan(at + kCentralSize + nameLength, extraLength))) return std::nullopt;
     const auto name = Name(central, at + kCentralSize, nameLength);
-    const auto attributes = obl::Read<uint32_t>(central, at + 38);
+    const auto attributes = obl::Read<uint32_t>(central, at + 38).value();
     const auto type = (attributes >> 16) & 0170000;
     const bool directory = name.ends_with('/');
     // Unix file types and the DOS directory bit must describe ordinary files or directories.
     if ((type && type != (directory ? 0040000u : 0100000u)) || (!directory && (attributes & kDirectory)) || (attributes & 0x400))
         return std::nullopt;
-    Entry entry{name, obl::Read<uint32_t>(central, at + 42), obl::Read<uint32_t>(central, at + 16), obl::Read<uint32_t>(central, at + 20),
-            obl::Read<uint32_t>(central, at + 24), obl::Read<uint16_t>(central, at + 8), obl::Read<uint16_t>(central, at + 10), directory};
+    Entry entry{name, obl::Read<uint32_t>(central, at + 42).value(), obl::Read<uint32_t>(central, at + 16).value(),
+            obl::Read<uint32_t>(central, at + 20).value(), obl::Read<uint32_t>(central, at + 24).value(),
+            obl::Read<uint16_t>(central, at + 8).value(), obl::Read<uint16_t>(central, at + 10).value(), directory};
     at += size;
     if ((entry.flags & ~0x080e) || (entry.method != 0 && entry.method != 8) || (directory && entry.expanded != 0)) return std::nullopt;
     return entry;
@@ -105,24 +106,24 @@ std::optional<Entry> ReadCentralEntry(Bytes central, size_t& at)
 
 bool MatchesDescriptor(Bytes bytes, size_t at, const Entry& entry)
 {
-    return Contains(bytes, at, 12) && obl::Read<uint32_t>(bytes, at) == entry.crc &&
-            obl::Read<uint32_t>(bytes, at + 4) == entry.compressed && obl::Read<uint32_t>(bytes, at + 8) == entry.expanded;
+    return Contains(bytes, at, 12) && obl::Read<uint32_t>(bytes, at).value() == entry.crc &&
+            obl::Read<uint32_t>(bytes, at + 4).value() == entry.compressed && obl::Read<uint32_t>(bytes, at + 8).value() == entry.expanded;
 }
 
 std::optional<Bytes> ReadPayload(Bytes locals, const Entry& entry, size_t& next)
 {
     const size_t at = entry.offset;
-    if (at != next || !Contains(locals, at, kLocalSize) || obl::Read<uint32_t>(locals, at) != kLocalSignature ||
-            obl::Read<uint16_t>(locals, at + 6) != entry.flags || obl::Read<uint16_t>(locals, at + 8) != entry.method)
+    if (at != next || !Contains(locals, at, kLocalSize) || obl::Read<uint32_t>(locals, at).value() != kLocalSignature ||
+            obl::Read<uint16_t>(locals, at + 6).value() != entry.flags || obl::Read<uint16_t>(locals, at + 8).value() != entry.method)
         return std::nullopt;
-    const auto nameLength = obl::Read<uint16_t>(locals, at + 26);
-    const auto extraLength = obl::Read<uint16_t>(locals, at + 28);
+    const auto nameLength = obl::Read<uint16_t>(locals, at + 26).value();
+    const auto extraLength = obl::Read<uint16_t>(locals, at + 28).value();
     const size_t start = at + kLocalSize + nameLength + extraLength;
     if (!Contains(locals, start, entry.compressed) || Name(locals, at + kLocalSize, nameLength) != entry.name) return std::nullopt;
     if (!CheckExtra(locals.subspan(at + kLocalSize + nameLength, extraLength))) return std::nullopt;
     next = start + entry.compressed;
     if (entry.flags & kDescriptor) {
-        if (Contains(locals, next, 16) && obl::Read<uint32_t>(locals, next) == kDescriptorSignature &&
+        if (Contains(locals, next, 16) && obl::Read<uint32_t>(locals, next).value() == kDescriptorSignature &&
                 MatchesDescriptor(locals, next + 4, entry))
             next += 16;
         else if (MatchesDescriptor(locals, next, entry))
@@ -384,10 +385,10 @@ bool ModArchive::Read(std::span<const uint8_t> zip, std::string_view packId, std
     if (zip.size() > kMaxModZipBytes) return fail("ZIP exceeds the 64 MiB archive limit");
     const auto end = FindCentralEnd(zip);
     if (!end) return fail("not a ZIP archive");
-    const auto count = obl::Read<uint16_t>(zip, *end + 10);
-    const size_t length = obl::Read<uint32_t>(zip, *end + 12);
-    const size_t offset = obl::Read<uint32_t>(zip, *end + 16);
-    if (obl::Read<uint32_t>(zip, *end + 4) != 0 || obl::Read<uint16_t>(zip, *end + 8) != count ||
+    const auto count = obl::Read<uint16_t>(zip, *end + 10).value();
+    const size_t length = obl::Read<uint32_t>(zip, *end + 12).value();
+    const size_t offset = obl::Read<uint32_t>(zip, *end + 16).value();
+    if (obl::Read<uint32_t>(zip, *end + 4).value() != 0 || obl::Read<uint16_t>(zip, *end + 8).value() != count ||
             !Contains(zip.first(*end), offset, length) || offset + length != *end)
         return fail("invalid or split ZIP directory");
     if (count > kMaxModZipEntries) return fail("ZIP exceeds the entry limit");

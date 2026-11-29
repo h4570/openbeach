@@ -1,17 +1,9 @@
 #include "core/cursor_file.h"
 
+#include "core/byte_reader.h"
+
 namespace obl::cursor_file {
 namespace {
-
-uint32_t Read16(const uint8_t* p)
-{
-    return p[0] | (p[1] << 8);
-}
-
-uint32_t Read32(const uint8_t* p)
-{
-    return p[0] | (p[1] << 8) | (p[2] << 16) | (static_cast<uint32_t>(p[3]) << 24);
-}
 
 // Rows of a DIB are padded to 4 bytes.
 size_t Stride(int width, int bpp)
@@ -19,17 +11,17 @@ size_t Stride(int width, int bpp)
     return ((static_cast<size_t>(width) * bpp + 31) / 32) * 4;
 }
 
-bool DecodeEntry(const uint8_t* data, size_t size, int index, bool cursor, Image& out)
+bool DecodeEntry(std::span<const uint8_t> file, int entryIndex, bool cursor, Image& out)
 {
-    const uint8_t* entry = data + 6 + static_cast<size_t>(index) * 16;
-    const uint32_t bytes = Read32(entry + 8), offset = Read32(entry + 12);
-    if (offset > size || bytes > size - offset || bytes < 40) return false;
-    const uint8_t* dib = data + offset;
-    const uint32_t headerSize = Read32(dib);
-    const auto width = static_cast<int32_t>(Read32(dib + 4));
-    const auto doubleHeight = static_cast<int32_t>(Read32(dib + 8));
-    const uint32_t bpp = Read16(dib + 14), compression = Read32(dib + 16);
-    uint32_t colors = Read32(dib + 32);
+    const auto entry = file.subspan(6 + static_cast<size_t>(entryIndex) * 16, 16);
+    const uint32_t bytes = Read<uint32_t>(entry, 8).value(), offset = Read<uint32_t>(entry, 12).value();
+    if (offset > file.size() || bytes > file.size() - offset || bytes < 40) return false;
+    const auto dib = file.subspan(offset, bytes);
+    const uint32_t headerSize = Read<uint32_t>(dib, 0).value();
+    const auto width = Read<int32_t>(dib, 4).value();
+    const auto doubleHeight = Read<int32_t>(dib, 8).value();
+    const uint32_t bpp = Read<uint16_t>(dib, 14).value(), compression = Read<uint32_t>(dib, 16).value();
+    uint32_t colors = Read<uint32_t>(dib, 32).value();
     if (headerSize < 40 || headerSize > bytes || width <= 0 || width > 256 || doubleHeight <= 0 || doubleHeight % 2 || doubleHeight > 512)
         return false;
     if (compression != 0 || (bpp != 1 && bpp != 4 && bpp != 8 && bpp != 24 && bpp != 32)) return false;
@@ -45,8 +37,8 @@ bool DecodeEntry(const uint8_t* data, size_t size, int index, bool cursor, Image
     out.width = width;
     out.height = height;
     // An icon entry keeps planes and bit count where a cursor entry keeps its hot spot.
-    out.hotX = cursor ? static_cast<int>(Read16(entry + 4)) : 0;
-    out.hotY = cursor ? static_cast<int>(Read16(entry + 6)) : 0;
+    out.hotX = cursor ? static_cast<int>(Read<uint16_t>(entry, 4).value()) : 0;
+    out.hotY = cursor ? static_cast<int>(Read<uint16_t>(entry, 6).value()) : 0;
     out.argb.assign(static_cast<size_t>(width) * height, 0);
     bool alpha = false;
     if (bpp == 32)
@@ -54,8 +46,8 @@ bool DecodeEntry(const uint8_t* data, size_t size, int index, bool cursor, Image
             for (int x = 0; x < width && !alpha; ++x) alpha = dib[xorAt + y * xorStride + x * 4 + 3] != 0;
     for (int y = 0; y < height; ++y) {
         // DIB rows are stored bottom-up.
-        const uint8_t* xorRow = dib + xorAt + (height - 1 - y) * xorStride;
-        const uint8_t* andRow = dib + andAt + (height - 1 - y) * andStride;
+        const uint8_t* xorRow = dib.data() + xorAt + (height - 1 - y) * xorStride;
+        const uint8_t* andRow = dib.data() + andAt + (height - 1 - y) * andStride;
         for (int x = 0; x < width; ++x) {
             const bool transparent = (andRow[x / 8] >> (7 - x % 8)) & 1;
             uint32_t rgb = 0, a = transparent ? 0 : 255;
@@ -63,7 +55,7 @@ bool DecodeEntry(const uint8_t* data, size_t size, int index, bool cursor, Image
                 const unsigned bit = static_cast<unsigned>(x) * bpp;
                 const unsigned index = (xorRow[bit / 8] >> (8 - bpp - bit % 8)) & ((1u << bpp) - 1);
                 if (index >= colors) return false;
-                const uint8_t* entryColor = dib + paletteAt + index * 4;
+                const uint8_t* entryColor = dib.data() + paletteAt + index * 4;
                 rgb = (entryColor[2] << 16) | (entryColor[1] << 8) | entryColor[0];
                 // Monochrome "invert screen" (mask and colour set) cannot be expressed in ARGB: opaque black.
                 if (transparent && index != 0 && bpp == 1) {
@@ -82,37 +74,39 @@ bool DecodeEntry(const uint8_t* data, size_t size, int index, bool cursor, Image
 }
 
 // The directory header: reserved 0, the type (1 icon, 2 cursor) and `count` 16-byte entries inside the file.
-bool CheckDirectory(const uint8_t* data, size_t size, uint32_t type)
+bool CheckDirectory(std::span<const uint8_t> file, uint16_t type)
 {
-    if (size < 6 || Read16(data) != 0 || Read16(data + 2) != type) return false;
-    const uint32_t count = Read16(data + 4);
-    return count != 0 && 6 + static_cast<size_t>(count) * 16 <= size;
+    if (file.size() < 6 || Read<uint16_t>(file, 0) != 0 || Read<uint16_t>(file, 2) != type) return false;
+    const uint32_t count = Read<uint16_t>(file, 4).value();
+    return count != 0 && 6 + static_cast<size_t>(count) * 16 <= file.size();
 }
 
 } // namespace
 
 bool Decode(const uint8_t* data, size_t size, Image& out)
 {
-    return CheckDirectory(data, size, 2) && DecodeEntry(data, size, 0, true, out);
+    const std::span<const uint8_t> file(data, size);
+    return CheckDirectory(file, 2) && DecodeEntry(file, 0, true, out);
 }
 
 bool DecodeIcon(const uint8_t* data, size_t size, Image& out)
 {
-    if (!CheckDirectory(data, size, 1)) return false;
+    const std::span<const uint8_t> file(data, size);
+    if (!CheckDirectory(file, 1)) return false;
     // The richest entry: largest size (0 means 256), then most bits per pixel.
-    const int count = static_cast<int>(Read16(data + 4));
+    const int count = static_cast<int>(Read<uint16_t>(file, 4).value());
     int best = 0;
     uint32_t bestScore = 0;
     for (int i = 0; i < count; ++i) {
-        const uint8_t* entry = data + 6 + static_cast<size_t>(i) * 16;
+        const auto entry = file.subspan(6 + static_cast<size_t>(i) * 16, 16);
         const uint32_t width = entry[0] ? entry[0] : 256;
-        const uint32_t score = width * 64 + Read16(entry + 6);
+        const uint32_t score = width * 64 + Read<uint16_t>(entry, 6).value();
         if (score > bestScore) {
             best = i;
             bestScore = score;
         }
     }
-    return DecodeEntry(data, size, best, false, out);
+    return DecodeEntry(file, best, false, out);
 }
 
 } // namespace obl::cursor_file

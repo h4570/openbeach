@@ -63,8 +63,8 @@ void InterleaveColumnRow(const uint8_t* column, int blocks, size_t pixelsPerBloc
         const std::span<const uint8_t> base(column + static_cast<size_t>(block) * kColumnBlockBytes, kColumnBlockBytes);
         uint16_t* dest = out + static_cast<size_t>(block) * pixelsPerBlock * 2;
         for (size_t i = 0; i < pixelsPerBlock; ++i) {
-            dest[2 * i] = Read<uint16_t>(base, 2 * i);
-            dest[2 * i + 1] = Read<uint16_t>(base, kColumnDepthOffset + 2 * i);
+            dest[2 * i] = Read<uint16_t>(base, 2 * i).value();
+            dest[2 * i + 1] = Read<uint16_t>(base, kColumnDepthOffset + 2 * i).value();
         }
     }
 }

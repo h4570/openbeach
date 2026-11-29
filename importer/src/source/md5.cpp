@@ -1,5 +1,7 @@
 #include "importer/src/source/md5.h"
 
+#include "core/byte_reader.h"
+
 #include <cstring>
 
 namespace obl::convert {
@@ -24,12 +26,10 @@ uint32_t Rotl(uint32_t x, int n)
 
 } // namespace
 
-void Md5::Compress(const uint8_t* block)
+void Md5::Compress(std::span<const uint8_t, 64> block)
 {
     uint32_t m[16];
-    for (int i = 0; i < 16; ++i)
-        m[i] = static_cast<uint32_t>(block[4 * i]) | static_cast<uint32_t>(block[4 * i + 1]) << 8 |
-                static_cast<uint32_t>(block[4 * i + 2]) << 16 | static_cast<uint32_t>(block[4 * i + 3]) << 24;
+    for (size_t i = 0; i < 16; ++i) m[i] = Read<uint32_t>(block, i * 4).value();
     uint32_t a = h_[0], b = h_[1], c = h_[2], d = h_[3];
     for (int i = 0; i < 64; ++i) {
         uint32_t f;

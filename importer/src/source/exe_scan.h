@@ -10,12 +10,6 @@
 
 namespace obl::convert::scan {
 
-inline uint32_t LoadU32(const uint8_t* p)
-{
-    return static_cast<uint32_t>(p[0]) | static_cast<uint32_t>(p[1]) << 8 | static_cast<uint32_t>(p[2]) << 16 |
-            static_cast<uint32_t>(p[3]) << 24;
-}
-
 inline bool IsIdentifier(std::string_view s)
 {
     if (s.size() < 2 || s.size() > 47) return false;

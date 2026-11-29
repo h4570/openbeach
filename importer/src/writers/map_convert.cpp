@@ -1,5 +1,7 @@
 #include "importer/src/writers/map_convert.h"
 
+#include "core/byte_reader.h"
+
 #include "core/ascii_case.h"
 #include "core/sha256.h"
 #include "importer/src/readers/pis.h"
@@ -21,10 +23,6 @@
 namespace obl::convert {
 namespace {
 using Json = nlohmann::ordered_json;
-uint32_t U32(std::span<const uint8_t> b, size_t at)
-{
-    return b[at] | (uint32_t(b[at + 1]) << 8) | (uint32_t(b[at + 2]) << 16) | (uint32_t(b[at + 3]) << 24);
-}
 // Source paths in a .pis use either slash and any case.
 std::string NormalizeSourcePath(std::string path)
 {
@@ -331,7 +329,8 @@ private:
         std::vector<uint16_t> depth(4096 * 4096), block;
         for (size_t y = 0; y < 32; ++y)
             for (size_t x = 0; x < 32; ++x) {
-                const size_t index = y * 32 + x, offset = U32(bytes, index * 4), size = U32(bytes, 4096 + index * 4);
+                const size_t index = y * 32 + x, offset = Read<uint32_t>(bytes, index * 4).value(),
+                             size = Read<uint32_t>(bytes, 4096 + index * 4).value();
                 if (offset < 8192 || offset > bytes.size() || size > bytes.size() - offset) {
                     outputs.error = "invalid BIZ block range";
                     return outputs;

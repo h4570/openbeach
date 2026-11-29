@@ -20,7 +20,7 @@ public:
     Md5Digest Digest();
 
 private:
-    void Compress(const uint8_t* block);
+    void Compress(std::span<const uint8_t, 64> block);
 
     uint32_t h_[4] = {0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476};
     uint8_t block_[64] = {};

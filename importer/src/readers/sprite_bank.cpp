@@ -1,5 +1,7 @@
 #include "importer/src/readers/sprite_bank.h"
 
+#include "core/byte_reader.h"
+
 #include "formats/sprite_pack.h"
 
 #include <algorithm>
@@ -11,40 +13,34 @@ namespace {
 
 class Cursor {
 public:
-    explicit Cursor(std::span<const uint8_t> bytes) : bytes_(bytes) {}
+    explicit Cursor(std::span<const uint8_t> bytes) : m_bytes(bytes) {}
 
-    bool Has(size_t count) const { return count <= bytes_.size() - pos_; }
-    size_t Position() const { return pos_; }
-    size_t Remaining() const { return bytes_.size() - pos_; }
+    bool Has(size_t count) const { return count <= m_bytes.size() - m_position; }
+    size_t Position() const { return m_position; }
+    size_t Remaining() const { return m_bytes.size() - m_position; }
 
     bool Bytes(void* out, size_t count)
     {
         if (!Has(count)) return false;
-        if (count) std::memcpy(out, bytes_.data() + pos_, count);
-        pos_ += count;
+        if (count) std::memcpy(out, m_bytes.data() + m_position, count);
+        m_position += count;
         return true;
     }
-    bool U8(uint8_t& v) { return Bytes(&v, 1); }
-    bool U16(uint16_t& v)
+    template<class T> bool Take(T& out)
     {
-        uint8_t b[2];
-        if (!Bytes(b, 2)) return false;
-        v = static_cast<uint16_t>(b[0] | (b[1] << 8));
+        const auto value = Read<T>(m_bytes, m_position);
+        if (!value) return false;
+        out = *value;
+        m_position += sizeof(T);
         return true;
     }
-    bool U32(uint32_t& v)
-    {
-        uint8_t b[4];
-        if (!Bytes(b, 4)) return false;
-        v = b[0] | (b[1] << 8) | (b[2] << 16) | (static_cast<uint32_t>(b[3]) << 24);
-        return true;
-    }
+
     // A length byte, then that many bytes (the stored NUL included); the name ends at the first NUL as the game reads it.
     bool Name(std::string& out)
     {
         uint8_t length;
         std::string bytes;
-        if (!U8(length)) return false;
+        if (!Take(length)) return false;
         bytes.resize(length);
         if (!Bytes(bytes.data(), length)) return false;
         out = bytes.substr(0, bytes.find('\0'));
@@ -52,15 +48,15 @@ public:
     }
 
 private:
-    std::span<const uint8_t> bytes_;
-    size_t pos_ = 0;
+    std::span<const uint8_t> m_bytes;
+    size_t m_position = 0;
 };
 
 bool ParseAnim(Cursor& in, SpriteAnimRecord& a)
 {
     uint16_t hx, hy;
-    if (!in.Name(a.name) || !in.U16(a.frames) || !in.U8(a.directions) || !in.U16(a.width) || !in.U16(a.height) || !in.U16(hx) ||
-            !in.U16(hy) || !in.U32(a.offset) || !in.U32(a.size) || !in.U16(a.uniqueFrames))
+    if (!in.Name(a.name) || !in.Take(a.frames) || !in.Take(a.directions) || !in.Take(a.width) || !in.Take(a.height) || !in.Take(hx) ||
+            !in.Take(hy) || !in.Take(a.offset) || !in.Take(a.size) || !in.Take(a.uniqueFrames))
         return false;
     a.hotspotX = static_cast<int16_t>(hx);
     a.hotspotY = static_cast<int16_t>(hy);
@@ -74,7 +70,7 @@ bool ParseSpriteBank(std::span<const uint8_t> header, SpriteBank& bank, std::str
     Cursor in(header);
     char stamp[20];
     uint32_t count = 0;
-    if (!in.Bytes(stamp, sizeof(stamp)) || !in.U32(bank.version) || !in.U32(count)) {
+    if (!in.Bytes(stamp, sizeof(stamp)) || !in.Take(bank.version) || !in.Take(count)) {
         error = "sprite header: truncated file header";
         return false;
     }
@@ -89,7 +85,7 @@ bool ParseSpriteBank(std::span<const uint8_t> header, SpriteBank& bank, std::str
         SpriteRecord& s = bank.sprites[i];
         const std::string where = "sprite header: record " + std::to_string(i);
         uint32_t palettes = 0, anims = 0;
-        if (!in.Name(s.name) || !in.U32(s.type)) {
+        if (!in.Name(s.name) || !in.Take(s.type)) {
             error = where + ": truncated";
             return false;
         }
@@ -98,13 +94,13 @@ bool ParseSpriteBank(std::span<const uint8_t> header, SpriteBank& bank, std::str
             error = where + " (" + s.name + "): unsupported sprite type " + std::to_string(s.type);
             return false;
         }
-        if ((s.type == 5 && !in.Bytes(s.extra.data(), s.extra.size())) || !in.U32(palettes) || palettes > in.Remaining() / 768) {
+        if ((s.type == 5 && !in.Bytes(s.extra.data(), s.extra.size())) || !in.Take(palettes) || palettes > in.Remaining() / 768) {
             error = where + " (" + s.name + "): truncated palettes";
             return false;
         }
         s.palettes.resize(palettes);
         for (auto& palette : s.palettes) in.Bytes(palette.data(), palette.size());
-        if (!in.U32(anims) || anims > in.Remaining() / 22) {
+        if (!in.Take(anims) || anims > in.Remaining() / 22) {
             error = where + " (" + s.name + "): truncated animations";
             return false;
         }
@@ -141,14 +137,14 @@ bool DecodeSpriteAnim(const SpriteAnimRecord& anim, std::span<const uint8_t> blo
     const size_t logical = static_cast<size_t>(anim.frames) * anim.directions;
     frameMap.resize(logical);
     for (auto& index : frameMap) {
-        in.U16(index);
+        in.Take(index);
         if (index >= anim.uniqueFrames) {
             error = where + "frame index " + std::to_string(index) + " outside " + std::to_string(anim.uniqueFrames) + " unique frames";
             return false;
         }
     }
     std::vector<uint32_t> offsets(anim.uniqueFrames);
-    for (auto& offset : offsets) in.U32(offset);
+    for (auto& offset : offsets) in.Take(offset);
     const std::span<const uint8_t> data = block.subspan(in.Position());
 
     const size_t w = anim.width, h = anim.height;

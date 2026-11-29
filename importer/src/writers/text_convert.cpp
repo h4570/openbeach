@@ -1,4 +1,6 @@
 #include "importer/src/writers/text_convert.h"
+
+#include "core/byte_reader.h"
 #include "core/code_page.h"
 #include "core/code_pages.h"
 #include "core/ascii_case.h"
@@ -36,10 +38,7 @@ bool DecodeUnits(std::span<const uint8_t> file, std::u16string& units, std::stri
         return false;
     }
     units.resize(file.size() / 2);
-    for (size_t i = 0; i < units.size(); ++i) {
-        const auto lo = static_cast<char16_t>(file[2 * i] ^ 0xFF), hi = static_cast<char16_t>(file[2 * i + 1] ^ 0xFF);
-        units[i] = static_cast<char16_t>(lo | (hi << 8));
-    }
+    for (size_t i = 0; i < units.size(); ++i) units[i] = static_cast<char16_t>(Read<uint16_t>(file, 2 * i).value() ^ 0xFFFFu);
     return true;
 }
 

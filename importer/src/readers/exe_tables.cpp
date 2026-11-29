@@ -1,5 +1,7 @@
 #include "importer/src/readers/exe_tables.h"
 
+#include "core/byte_reader.h"
+
 #include "importer/src/source/exe_scan.h"
 
 #include <algorithm>
@@ -23,20 +25,18 @@ constexpr size_t kMaxKeyDistance = 0x400;
 constexpr int32_t kMaxFootprintSide = kFootprintColumns - 2;
 constexpr int kFootprintLayers = 4;
 
-using scan::LoadU32;
-
 // A grid block at file offset `pos`: a plausible size and no cell outside the four (h + 2) x (w + 2) layers.
 bool IsGridBlock(std::span<const uint8_t> bytes, size_t pos)
 {
     if (pos + kFootprintBlockSize > bytes.size()) return false;
-    const auto width = static_cast<int32_t>(LoadU32(&bytes[pos]));
-    const auto height = static_cast<int32_t>(LoadU32(&bytes[pos + 4]));
+    const auto width = Read<int32_t>(bytes, pos).value();
+    const auto height = Read<int32_t>(bytes, pos + 4).value();
     if (width < 1 || width > kMaxFootprintSide || height < 1 || height > kMaxFootprintSide) return false;
     const int layerRows = kFootprintRows / kFootprintLayers;
     for (int row = 0; row < kFootprintRows; ++row) {
         const bool rowInArea = row % layerRows < height + 2;
         for (int column = rowInArea ? width + 2 : 0; column < kFootprintColumns; ++column)
-            if (LoadU32(&bytes[pos + 8 + (size_t(row) * kFootprintColumns + column) * 4]) != 0) return false;
+            if (Read<uint32_t>(bytes, pos + 8 + (size_t(row) * kFootprintColumns + column) * 4).value() != 0) return false;
     }
     return true;
 }
@@ -73,7 +73,7 @@ public:
     std::optional<std::string> PushedKey(size_t pos) const
     {
         if (pos + 5 > bytes_.size() || bytes_[pos] != kPushImm32) return std::nullopt;
-        auto s = exe_.CString(LoadU32(&bytes_[pos + 1]), 32);
+        auto s = exe_.CString(Read<uint32_t>(bytes_, pos + 1).value(), 32);
         if (!s || !buildingKeys_.contains(std::string(*s))) return std::nullopt;
         return std::string(*s);
     }
@@ -86,14 +86,14 @@ public:
         return (sib & 7) == 6 && (sib >> 6) == 2; // base esi, scale 4
     }
 
-    uint32_t StoreImm(size_t pos) const { return LoadU32(&bytes_[pos + 7]); }
+    uint32_t StoreImm(size_t pos) const { return Read<uint32_t>(bytes_, pos + 7).value(); }
 
     // The key of a call at `pos` into a section: the last building key pushed in the window before it.
     std::optional<std::string> CallKey(size_t pos) const
     {
         if (pos + 5 > bytes_.size() || bytes_[pos] != kCallRel32) return std::nullopt;
         auto va = exe_.VaOfFileOffset(pos);
-        if (!va || !exe_.SectionAt(*va + 5 + LoadU32(&bytes_[pos + 1]))) return std::nullopt;
+        if (!va || !exe_.SectionAt(*va + 5 + Read<uint32_t>(bytes_, pos + 1).value())) return std::nullopt;
         for (size_t back = 5; back <= kPushWindow && back <= pos; ++back)
             if (auto key = PushedKey(pos - back)) return key;
         return std::nullopt;
@@ -172,10 +172,10 @@ bool FindFootprints(const PeFile& exe, const std::set<std::string>& buildingKeys
         ExeFootprint fp;
         fp.building = *key;
         fp.address = address;
-        fp.width = static_cast<int32_t>(LoadU32(block.data()));
-        fp.height = static_cast<int32_t>(LoadU32(block.data() + 4));
+        fp.width = Read<int32_t>(block, 0).value();
+        fp.height = Read<int32_t>(block, 4).value();
         fp.cells.resize(size_t{kFootprintColumns} * kFootprintRows);
-        for (size_t i = 0; i < fp.cells.size(); ++i) fp.cells[i] = static_cast<int32_t>(LoadU32(block.data() + 8 + i * 4));
+        for (size_t i = 0; i < fp.cells.size(); ++i) fp.cells[i] = Read<int32_t>(block, 8 + i * 4).value();
         out.push_back(std::move(fp));
     }
     return true;

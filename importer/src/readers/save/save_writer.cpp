@@ -1,4 +1,6 @@
 #include "importer/src/readers/save/save_writer.h"
+
+#include "core/byte_reader.h"
 #include "importer/src/writers/content_key.h"
 
 #include "importer/src/writers/catalog_writer.h"
@@ -1437,7 +1439,7 @@ private:
     {
         std::u16string text;
         for (uint32_t i = 0; i < r.count && 2 * i + 1 < r.bytes.size(); ++i) {
-            const auto c = static_cast<char16_t>(r.bytes[2 * i] | (r.bytes[2 * i + 1] << 8));
+            const auto c = static_cast<char16_t>(Read<uint16_t>(r.bytes, 2 * i).value());
             if (!c) break;
             text.push_back(c);
         }
