@@ -109,6 +109,9 @@ template<class Env> void LoadSound(Env& env, SoundValues& values)
         track.lengthMs = -1;
         if (detail::Get(env, kSoundSection, detail::Indexed("PlayListTime", i).c_str(), kSoundBuffer, text))
             track.lengthMs = std::atoi(text.c_str());
+        if (track.directory == media_pack::kModTrackDirectory &&
+                detail::Get(env, kSoundSection, detail::Indexed("PlayListRemoved", i).c_str(), kSoundBuffer, text))
+            track.removed = std::atoi(text.c_str()) != 0;
         values.tracks.push_back(std::move(track));
     }
 }
@@ -127,6 +130,8 @@ template<class Env> void SaveSound(Env& env, const SoundValues& values)
         env.Write(kSoundSection, detail::Indexed("PlayListDirectory", i).c_str(), track.directory);
         env.Write(kSoundSection, detail::Indexed("PlayListAttribute", i).c_str(), detail::Number(track.night));
         env.Write(kSoundSection, detail::Indexed("PlayListTime", i).c_str(), detail::Number(track.lengthMs));
+        if (track.directory == media_pack::kModTrackDirectory)
+            env.Write(kSoundSection, detail::Indexed("PlayListRemoved", i).c_str(), detail::Number(track.removed));
     }
 }
 

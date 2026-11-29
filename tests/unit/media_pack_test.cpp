@@ -1,6 +1,8 @@
 #include "unit_test.h"
 #include "game/ui/media_pack.h"
 #include "game/game/settings_ini.h"
+#include "game/ui/playlist_scan.h"
+#include "core/pack_path.h"
 #include "temp_dir.h"
 
 #include <cctype>
@@ -18,6 +20,22 @@ void WriteFile(const std::filesystem::path& file)
     std::ofstream out(file, std::ios::binary);
     out << "media";
 }
+
+struct PlaylistScan {
+    std::vector<playlist::SavedTrack> m_tracks;
+
+    std::vector<std::string> List(const std::string&, const std::string&) const { return {}; }
+    bool Contains(const std::string&, const std::string&) const { return false; }
+    void Add(const std::string& directory, const std::string& file, int night, int lengthMs)
+    {
+        m_tracks.push_back({file, directory, night, lengthMs});
+    }
+};
+
+struct ActiveModGuard {
+    std::vector<std::string> m_previous = pack_path::ActiveMods();
+    ~ActiveModGuard() { pack_path::SetActiveMods(std::move(m_previous)); }
+};
 
 } // namespace
 
@@ -93,4 +111,61 @@ OBL_TEST_CASE("media_pack.selected_pack_and_mod_supply_music_and_intro")
     std::filesystem::remove(pack / "video/intro.mpg");
     std::filesystem::remove(mod / "video/intro.mpg");
     OBL_CHECK(media_pack::IntroPath(pack) == (pack / "video/intro.mpg").generic_string());
+}
+
+OBL_TEST_CASE("media_pack.mod_tracks_follow_layers_and_keep_edits_across_toggles")
+{
+    const test::TempPath game("media-mod-playlist");
+    const ActiveModGuard guard;
+    const auto pack = game.path / "packs" / "l0";
+    const auto first = game.path / "mods" / "first";
+    const auto last = game.path / "mods" / "last";
+    WriteFile(first / "music/day1.mp3");
+    WriteFile(first / "music/boardwalk.mp3");
+    WriteFile(first / "music/night-pier.mp3");
+    WriteFile(last / "music/night-pier.mp3");
+    WriteFile(last / "music/sub/hidden.mp3");
+    WriteFile(last / "music/note.txt");
+    std::filesystem::create_directories(last / "music/folder.mp3");
+    WriteFile(game.path / "mod/music/override.mp3");
+    WriteFile(pack / "music/pack-only.mp3");
+
+    const auto scan = [&](std::vector<playlist::SavedTrack>& saved) {
+        const auto names = media_pack::NewModTrackNames(media_pack::ListModMusic(pack));
+        playlist::AddModTracks(saved, names);
+        PlaylistScan env;
+        playlist::ScanFolder(env, true, saved, false, names);
+        return env.m_tracks;
+    };
+
+    pack_path::SetActiveMods({"first", "last"});
+    std::vector<playlist::SavedTrack> saved = {{"local.mp3", playlist::kMusicDirectory}, {"night1.mp3", media_pack::kTrackDirectory, 1}};
+    auto tracks = scan(saved);
+    OBL_REQUIRE(tracks.size() == 4);
+    OBL_CHECK(tracks[2].file == "boardwalk.mp3" && tracks[2].night == 0);
+    OBL_CHECK(tracks[3].file == "night-pier.mp3" && tracks[3].night == 1);
+    OBL_CHECK(media_pack::TrackPath(pack, tracks[2].directory.c_str(), tracks[2].file.c_str()) ==
+            (first / "music/boardwalk.mp3").generic_string());
+    OBL_CHECK(media_pack::TrackPath(pack, tracks[3].directory.c_str(), tracks[3].file.c_str()) ==
+            (last / "music/night-pier.mp3").generic_string());
+
+    pack_path::SetActiveMods({"first"});
+    OBL_CHECK(media_pack::TrackPath(pack, tracks[3].directory.c_str(), tracks[3].file.c_str()) ==
+            (first / "music/night-pier.mp3").generic_string());
+
+    saved[3].night = 0;
+    std::swap(saved[0], saved[3]);
+    playlist::MarkModTrackRemoved(saved, "boardwalk.mp3");
+    pack_path::SetActiveMods({});
+    auto visible = scan(saved);
+    OBL_REQUIRE(visible.size() == 2);
+    OBL_CHECK(visible[0].file == "night1.mp3" && visible[1].file == "local.mp3");
+    std::swap(visible[0], visible[1]);
+    saved = playlist::KeepMissingModTracks(saved, visible);
+
+    pack_path::SetActiveMods({"first"});
+    tracks = scan(saved);
+    OBL_REQUIRE(tracks.size() == 3);
+    OBL_CHECK(tracks[0].file == "night-pier.mp3" && tracks[0].night == 0);
+    OBL_CHECK(tracks[1].file == "local.mp3" && tracks[2].file == "night1.mp3");
 }

@@ -13,6 +13,7 @@ void Stop();
 struct Changes {
     bool texts = false;
     bool gui = false;
+    bool music = false;
 };
 
 // Poll the active presentation mods from the windowed frame. World files are picked up between worlds.

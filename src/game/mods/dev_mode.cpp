@@ -148,6 +148,7 @@ Changes Refresh(Scope scope, bool startup)
             };
             changes.texts |= changed("text");
             changes.gui |= changed("gui");
+            changes.music |= changed("music");
         }
         staged.emplace(id, Copy{destination, {}, hash});
     }

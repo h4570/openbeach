@@ -113,7 +113,7 @@ void Playlist::TogglePause()
 char Playlist::AddTrack(const char* directory, const char* file, int night, int lengthMs)
 {
     g_counter.Count();
-    // The converted soundtrack is opened from the pack layers (media_pack.h); the directory of the record stays as saved.
+    // Pack and mod tracks open through the layers while the playlist keeps their logical directory.
     const std::string openDirectory = media_pack::TrackDirectory(pack_path::Selected(), directory, file);
     const std::string path = openDirectory + file;
     std::FILE* handle = os::OpenFile(path, "rb");

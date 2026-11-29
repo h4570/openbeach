@@ -82,6 +82,7 @@ it for tests and tools, also when it is empty. For players, see [switching-mods.
 `pack_path` resolves a logical path through the first existing regular file of: the active mods from last to first (each mod's shipped files in `mods/<id>/`, then its recipe-derived cache in `mod-cache/<id>/`, see [recipes.md](recipes.md)),
 the legacy `<game dir>/mod/` directory, then the pack. `ListStems`, sprite enumeration and the sound bank merge all layers
 and list a name once. The legacy `mod/` directory keeps working unchanged.
+[Music mods](music.md) can add playlist tracks or replace built-in MP3s using these layers.
 
 ## Start-up check
 `mod_pack::Activate` (`src/formats/mod_pack.cpp`), called from `InitGame` after the pack check, stops the game with the mod id

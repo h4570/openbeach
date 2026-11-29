@@ -184,13 +184,15 @@ OBL_TEST_CASE("settings_ini.save_then_load_round_trip")
     sound.effectsVol = 0.125f;
     sound.provider = "Prov";
     sound.tracks = {{"a.mp3", "music\\", 1, 200}, {"b.mp3", "x\\", 0, -1}};
+    sound.tracks.push_back({"night-pier.mp3", std::string(obl::media_pack::kModTrackDirectory), 1, -1, true});
     SaveSound(ini, sound);
     SoundValues loaded;
     LoadSound(ini, loaded);
     OBL_CHECK_EQ(loaded.musicVol, 0.75f);
     OBL_CHECK_EQ(loaded.effectsVol, 0.125f);
     OBL_CHECK_EQ(loaded.provider, sound.provider);
-    OBL_CHECK_EQ(loaded.tracks.size(), size_t(2));
+    OBL_REQUIRE(loaded.tracks.size() == 3);
+    OBL_CHECK(loaded.tracks[2].removed);
     OBL_CHECK_EQ(loaded.tracks[1].lengthMs, -1);
     OBL_CHECK_EQ(loaded.tracks[0].night, 1);
 }

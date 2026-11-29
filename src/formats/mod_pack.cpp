@@ -461,6 +461,9 @@ bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error
 bool PresentationMayShip(std::string_view relative, std::string_view patchFormat, std::string_view recipeText)
 {
     if (relative == "mod.json") return true;
+    if (relative.starts_with("music/") && relative.find('/', 6) == std::string_view::npos && relative.size() > 10 &&
+            relative.ends_with(".mp3"))
+        return true;
     // A GUI layout patch changes only what the screen shows; a JSON data patch under gui/ is judged by its target below.
     if (relative.starts_with("gui/") && relative.find('/', 4) == std::string::npos && relative.ends_with(".patch.json")) {
         if (patchFormat == data_patch::kGuiPatchFormat) return true;

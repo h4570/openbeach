@@ -1,5 +1,8 @@
 #pragma once
 
+#include "game/ui/media_pack.h"
+
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -33,6 +36,20 @@ template<class Track, class Rand> void Shuffle(Track** items, int count, Rand&& 
         items[i] = items[j];
         items[j] = picked;
     }
+}
+
+// Keep the existing number of game draws regardless of how many mod tracks participate in the shuffle.
+template<class Track, class Rand, class MusicRand> void ShuffleWithModTracks(Track** items, int count, Rand&& rand, MusicRand&& musicRand)
+{
+    if (count <= 1) return;
+    const auto ordinary =
+            std::count_if(items, items + count, [](const Track* track) { return track->directory != media_pack::kModTrackDirectory; });
+    int gameDraws = std::max(0, static_cast<int>(ordinary) - 1);
+    Shuffle(items, count, [&] {
+        if (gameDraws == 0) return musicRand();
+        --gameDraws;
+        return rand();
+    });
 }
 
 // Playlist::MoveUp(index): swaps with the previous track; `current` follows its track. No-op for index <= 0.

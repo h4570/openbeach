@@ -7,6 +7,7 @@ the DSL commands and the actions.
 | Topic | What it covers |
 |---|---|
 | [mods.md](mods.md) | Mods as packages: the `mod.json` manifest, the activation setting, the layers of the resolver, the start-up check, text and catalog patches, saves and replays, and the tests that cover them. |
+| [music.md](music.md) | Add day and night MP3 tracks, replace soundtrack files, and see how playlist edits survive mod changes. |
 | [buildings.md](buildings.md) | Building records (`obl.building` v2), own icon/preview sprites, behaviors open to mods, and `tools/make_sprite.py`. |
 | [guest-needs.md](guest-needs.md) | Experimental: mod-defined guest needs (`obl.guest_need` v1), guest-set preferences/limits, serving buildings, panel text, scripts, and save/hash rules. |
 | [data-patches.md](data-patches.md) | Set or merge a member, address an array by key, append records, and resolve conflicts between mods. |
