@@ -137,6 +137,6 @@ Run `tools/make_sprite.py` to convert PNG frames into an indexed `obl.sprite` v1
 - `--spec <file.json>` builds multi-animation sprites from a JSON description.
 - `--scale N` sets the number of texture pixels per logical unit for the sprite. Use a positive finite number, such as
   `2` for a 96×96 PNG with a logical size of 48×48. A JSON spec can set a top-level `"scale"`, which `--scale` overrides.
-  The tool writes the original pixel dimensions and hotspot offsets and omits `scale` at 1×. The engine currently reads
-  this metadata and renders at the original pixel dimensions.
+  The tool writes the source pixel dimensions and hotspot offsets and omits `scale` at 1×. The engine currently reads
+  this metadata and renders at the stored pixel dimensions.
 - All frames in an animation must share the same pixel dimensions; mismatched sizes are refused with an error.
