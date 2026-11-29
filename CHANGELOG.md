@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.16.0](https://github.com/h4570/openbeach/compare/v1.15.0...v1.16.0) (2026-11-29)
+
+
+### Features
+
+* **game:** add mod headroom for all catalog categories ([#221](https://github.com/h4570/openbeach/issues/221)) ([84779a5](https://github.com/h4570/openbeach/commit/84779a559b8c088a229789d7960820f4d3aa8ab9))
+* **game:** allow mods to add music tracks ([#222](https://github.com/h4570/openbeach/issues/222)) ([8cfe361](https://github.com/h4570/openbeach/commit/8cfe361e355d53b105a45d2ea25aa95a3a85394a))
+* **game:** expand the free l0 pack ([#227](https://github.com/h4570/openbeach/issues/227)) ([cb57013](https://github.com/h4570/openbeach/commit/cb5701328d5121d7b05ad7a93ae7e74244d2b1b4))
+* **game:** let mods add scenario sets beside the campaign ([#199](https://github.com/h4570/openbeach/issues/199)) ([765acd9](https://github.com/h4570/openbeach/commit/765acd98d758d1f954cfba88e8d09e03225e89c8)), closes [#196](https://github.com/h4570/openbeach/issues/196)
+* **game:** list mod scenarios in the scenario menu ([#201](https://github.com/h4570/openbeach/issues/201)) ([56b8273](https://github.com/h4570/openbeach/commit/56b8273ca6896729275c0dbf206e4872ea315d04)), closes [#197](https://github.com/h4570/openbeach/issues/197)
+* **game:** support scaled HD depth, lightmap, and shadow planes ([#231](https://github.com/h4570/openbeach/issues/231)) ([0079f17](https://github.com/h4570/openbeach/commit/0079f174bdc5eb84a938aa0e669506c469a13d67))
+* **game:** support scaled HD UI sprites and screen images ([#226](https://github.com/h4570/openbeach/issues/226)) ([9b02f2c](https://github.com/h4570/openbeach/commit/9b02f2c7f52f21e34e11f2559a988bc2e5fc0c85))
+* **game:** support scaled HD world sprites, hotspots, and picking ([#229](https://github.com/h4570/openbeach/issues/229)) ([d110a2a](https://github.com/h4570/openbeach/commit/d110a2a6f8715d9857489c7e8b9115a172d1dc73))
+* **tools:** add scale metadata to authored sprites ([#220](https://github.com/h4570/openbeach/issues/220)) ([ceb5ea1](https://github.com/h4570/openbeach/commit/ceb5ea135bd58f1258fc0c998f44f7bc12076c06))
+
+
+### Bug Fixes
+
+* **game:** tear down game subsystems in dependency order on exit ([#240](https://github.com/h4570/openbeach/issues/240)) ([829f93b](https://github.com/h4570/openbeach/commit/829f93b1c04de87f98d15e0c21b19f02f5eab76c))
+* **platform:** keep nearest scaling on the software renderer ([#219](https://github.com/h4570/openbeach/issues/219)) ([a400e17](https://github.com/h4570/openbeach/commit/a400e17a76283f7cbd5c58b550807f9702d26d4c))
+* **platform:** keep pixel fonts even at fractional window scales ([#215](https://github.com/h4570/openbeach/issues/215)) ([bd31da3](https://github.com/h4570/openbeach/commit/bd31da384b28c6df1341a856e7511f56e82a1533)), closes [#213](https://github.com/h4570/openbeach/issues/213)
+* **saves:** keep guest missed-desire and souvenir flags on reload ([#218](https://github.com/h4570/openbeach/issues/218)) ([398ff97](https://github.com/h4570/openbeach/commit/398ff97003be373de873d9b3de4878c4a9837e10))
+
+
+### Performance Improvements
+
+* **game:** avoid post-intro freeze and redundant mod sprite probes ([#204](https://github.com/h4570/openbeach/issues/204)) ([1d778d5](https://github.com/h4570/openbeach/commit/1d778d51ec690ffcc7c02b7b20ca50ec8ae67465)), closes [#202](https://github.com/h4570/openbeach/issues/202)
+
 ## [1.15.0](https://github.com/h4570/openbeach/compare/v1.14.0...v1.15.0) (2026-11-27)
 
 
