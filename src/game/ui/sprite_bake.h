@@ -431,6 +431,7 @@ void BakeDepthScaled(Env& env, const PixelRect& rect, int blockX, int blockY, in
     const auto colorTex = DecodeBakeRle(frames.colour, frames.colourWidth, frames.colourHeight);
     const bool hasDepth = frames.depth && frames.depthWidth > 0 && frames.depthHeight > 0;
     const auto depthTex = hasDepth ? DecodeBakeRle(frames.depth, frames.depthWidth, frames.depthHeight) : std::vector<uint16_t>{};
+    const bool sameDepthSize = hasDepth && frames.depthWidth == frames.colourWidth && frames.depthHeight == frames.colourHeight;
 
     for (int ly = y0; ly < y1; ++ly) {
         const int rowPosition = offsetY + ly;
@@ -438,8 +439,10 @@ void BakeDepthScaled(Env& env, const PixelRect& rect, int blockX, int blockY, in
         const uint16_t* colorRow = colorTex.data() + static_cast<size_t>(sy) * static_cast<size_t>(frames.colourWidth);
         const uint16_t* depthRow = nullptr;
         if (hasDepth) {
-            const int dy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * frames.depthHeight / frames.logicalHeight), 0,
-                    frames.depthHeight - 1);
+            const int dy = sameDepthSize
+                    ? sy
+                    : std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * frames.depthHeight / frames.logicalHeight), 0,
+                              frames.depthHeight - 1);
             depthRow = depthTex.data() + static_cast<size_t>(dy) * static_cast<size_t>(frames.depthWidth);
         }
         for (int lx = x0; lx < x1; ++lx) {
@@ -448,8 +451,10 @@ void BakeDepthScaled(Env& env, const PixelRect& rect, int blockX, int blockY, in
             if (!cell) continue;
             uint8_t sample = 0;
             if (depthRow) {
-                const int dx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * frames.depthWidth / frames.logicalWidth), 0,
-                        frames.depthWidth - 1);
+                const int dx = sameDepthSize
+                        ? sx
+                        : std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * frames.depthWidth / frames.logicalWidth), 0,
+                                  frames.depthWidth - 1);
                 if (const uint16_t dcell = depthRow[dx]) sample = static_cast<uint8_t>(dcell & 0xffu);
             }
             const int position = lx + offsetX;
@@ -478,6 +483,7 @@ void BakeGhostScaled(Env& env, const PixelRect& rect, int blockX, int blockY, in
     const auto colorTex = DecodeBakeRle(frames.colour, frames.colourWidth, frames.colourHeight);
     const bool hasDepth = frames.depth && frames.depthWidth > 0 && frames.depthHeight > 0;
     const auto depthTex = hasDepth ? DecodeBakeRle(frames.depth, frames.depthWidth, frames.depthHeight) : std::vector<uint16_t>{};
+    const bool sameDepthSize = hasDepth && frames.depthWidth == frames.colourWidth && frames.depthHeight == frames.colourHeight;
 
     const int bs = env.BlockSize();
     for (int ly = y0; ly < y1; ++ly) {
@@ -488,8 +494,10 @@ void BakeGhostScaled(Env& env, const PixelRect& rect, int blockX, int blockY, in
         const uint16_t* colorRow = colorTex.data() + static_cast<size_t>(sy) * static_cast<size_t>(frames.colourWidth);
         const uint16_t* depthRow = nullptr;
         if (hasDepth) {
-            const int dy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * frames.depthHeight / frames.logicalHeight), 0,
-                    frames.depthHeight - 1);
+            const int dy = sameDepthSize
+                    ? sy
+                    : std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * frames.depthHeight / frames.logicalHeight), 0,
+                              frames.depthHeight - 1);
             depthRow = depthTex.data() + static_cast<size_t>(dy) * static_cast<size_t>(frames.depthWidth);
         }
         for (int lx = 0; lx < frames.logicalWidth; ++lx) {
@@ -498,8 +506,10 @@ void BakeGhostScaled(Env& env, const PixelRect& rect, int blockX, int blockY, in
             if (!cell) continue;
             uint8_t sample = 0;
             if (depthRow) {
-                const int dx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * frames.depthWidth / frames.logicalWidth), 0,
-                        frames.depthWidth - 1);
+                const int dx = sameDepthSize
+                        ? sx
+                        : std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * frames.depthWidth / frames.logicalWidth), 0,
+                                  frames.depthWidth - 1);
                 if (const uint16_t dcell = depthRow[dx]) sample = static_cast<uint8_t>(dcell & 0xffu);
             }
             const int x = offsetX + lx;

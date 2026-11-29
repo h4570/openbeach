@@ -31,12 +31,13 @@
 //     int32_t BlockSize()                                       [mask] the map view's block size, the divisor of the cells
 // bool Intersect(const Rect& a, const Rect& b, Rect& out) [mask] rectangle intersection (out is written only on overlap)
 //     int32_t BuildingCount() / Entity* BuildingAt(i)       [mask] ObjectManager's building list (a read at index == count is allowed)
-//     void CopyRle(dst, runs, pitch, xBytes, y, w, h, Rect* clip)   [mask] run-length copy into 32-bit pixels
+//     void CopyRle(dst, runs, pitch, xBytes, y, w, h, Rect* clip)   [mask] run-length clear into light buffer
+//     void CopyRleScaled(dst, runs, pitch, xBytes, y, w, h, Rect* clip, scale) [mask] scaled run-length clear
 //     void Bake(S*, world, a, c) / Preview(S*, world, a, c, ghost) / PreviewAlt(S*, world, a, c, progress, lower)
 //     void InWorld(S*, world, time) / Clipped(S*, x, y, depth, time)
 //     bool ClipRect(int* x, int* y, int* l, int* t, int* w, int* h)         renderer clip
 //     uint8_t* Frame(SpriteAnim*, int frame, int direction)               frame pixels of an animation
-//     void Blit(dst, frame, palette, pitch, x, y, w, h, l, t, cw, ch) / BlitZoomOut(...)
+//     void Blit(dst, frame, palette, pitch, x, y, w, h, l, t, cw, ch) / BlitZoomOut(...) / BlitScaled(...)
 //     SpriteInstance* CreateSprite(const char*) / void ReleaseSprite(SpriteInstance*)
 //     renderer: LightsDirty() (m_lightsDirty = 1, m_lightsDirtyFrom = 0), RenderLights() (m_lightsEnabled), ZoomLevel(), ZoomScale(), Width(), Height(),
 //               LightBuffer(), Palette(); gui/map: ForgetKey() (the GUI forgets its key focus), WorldToInt(world, &x, &y), SetCameraPos(x, y), StopCamera(),
@@ -240,8 +241,8 @@ template<class Env> void DrawLightMask(Env& env, Building& b, uint8_t* lightBuff
     int32_t x = screen[0] + camX;
     int32_t y = screen[1] + camY;
     x += env.DrawOffsetX(&sprite);
-    y += Anim(sprite).m_hotspotY;
-    const screen::Rect own{x, y, static_cast<int32_t>(Anim(sprite).m_width) + x, static_cast<int32_t>(Anim(sprite).m_height) + y};
+    y += sprite.m_sprite->LogicalHotspotY(&Anim(sprite));
+    const screen::Rect own{x, y, sprite.m_sprite->LogicalWidth(&Anim(sprite)) + x, sprite.m_sprite->LogicalHeight(&Anim(sprite)) + y};
     const screen::Rect view{camX, camY, width + camX, height + camY};
     screen::Rect scratch;
     if (!env.Intersect(own, view, scratch)) return;
@@ -261,9 +262,9 @@ template<class Env> void DrawLightMask(Env& env, Building& b, uint8_t* lightBuff
         int32_t litX = at[0] + camX;
         int32_t litY = at[1] + camY;
         litX += env.DrawOffsetX(&lit);
-        litY += Anim(lit).m_hotspotY;
+        litY += lit.m_sprite->LogicalHotspotY(&Anim(lit));
         const screen::Rect litRect{
-                litX, litY, static_cast<int32_t>(Anim(lit).m_width) + litX, static_cast<int32_t>(Anim(lit).m_height) + litY};
+                litX, litY, lit.m_sprite->LogicalWidth(&Anim(lit)) + litX, lit.m_sprite->LogicalHeight(&Anim(lit)) + litY};
         screen::Rect clip;
         if (env.Intersect(own, litRect, clip)) {
             // The overlap in the pixels of this building's rectangle, then where it lands in the buffer.
@@ -289,10 +290,16 @@ template<class Env> void DrawLightMask(Env& env, Building& b, uint8_t* lightBuff
             if (clip.left == clip.right || clip.top == clip.bottom) continue;
             SpriteAnim* pick = sprite.m_sprite->m_anims[b.m_pickOffset];
             uint8_t* frame = env.Frame(pick, sprite.m_frameIndex, sprite.m_direction);
-            const int32_t pickWidth = Anim(sprite).m_width, pickHeight = Anim(sprite).m_height;
-            if (clip.bottom > pickHeight) clip.bottom = pickHeight;
-            if (clip.right > pickWidth) clip.right = pickWidth;
-            env.CopyRle(lightBuffer, frame, width, dstX, dstY, pickWidth, pickHeight, &clip);
+            const SpriteAnim& pickAnim = Anim(sprite);
+            const int32_t logicalPickW = sprite.m_sprite->LogicalWidth(&pickAnim);
+            const int32_t logicalPickH = sprite.m_sprite->LogicalHeight(&pickAnim);
+            if (clip.bottom > logicalPickH) clip.bottom = logicalPickH;
+            if (clip.right > logicalPickW) clip.right = logicalPickW;
+            if (sprite.m_sprite->IsScaled())
+                env.CopyRleScaled(
+                        lightBuffer, frame, width, dstX, dstY, pickAnim.m_width, pickAnim.m_height, &clip, sprite.m_sprite->m_scale);
+            else
+                env.CopyRle(lightBuffer, frame, width, dstX, dstY, logicalPickW, logicalPickH, &clip);
         }
         SetAnim(lit, previous);
     }
@@ -380,23 +387,28 @@ template<class Env> void DrawLightMap(Env& env, Building& b, SpriteInstance& spr
 {
     SetAnim(sprite, b.m_lightMapOffset);
     const int32_t offset = env.DrawOffsetX(&sprite);
-    const int32_t hotspotY = Anim(sprite).m_hotspotY;
+    const int32_t hotspotY = sprite.m_sprite->LogicalHotspotY(&Anim(sprite));
     int32_t screen[2];
     env.WorldToScreen(screen, b.m_WorldXYZ);
     int32_t x = screen[0] + offset;
     int32_t y = screen[1] + hotspotY;
     int32_t left = 0, top = 0;
-    int32_t width = Anim(sprite).m_width;
-    int32_t height = Anim(sprite).m_height;
+    int32_t width = sprite.m_sprite->LogicalWidth(&Anim(sprite));
+    int32_t height = sprite.m_sprite->LogicalHeight(&Anim(sprite));
     if (env.ClipRect(&x, &y, &left, &top, &width, &height)) {
         SpriteAnim& anim = Anim(sprite);
         uint8_t* frame = env.Frame(&anim, sprite.m_frameIndex, sprite.m_direction);
         const int32_t zoom = env.ZoomLevel();
-        const int32_t animWidth = Anim(sprite).m_width, animHeight = Anim(sprite).m_height;
-        if (zoom == 1 || zoom == 0)
+        const int32_t animWidth = anim.m_width, animHeight = anim.m_height;
+        if (sprite.m_sprite->IsScaled()) {
+            if (zoom == 0 || zoom == 1 || zoom == 2)
+                env.BlitScaled(lightBuffer, frame, env.Width(), x, y, animWidth, animHeight, left, top, width, height, zoom == 2,
+                        sprite.m_sprite->m_scale);
+        } else if (zoom == 1 || zoom == 0) {
             env.Blit(lightBuffer, frame, env.Palette(), env.Width(), x, y, animWidth, animHeight, left, top, width, height);
-        else if (zoom == 2)
+        } else if (zoom == 2) {
             env.BlitZoomOut(lightBuffer, frame, env.Palette(), env.Width(), x, y, animWidth, animHeight, left, top, width, height);
+        }
     }
     SetAnim(sprite, 0);
 }
