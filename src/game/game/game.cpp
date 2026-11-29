@@ -328,13 +328,6 @@ template<class T, void (*Destructor)(T*)> void DestroyNew(T* object)
     Destructor(object);
     delete object;
 }
-template<class T> void End(game::Member<T>& member)
-{
-    if (T* object = member.get()) {
-        member.get_deleter()(object);
-        member.release();
-    }
-}
 
 void Destruct(Game* game)
 {
@@ -344,17 +337,7 @@ void Destruct(Game* game)
         Save(game);
         settings_store::Save(*game->m_settings);
     }
-    End(game->m_settings);
-    End(game->m_textTable);
-    for (auto& state : game->m_states) state.reset();
-    End(game->m_guiManager);
-    End(game->m_sound);
-    End(game->m_loopSounds);
-    End(game->m_debugFont);
-    End(game->m_cursor);
-    End(game->m_input);
-    End(game->m_renderer);
-    End(game->m_spriteBank);
+    game->DestroySubsystems();
     mods::dev::Stop();
     // The object itself (scenario names, save-slot records) ends with the context's unique_ptr (game_api::Destroy).
 }

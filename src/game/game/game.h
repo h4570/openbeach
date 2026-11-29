@@ -44,6 +44,16 @@ template<class T> struct MemberDeleter {
 };
 template<class T> using Member = std::unique_ptr<T, MemberDeleter<T>>;
 
+// Runs the deleter while the member still points at the object, then empties it: GetRenderer()/GetInput()/GetCursor()
+// still answer during the object's own destructor.
+template<class T> inline void EndMember(Member<T>& member)
+{
+    if (T* object = member.get()) {
+        member.get_deleter()(object);
+        member.release();
+    }
+}
+
 struct GameClock {
     uint32_t m_startTick; // GetTickCount at construction
     int m_fps; // frames of the last whole second
@@ -69,6 +79,26 @@ struct ProfileTimer {
 enum class GameStateId : int { WorldTest, MainMenu, Intro, ExitGame, ResetGame, LoadGame, GameWon, Count };
 
 struct Game {
+    Game() = default;
+    ~Game() { DestroySubsystems(); }
+
+    // Subsystems end in a fixed dependency order, both on normal shutdown (game::Destruct) and when process exit
+    // destroys the static context directly (e.g. FatalError -> std::exit).
+    void DestroySubsystems()
+    {
+        EndMember(m_settings);
+        EndMember(m_textTable);
+        for (auto& state : m_states) state.reset();
+        EndMember(m_guiManager);
+        EndMember(m_sound);
+        EndMember(m_loopSounds);
+        EndMember(m_debugFont);
+        EndMember(m_cursor);
+        EndMember(m_input);
+        EndMember(m_renderer);
+        EndMember(m_spriteBank);
+    }
+
     GameState* m_currentState;
     GameState* m_nextState;
     std::array<std::unique_ptr<GameState>, static_cast<size_t>(GameStateId::Count)> m_states;
