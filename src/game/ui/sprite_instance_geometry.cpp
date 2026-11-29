@@ -25,19 +25,21 @@ Anim* CurrentAnim(const Instance* instance)
     return instance->m_sprite->m_anims[instance->m_animIndex];
 }
 
-AnimMetrics MetricsOf(const Anim* anim)
+AnimMetrics MetricsOf(const ui::Sprite* sprite, const Anim* anim)
 {
-    return {anim->m_hotspotX, anim->m_hotspotY, anim->m_width, anim->m_height, anim->m_name ? anim->m_name[0] : '\0'};
+    return {sprite->LogicalHotspotX(anim), sprite->LogicalHotspotY(anim), sprite->LogicalWidth(anim), sprite->LogicalHeight(anim),
+            anim->m_name ? anim->m_name[0] : '\0'};
 }
 
 int DrawOffsetX(const Instance* instance)
 {
+    const ui::Sprite* sprite = instance->m_sprite;
     const Anim* anim = CurrentAnim(instance);
-    const AnimMetrics current = MetricsOf(anim);
-    const int type = instance->m_sprite->m_type;
+    const AnimMetrics current = MetricsOf(sprite, anim);
+    const int type = sprite->m_type;
     AnimMetrics first{};
     const bool needsFirst = render_geometry::UsesFirstAnim(type, instance->m_direction, current.nameFirst);
-    if (needsFirst) first = MetricsOf(instance->m_sprite->m_anims[0]);
+    if (needsFirst) first = MetricsOf(sprite, sprite->m_anims[0]);
     int offset = 0;
     if (!render_geometry::DrawOffsetX(type, instance->m_direction, current, needsFirst ? &first : nullptr, &offset))
         return static_cast<int>(reinterpret_cast<intptr_t>(instance));
@@ -49,8 +51,8 @@ void AnchorRect(const Instance* instance, int rect[4], const float* world)
     ui::MapView* view = GetMapView();
     int screen[2];
     view->WorldToScreen(world, screen);
-    const render_geometry::Rect r = render_geometry::AnchorRect(
-            {screen[0], screen[1]}, view->m_cameraX, view->m_cameraY, DrawOffsetX(instance), MetricsOf(CurrentAnim(instance)));
+    const render_geometry::Rect r = render_geometry::AnchorRect({screen[0], screen[1]}, view->m_cameraX, view->m_cameraY,
+            DrawOffsetX(instance), MetricsOf(instance->m_sprite, CurrentAnim(instance)));
     rect[0] = r.left;
     rect[1] = r.top;
     rect[2] = r.right;
@@ -80,7 +82,7 @@ WorldPos ComputeWorldPos(const Instance* instance, const float* world)
     view->WorldToScreen(world, screen);
     WorldPos pos;
     pos.x = screen[0] + DrawOffsetX(instance);
-    pos.y = screen[1] + CurrentAnim(instance)->m_hotspotY;
+    pos.y = screen[1] + instance->m_sprite->LogicalHotspotY(CurrentAnim(instance));
     const uint32_t mapDepth = view->GetDepth(world);
     const uint16_t tileDepth = instance->m_sprite->m_type == render_geometry::kTypeActor ? ActorTileDepthOffset(view, world) : 0;
     pos.depth = static_cast<int16_t>(render_geometry::DrawDepth(mapDepth, tileDepth));

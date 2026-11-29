@@ -59,8 +59,8 @@ RectQuery QueryOf(MapView* view, const object::Base* object)
     auto* instance = static_cast<SpriteInstance*>(object->m_sprite);
     const int offsetX = (instance)->GetDrawOffsetX();
     const SpriteAnim* anim = instance->m_sprite->m_anims[instance->m_animIndex];
-    return map_culling::ObjectQuery(
-            mapX, mapY, terrainHeight, view->m_cameraX, view->m_cameraY, offsetX, anim->m_hotspotY, anim->m_width, anim->m_height);
+    return map_culling::ObjectQuery(mapX, mapY, terrainHeight, view->m_cameraX, view->m_cameraY, offsetX,
+            instance->m_sprite->LogicalHotspotY(anim), instance->m_sprite->LogicalWidth(anim), instance->m_sprite->LogicalHeight(anim));
 }
 
 bool CullQuery(MapView* view, const object::Base* object)

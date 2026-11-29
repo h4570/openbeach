@@ -467,3 +467,65 @@ OBL_TEST_CASE("Iso tile mask follows symmetric 2:1 diamond geometry")
     OBL_CHECK_EQ(IsoTileMask(-1), 0);
     OBL_CHECK_EQ(IsoTileMask(kTileMaskStride * kTileMaskHeight), 0);
 }
+
+OBL_TEST_CASE("sprite_bake.scaled_2x_depth_and_colour_match_1x_logical_bake")
+{
+    const uint8_t color1x[]{2, 1, 2, static_cast<uint8_t>(-1), 1, 3};
+    const uint8_t depth1x[]{2, 10, 20, static_cast<uint8_t>(-1), 1, 30};
+    const uint8_t color2x[]{
+            4,
+            1,
+            1,
+            2,
+            2,
+            4,
+            1,
+            1,
+            2,
+            2,
+            static_cast<uint8_t>(-2),
+            2,
+            3,
+            3,
+            static_cast<uint8_t>(-2),
+            2,
+            3,
+            3,
+    };
+    const uint8_t depth2x[]{
+            4,
+            10,
+            10,
+            20,
+            20,
+            4,
+            10,
+            10,
+            20,
+            20,
+            static_cast<uint8_t>(-2),
+            2,
+            30,
+            30,
+            static_cast<uint8_t>(-2),
+            2,
+            30,
+            30,
+    };
+    uint16_t palette[256] = {};
+    palette[1] = 0x1111;
+    palette[2] = 0x2222;
+    palette[3] = 0x3333;
+
+    FakeEnv env1x, env2x, env1xDepth;
+    BakeDepth(env1x, {0, 0, 2, 2}, 0, 0, 4, 5, 2.0f, 0x0200, {color1x, depth1x, palette, 2});
+    BakeDepthScaled(env2x, {0, 0, 2, 2}, 0, 0, 4, 5, 2.0f, 0x0200, {color2x, depth2x, palette, 4, 4, 4, 4, 2, 2, 2.0});
+    BakeDepthScaled(env1xDepth, {0, 0, 2, 2}, 0, 0, 4, 5, 2.0f, 0x0200, {color2x, depth1x, palette, 4, 4, 2, 2, 2, 2, 2.0});
+    OBL_CHECK(env2x.m_views == env1x.m_views);
+    OBL_CHECK(env1xDepth.m_views == env1x.m_views);
+
+    FakeEnv col1x, col2x;
+    BakeColour(col1x, {0, 0, 2, 2}, 0, 0, 4, 5, 0x0201, {color1x, palette, 2, -1, kHalf, kQuarter});
+    BakeColourScaled(col2x, {0, 0, 2, 2}, 0, 0, 4, 5, 0x0201, {color2x, palette, 4, 4, 2, 2, -1, kHalf, kQuarter, 2.0});
+    OBL_CHECK(col2x.m_views == col1x.m_views);
+}

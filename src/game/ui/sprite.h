@@ -48,6 +48,8 @@ struct Sprite {
     uint8_t m_buildingExtra[4];
     double m_scale;
 
+    bool IsScaled() const { return m_scale != 1.0 && m_scale > 0.0; }
+
     int LogicalWidth(const SpriteAnim* anim) const
     {
         if (!anim) return 0;

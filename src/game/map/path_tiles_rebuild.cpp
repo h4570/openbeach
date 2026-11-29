@@ -70,9 +70,9 @@ struct GameEnv {
     {
         const SpriteInstance& sprite = *SpriteOf(handle);
         const ui::SpriteAnim& anim = *sprite.m_sprite->m_anims[sprite.m_animIndex];
-        hotspotY = static_cast<int>(anim.m_hotspotY);
-        width = static_cast<int>(anim.m_width);
-        height = static_cast<int>(anim.m_height);
+        hotspotY = sprite.m_sprite->LogicalHotspotY(&anim);
+        width = sprite.m_sprite->LogicalWidth(&anim);
+        height = sprite.m_sprite->LogicalHeight(&anim);
     }
     object::Base** Scenery(uint32_t& count)
     {

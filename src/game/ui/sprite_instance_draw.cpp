@@ -41,13 +41,8 @@ bool Clip(const Instance* instance, Plan* plan)
 {
     const Anim* anim = CurrentAnim(instance);
     plan->left = plan->top = 0;
-    if (instance->m_sprite->m_type == sprite_draw::kTypeUi && instance->m_sprite->m_scale != 1.0 && instance->m_sprite->m_scale > 0.0) {
-        plan->right = instance->m_sprite->LogicalWidth(anim);
-        plan->bottom = instance->m_sprite->LogicalHeight(anim);
-    } else {
-        plan->right = anim->m_width;
-        plan->bottom = anim->m_height;
-    }
+    plan->right = instance->m_sprite->LogicalWidth(anim);
+    plan->bottom = instance->m_sprite->LogicalHeight(anim);
     plan->draws =
             obl::ui::renderer::ClipRect(game::GetRenderer(), &plan->x, &plan->y, &plan->left, &plan->top, &plan->right, &plan->bottom) != 0;
     return plan->draws;
@@ -72,7 +67,7 @@ Plan PlanInWorld(const Instance* instance, const float* world)
     view->WorldToScreen(world, screen);
     Plan plan;
     plan.x = screen[0] + instance->GetDrawOffsetX();
-    plan.y = screen[1] + CurrentAnim(instance)->m_hotspotY;
+    plan.y = screen[1] + instance->m_sprite->LogicalHotspotY(CurrentAnim(instance));
     if (!Clip(instance, &plan)) return plan;
     const uint32_t mapDepth = view->GetDepth(world);
     const uint16_t tileDepth = instance->m_sprite->m_type == render_geometry::kTypeActor ? ActorTileDepthOffset(view, world) : 0;

@@ -105,7 +105,7 @@ struct GameEnv {
     int32_t HotspotY()
     {
         const SpriteInstance* sprite = SpriteOf(guest);
-        return sprite->m_sprite->m_anims[sprite->m_animIndex]->m_hotspotY;
+        return sprite->m_sprite->LogicalHotspotY(sprite->m_sprite->m_anims[sprite->m_animIndex]);
     }
     void FirstOpaquePixel(int32_t& x, int32_t& y)
     {

@@ -21,6 +21,7 @@ void UiScaled(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRec
 void UiScaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, double scale);
 // Type2 retains depth and marks the first literal after each gap with the source width.
 void Type2(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect);
+void Type2Scaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, double scale);
 // Byte RLE takes max(dst, int(sample)-24), without wrapping negative samples.
 void RleToBytes(uint8_t* dst, const uint8_t* rle, RleRect rect, bool zoom);
 // Positive controls clear bytes; there is no literal payload.
@@ -28,11 +29,17 @@ void RleClear(uint8_t* dst, const uint8_t* runs, RleRect rect);
 void MaxBytes(uint8_t* dst, const uint8_t* src, RleRect rect);
 void Translucent(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks);
 void Translucent(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks);
+void TranslucentScaled(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks, double scale);
+void TranslucentScaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks, double scale);
 uint16_t Blend(uint8_t index, uint16_t background, const uint16_t* palette, Masks masks);
 
 // depthFrame follows encoded RLE offsets, including control bytes and literal payloads.
 void Ramp(uint32_t* dst, const uint8_t* rle, const uint8_t* depthFrame, const uint16_t* palette, RleRect rect, uint32_t depth,
         float depthPerPixel, Masks masks, bool ghost, bool zoom);
+// Scaled depth-ramp draw: rect.width/height are color texture pixels; depthWidth/depthHeight are depth texture pixels
+// (null depthFrame or zero dimensions fall back to depth sample 0); rect.left/top/right/bottom are logical clip bounds.
+void RampScaled(uint32_t* dst, const uint8_t* rle, const uint8_t* depthFrame, int depthWidth, int depthHeight, const uint16_t* palette,
+        RleRect rect, uint32_t depth, float depthPerPixel, Masks masks, bool ghost, bool zoom, double scale);
 // Shadow runs have no literal payload, unlike the palette-based RLE families.
 void Shadow(uint32_t* dst, const uint8_t* runs, RleRect rect, uint32_t depth, Masks masks, bool zoom);
 
@@ -54,6 +61,9 @@ enum class DepthKind { Actor, Keyline, Type12, Lit };
 // Light pitch is independent of color pitch. Zoom coordinates are still in source-scale pixels.
 void Depth(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, uint32_t depth, int slant, Masks masks, DepthKind kind,
         bool zoom = false, uint16_t keyline = 0, uint8_t* light = nullptr, int lightPitch = 0);
+// Scaled depth-tested draw: rect.width/height are texture pixels; rect.left/top/right/bottom and slant are in logical coordinates.
+void DepthScaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, uint32_t depth, int slant, Masks masks,
+        DepthKind kind, double scale, bool zoom = false, uint16_t keyline = 0, uint8_t* light = nullptr, int lightPitch = 0);
 
 struct BitmapRect {
     int srcPitch, dstPitch, srcX, srcY, dstX, dstY, width, height;

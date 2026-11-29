@@ -193,3 +193,31 @@ OBL_TEST_CASE("sprite_scan.find_first_opaque_on_random_frames_is_the_first_liter
         }
     }
 }
+
+OBL_TEST_CASE("sprite_scan.hit_test_scaled_2x_matches_logical_silhouette")
+{
+    // Logical 3x2 silhouette:
+    // row 0: [opaque, trans, opaque]
+    // row 1: [trans, opaque, trans]
+    // Scaled 2x -> 6x4 texture:
+    const std::vector<Row> rows2x = {
+            {2, -2, 2},
+            {2, -2, 2},
+            {-2, 2, -2},
+            {-2, 2, -2},
+    };
+    const bool expected[2][3] = {
+            {true, false, true},
+            {false, true, false},
+    };
+    for (bool mask : {false, true}) {
+        const auto frame = Encode(rows2x, mask);
+        for (int ly = 0; ly < 2; ++ly)
+            for (int lx = 0; lx < 3; ++lx) OBL_CHECK_EQ(HitTestScaled(frame.data(), 6, 4, lx, ly, 2.0, mask), expected[ly][lx]);
+        // Out of logical bounds must never hit.
+        OBL_CHECK(!HitTestScaled(frame.data(), 6, 4, -1, 0, 2.0, mask));
+        OBL_CHECK(!HitTestScaled(frame.data(), 6, 4, 3, 0, 2.0, mask));
+        OBL_CHECK(!HitTestScaled(frame.data(), 6, 4, 0, -1, 2.0, mask));
+        OBL_CHECK(!HitTestScaled(frame.data(), 6, 4, 0, 2, 2.0, mask));
+    }
+}

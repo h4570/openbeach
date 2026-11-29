@@ -47,15 +47,15 @@ template<class Env> bool CursorInFrame(const object::Base& object, Env& env)
     int32_t screen[2];
     env.WorldToScreen(world, screen);
     auto& sprite = *static_cast<SpriteInstance*>(object.m_sprite);
+    const SpriteAnim& anim = CurrentAnim(sprite);
     const int32_t left = screen[0] + env.DrawOffsetX(sprite);
-    const int32_t top = screen[1] + CurrentAnim(sprite).m_hotspotY;
+    const int32_t top = screen[1] + sprite.m_sprite->LogicalHotspotY(&anim);
     int32_t cursorX, cursorY;
     env.Cursor(cursorX, cursorY);
     const double zoom = env.Zoom();
     const int32_t x = static_cast<int32_t>(static_cast<double>(cursorX) / zoom) - left;
     const int32_t y = static_cast<int32_t>(static_cast<double>(cursorY) / zoom) - top;
-    const SpriteAnim& anim = CurrentAnim(sprite);
-    if (x < 0 || x >= anim.m_width || y < 0 || y >= anim.m_height) return false;
+    if (x < 0 || x >= sprite.m_sprite->LogicalWidth(&anim) || y < 0 || y >= sprite.m_sprite->LogicalHeight(&anim)) return false;
     return env.SpriteHitTest(sprite, x, y);
 }
 
