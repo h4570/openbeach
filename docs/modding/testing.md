@@ -49,6 +49,11 @@ again (the script starts, stops and starts again), `l0_mod_screen_conflicts.txt`
 conflicting pairs, and `l0_mod_install.txt` installs and removes a ZIP through the screen. The screen is only reachable from the main
 menu, so a world mod switched on there applies on the next start (`l0_mod_screen.txt` checks the note).
 
+## HD assets
+`tests/l0_mod_hd_sprites.txt` (`tests/mods/l0_hd_sprites/`) replaces the L0 play button with a 2x sprite and compares the run's
+world hashes with the unmodded L0 trace, through `@golden`. The mod's sprite is made from synthetic PNGs with
+`tools/make_sprite.py --scale 2`; [hd-assets.md](reference/hd-assets.md) describes the format.
+
 ## Frame budget
 `tests/l0_mods_frame_budget.txt` steps 500 fixed frames with the combined set's presentation mods active and checks the step's
 `on-frame`, `update` and `render` milliseconds (`expect-last-range`). The limits are about 15 times a Debug build's cost, so they only

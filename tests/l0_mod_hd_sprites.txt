@@ -1,0 +1,31 @@
+# The 2x HD sprite test mod tests/mods/l0_hd_sprites replaces the L0 play button with a sprite that has "scale": 2 (made by
+# tools/make_sprite.py --scale 2 from synthetic PNGs). A scale changes how a sprite is drawn, not the simulation, so the run must
+# keep the world hashes of the unmodded L0 fixture: @golden names its trace, and every checkpoint must match golden_hash_l0_s1.
+# The start-up check runs when the mod is activated, and the game stops with the mod's id if it refuses the mod.
+# @golden golden_hash_l0_s1
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_hd_sprites
+# @timeout 90
+# @gameini Language.Language=5
+# @gameini Video.ResWidth=800
+# @gameini Video.ResHeight=600
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+await frames 60
+speed 8
+# Initialize scenario-created fields before taking the first snapshot.
+step 200
+world-hash every 200
+step 200
+weather-insert 0 0.75
+step 200
+set-cash 12345.5
+step 200
+world-hash expect-same
+world-hash off
+expect-last checkpoint 4
+expect-last steps 600
+expect-last-range fields 1000 1000000
+quit

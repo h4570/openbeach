@@ -46,7 +46,8 @@ sprites/gail/d_cabaret_p1.png    further pages of a large animation
   gives texture pixels per logical unit as a positive finite number, including fractions. It defaults to `1`.
   Divide `size` and `hotspot` by `scale` to get logical coordinates. For example, at `"scale": 2` a frame of
   `[96, 96]` with hotspot `[-48, -80]` has logical size `[48, 48]` and logical hotspot `[-24, -40]`.
-  The loader reads the scale as metadata. Rendering still uses the stored pixel sizes and offsets.
+  The renderer draws in logical units: sizes, hotspots and hit tests divide by `scale`, and the texture is resampled into
+  them. A scale of 1 draws pixel for pixel. Mod authoring: [hd-assets.md](../../modding/reference/hd-assets.md).
 - The sheets hold the **unique** frames left to right, wrapping after `columns`, and continue on the next page after
   `rows` rows (absent: one page). The converter keeps pages within 4096 x 4096 pixels: one animation of the source
   has 4000 frames of 320 x 240, far beyond a single texture. `frame_map` maps
