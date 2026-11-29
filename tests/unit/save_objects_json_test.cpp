@@ -2,6 +2,7 @@
 #include "unit_test.h"
 #include "game/objects/building_events_state.h"
 #include "game/objects/building_queue_state.h"
+#include "game/objects/building_thoughts.h"
 #include "game/objects/object_building.h"
 #include "game/map/path_data.h"
 #include "game/objects/object_guest.h"
@@ -411,8 +412,7 @@ OBL_TEST_CASE("save_objects_json.building_writes_sprites_schedule_thoughts_queue
     events.m_slots[0].m_start = 20.0f;
     building->m_events = &events;
 
-    object::ThoughtEntry thought{const_cast<Char16*>(u"warm"), 7};
-    building->m_ThoughtList = {&thought};
+    AddBuildingThought(building->m_ThoughtList, u"warm", 7);
 
     object::BuildingQueue queue{};
     queue.m_ownerId = 12;

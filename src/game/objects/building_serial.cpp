@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <cstring>
 #include <cwchar>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -67,13 +68,13 @@ void BuildingLoadThoughtsJson(Building& building, const std::vector<world_save::
 {
     thought_ops::Clear(building.m_ThoughtList);
     for (const auto& thought : in) {
-        auto* entry = static_cast<ThoughtEntry*>(::operator new(sizeof(ThoughtEntry)));
+        auto entry = std::make_unique<ThoughtEntry>();
         entry->m_objectId = thought.object;
         const size_t length = thought.text.size() + 1;
-        entry->m_text = static_cast<Char16*>(::operator new(length * sizeof(Char16)));
+        entry->m_text = std::make_unique<Char16[]>(length);
         for (size_t i = 0; i + 1 < length; ++i) entry->m_text[i] = static_cast<Char16>(thought.text[i]);
         entry->m_text[length - 1] = 0;
-        building.m_ThoughtList.push_back(entry);
+        building.m_ThoughtList.push_back(std::move(entry));
     }
 }
 
@@ -95,12 +96,12 @@ std::vector<Building*> Buildings()
 // from 16 up, N entries are pushed to the front by hand, so that the list is longer than eight (save and load keep every entry).
 void PushThoughtFront(Building& building, const Char16* text, int32_t guestId)
 {
-    auto* entry = static_cast<ThoughtEntry*>(::operator new(sizeof(ThoughtEntry)));
+    auto entry = std::make_unique<ThoughtEntry>();
     entry->m_objectId = guestId;
     const size_t length = text16::Length(text);
-    entry->m_text = static_cast<Char16*>(::operator new((length + 1) * sizeof(Char16)));
-    text16::Copy(entry->m_text, text);
-    building.m_ThoughtList.push_front(entry);
+    entry->m_text = std::make_unique<Char16[]>(length + 1);
+    text16::Copy(entry->m_text.get(), text);
+    building.m_ThoughtList.push_front(std::move(entry));
 }
 
 void DriveThoughtFixture(int count)

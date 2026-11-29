@@ -20,7 +20,7 @@ struct Thoughts {
     std::vector<int32_t> Ids() const
     {
         std::vector<int32_t> ids;
-        for (const ThoughtEntry* entry : list) ids.push_back(entry->m_objectId);
+        for (const auto& entry : list) ids.push_back(entry->m_objectId);
         return ids;
     }
 };
@@ -36,9 +36,9 @@ OBL_TEST_CASE("building_thoughts.add_copies_text_newest_first")
     AddBuildingThought(t.list, u"second", 8);
     OBL_CHECK_EQ(t.list.size(), 2u);
     OBL_CHECK_EQ(t.list[0]->m_objectId, 8);
-    OBL_CHECK(obl::text16::Compare(t.list[0]->m_text, u"second") == 0);
+    OBL_CHECK(obl::text16::Compare(t.list[0]->m_text.get(), u"second") == 0);
     OBL_CHECK_EQ(t.list[1]->m_objectId, 7);
-    OBL_CHECK(obl::text16::Compare(t.list[1]->m_text, u"hello") == 0);
+    OBL_CHECK(obl::text16::Compare(t.list[1]->m_text.get(), u"hello") == 0);
 }
 
 OBL_TEST_CASE("building_thoughts.list_keeps_the_newest_eight")

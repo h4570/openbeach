@@ -320,7 +320,7 @@ OBL_TEST_CASE("a thoughts table keeps the current building as its single row")
 {
     Rig r(1);
     r.table.m_dataKind = Thoughts;
-    r.env.provider->m_ThoughtList.assign(3, nullptr);
+    r.env.provider->m_ThoughtList.resize(3);
     RefreshTable(r.table, r.env);
     OBL_CHECK(r.table.m_rows.m_end == r.table.m_rows.m_begin + 1);
     OBL_CHECK(r.table.m_rows.m_begin[0] == r.env.provider.get());

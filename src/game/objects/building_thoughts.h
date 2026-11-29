@@ -6,9 +6,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <cwchar>
+#include <memory>
 
-// AddBuildingThought and RemoveBuildingThoughts on the thought list m_ThoughtList (a std::deque of ThoughtEntry*, the newest
-// at the front; building thoughts, docs/architecture/objects.md). Entries and their texts are blocks of `operator new`, owned by the list.
+// AddBuildingThought and RemoveBuildingThoughts on the thought list m_ThoughtList (a std::deque of std::unique_ptr<ThoughtEntry>,
+// the newest at the front; building thoughts, docs/architecture/objects.md).
 namespace obl {
 
 namespace thought_ops {
@@ -17,18 +18,9 @@ using object::ThoughtList;
 
 inline constexpr size_t kMaxThoughts = 8; // a new thought makes room first when the list already holds this many
 
-// One entry with its text back to the heap (a null entry or text is skipped).
-inline void DeleteEntry(object::ThoughtEntry* entry)
-{
-    if (!entry) return;
-    ::operator delete(entry->m_text);
-    ::operator delete(entry);
-}
-
 // Every entry deleted; the list is left empty.
 inline void Clear(ThoughtList& list)
 {
-    for (object::ThoughtEntry* entry : list) DeleteEntry(entry);
     list.clear();
 }
 
@@ -36,7 +28,7 @@ inline void Clear(ThoughtList& list)
 inline const object::ThoughtEntry* At(const ThoughtList& list, int64_t index)
 {
     if (index < 0 || static_cast<uint64_t>(index) >= list.size()) return nullptr;
-    return list[static_cast<size_t>(index)];
+    return list[static_cast<size_t>(index)].get();
 }
 
 } // namespace thought_ops
@@ -46,15 +38,14 @@ inline const object::ThoughtEntry* At(const ThoughtList& list, int64_t index)
 inline void AddBuildingThought(object::ThoughtList& list, const Char16* text, int32_t guestId)
 {
     if (list.size() >= thought_ops::kMaxThoughts) {
-        thought_ops::DeleteEntry(list.back());
         list.pop_back();
     }
-    auto* entry = static_cast<object::ThoughtEntry*>(::operator new(sizeof(object::ThoughtEntry)));
+    auto entry = std::make_unique<object::ThoughtEntry>();
     entry->m_objectId = guestId;
     const size_t length = text16::Length(text);
-    entry->m_text = static_cast<Char16*>(::operator new((length + 1) * sizeof(Char16)));
-    text16::Copy(entry->m_text, text);
-    list.push_front(entry);
+    entry->m_text = std::make_unique<Char16[]>(length + 1);
+    text16::Copy(entry->m_text.get(), text);
+    list.push_front(std::move(entry));
 }
 
 // RemoveBuildingThoughts: every thought of one object leaves; the order of the others is kept. A null entry in the list is
@@ -63,7 +54,6 @@ inline void RemoveBuildingThoughts(object::ThoughtList& list, int32_t objectId)
 {
     for (auto it = list.begin(); it != list.end();) {
         if (*it && (*it)->m_objectId == objectId) {
-            thought_ops::DeleteEntry(*it);
             it = list.erase(it);
         } else {
             ++it;

@@ -291,9 +291,9 @@ public:
     void Thoughts(const char* key, const object::Building& b)
     {
         ordered_json& out = Place(key) = ordered_json::array();
-        for (const object::ThoughtEntry* entry : b.m_ThoughtList) {
+        for (const auto& entry : b.m_ThoughtList) {
             std::u16string wide;
-            for (const Char16* c = entry->m_text; *c; ++c) wide.push_back(static_cast<char16_t>(*c));
+            for (const Char16* c = entry->m_text.get(); *c; ++c) wide.push_back(static_cast<char16_t>(*c));
             out.push_back({{"object", entry->m_objectId}, {"text", code_page::Utf16ToUtf8(wide)}});
         }
     }

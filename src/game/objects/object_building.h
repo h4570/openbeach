@@ -10,6 +10,7 @@
 #include <array>
 #include <cstdint>
 #include <deque>
+#include <memory>
 
 namespace obl::object {
 struct BuildingEvents;
@@ -29,13 +30,12 @@ using BuildingEvents = object::BuildingEvents;
 // order follows the save records.
 namespace obl::object {
 
-// One entry of Building::m_ThoughtList: the deque holds pointers to these; entry and text are `operator new` blocks owned by the list
-// (building_thoughts.h).
+// One entry of Building::m_ThoughtList: owned by the list (building_thoughts.h).
 struct ThoughtEntry {
-    Char16* m_text = nullptr; // copy of the thought text, owned by the entry
+    std::unique_ptr<Char16[]> m_text; // copy of the thought text, owned by the entry
     int32_t m_objectId = 0; // the guest that thought it (what RemoveThoughtsOf matches)
 };
-using ThoughtList = std::deque<ThoughtEntry*>;
+using ThoughtList = std::deque<std::unique_ptr<ThoughtEntry>>;
 
 struct Building : Prop {
     Building() = default;

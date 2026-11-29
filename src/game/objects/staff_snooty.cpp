@@ -16,6 +16,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <memory>
 
 namespace obl::object {
 using game::GetWorld;
@@ -86,9 +87,9 @@ void Drive(int rounds)
     static const char* const kAnims[] = {"d_stand_snooty", "stand", "no_such_animation"};
     for (int round = 0; round < rounds; ++round)
         for (int i = 0; i < params->m_numStaff; ++i) {
-            auto* object = new SnootyStaff(params->m_staff[i].m_key.c_str());
+            auto object = std::make_unique<SnootyStaff>(params->m_staff[i].m_key.c_str());
             object->m_id = 0x7f000000u + static_cast<uint32_t>(i);
-            RunSetHome(object, 0x7f100000 + i);
+            RunSetHome(object.get(), 0x7f100000 + i);
             for (const char* anim : kAnims)
                 for (int32_t flags : {0, 1}) {
                     Message message{};
@@ -97,15 +98,14 @@ void Drive(int rounds)
                     message.type = MT_PLAYANIMATION;
                     message.flags = flags;
                     message.data = script::text::Id(anim);
-                    RunReceive(object, &message);
+                    RunReceive(object.get(), &message);
                 }
             Message here{};
             here.sender = 0x7f100000 + i;
             here.receiver = static_cast<int32_t>(object->m_id);
             here.type = MT_MOVEIMHERE;
-            RunReceive(object, &here);
-            if (RunEnterState(object, static_cast<uint32_t>(i)) != 1) OBL_LOG("autotest: FAILED snooty-enter-state answered false");
-            delete object;
+            RunReceive(object.get(), &here);
+            if (RunEnterState(object.get(), static_cast<uint32_t>(i)) != 1) OBL_LOG("autotest: FAILED snooty-enter-state answered false");
         }
 }
 } // namespace

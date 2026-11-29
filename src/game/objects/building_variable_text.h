@@ -138,8 +138,7 @@ template<class Env> void CommodityNameText(const object::Building& building, int
 // outside the list.
 inline const object::ThoughtEntry& ThoughtAt(const object::Building& building, int index)
 {
-    static Char16 empty[1] = {};
-    static const object::ThoughtEntry kNone{empty, 0};
+    static const object::ThoughtEntry kNone{std::make_unique<Char16[]>(1), 0};
     const object::ThoughtEntry* entry = thought_ops::At(building.m_ThoughtList, index);
     return entry && entry->m_text ? *entry : kNone;
 }
@@ -296,7 +295,7 @@ template<class Env> void GetVariableText(const object::Building& building, const
     } else if (std::strcmp(key, "BUILDING_BEERPRICE") == 0) {
         env.PrintReal(out, u"%.2f", static_cast<double>(PriceAt(building, building_set_variable::BeerSlot(building, env))));
     } else if (HasPrefix(key, "BUILDING_THOUGHTS_")) {
-        env.PrintString(out, u"%s", ThoughtAt(building, std::atoi(key + 18)).m_text);
+        env.PrintString(out, u"%s", ThoughtAt(building, std::atoi(key + 18)).m_text.get());
     } else if (HasPrefix(key, "THOUGHTS_NAME_")) {
         env.PrintString(out, u"%s", env.ObjectName(ThoughtAt(building, std::atoi(key + 14)).m_objectId));
     } else if (HasPrefix(key, "COMMOD_PRICE_")) {
