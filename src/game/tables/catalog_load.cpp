@@ -37,12 +37,19 @@ struct Kind {
 constexpr Kind kKinds[] = {{"commodity_families", "obl.commodity_family", WorldParams::kMaxCommodityFamilies,
                                    WorldParams::kMaxCommodityFamilies + WorldParams::kModCommodityFamilies},
         {"commodities", "obl.commodity", WorldParams::kMaxCommodities, WorldParams::kMaxCommodities + WorldParams::kModCommodities},
-        {"opening_hours", "obl.opening_hours", WorldParams::kMaxOpeningHours}, {"desires", "obl.desire", WorldParams::kMaxDesires},
-        {"desire_slots", "obl.desire_slot", WorldParams::kDesireSlots}, {"staff", "obl.staff", WorldParams::kMaxStaff},
-        {"events", "obl.event", WorldParams::kMaxEvents}, {"beers", "obl.beer", WorldParams::kMaxBeers},
-        {"fines", "obl.fine", WorldParams::kMaxFines}, {"vehicles", "obl.vehicle", WorldParams::kMaxVehicles},
-        {"tables", "obl.table", WorldParams::kMaxTables}, {"scenery", "obl.scenery", WorldParams::kMaxScenery},
-        {"buildings", "obl.building", WorldParams::kMaxBuildings}, {"guest_needs", "obl.guest_need", tables::kMaxGuestNeeds, 0, true}};
+        {"opening_hours", "obl.opening_hours", WorldParams::kMaxOpeningHours,
+                WorldParams::kMaxOpeningHours + WorldParams::kModOpeningHours},
+        {"desires", "obl.desire", WorldParams::kMaxDesires, WorldParams::kMaxDesires + WorldParams::kModDesires},
+        {"desire_slots", "obl.desire_slot", WorldParams::kDesireSlots},
+        {"staff", "obl.staff", WorldParams::kMaxStaff, WorldParams::kMaxStaff + WorldParams::kModStaff},
+        {"events", "obl.event", WorldParams::kMaxEvents, WorldParams::kMaxEvents + WorldParams::kModEvents},
+        {"beers", "obl.beer", WorldParams::kMaxBeers, WorldParams::kMaxBeers + WorldParams::kModBeers},
+        {"fines", "obl.fine", WorldParams::kMaxFines, WorldParams::kMaxFines + WorldParams::kModFines},
+        {"vehicles", "obl.vehicle", WorldParams::kMaxVehicles, WorldParams::kMaxVehicles + WorldParams::kModVehicles},
+        {"tables", "obl.table", WorldParams::kMaxTables, WorldParams::kMaxTables + WorldParams::kModTables},
+        {"scenery", "obl.scenery", WorldParams::kMaxScenery, WorldParams::kMaxScenery + WorldParams::kModScenery},
+        {"buildings", "obl.building", WorldParams::kMaxBuildings, WorldParams::kMaxBuildings + WorldParams::kModBuildings},
+        {"guest_needs", "obl.guest_need", tables::kMaxGuestNeeds, 0, true}};
 
 // A refused mod patch: the message names the mod and the record already, so LoadPack reports it as it is.
 struct PatchFailure : std::runtime_error {

@@ -452,13 +452,13 @@ bot::WorldView CaptureWorldView(uint32_t tick)
         }
         view.buildingTypes.push_back(std::move(type));
     }
-    for (int i = 0; i < std::min(params->m_numScenery, tables::WorldParams::kMaxScenery); ++i) {
+    for (int i = 0; i < std::min(params->m_numScenery, static_cast<int>(params->m_scenery.size())); ++i) {
         const tables::SceneryDef& def = params->m_scenery[i];
         (def.m_Category == 1 ? view.surfaceKeys : view.sceneryKeys).emplace_back(def.m_key);
     }
-    for (int i = 0; i < std::min(params->m_numBeers, tables::WorldParams::kMaxBeers); ++i)
+    for (int i = 0; i < std::min(params->m_numBeers, static_cast<int>(params->m_beers.size())); ++i)
         view.beerKeys.emplace_back(params->m_beers[i].m_key);
-    for (int i = 0; i < std::min(params->m_numEvents, tables::WorldParams::kMaxEvents); ++i)
+    for (int i = 0; i < std::min(params->m_numEvents, static_cast<int>(params->m_events.size())); ++i)
         view.showKeys.emplace_back(params->m_events[i].m_key);
     for (size_t i = 0; i < std::size(kProfessionTypes); ++i)
         view.staff[i] = object::object_manager::CountByClass(objects, static_cast<char>(kProfessionTypes[i]));

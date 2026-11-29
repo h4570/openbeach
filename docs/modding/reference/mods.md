@@ -125,7 +125,8 @@ without copying it, with `catalog/index.patch.json`:
 - Changing an existing record is a whole-file shadow of its `catalog/<category>/<name>.json`.
 - A refused patch stops the loading with an error naming the mod and the record: a name that already exists (in the pack,
   an earlier mod or the same patch), a missing record file, a record whose `key` differs from its name, more records than the
-  engine's limit for the category (`WorldParams::kMaxBuildings`, ...), or a malformed patch (format, version, `add`).
+  engine's patched limit for the category (`WorldParams::kMaxBuildings + WorldParams::kModBuildings`, ...), or a malformed
+  patch (format, version, `add`).
 - Removing, reordering or renaming records is not supported. To make a mod building buildable with its own icon and sprites, see [buildings.md](buildings.md) and [first-building.md](../guides/first-building.md).
 
 ## Saves and replays
