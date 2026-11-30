@@ -74,6 +74,7 @@ bool ReadMouse(Input* input)
     input->m_recordCount = read.count;
     input->m_wheel = 0;
     if (!read.ok) return true;
+    input->m_touchPointer = read.touch;
     input_state::ApplyMouse(*input, g_drag.on ? g_drag.anchor : read.pos, read.count);
     return true;
 }

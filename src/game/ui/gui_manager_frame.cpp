@@ -344,6 +344,7 @@ struct GameEnv {
     int CursorY() { return game::GetInput()->m_y; }
     int Wheel() { return game::GetInput()->m_wheel; }
     int LeftButton() { return game::GetInput()->m_leftButton; }
+    bool TouchPointer() { return game::GetInput()->m_touchPointer != 0; }
     int RightButton() { return game::GetInput()->m_rightButton; }
     void RadarMouse(View* manager, int x, int y, int state) { gui::RadarMouse(manager, x, y, state); }
     void ProgressBarMouse(View* manager, int x, int y, int state) { gui::ProgressBarMouse(manager, x, y, state); }

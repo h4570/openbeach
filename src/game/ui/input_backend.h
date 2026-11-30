@@ -25,6 +25,7 @@ public:
         bool ok = false;
         int count = 0;
         input_state::Point pos;
+        bool touch = false; // pos is a finger's
     };
     virtual MouseRead ReadMouse(ui::Input& input) = 0;
     // InputDestruct: gives the devices back (the object clears the pointers).

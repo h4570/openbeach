@@ -3,6 +3,7 @@
 #include "game/ui/gui_manager_frame.h"
 #include "game/ui/gui_modes_types.h"
 
+#include <algorithm>
 #include <array>
 #include <memory>
 #include <span>
@@ -55,7 +56,7 @@ struct Fixture {
 struct Env {
     Fixture& f;
     std::vector<std::string> log;
-    bool hovered[4]{}, takes[4]{}, mainHovered{}, mainTakes{};
+    bool hovered[4]{}, takes[4]{}, mainHovered{}, mainTakes{}, touch{};
     int x = 50, y = 60, wheel = 0, left = 1, right = 0;
     int Index(Dialog* d)
     {
@@ -96,6 +97,7 @@ struct Env {
     int CursorY() { return y; }
     int Wheel() { return wheel; }
     int LeftButton() { return left; }
+    bool TouchPointer() { return touch; }
     int RightButton() { return right; }
     void RadarMouse(View*, int, int, int s) { log.push_back("radar:" + std::to_string(s)); }
     void ProgressBarMouse(View*, int, int, int s) { log.push_back("progress:" + std::to_string(s)); }
@@ -189,6 +191,34 @@ OBL_TEST_CASE("UpdateMouse keeps the order while any dialog is modal and gives t
     UpdateMouse(taken, f.view);
     // The front dialog took the click: no reordering, no left click for the HUD or the mode, but the HUD still gets the right button.
     OBL_CHECK((taken.log == std::vector<std::string>{"M0:1", "H0", "mainR:0", "radar:1", "progress:1"}));
+}
+
+OBL_TEST_CASE("UpdateMouse hovers every receiver before a press that a finger started")
+{
+    Fixture f;
+    f.Add(0, 1, false);
+    f.view->m_modeObject = std::make_unique<FakeMode>();
+    f.view->m_mode = 4;
+    f.view->m_mainItem = reinterpret_cast<Widget*>(f.view->m_modeObject.get());
+
+    Env finger{f};
+    finger.touch = true;
+    UpdateMouse(finger, f.view);
+    const std::vector<std::string> expected = {"M0:0", "H0", "mainL:0", "mainR:0", "radar:0", "progress:0", "modeM:0,0", "M0:1", "H0",
+            "mainL:1", "mainR:0", "radar:1", "progress:1", "modeM:1,0"};
+    OBL_CHECK(finger.log == expected);
+
+    // Held and released states, and a mouse press, run the one pass only.
+    Env held{f};
+    held.touch = true;
+    held.left = 2;
+    UpdateMouse(held, f.view);
+    OBL_CHECK(held.log.front() == "M0:2");
+    OBL_CHECK(std::count(held.log.begin(), held.log.end(), "M0:2") == 1);
+    Env mouse{f};
+    UpdateMouse(mouse, f.view);
+    OBL_CHECK(std::count(mouse.log.begin(), mouse.log.end(), "M0:1") == 1);
+    OBL_CHECK(std::count(mouse.log.begin(), mouse.log.end(), "M0:0") == 0);
 }
 
 OBL_TEST_CASE("SwitchMode replaces the mode object; mode 3 has none and mode 6 drops the bar")

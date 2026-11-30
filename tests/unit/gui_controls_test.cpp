@@ -176,6 +176,21 @@ struct ButtonHost {
 };
 } // namespace
 
+OBL_TEST_CASE("gui_controls.button_press_needs_a_hover_pass_first")
+{
+    // A finger lands on the button with no motion before: UpdateMouse runs the move pass at the press point, which this reproduces.
+    ui::GuiButtonData landing{};
+    ButtonHost host;
+    OBL_CHECK(!gui_controls::ButtonMouse(landing, 1, host));
+    OBL_CHECK(landing.m_state == 0);
+
+    ui::GuiButtonData touched{};
+    gui_controls::ButtonMouse(touched, 0, host);
+    OBL_CHECK(touched.m_state == 2);
+    OBL_CHECK(gui_controls::ButtonMouse(touched, 1, host));
+    OBL_CHECK(touched.m_state == 4);
+}
+
 OBL_TEST_CASE("gui_controls.button_text_prefixes")
 {
     auto t = gui_controls::ParseButtonText("BUTVAR_MONEY");
