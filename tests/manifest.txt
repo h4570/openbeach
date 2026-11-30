@@ -20,6 +20,7 @@ l0_gameplay.txt @headless @l0
 l0_goal.txt @headless @l0
 l0_builders.txt @headless @l0
 l0_breeze_staff.txt @headless @l0
+l0_staff_overflow.txt @headless @l0
 l0_breeze_scenery.txt @headless @l0
 l0_breeze_pavilion.txt @headless @l0
 l0_breeze_pavilion_mod.txt @headless @l0

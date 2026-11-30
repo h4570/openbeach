@@ -1,0 +1,27 @@
+# A script can give one home more staff than it has slots; the surplus must not corrupt the building (the 14th member used to crash).
+# Home 0 is the first object of the scene, so every spawned member reports to the same building.
+# @env OBL_PACK=l0
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 2
+await gameplay
+spawn-staff Cleaner
+spawn-staff Cleaner
+spawn-staff Cleaner
+spawn-staff Cleaner
+spawn-staff Cleaner
+spawn-staff Cleaner
+spawn-staff Cleaner
+spawn-staff Cleaner
+spawn-staff Cleaner
+spawn-staff Cleaner
+spawn-staff Cleaner
+spawn-staff Cleaner
+spawn-staff Cleaner
+spawn-staff Cleaner
+spawn-staff Cleaner
+spawn-staff Cleaner
+step 5
+object-find staff Cleaner 1
+expect-last count 17
+quit

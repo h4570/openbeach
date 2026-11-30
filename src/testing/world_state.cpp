@@ -380,16 +380,21 @@ bool ExecuteWorldStateCommand(const std::string& name, const std::vector<std::st
         for (const Factory& candidate : factories)
             if (args[0] == candidate.name) factory = &candidate;
         tables::WorldParams* params = game::GetWorldParams();
-        bool defined = false;
+        // The imported pack names its definitions after the class (BAR_M, CLEANER, ...); a pack of its own (L0) names them freely, so the
+        // class string of the definition counts too.
+        const char* definedKey = nullptr;
         if (factory)
-            for (int i = 0; i < params->m_numStaff; ++i)
-                if (ascii::EqualsNoCase(params->m_staff[i].m_key, factory->key)) defined = true;
-        if (!factory || !defined) { // world::world_params::GetStaffId calls FatalError for an unknown key
+            for (int i = 0; i < params->m_numStaff && !definedKey; ++i)
+                if (ascii::EqualsNoCase(params->m_staff[i].m_key, factory->key)) definedKey = params->m_staff[i].m_key.c_str();
+        if (factory && !definedKey)
+            for (int i = 0; i < params->m_numStaff && !definedKey; ++i)
+                if (ascii::EqualsNoCase(params->m_staff[i].m_ObjectType, factory->key)) definedKey = params->m_staff[i].m_key.c_str();
+        if (!factory || !definedKey) { // world::world_params::GetStaffId calls FatalError for an unknown key
             OBL_LOG("autotest: FAILED spawn-staff no such class %s or staff definition", args[0].c_str());
             return true;
         }
         object::StaffCreateParams record{};
-        std::strncpy(record.m_key, factory->key, sizeof(record.m_key) - 1);
+        std::strncpy(record.m_key, definedKey, sizeof(record.m_key) - 1);
         if (args.size() == 1) {
             obl::world::World::RandomWalkPoint(record.m_pos);
         } else if (!(Real(args[1], record.m_pos[0]) && Real(args[2], record.m_pos[1]))) {

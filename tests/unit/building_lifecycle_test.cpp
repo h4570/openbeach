@@ -923,6 +923,23 @@ OBL_TEST_CASE("building_lifecycle.staff_created_other_staff_goes_to_the_non_serv
     OBL_CHECK(!s.Called("staff def")); // no definition is looked up for them
 }
 
+OBL_TEST_CASE("building_lifecycle.staff_created_past_the_last_slot_is_not_recorded")
+{
+    Site s;
+    s.building->m_numMalestaff = 10;
+    s.building->m_NumNonServestaff = 10;
+    messages::Message message = From(40);
+    message.type = messages::MT_STAFF_CREATED;
+    OBL_CHECK(StaffCreated(s, *s.building, message).serving);
+    message.data = 1;
+    OBL_CHECK(!StaffCreated(s, *s.building, message).serving);
+    OBL_CHECK_EQ(s.building->m_numMalestaff, 10);
+    OBL_CHECK_EQ(s.building->m_numFemalestaff, 0);
+    OBL_CHECK_EQ(s.building->m_NumNonServestaff, 10);
+    OBL_CHECK_EQ(s.building->m_NonServeStaff[9], 0);
+    OBL_CHECK(!s.Called("staff def")); // no slot, so no definition is read past the list
+}
+
 OBL_TEST_CASE("building_lifecycle.staff_created_in_a_closed_building_hides_the_new_member")
 {
     for (int32_t data : {0, 1}) {
