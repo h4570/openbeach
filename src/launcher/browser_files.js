@@ -190,6 +190,11 @@ const oblBrowserLog = (function oblSetUpBrowserLog() {
         triggerDownload("openbeach.log", new TextEncoder().encode(fullText()), "text/plain");
     };
 
+    Module["downloadProfile"] = function oblDownloadProfile() {
+        const name = "openbeach-profile.json";
+        triggerDownload(name, FS.readFile("/game/" + name), "application/json");
+    };
+
     Module["hasPreviousLog"] = async function oblHasPreviousLog() {
         return (await readStored("previous.log").catch(() => null)) !== null;
     };

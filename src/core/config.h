@@ -13,6 +13,10 @@ struct Settings {
     double scale = 1.0; // [Display] Scale (1..4, window size only)
     std::string mods; // [Mods] Active: comma separated mod ids in load order (docs/modding/reference/mods.md); OBL_MODS replaces it
     bool modDev = false; // [Mods] Dev: reload edited mods in a windowed game
+    bool profile = false; // [Debug] Profile
+    int profileHitchMs = 0;
+    int profileSummarySec = 10;
+    int profileTraceFrames = 0;
     // OBL_HEADLESS (launcher --headless <replay|script>): no window, renderer output, audio or input devices
     // (docs/architecture/headless/index.md). Not an ini key. With OBL_SCRIPT as well the headless loop runs that test script
     // (headlessScript) instead of a replay.

@@ -40,6 +40,11 @@ void Load(const Text16& gameDirectory, bool createDefaults)
     g_settings.windowed = ReadBool(path, "Display", "Windowed", g_settings.windowed);
     g_settings.confineMouse = ReadBool(path, "Display", "ConfineMouse", g_settings.confineMouse);
     g_settings.maxFps = ini::ReadInt(path, "Display", "MaxFps", g_settings.maxFps);
+    g_settings.profile = ReadBool(path, "Debug", "Profile", false);
+    g_settings.profileHitchMs = ini::ReadInt(path, "Debug", "ProfileHitchMs", 0);
+    g_settings.profileSummarySec = ini::ReadInt(path, "Debug", "ProfileSummarySec", 10);
+    g_settings.profileTraceFrames = ini::ReadInt(path, "Debug", "ProfileTraceFrames", 0);
+    if (const auto value = os::GetEnv("OBL_PROFILE")) g_settings.profile = *value == "1";
     g_settings.playIntroMovie = ReadBool(path, "Intro", "PlayMovie", g_settings.playIntroMovie);
     g_settings.mods = ini::ReadString(path, "Mods", "Active", "", 1024);
     g_settings.modDev = ReadBool(path, "Mods", "Dev", false);

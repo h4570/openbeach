@@ -1,3 +1,5 @@
+#include "core/frame_profiler.h"
+
 #include "core/pack_path.h"
 #include "game/ui/sprite_anim.h"
 #include "game/ui/sprite_bank.h"
@@ -76,6 +78,7 @@ std::vector<uint8_t> Encode(const PackAnim& p, int first, int end, uint32_t base
         std::fill(offsets.begin() + first, offsets.begin() + end, base);
         return data;
     }
+    OBL_PROFILE_SCOPE("sprite.decode");
     std::string error;
     if (!sprite_pack::EncodeFrames(g_spritesDirectory, p.anim, first, end, base, data, offsets, error)) Failure(error.c_str());
     return data;
@@ -168,7 +171,11 @@ void PrefetchWorker()
         lock.unlock();
         Prepared prepared;
         prepared.offsets.resize(job.anim.uniqueFrames);
-        sprite_pack::EncodeFrames(job.directory, job.anim, 0, job.anim.uniqueFrames, 0, prepared.data, prepared.offsets, prepared.error);
+        {
+            profile::WorkerScope decode("sprite.decode");
+            sprite_pack::EncodeFrames(
+                    job.directory, job.anim, 0, job.anim.uniqueFrames, 0, prepared.data, prepared.offsets, prepared.error);
+        }
         prepared.done = std::chrono::steady_clock::now();
         lock.lock();
         pf.decoding = UINT32_MAX;
@@ -275,6 +282,7 @@ uint8_t* GetFrame(Anim* a, int frame, int d)
     frame = std::min(frame, static_cast<int>(a->m_frames) - 1);
     d = std::min(d, static_cast<int>(a->m_directions) - 1);
     if (!a->m_loaded || (!a->m_allLoaded && !a->m_directionData[d])) {
+        OBL_PROFILE_SCOPE("sprite.load");
         Prepared prepared;
         if (TakePrepared(a, prepared)) Install(a, Pack(*a), prepared);
         if (!a->m_loaded || (!a->m_allLoaded && !a->m_directionData[d])) {

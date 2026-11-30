@@ -9,6 +9,8 @@ add_library(obl_core STATIC
     wide_path.h
     fatal.cpp
     fatal.h
+    frame_profiler.cpp
+    frame_profiler.h
     watchdog.h
     call_counter.cpp
     call_counter.h

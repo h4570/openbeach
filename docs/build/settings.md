@@ -10,6 +10,10 @@ with defaults and comments when it is missing; the [settings window](settings-wi
 | `[Display] ConfineMouse` | 1 | `OBL_CONFINEMOUSE` | 1 = in gameplay the pointer stays in the game window while it is active, so the screen edge scrolls the map (the menus, the in-game options, a pause with P and Alt+Tab let it go; never in hidden runs) |
 | `[Display] Scale` | 1 | `OBL_SCALE` | window size multiplier 1-4 (decimals allowed), capped at the monitor size; at a fractional scale the buffer is enlarged with nearest sampling to the next whole multiple and scaled to the window with linear filtering (`SharpMultiple`, `sdl_present.cpp`), so pixel-font strokes stay even; whole scales are drawn directly, pixel for pixel. SDL's software renderer keeps the direct nearest path (its linear pass costs several times the frame); `OBL_SHARP_SCALE=1` forces the sharp path there, `0` turns it off |
 | `[Display] MaxFps` | 60 | `OBL_MAXFPS` | frame cap, 0 = unlimited (scripted runs: 0) |
+| `[Debug] Profile` | 0 | `OBL_PROFILE` | enable the [frame profiler](../testing/performance.md) |
+| `[Debug] ProfileHitchMs` | 0 | | hitch threshold in milliseconds, 0 = twice the target frame period |
+| `[Debug] ProfileSummarySec` | 10 | | seconds between frame-time summaries (minimum 1) |
+| `[Debug] ProfileTraceFrames` | 0 | | trace the first 1–600 frames, 0 = no trace |
 | `[Intro] PlayMovie` | 1 | `OBL_PLAYMOVIE` | Eidos intro movie (scripted runs: 0) |
 | `[Mod.<id>] <setting>` | the mod's default | | a setting a mod declares in its `mod.json` ([../modding/reference/mods.md#settings](../modding/reference/mods.md#settings)); the mods screen writes it, scripts read it |
 | `[Mods] Active` | empty | `OBL_MODS` | comma separated mod ids in load order, the last one wins ([../modding/players/switching-mods.md](../modding/players/switching-mods.md)); `OBL_MODS` replaces the setting, also when empty |

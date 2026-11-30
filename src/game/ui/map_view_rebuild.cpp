@@ -1,3 +1,5 @@
+#include "core/frame_profiler.h"
+
 #include "game/objects/object_manager_state.h"
 #include "game/ui/renderer_ops.h"
 #include "game/objects/building_api.h"
@@ -55,6 +57,7 @@ int MapView::GetRebuildQueueSize()
 
 void MapView::ProcessRebuildQueue(float time)
 {
+    OBL_PROFILE_SCOPE("map.rebuild");
     RebuildEnv env(*this);
     map_rebuild::ProcessRebuildQueue(env, *this, time);
 }

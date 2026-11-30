@@ -21,6 +21,7 @@
 #include "platform/input.h"
 #endif
 #include "core/log.h"
+#include "core/frame_profiler.h"
 #include "core/platform_main.h"
 #include "openbeach_icon.gen.h"
 
@@ -484,6 +485,7 @@ HWND GetWin32Window(void* window)
 
 bool PresentBackBuffer(const uint16_t* bits, int pitch, int width, int height, bool rgb555)
 {
+    OBL_PROFILE_SCOPE("present");
     if (g_failed || !bits || width <= 0 || height <= 0) return false;
 #ifdef OBL_HANDHELD
     // No video driver for SDL3: the frame goes to the panel thread (frame_share.cpp). The window SDL's offscreen driver made

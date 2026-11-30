@@ -525,6 +525,12 @@ async function checkFailures(source, bytes) {
     check(run.downloads[0] && run.downloads[0].name === "openbeach.log" && log.startsWith("boot line\n") && log.includes("wasm-function[812]") &&
         log.includes("stderr line"), "failure: the downloaded log holds the game's log, the errors and the stack");
 
+    const profileJson = '{"traceEvents":[]}\n';
+    run.FS.writeFile("/game/openbeach-profile.json", new TextEncoder().encode(profileJson));
+    run.Module.downloadProfile();
+    check(run.downloads[1]?.name === "openbeach-profile.json" && (await text(run.downloads[1])) === profileJson,
+        "profiler: the downloaded trace holds the game's JSON");
+
     // The page's own errors are noted, not failures: a page bug must not cover a running game.
     const page = await runPreJs(source, pack(), {lock: "free"});
     page.listeners.error({message: "Uncaught TypeError: x is null", filename: "https://openbeach.app/site.js", lineno: 7, error: new TypeError("x is null")});

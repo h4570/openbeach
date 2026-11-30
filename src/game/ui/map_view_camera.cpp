@@ -5,6 +5,7 @@
 #include "core/fatal.h"
 #include "game/ui/sound_types.h"
 #include "core/log.h"
+#include "core/frame_profiler.h"
 #include "game/ui/map_camera.h"
 #include "game/ui/map_view_access.h"
 #include "game/ui/map_view_math.h"
@@ -42,9 +43,13 @@ void ClearLightBuffer()
 
 void FinishFrame(MapView* view)
 {
+    OBL_PROFILE_SCOPE("map.finish");
     view->UnloadFarBlocks();
     view->ProcessRebuildQueue(GameTime());
-    ui::renderer::UpdateWaterAnim(view->m_renderer, GameTime());
+    {
+        OBL_PROFILE_SCOPE("map.water");
+        ui::renderer::UpdateWaterAnim(view->m_renderer, GameTime());
+    }
     map_camera::EndFrame(*view);
 }
 

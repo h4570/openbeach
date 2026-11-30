@@ -17,6 +17,7 @@
 #include "game/game/startup.h"
 
 #include "core/config.h"
+#include "core/frame_profiler.h"
 #include "game/game/game.h"
 #include "game/game/game_context.h"
 #include "game/game/game_parameters.h"
@@ -139,12 +140,17 @@ WindowedGame g_windowed;
 // False once the game should end.
 bool RunFrame()
 {
-    const SdlPumpResult pump = PumpSdlEvents();
+    profile::FrameScope frame;
+    const auto pump = [] {
+        OBL_PROFILE_SCOPE("events");
+        return PumpSdlEvents();
+    }();
     game::GetContext().appActive = pump.active;
     if (pump.quit || !pump.pumped) return false;
     game::game_api::StartStopProfileTimer();
     ProfiledCall(game::game_api::Update, g_windowed.game, &game::GameClock::m_updateMs);
     ProfiledCall(game::game_api::Render, g_windowed.game, &game::GameClock::m_renderMs);
+    frame.Finish();
     return true;
 }
 
@@ -172,6 +178,7 @@ bool RunStartupFrame()
 
 void FinishWindowedGame()
 {
+    profile::Stop();
     DestroyGame(g_windowed.parameters);
     DestroySdlGameWindow(); // the Win32 window was destroyed in WM_CLOSE; SDL's lives until the game is gone
     ReleaseInstanceLock();
@@ -183,6 +190,7 @@ void FinishWindowedGame()
 // beats after a frame, not before: a frame that ends in an error must not count.
 // clang-format off: JavaScript
 EM_JS(void, BrowserFrameBeat, (), { Module["oblFrameAt"] = performance.now(); });
+EM_JS(int, BrowserProfileFrames, (), { return Number(Module["profileFrames"]) | 0; });
 // clang-format on
 
 // A browser tab must not block (docs/architecture/browser-build.md): the browser calls one frame per animation frame.
@@ -234,6 +242,16 @@ int RunWinMain(void* instance, int show)
     if (!window) fatal("WinMain - error creating window");
     ShowSdlGameWindow(show);
     g_windowed = {nullptr, parameters};
+    const auto& settings = config::Get();
+    int browserTraceFrames = 0;
+#ifdef __EMSCRIPTEN__
+    browserTraceFrames = BrowserProfileFrames();
+#endif
+    if (settings.profile || browserTraceFrames > 0) {
+        profile::Start({settings.profileHitchMs, settings.maxFps, settings.profileSummarySec,
+                               browserTraceFrames > 0 ? browserTraceFrames : settings.profileTraceFrames},
+                "openbeach-profile.json");
+    }
     game::game_api::BeginCreate(instance, window);
     OBL_LOG("platform-main: C++ WinMain running the message loop (windowed %d, show %d, SDL window)", windowed, show);
 
