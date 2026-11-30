@@ -5,6 +5,7 @@
 #include "game/game/game_api.h"
 #include "game/world/world_objects.h"
 #include "game/world/world_create.h"
+#include "game/world/world_params_queries.h"
 #include "world_state.h"
 #include "game/world/world_queries.h"
 #include "game/objects/object_registry_api.h"
@@ -147,11 +148,11 @@ object::Building* SpawnBuilding(const std::string& name, int tx, int ty, int age
 bool ExecuteWorldStateCommand(const std::string& name, const std::vector<std::string>& args)
 {
     if (name != "spawn-building" && name != "remove-building" && name != "set-cash" && name != "set-hour" && name != "spawn-guests" &&
-            name != "zoom" && name != "camera" && name != "spawn-builder" && name != "spawn-staff" && name != "spawn-performer" &&
-            name != "remove-staff" && name != "remove-builder" && name != "world-darken" && name != "queue-blocks" &&
-            name != "staff-list" && name != "staff-direct" && name != "staff-direct-object" && name != "staff-demolish-target" &&
-            name != "staff-sack" && name != "staff-setvar" && name != "building-setvar" && name != "staff-gettext" &&
-            name != "object-select" && name != "force-pause" && name != "lounger-stale-seat")
+            name != "zoom" && name != "camera" && name != "spawn-builder" && name != "spawn-staff" && name != "spawn-waiter" &&
+            name != "spawn-performer" && name != "remove-staff" && name != "remove-builder" && name != "world-darken" &&
+            name != "queue-blocks" && name != "staff-list" && name != "staff-direct" && name != "staff-direct-object" &&
+            name != "staff-demolish-target" && name != "staff-sack" && name != "staff-setvar" && name != "building-setvar" &&
+            name != "staff-gettext" && name != "object-select" && name != "force-pause" && name != "lounger-stale-seat")
         return false;
     auto world = World();
     if (!world || GameStateIndex() != 0 || Game()->m_guiReloadPending) {
@@ -409,6 +410,19 @@ bool ExecuteWorldStateCommand(const std::string& name, const std::vector<std::st
         }
         OBL_LOG("autotest: spawn-staff %s id=%u type=%d state=%d", factory->name, staff->m_id, static_cast<int>(staff->m_type),
                 staff->m_state);
+    } else if (name == "spawn-waiter" && args.size() == 1) {
+        object::StaffCreateParams record{};
+        if (args[0].size() >= sizeof(record.m_key) ||
+                world_params_queries::FindStaffId(*game::GetWorldParams(), args[0].c_str()) == world_params_queries::kNotFound) {
+            OBL_LOG("autotest: FAILED spawn-waiter unknown staff key %s", args[0].c_str());
+            return true;
+        }
+        std::strcpy(record.m_key, args[0].c_str());
+        world::World::RandomWalkPoint(record.m_pos);
+        messages::Message request{};
+        request.sender = messages::kMessageReceiverWorld;
+        request.data = static_cast<int>(object::ObjectType::SnootyStaff);
+        if (!world::CreateObjectFromMessage(*world, request, &record)) OBL_LOG("autotest: FAILED spawn-waiter %s", args[0].c_str());
     } else if (name == "spawn-performer" && (args.size() == 1 || args.size() == 2)) {
         // The six performer factories (CreateWeightLifter, Singer, Aerobic, Cabaret, Catwalk,
         // WetTShirt): world::CreateObject, the record is PerformerCreateParams. The performer joins the building made last

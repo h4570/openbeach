@@ -9,8 +9,8 @@
 
 // SnootyStaff uses the d_stand_snooty animation. Only
 // the world's CreateObjectFromMessage builds one and no script of the shipped game asks for it. Its own methods: Initialize (its constructor's part,
-// after Staff's), ReceiveMessage, OnEnterState and SetHome; Update, Save and Load are the
-// service staff's. Unlike the service staff it posts through MessageHandler directly, not through its Send and SendDelayed.
+// after Staff's), ReceiveMessage, OnEnterState and SetHome. The waiter shares the update logic and save fields of service staff,
+// and posts its messages directly through MessageHandler.
 //
 // Env:
 //   env.CreateSprite(name)                                     sprite creation from the bank: the sprite is named like the object

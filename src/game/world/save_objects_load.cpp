@@ -547,8 +547,7 @@ bool ReadObjectJson(const json& in, const ReadContext& context, const ObjectLoad
         break;
     }
     case ObjectType::ServiceStaff: ReadStaff(static_cast<object::ServiceStaff&>(o), reader); break;
-    // The restaurant waiter (SnootyStaff) shares ServiceStaff's records (the writer's cast).
-    case ObjectType::SnootyStaff: ReadStaff(reinterpret_cast<object::ServiceStaff&>(o), reader); break;
+    case ObjectType::SnootyStaff: ReadStaff(static_cast<object::SnootyStaff&>(o), reader); break;
     case ObjectType::Lifeguard: ReadStaff(static_cast<object::Lifeguard&>(o), reader); break;
     case ObjectType::Mechanic: ReadStaff(static_cast<object::Mechanic&>(o), reader); break;
     case ObjectType::Rep: ReadStaff(static_cast<object::Rep&>(o), reader); break;

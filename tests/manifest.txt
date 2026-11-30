@@ -53,6 +53,7 @@ l0_mod_object_functions_make.txt @l0
 l0_mod_gui_patch.txt @hidden @l0
 l0_mod_save.txt @l0
 l0_save_missed_desire.txt @headless @l0
+l0_save_waiter.txt @headless @l0
 l0_save_slots.txt @headless @l0
 l0_mod_script.txt @l0
 l0_mod_script_touch.txt @hidden @l0

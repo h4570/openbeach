@@ -55,7 +55,7 @@ template<class Env> bool EnterState(object::ServiceStaff& employee, uint32_t sta
     return true;
 }
 
-template<class Env> bool Update(object::ServiceStaff& employee, Env& env)
+template<class Env> bool Update(object::Staff& employee, Env& env)
 {
     if (!env.HumanUpdate()) env.Fatal(employee.m_Name);
     return true;

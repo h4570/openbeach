@@ -45,7 +45,7 @@ struct StaffClass {
 };
 constexpr StaffClass kStaffClasses[] = {{"Lifeguard", object::ObjectType::Lifeguard}, {"Mechanic", object::ObjectType::Mechanic},
         {"Rep", object::ObjectType::Rep}, {"Builder", object::ObjectType::Builder}, {"Cleaner", object::ObjectType::Cleaner},
-        {"SecurityGuard", object::ObjectType::SecurityGuard}};
+        {"SecurityGuard", object::ObjectType::SecurityGuard}, {"SnootyStaff", object::ObjectType::SnootyStaff}};
 
 void FindObject(const std::vector<std::string>& args)
 {
