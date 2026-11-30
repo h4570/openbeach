@@ -6,9 +6,9 @@
 - `sprite_anim.cpp` loads converted frames, either together or by direction. `ConfigureSpriteAnimations` selects the
   pack directory and registers the cache driver.
 - Background decoding (`EnableSpritePrefetch`, switched on by `sdl_present.cpp` in every windowed host; `OBL_SPRITE_PREFETCH=0` turns it
-  off): whole animations are decoded ahead of time, those of objects near the view (`map_view_culling.cpp`) and the other directions of
-  one that just loaded. On Windows, Linux and the handheld a worker thread decodes; the browser has no threads, so there
-  `PumpSpritePrefetch` (called after the frame is presented, `renderer_display.cpp`) decodes the same queue on the game's thread for
+  off): whole animations are decoded ahead of time for objects near the view, including separately drawn building parts
+  (`map_view_culling.cpp`), and for the other directions of an animation that just loaded. On Windows, Linux and the handheld a worker
+  thread decodes. In the browser, `PumpSpritePrefetch` (called after presentation in `renderer_display.cpp`) decodes on the game's thread for
   2 ms per frame (a sheet that started runs to its end, so a frame can overrun by one job). `GetFrame` takes the prepared frames, waits
   for an animation being decoded, and otherwise loads as before. Frames cut from one decode (`sprite_pack::SliceFrames`) equal those of
   a per-direction load byte for byte, so only the moment of decoding changes; `l0_sprite_prefetch` and `l0_sprite_prefetch_off`
