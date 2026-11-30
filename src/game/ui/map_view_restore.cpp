@@ -51,7 +51,7 @@ bool ExecuteMapRestoreCommand(const std::string& name, const std::vector<std::st
 {
     if (name != "restore-rect" && name != "path-tile" && name != "remove-scenery") return false;
     MapView* view = GetMapView();
-    if (!view || !view->m_blocksMapped || !game::GetGrid()) {
+    if (!view || !view->m_blocks || !game::GetGrid()) {
         OBL_LOG("autotest: FAILED %s requires settled gameplay (await gameplay)", name.c_str());
         return true;
     }

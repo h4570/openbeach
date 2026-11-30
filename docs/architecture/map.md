@@ -43,6 +43,12 @@ the subject-named `.cpp` files next to them connect it to the running game. Laye
   Env calls. `tests/path_tiles_rebuild.txt` pins their result with `map-hash` values.
 - Lifetime: `path::CreatePathTiles(pavement, beachEdge)`/`DestroyPathTiles` (`path_tiles_lifecycle.cpp`).
 
+## Background blocks (`src/game/ui/map_view_blocks.cpp`)
+
+The windowed game keeps the composited terrain in one heap allocation. Each block points into that allocation until the
+map view is torn down. The camera records the visible range each frame. Terrain restoration and sprite baking can also
+write to blocks outside that range. Headless runs share one scratch block for those writes.
+
 ## Sea animation (`water_anim.h`)
 - Pure functions over `ui::WaterAnim`: the frame for a game time, the mask decode and the per-block mask choice.
   `water_anim_renderer.cpp` loads the converted sheet from `map::PackDirectory()`, updates it every frame and draws the water

@@ -12,10 +12,8 @@ template<class Env> ui::MapView* ConstructMapView(Env& env, ui::MapView& view, v
     view.m_owner = owner;
     view.m_renderer = renderer;
     view.m_tempFile = nullptr;
-    view.m_blocksMapped = 0;
     view.m_cameraX = 0;
     view.m_cameraY = 0;
-    view.m_mappedFile = nullptr;
     view.m_mapWidth = 0;
     view.m_mapHeight = 0;
     view.m_blockSize = 0;
@@ -53,7 +51,7 @@ template<class Env> ui::MapView* ConstructMapView(Env& env, ui::MapView& view, v
 template<class Env> void DestructMapView(Env& env, ui::MapView& view)
 {
     if (view.m_tempFile) env.CloseTempFile(view.m_tempFile);
-    if (view.m_blocksMapped) env.UnmapAllBlocks(view);
+    if (view.m_blocks) env.ClearBlocks(view);
     if (view.m_mapCache) {
         env.CloseMapCache(view.m_mapCache);
         env.DeleteMapCache(view.m_mapCache);

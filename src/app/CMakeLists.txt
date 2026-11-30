@@ -471,8 +471,6 @@ target_sources(openbeach PRIVATE
     ${PROJECT_SOURCE_DIR}/src/platform/sdl_present.h
     ${PROJECT_SOURCE_DIR}/src/platform/sound_lifecycle.cpp
     ${PROJECT_SOURCE_DIR}/src/platform/sound_lifecycle.h
-    ${PROJECT_SOURCE_DIR}/src/platform/memory_mapping.cpp
-    ${PROJECT_SOURCE_DIR}/src/game/ui/memory_mapping.h
 )
 
 target_include_directories(openbeach PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${pl_mpeg_SOURCE_DIR} ${dr_mp3_SOURCE_DIR})

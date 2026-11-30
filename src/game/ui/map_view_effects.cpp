@@ -109,7 +109,7 @@ void DrawSeaBlocks(MapView* view)
     for (int row = firstRow; row < endRow; ++row) {
         for (int column = firstColumn; column < endColumn; ++column) {
             const ui::MapBlock& block = view->m_blocks[view->m_blocksPerRow * row + column];
-            if (!block.m_loaded) continue;
+            if (!view->IsBlockActive(column, row)) continue;
             const map_effects::SeaBlockOrigin origin =
                     map_effects::BlockOrigin(view->m_blockSize, column, row, view->m_cameraX, view->m_cameraY);
             int pos[2] = {origin.x, origin.y};

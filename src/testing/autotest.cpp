@@ -68,7 +68,7 @@
 //                        the int camera follows on the next world update;
 //                        probes camera-x/-y (int, what drawing uses), camera-fx/-fy (float), camera-locked, camera-moving;
 //                        probes guests-drawn (the count of the last MapView::DrawObjects) and sea-share (MapView::GetVisibleTileRange)
-//   probes map-blocks (mapped background blocks of MapView), map-hash and map-hash-lo/-hi (FNV-1a of their indices and bytes; the halves print exactly),
+//   probes map-blocks (visible and recently written background blocks), map-hash and map-hash-lo/-hi (FNV-1a of their indices and bytes),
 //   probe rebuild-queue (MapView::GetRebuildQueueSize: blocks waiting in the rebuild queue)
 //   queue-blocks <bx> <by> <w> <h>   MapView::QueueBlockRebuild (block units): the rebuild queue UpdateCamera drains, one block per game second
 //   restore-rect <x0> <y0> <x1> <y1>   MapView::RestoreBackgroundRect on a map pixel rectangle (what removing baked scenery does): the blocks under it

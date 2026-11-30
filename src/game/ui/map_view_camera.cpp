@@ -44,7 +44,7 @@ void ClearLightBuffer()
 void FinishFrame(MapView* view)
 {
     OBL_PROFILE_SCOPE("map.finish");
-    view->UnloadFarBlocks();
+    view->UpdateVisibleBlocks();
     view->ProcessRebuildQueue(GameTime());
     {
         OBL_PROFILE_SCOPE("map.water");

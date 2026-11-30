@@ -35,7 +35,7 @@ public:
     }
 
     void CloseTempFile(void* file) { std::fclose(static_cast<std::FILE*>(file)); }
-    void UnmapAllBlocks(MapView& view) { (view).UnmapAllBlocks(); }
+    void ClearBlocks(MapView& view) { view.ClearBlocks(); }
     void CloseMapCache(void* mapCache) { static_cast<ui::MapCache*>(mapCache)->Close(); }
     void DeleteMapCache(void* mapCache) { ::operator delete(mapCache); }
 
