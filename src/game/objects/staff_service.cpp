@@ -69,7 +69,7 @@ struct GameEnv {
 };
 
 struct UpdateEnv {
-    ServiceStaff& employee;
+    Staff& employee;
     bool HumanUpdate() { return employee.Person::Update(); }
     void Fatal(const char* name) { FatalError("Update of staff member \"%s\" failed", name); }
 };
@@ -87,7 +87,7 @@ char RunEnterState(ServiceStaff* employee, uint32_t state)
     return svc::EnterState(*employee, state, env);
 }
 
-char RunUpdate(ServiceStaff* employee)
+char RunUpdate(Staff* employee)
 {
     g_update.Count();
     UpdateEnv env{*employee};
@@ -187,6 +187,6 @@ void ServiceStaff::SetHome(int32_t id)
 }
 bool SnootyStaff::Update()
 {
-    return RunUpdate(reinterpret_cast<ServiceStaff*>(this));
+    return RunUpdate(this);
 }
 } // namespace obl::object

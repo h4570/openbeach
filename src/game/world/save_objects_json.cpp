@@ -545,8 +545,7 @@ bool WriteObjectJson(const object::Base& o, const JsonContext& context, ordered_
         break;
     }
     case ObjectType::ServiceStaff: WriteStaff(static_cast<const object::ServiceStaff&>(o), writer, out); break;
-    // The waiter saves through the service staff's function (the same layout up to the service fields).
-    case ObjectType::SnootyStaff: WriteStaff(reinterpret_cast<const object::ServiceStaff&>(o), writer, out); break;
+    case ObjectType::SnootyStaff: WriteStaff(static_cast<const object::SnootyStaff&>(o), writer, out); break;
     case ObjectType::Lifeguard: WriteStaff(static_cast<const object::Lifeguard&>(o), writer, out); break;
     case ObjectType::Mechanic: WriteStaff(static_cast<const object::Mechanic&>(o), writer, out); break;
     case ObjectType::Rep: WriteStaff(static_cast<const object::Rep&>(o), writer, out); break;

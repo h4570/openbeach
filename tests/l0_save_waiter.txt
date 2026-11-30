@@ -1,0 +1,16 @@
+# A waiter must survive a headless save round trip and the world teardown.
+# @env OBL_PACK=l0
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+spawn-waiter l0_cleaner
+object-find staff SnootyStaff
+expect-last count 1
+save-obl testlogs/l0_save_waiter.obl.save
+load-obl-save testlogs/l0_save_waiter.obl.save
+await world-loaded
+step 60
+object-find staff SnootyStaff
+expect-last count 1
+quit

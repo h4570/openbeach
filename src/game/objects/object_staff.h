@@ -138,13 +138,7 @@ struct ServiceStaff : Staff {
     void* m_logic = nullptr;
 };
 
-// The service staff save record, then Staff's (the caller). Not hashed.
-template<SelfOf<ServiceStaff> Self, class Visitor> void VisitFields(Self& o, Visitor& v)
-{
-    v.Int("service.action_state", o.m_actionState, Hashed::No);
-}
-
-// Type 19 (docs/architecture/objects.md, the restaurant waiter): no Save of its own (so no field table).
+// Type 19, the restaurant waiter.
 struct SnootyStaff : Staff {
     SnootyStaff() = default;
     // Builds the staff member of the given kind (staff_construct.cpp).
@@ -157,7 +151,17 @@ struct SnootyStaff : Staff {
     bool OnExitState() override;
     bool ReceiveMessage(messages::Message* message) override;
     void SetHome(int32_t id) override;
+
+    int32_t m_actionState = 0;
 };
+
+// Both classes store the action state under the same key in existing saves.
+template<class Self, class Visitor>
+    requires SelfOf<Self, ServiceStaff> || SelfOf<Self, SnootyStaff>
+void VisitFields(Self& o, Visitor& v)
+{
+    v.Int("service.action_state", o.m_actionState, Hashed::No);
+}
 
 // ---- Builder -----------------------------------------------------------------------------------------------------------------------
 

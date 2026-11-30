@@ -413,6 +413,26 @@ OBL_TEST_CASE("save_objects_load.lifeguard_reads_texts_thoughts_area_and_a_new_a
     OBL_CHECK(again == written);
 }
 
+OBL_TEST_CASE("save_objects_load.waiter_preserves_the_service_action_state")
+{
+    auto waiter = std::make_unique<object::SnootyStaff>();
+    waiter->m_type = object::ObjectType::SnootyStaff;
+    ui::SpriteInstance sprite{};
+    char spriteName[] = "WAITER";
+    sprite.m_name = spriteName;
+    waiter->m_sprite = &sprite;
+    LoadCallbacks callbacks;
+    std::string error;
+    const auto saved = nlohmann::json::parse(R"({"id":6,"type":"waiter","service":{"action_state":17},"staff":{"home":9}})");
+    OBL_REQUIRE(world_save::ReadObjectJson(saved, ReadContext(), callbacks.Make(), *waiter, error));
+    OBL_CHECK(waiter->m_actionState == 17);
+    OBL_CHECK(waiter->m_HomeID == 9);
+    nlohmann::ordered_json written;
+    OBL_REQUIRE(world_save::WriteObjectJson(*waiter, WriteContext(), written, error));
+    OBL_CHECK(written["class"] == "waiter");
+    OBL_CHECK(written["service"]["action_state"] == 17);
+}
+
 OBL_TEST_CASE("save_objects_load.mechanic_reads_the_class_counter_and_job_mask_bits")
 {
     auto loaded = std::make_unique<object::Mechanic>();
