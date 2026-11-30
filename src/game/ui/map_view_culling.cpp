@@ -154,14 +154,26 @@ void MapView::DrawObjects(object::Base** list, int count, int)
         if (!object->m_visible) continue;
         const uint8_t type = static_cast<uint8_t>(object->m_type);
         const bool culls = map_culling::DrawObjectsCulls(type);
-        if (culls && !CullQuery(this, object)) {
+        if (culls) {
+            OBL_PROFILE_FINE_SCOPE("objects.cull");
+            if (!CullQuery(this, object)) {
+                PrefetchNearView(this, object);
+                continue;
+            }
+        } else {
+            // Buildings and scenery are always drawn and clip themselves: their planes load when they first come into view.
+            OBL_PROFILE_FINE_SCOPE("objects.cull");
             PrefetchNearView(this, object);
-            continue;
         }
-        // Buildings and scenery are always drawn and clip themselves: their planes load when they first come into view.
-        if (!culls) PrefetchNearView(this, object);
         if (map_culling::IsGuestType(type)) ++m_guestObjectsDrawn;
-        object->Draw();
+        // Moving objects and static ones apart: the first look at an area costs differently in each.
+        if (culls) {
+            OBL_PROFILE_FINE_SCOPE("objects.draw.moving");
+            object->Draw();
+        } else {
+            OBL_PROFILE_FINE_SCOPE("objects.draw.static");
+            object->Draw();
+        }
     }
     game::GetRenderer()->m_trackDirtyRects = 0;
 }

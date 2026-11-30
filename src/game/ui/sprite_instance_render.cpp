@@ -8,6 +8,7 @@
 #include "game/ui/sprite_draw.h"
 #include "game/ui/sprite_observer.h"
 #include "core/call_counter.h"
+#include "core/frame_profiler.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -54,6 +55,8 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
     const Blitter blitter = ChooseFor(instance, f.anim, renderer);
     const bool scaled = instance->m_sprite->IsScaled();
     const double scale = instance->m_sprite->m_scale;
+    // Past the frame load (sprite.load), so this is the blit alone; scaled sprites (HD packs, other zoom levels) cost more.
+    OBL_PROFILE_FINE_SCOPE(scaled ? "sprite.blit.scaled" : "sprite.blit");
     const auto masks = []() { return blit::Masks{game::GetBlitHalfMask(), game::GetBlitQuarterMask()}; };
     switch (blitter) {
     case Blitter::Ui32:

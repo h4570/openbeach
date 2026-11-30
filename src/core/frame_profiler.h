@@ -56,7 +56,8 @@ public:
     void EndFrame();
     const Frame& FinishFrame(); // Finish without adding to the rolling history.
     void CancelFrame();
-    void Add(Event event);
+    // `trace` false adds the zone to the totals only, for zones too frequent to list as trace events.
+    void Add(Event event, bool trace = true);
     Time ReadClock() const { return m_now(); }
     void CaptureTrace(bool capture) { m_captureTrace = capture; }
 
@@ -125,6 +126,34 @@ private:
     Time m_start{};
 };
 
+// A zone entered thousands of times per frame (once per object, per sprite). Its time always counts towards the totals, but
+// the trace shows only the entries that last `kTraceMin`, so it names the slow first-use cases without filling the bounded
+// event buffer with routine ones.
+class FineScope {
+public:
+    static constexpr Duration kTraceMin = std::chrono::microseconds(500);
+
+    explicit FineScope(const char* name) : m_name(name)
+    {
+        m_recorder = g_frame;
+        if (m_recorder) m_start = m_recorder->ReadClock();
+    }
+
+    ~FineScope()
+    {
+        if (!m_recorder) return;
+        const Duration elapsed = m_recorder->ReadClock() - m_start;
+        m_recorder->Add({m_name, m_start, elapsed}, elapsed >= kTraceMin);
+    }
+    FineScope(const FineScope&) = delete;
+    FineScope& operator=(const FineScope&) = delete;
+
+private:
+    Recorder* m_recorder = nullptr;
+    const char* m_name;
+    Time m_start{};
+};
+
 // The sprite worker has its own bounded event buffer. Its time does not count towards the main thread's zone totals.
 class WorkerScope {
 public:
@@ -143,3 +172,4 @@ private:
 #define OBL_PROFILE_SCOPE_NAME_(line) oblProfileScope##line
 #define OBL_PROFILE_SCOPE_NAME(line) OBL_PROFILE_SCOPE_NAME_(line)
 #define OBL_PROFILE_SCOPE(name) ::obl::profile::Scope OBL_PROFILE_SCOPE_NAME(__LINE__)(name)
+#define OBL_PROFILE_FINE_SCOPE(name) ::obl::profile::FineScope OBL_PROFILE_SCOPE_NAME(__LINE__)(name)
