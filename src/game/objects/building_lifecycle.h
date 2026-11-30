@@ -334,6 +334,9 @@ RepairReport RepairMessage(Env& env, object::Building& building, const messages:
 
 // ---- ReceiveMessage: the bookkeeping messages (STAFF_CREATED, NEW_DAY, RE_POLL_FLAG_STATE, TABLE_CREATED, LOUNGER_CREATED) --------------------------
 
+// The slots of a building's serving and of its non-serving staff (the arrays of object::Building).
+inline constexpr int32_t kStaffSlots = 10;
+
 // What one MT_STAFF_CREATED did.
 struct StaffCreatedReport {
     bool serving =
@@ -344,7 +347,7 @@ struct StaffCreatedReport {
 
 // MT_STAFF_CREATED (0x25): a staff member the building asked for exists (the initial staff spawn, hiring, a performer's script). `data` == 0 is
 // serving staff: appended to m_staff, its busy flag cleared, counted as male or female by the StaffDef the building's definition lists for that slot (the slot
-// is the number of serving staff so far; the definition has ten at most and nothing checks that). Any other `data` is appended to
+// is the number of serving staff so far; the definition has ten at most; a member past the tenth is not recorded). Any other `data` is appended to
 // the non-serving list. When the building is closed (m_OpenStatus 1) a new member of ServiceStaff class is hidden at once, like the rest of the staff.
 // The Env gives: `bool IsFemaleStaff(int32_t staffDefinitionId)`, `void HideServiceStaff(int32_t objectId)` (hides the object when its class is
 // ServiceStaff; the object is looked up without a null check).
@@ -354,14 +357,17 @@ template<class Env> StaffCreatedReport StaffCreated(Env& env, object::Building& 
     if (message.data == 0) {
         report.serving = true;
         const int32_t slot = building.m_numMalestaff + building.m_numFemalestaff;
-        building.m_staff[slot] = message.sender;
-        building.m_staff_busy[slot] = 0;
-        report.female = env.IsFemaleStaff(building.m_definition->m_Staff[slot]);
-        if (report.female)
-            ++building.m_numFemalestaff;
-        else
-            ++building.m_numMalestaff;
-    } else {
+        // A script can give one home more members than it has slots; the surplus is not recorded (it would write past the arrays).
+        if (slot < kStaffSlots) {
+            building.m_staff[slot] = message.sender;
+            building.m_staff_busy[slot] = 0;
+            report.female = env.IsFemaleStaff(building.m_definition->m_Staff[slot]);
+            if (report.female)
+                ++building.m_numFemalestaff;
+            else
+                ++building.m_numMalestaff;
+        }
+    } else if (building.m_NumNonServestaff < kStaffSlots) {
         building.m_NonServeStaff[building.m_NumNonServestaff] = message.sender;
         ++building.m_NumNonServestaff;
     }
