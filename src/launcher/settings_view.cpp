@@ -20,7 +20,7 @@ constexpr float kRowTop = 60;
 constexpr float kRowHeight = 28;
 constexpr float kValueLeft = 236;
 constexpr float kValueRight = 412;
-constexpr float kButtonTop = 270;
+constexpr float kButtonTop = kRowTop + static_cast<float>(kRowCount) * kRowHeight + 14;
 constexpr float kButtonHeight = 28;
 constexpr SDL_FRect kQuitButton{222, kButtonTop, 84, kButtonHeight};
 constexpr SDL_FRect kPlayButton{316, kButtonTop, 96, kButtonHeight};
@@ -49,7 +49,7 @@ std::string ScaleName(double scale)
 
 // The settings row of the engine setting it edits (docs/build/settings-window.md).
 constexpr settings::Setting kRowSetting[] = {settings::kSettingCount, settings::Windowed, settings::Scale, settings::ConfineMouse,
-        settings::MaxFps, settings::PlayMovie, settings::ShowAtStart};
+        settings::MaxFps, settings::VSync, settings::PlayMovie, settings::ShowAtStart};
 
 void SetColor(SDL_Renderer* renderer, Color color)
 {
@@ -128,7 +128,10 @@ RowText Model::Text(int row) const
 #endif
     case Size: return {t.size, t.sizeHint, ScaleName(v.scale), v.windowed};
     case Mouse: return {t.mouse, t.mouseHint, onOff(v.confineMouse), true};
-    case FrameCap: return {t.frameCap, t.frameCapHint, v.maxFps > 0 ? std::to_string(v.maxFps) + " fps" : std::string(t.unlimited), true};
+    case FrameCap:
+        if (v.maxFps == config::kMatchDisplayFps) return {t.frameCap, t.frameCapHint, t.matchDisplay, true};
+        return {t.frameCap, t.frameCapHint, v.maxFps > 0 ? std::to_string(v.maxFps) + " fps" : std::string(t.unlimited), true};
+    case VSync: return {"VSync", t.vsyncHint, onOff(v.vsync), true};
     case Movie: return {t.movie, t.movieHint, onOff(v.playMovie), true};
     default: return {t.show, t.showHint, onOff(v.showAtStart), true};
     }

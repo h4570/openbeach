@@ -7,6 +7,9 @@
 #include "game/game/game_api.h"
 
 #include <SDL3/SDL_timer.h>
+#include <SDL3/SDL_video.h>
+
+#include <cmath>
 
 namespace obl::platform {
 
@@ -25,7 +28,9 @@ int g_statsReports;
 
 game::GameFrame g_renderFrame;
 
+float g_displayHz;
 Uint64 g_frameNs;
+bool g_synchronizedPresent;
 Uint64 g_nextFrame;
 Uint64 g_statsStart;
 Uint64 g_overrunNs;
@@ -48,19 +53,26 @@ void WaitUntil(Uint64 deadline)
 
 void RenderLimited(void* game)
 {
+    g_synchronizedPresent = false;
     g_renderFrame(game);
 
     Uint64 now = SDL_GetTicksNS();
-    if (g_statsStart == 0) // first frame; the intro movie plays before the main loop starts
-        g_nextFrame = g_statsStart = now;
-    g_nextFrame += g_frameNs;
-    // Fell behind by more than a frame (loading, slow frame, debugger): restart the schedule
-    // instead of running a burst of unthrottled frames to catch up.
-    if (g_nextFrame + g_frameNs < now) {
-        g_overrunNs += now - g_nextFrame; // time the limiter could not influence (loaded host)
-        g_nextFrame = now;
-    } else
-        WaitUntil(g_nextFrame);
+    if (g_statsStart == 0) g_statsStart = now;
+    const int maxFps = config::Get().maxFps;
+    if (g_synchronizedPresent && g_displayHz > 0 && (maxFps == config::kMatchDisplayFps || maxFps >= std::lround(g_displayHz))) {
+        // The present already waits for the display. A second clock can make us miss the next refresh.
+        g_nextFrame = 0;
+    } else {
+        if (g_nextFrame == 0) g_nextFrame = now;
+        g_nextFrame += g_frameNs;
+        // After a slow frame, restart the schedule instead of running a burst to catch up.
+        if (g_nextFrame + g_frameNs < now) {
+            g_overrunNs += now - g_nextFrame;
+            g_nextFrame = now;
+        } else {
+            WaitUntil(g_nextFrame);
+        }
+    }
 
     ++g_statsFrames;
     now = SDL_GetTicksNS();
@@ -86,23 +98,55 @@ void RenderLimited(void* game)
 bool BrowserFrameDue()
 {
     // Unlimited, or before the first frame: the schedule starts there.
-    if (g_frameNs == 0 || g_statsStart == 0) return true;
+    if (g_nextFrame == 0) return true;
     return SDL_GetTicksNS() + kBrowserSlackNs >= g_nextFrame;
 }
 
-bool ConfigureFrameLimiter()
+void UpdateFrameLimiterDisplay(SDL_Window* window)
 {
     const int maxFps = config::Get().maxFps;
-    if (maxFps <= 0) {
-        OBL_LOG("frame limiter: MaxFps=0, unlimited");
+#ifdef __EMSCRIPTEN__
+    (void)window;
+    const double limit = maxFps; // Match display lets requestAnimationFrame run at its own rate.
+#else
+    const auto* mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+    g_displayHz = mode && mode->refresh_rate > 0 ? mode->refresh_rate : 0;
+    const double limit =
+            maxFps == config::kMatchDisplayFps ? (g_displayHz > 0 ? static_cast<double>(g_displayHz) : config::kDefaultMaxFps) : maxFps;
+#endif
+    const Uint64 frameNs = limit > 0 ? static_cast<Uint64>(kNsPerSec / limit) : 0;
+    if (frameNs == g_frameNs) return;
+    g_frameNs = frameNs;
+    g_nextFrame = 0;
+    if (maxFps == config::kMatchDisplayFps) OBL_LOG("frame limiter: match display, %.3f FPS (reported %.3f Hz)", limit, g_displayHz);
+}
+
+bool ConfigureFrameLimiter(SDL_Window* window)
+{
+    UpdateFrameLimiterDisplay(window);
+    if (g_frameNs == 0) {
+        OBL_LOG("frame limiter: no software frame cap");
         return true;
     }
 
-    g_frameNs = kNsPerSec / static_cast<Uint64>(maxFps);
     if (os::HasEnv("OBL_SCRIPT")) g_statsIntervalSec = kScriptStatsIntervalSec;
-    OBL_LOG("frame limiter: %d FPS (SDL time)", maxFps);
-
+    const int maxFps = config::Get().maxFps;
+    if (maxFps > 0) OBL_LOG("frame limiter: %d FPS (SDL time)", maxFps);
     return game::WrapGameRender(&RenderLimited, &g_renderFrame);
+}
+
+void MarkSynchronizedPresent()
+{
+    g_synchronizedPresent = true;
+}
+
+int FramePacingTargetFps()
+{
+    const auto& settings = config::Get();
+    const int displayFps = static_cast<int>(std::lround(g_displayHz));
+    if (settings.vsync && displayFps > 0 && (settings.maxFps <= 0 || settings.maxFps >= displayFps)) return displayFps;
+    if (g_frameNs == 0) return 0;
+    return static_cast<int>(std::lround(static_cast<double>(kNsPerSec) / g_frameNs));
 }
 
 } // namespace obl::platform

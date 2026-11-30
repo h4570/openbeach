@@ -58,6 +58,7 @@ OBL_TEST_CASE("start settings: a fresh game directory gives the defaults and the
     OBL_CHECK(values.windowed);
     OBL_CHECK(values.confineMouse);
     OBL_CHECK(values.playMovie);
+    OBL_CHECK(!values.vsync);
     OBL_CHECK(values.showAtStart);
     OBL_CHECK_EQ(values.maxFps, 60);
     OBL_CHECK(values.scale == 1.0);
@@ -84,7 +85,8 @@ OBL_TEST_CASE("start settings: a change creates the commented openbeach.ini and 
     settings::Values after = before;
     after.windowed = false;
     after.scale = 2.5;
-    after.maxFps = 0;
+    after.maxFps = config::kMatchDisplayFps;
+    after.vsync = true;
     after.showAtStart = false;
     OBL_REQUIRE(settings::Save(dir.path, before, after));
     const std::string text = ReadFile(dir.path / settings::kFileName);
@@ -92,7 +94,8 @@ OBL_TEST_CASE("start settings: a change creates the commented openbeach.ini and 
     OBL_CHECK(text.find("; Alt+Enter switches between the two") != std::string::npos);
     OBL_CHECK(text.find("Windowed=0\r\n") != std::string::npos);
     OBL_CHECK(text.find("Scale=2.5\r\n") != std::string::npos);
-    OBL_CHECK(text.find("MaxFps=0\r\n") != std::string::npos);
+    OBL_CHECK(text.find("MaxFps=-1\r\n") != std::string::npos);
+    OBL_CHECK(text.find("VSync=1\r\n") != std::string::npos);
     OBL_CHECK(text.find("ShowSettings=0\r\n") != std::string::npos);
     OBL_CHECK(text.find("PlayMovie=1\r\n") != std::string::npos);
     OBL_CHECK(settings::Load(dir.path, pack) == after);

@@ -36,8 +36,8 @@ std::string QuoteArgument(const std::string& arg);
 // An absolute UTF-8 path (`path` unchanged when it cannot be resolved).
 std::string AbsolutePath(const std::string& path);
 
-inline constexpr const char kSharedUsage[] =
-        "[--game-dir <dir>] [--no-wait] [--hidden] [--keep-saves] [--script <file> | --headless <replay|script>] [--max-fps <n>] [--movie] "
-        "[-- <game args>]";
+inline constexpr const char kSharedUsage[] = "[--game-dir <dir>] [--no-wait] [--hidden] [--keep-saves] [--script <file> | --headless "
+                                             "<replay|script>] [--max-fps <-1|0|n>] [--movie] "
+                                             "[-- <game args>]";
 
 } // namespace obl::launcher

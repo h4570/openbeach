@@ -53,6 +53,20 @@ OBL_TEST_CASE("settings view: the window speaks the language selected in it")
     OBL_CHECK_EQ(model.Text(view::FrameCap).value, std::string("60 fps"));
 }
 
+OBL_TEST_CASE("settings view: display pacing can be selected")
+{
+    view::Model model(SixLanguages(0));
+    model.Change(view::FrameCap, -2);
+    OBL_CHECK_EQ(model.Values().maxFps, config::kMatchDisplayFps);
+    OBL_CHECK_EQ(model.Text(view::FrameCap).value, std::string("Match display"));
+    model.Change(view::FrameCap, -1);
+    OBL_CHECK_EQ(model.Values().maxFps, 0);
+    OBL_CHECK_EQ(model.Text(view::VSync).value, std::string("Off"));
+    model.Change(view::VSync, 1);
+    OBL_CHECK(model.Values().vsync);
+    OBL_CHECK_EQ(model.Text(view::VSync).value, std::string("On"));
+}
+
 OBL_TEST_CASE("settings view: a copy with one language speaks it, a copy without a table English")
 {
     settings::Values german;
@@ -98,7 +112,7 @@ OBL_TEST_CASE("settings view: each language draws its own window")
     SDL_Surface* between = view::RenderImage(view::Model(SixLanguages(0)), view::kPlayFocus, 1.5f);
     OBL_REQUIRE(between != nullptr);
     OBL_CHECK_EQ(between->w, 648);
-    OBL_CHECK_EQ(between->h, 474);
+    OBL_CHECK_EQ(between->h, view::kHeight * 3 / 2);
     SDL_DestroySurface(between);
     if (dir && *dir) {
         for (unsigned language = 0; language < 6; ++language) {

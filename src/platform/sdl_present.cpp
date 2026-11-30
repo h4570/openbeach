@@ -13,6 +13,7 @@
 #include "core/config.h"
 #include "core/cursor_file.h"
 #include "platform/display_window.h"
+#include "platform/frame_limiter.h"
 #include "platform/hidden_window.h"
 #ifdef OBL_HANDHELD
 #include "game/ui/sprite_anim.h"
@@ -51,6 +52,7 @@ bool g_created; // g_window is the game window SDL created; it outlives presente
 bool g_attached; // the presenter's renderer is set up on g_window
 SDL_Window* g_window;
 SDL_Renderer* g_renderer;
+bool g_synchronized;
 SDL_Texture* g_texture;
 SDL_Texture* g_sharp; // nearest-enlarged copy of g_texture for fractional scales (SharpMultiple), drawn with linear filtering
 int g_sharpMultiple;
@@ -165,8 +167,13 @@ bool Attach()
         if (!g_renderer) return Fail("SDL_CreateRenderer(software)");
         g_stats.software = true;
     }
-    // Frame pacing belongs to the game loop and the frame limiter ([Display] MaxFps).
-    SDL_SetRenderVSync(g_renderer, 0);
+    bool vsync = false;
+#ifndef __EMSCRIPTEN__
+    vsync = config::Get().vsync;
+#endif
+    const bool configured = SDL_SetRenderVSync(g_renderer, vsync ? 1 : 0);
+    g_synchronized = vsync && configured;
+    if (vsync && !configured) OBL_LOG("sdl presenter: could not enable VSync: %s", SDL_GetError());
 
     const char* sharp = std::getenv("OBL_SHARP_SCALE");
     const bool software = std::strcmp(SDL_GetRendererName(g_renderer), SDL_SOFTWARE_RENDERER) == 0;
@@ -342,6 +349,7 @@ bool Present(const uint16_t* bits, int pitch, int width, int height, SDL_PixelFo
         Verify(bits, pitch, width, height, dst);
     }
     if (!SDL_RenderPresent(g_renderer)) return Fail("SDL_RenderPresent");
+    if (g_synchronized) MarkSynchronizedPresent();
     ++g_stats.presents;
     return true;
 }
@@ -535,6 +543,14 @@ SdlPumpResult PumpSdlEvents()
     // Taken here, before the input adapter drains its range (which contains the window events), so both the intro movie
     // and the game loop see them. The close button hides the window SDL owns; DestroySdlGameWindow ends it after the game.
     SDL_Event event;
+#ifndef __EMSCRIPTEN__
+    bool displayChanged = false;
+    while (SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_EVENT_WINDOW_DISPLAY_CHANGED, SDL_EVENT_WINDOW_DISPLAY_CHANGED) > 0)
+        displayChanged |= event.window.windowID == SdlGameWindowId();
+    while (SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED, SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED) > 0)
+        displayChanged = true;
+    if (displayChanged && g_window) UpdateFrameLimiterDisplay(g_window);
+#endif
     while (SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_EVENT_DROP_FILE, SDL_EVENT_DROP_POSITION) > 0)
         if (event.type == SDL_EVENT_DROP_FILE && event.drop.windowID == SdlGameWindowId() && event.drop.data)
             gui::mods_screen::QueueArchive(event.drop.data);

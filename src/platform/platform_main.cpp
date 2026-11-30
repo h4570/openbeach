@@ -241,6 +241,7 @@ int RunWinMain(void* instance, int show)
     SDL_Window* window = CreateSdlGameWindow(instance, 800, 600, title);
     if (!window) fatal("WinMain - error creating window");
     ShowSdlGameWindow(show);
+    if (!ConfigureFrameLimiter(window)) fatal("WinMain - error installing frame limiter");
     g_windowed = {nullptr, parameters};
     const auto& settings = config::Get();
     int browserTraceFrames = 0;
@@ -248,7 +249,7 @@ int RunWinMain(void* instance, int show)
     browserTraceFrames = BrowserProfileFrames();
 #endif
     if (settings.profile || browserTraceFrames > 0) {
-        profile::Start({settings.profileHitchMs, settings.maxFps, settings.profileSummarySec,
+        profile::Start({settings.profileHitchMs, FramePacingTargetFps(), settings.profileSummarySec,
                                browserTraceFrames > 0 ? browserTraceFrames : settings.profileTraceFrames},
                 "openbeach-profile.json");
     }

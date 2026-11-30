@@ -22,6 +22,8 @@ struct Texts {
     const char* mouseHint;
     const char* frameCap;
     const char* frameCapHint;
+    const char* matchDisplay;
+    const char* vsyncHint;
     const char* movie;
     const char* movieHint;
     const char* show;
