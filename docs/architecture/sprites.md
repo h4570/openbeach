@@ -5,11 +5,14 @@
 
 - `sprite_anim.cpp` loads converted frames, either together or by direction. `ConfigureSpriteAnimations` selects the
   pack directory and registers the cache driver.
-- Background decoding (`EnableSpritePrefetch`, off unless a host enables it; the handheld build does): a worker thread decodes whole
-  animations ahead of time, those of objects near the view (`map_view_culling.cpp`) and the other directions of one that just loaded.
-  `GetFrame` takes the prepared frames, waits for an animation being decoded, and otherwise loads as before. Frames cut from one
-  decode (`sprite_pack::SliceFrames`) equal those of a per-direction load byte for byte, so only the moment of decoding changes.
-  Prepared frames that nothing drew yet are capped at 64 MB.
+- Background decoding (`EnableSpritePrefetch`, switched on by `sdl_present.cpp` in every windowed host; `OBL_SPRITE_PREFETCH=0` turns it
+  off): whole animations are decoded ahead of time, those of objects near the view (`map_view_culling.cpp`) and the other directions of
+  one that just loaded. On Windows, Linux and the handheld a worker thread decodes; the browser has no threads, so there
+  `PumpSpritePrefetch` (called after the frame is presented, `renderer_display.cpp`) decodes the same queue on the game's thread for
+  2 ms per frame (a sheet that started runs to its end, so a frame can overrun by one job). `GetFrame` takes the prepared frames, waits
+  for an animation being decoded, and otherwise loads as before. Frames cut from one decode (`sprite_pack::SliceFrames`) equal those of
+  a per-direction load byte for byte, so only the moment of decoding changes; `l0_sprite_prefetch` and `l0_sprite_prefetch_off`
+  keep the L0 world hashes with it on and off. Prepared frames that nothing drew yet are capped at 64 MB (32 MB in the browser).
 - `sprite_bank.cpp` loads resources, creates and releases instances, and sweeps idle animation caches.
   `ConfigureSpriteBank` selects the directory and registers the bank driver. `GetSpriteBank` and `SetSpriteBank`
   access the active world's bank.

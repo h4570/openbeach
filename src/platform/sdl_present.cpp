@@ -15,8 +15,8 @@
 #include "platform/display_window.h"
 #include "platform/frame_limiter.h"
 #include "platform/hidden_window.h"
-#ifdef OBL_HANDHELD
 #include "game/ui/sprite_anim.h"
+#ifdef OBL_HANDHELD
 #include "platform/cursor.h"
 #include "platform/frame_share.h"
 #include "platform/input.h"
@@ -420,10 +420,16 @@ SDL_Window* CreateSdlGameWindow(void* instance, int clientWidth, int clientHeigh
 #ifndef __ANDROID__
     g_stats.icon = SetGameIcon(window);
 #endif
-#ifdef OBL_HANDHELD
-    // The A53 takes 150-375 ms to decode a guest's sheet: animations decode in the background before they are drawn.
-    ui::EnableSpritePrefetch();
+    // A sheet decodes in the frame that first draws it (the A53 takes 150-375 ms): animations decode ahead of time. The browser has
+    // no threads, so there the game's thread decodes in the idle time of a frame (PumpSpritePrefetch). OBL_SPRITE_PREFETCH=0 turns
+    // it off, which the tests use to compare a run with and without.
+    if (const char* prefetch = std::getenv("OBL_SPRITE_PREFETCH"); !prefetch || std::strcmp(prefetch, "0") != 0) {
+#ifdef __EMSCRIPTEN__
+        ui::EnableSpritePrefetch(ui::PrefetchMode::Idle);
+#else
+        ui::EnableSpritePrefetch();
 #endif
+    }
 #ifndef __ANDROID__
     if (!g_stats.icon) OBL_LOG("sdl window: the OpenBeach icon was not set: %s", SDL_GetError());
 #endif

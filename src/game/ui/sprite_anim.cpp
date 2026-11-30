@@ -150,13 +150,46 @@ struct Prefetch {
     uint32_t decoding = UINT32_MAX;
 };
 
-constexpr size_t kPreparedBytes = 64u << 20; // prepared frames that nothing drew yet; beyond it the oldest go
+// Prepared frames that nothing drew yet; beyond the cap the oldest go. The browser's wasm heap is the tighter one, so it keeps less.
+constexpr size_t kPreparedBytes = 64u << 20;
+constexpr size_t kPreparedBytesIdle = 32u << 20;
 bool g_prefetch; // set once by EnableSpritePrefetch, on the game's thread
+bool g_idleMode; // no worker thread (the browser has none): PumpSpritePrefetch drains the queue on the game's thread
 
 Prefetch& Prefetching()
 {
     static Prefetch* prefetch = new Prefetch; // never destroyed: the worker may still wait on it while the process exits
     return *prefetch;
+}
+
+// Decodes one job; runs on the worker, or on the game's thread in the idle mode.
+Prepared Decode(const Job& job)
+{
+    Prepared prepared;
+    prepared.offsets.resize(job.anim.uniqueFrames);
+    {
+        profile::WorkerScope decode("sprite.decode");
+        sprite_pack::EncodeFrames(job.directory, job.anim, 0, job.anim.uniqueFrames, 0, prepared.data, prepared.offsets, prepared.error);
+    }
+    prepared.done = std::chrono::steady_clock::now();
+    return prepared;
+}
+
+// Files the result of job `index` and drops the oldest prepared frames beyond the cap. The caller holds pf.mutex.
+void Store(Prefetch& pf, uint32_t index, Prepared&& prepared)
+{
+    pf.decoding = UINT32_MAX;
+    pf.pending.erase(index);
+    pf.resultBytes += prepared.data.size();
+    pf.results[index] = std::move(prepared);
+    while (pf.resultBytes > (g_idleMode ? kPreparedBytesIdle : kPreparedBytes) && pf.results.size() > 1) {
+        auto oldest = pf.results.begin();
+        for (auto it = pf.results.begin(); it != pf.results.end(); ++it)
+            if (it->second.done < oldest->second.done) oldest = it;
+        pf.resultBytes -= oldest->second.data.size();
+        pf.results.erase(oldest);
+    }
+    pf.decoded.notify_all();
 }
 
 void PrefetchWorker()
@@ -169,27 +202,9 @@ void PrefetchWorker()
         pf.queue.pop_front();
         pf.decoding = job.index;
         lock.unlock();
-        Prepared prepared;
-        prepared.offsets.resize(job.anim.uniqueFrames);
-        {
-            profile::WorkerScope decode("sprite.decode");
-            sprite_pack::EncodeFrames(
-                    job.directory, job.anim, 0, job.anim.uniqueFrames, 0, prepared.data, prepared.offsets, prepared.error);
-        }
-        prepared.done = std::chrono::steady_clock::now();
+        Prepared prepared = Decode(job);
         lock.lock();
-        pf.decoding = UINT32_MAX;
-        pf.pending.erase(job.index);
-        pf.resultBytes += prepared.data.size();
-        pf.results[job.index] = std::move(prepared);
-        while (pf.resultBytes > kPreparedBytes && pf.results.size() > 1) {
-            auto oldest = pf.results.begin();
-            for (auto it = pf.results.begin(); it != pf.results.end(); ++it)
-                if (it->second.done < oldest->second.done) oldest = it;
-            pf.resultBytes -= oldest->second.data.size();
-            pf.results.erase(oldest);
-        }
-        pf.decoded.notify_all();
+        Store(pf, job.index, std::move(prepared));
     }
 }
 
@@ -506,11 +521,35 @@ void AttachPackAnim(Anim* a, sprite_pack::Anim pack, bool metadataOnly)
     g_anims.push_back(std::move(p));
 }
 
-void EnableSpritePrefetch()
+void EnableSpritePrefetch(PrefetchMode mode)
 {
     if (g_prefetch) return;
     g_prefetch = true;
+    if (mode == PrefetchMode::Idle) {
+        g_idleMode = true;
+        return;
+    }
     std::thread(PrefetchWorker).detach(); // runs for the rest of the process
+}
+
+void PumpSpritePrefetch(std::chrono::microseconds budget)
+{
+    if (!g_idleMode) return;
+    Prefetch& pf = Prefetching();
+    const auto start = std::chrono::steady_clock::now();
+    // A job is a whole sheet and cannot be split: it starts only while budget is left, so one frame overruns by at most one job.
+    while (std::chrono::steady_clock::now() - start < budget) {
+        Job job;
+        {
+            std::lock_guard lock(pf.mutex);
+            if (pf.queue.empty()) return;
+            job = std::move(pf.queue.front());
+            pf.queue.pop_front();
+        }
+        Prepared prepared = Decode(job);
+        std::lock_guard lock(pf.mutex);
+        Store(pf, job.index, std::move(prepared));
+    }
 }
 
 bool SpritePrefetchEnabled()

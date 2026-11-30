@@ -1,0 +1,33 @@
+# Sprite prefetch must not change what the game does: this run has the background decode of animations off and
+# keeps the world hashes of the L0 fixture (@golden names its trace); l0_sprite_prefetch.txt is the same script with it on.
+# @golden golden_hash_l0_s1
+# @env OBL_PACK=l0
+# @env OBL_SPRITE_PREFETCH=0
+# @timeout 90
+# @gameini Language.Language=5
+# @gameini Video.ResWidth=800
+# @gameini Video.ResHeight=600
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+await frames 60
+speed 8
+# Initialize scenario-created fields before taking the first snapshot.
+step 200
+world-hash every 200
+camera 10% 10%
+step 100
+camera 90% 90%
+step 100
+weather-insert 0 0.75
+camera 50% 50%
+step 200
+set-cash 12345.5
+step 200
+world-hash expect-same
+world-hash off
+expect-last checkpoint 4
+expect-last steps 600
+expect-last-range fields 1000 1000000
+quit

@@ -9,15 +9,18 @@
 #include "core/log.h"
 #include "game/ui/renderer_ops.h"
 #include "game/ui/resolutions.h"
+#include "game/ui/sprite_anim.h"
 #include "platform/window_placement.h"
 #include "platform/sdl_present.h"
 #include "core/call_counter.h"
 
+#include <chrono>
 #include <cstring>
 
 namespace obl::ui {
 namespace {
 using screen::Rect;
+constexpr std::chrono::microseconds kPrefetchBudget{2000};
 using ui::Renderer;
 using ui::RendererFade;
 using ui::RendererSurface;
@@ -58,6 +61,8 @@ void Present(Renderer* r)
     // A failed present drops the frame; the presenter logs why.
     platform::PresentBackBuffer(bits, static_cast<int>(obl::ui::renderer::GetSurfacePitch(r)), r->m_width, r->m_height, r->m_rgb555 != 0);
     r->m_surfaceLocked = 0;
+    // Browser: the time the frame has left decodes the animations near the view (a no-op where a worker thread does it).
+    PumpSpritePrefetch(kPrefetchBudget);
 }
 
 // RendererConstruct always takes the windowed branch, so no DirectDraw flip path is left.
