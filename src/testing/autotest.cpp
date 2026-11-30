@@ -1,4 +1,5 @@
 #include "core/char16.h"
+#include "testing/benchmark.h"
 #include "game/ui/gui_manager_frame.h"
 #include "game/ui/renderer_api.h"
 // Scripted test runs (launcher --script <file> -> OBL_SCRIPT). Commands run on the game thread at
@@ -63,7 +64,8 @@
 //   force-pause <0|1>   set World::m_paused and m_forcedPaused as a script's PauseGame does (fixture, not recorded)
 //   set-cash <n> / set-hour <h>   cash (float) / clock within current day, 0 <= h < 24; no replay of skipped hours
 //   zoom <0|1|2>        posts the zoom-button request (0 in, 1 normal, 2 out); applied by the next world update; probe zoom-level
-//   camera <x> <y>      MapView::SetCameraPos (top-left corner in map pixels, clamped); the int camera follows on the next world update;
+//   camera <x> <y>      MapView::SetCameraPos (top-left corner in map pixels, clamped); use % on both axes for map-relative positions;
+//                        the int camera follows on the next world update;
 //                        probes camera-x/-y (int, what drawing uses), camera-fx/-fy (float), camera-locked, camera-moving;
 //                        probes guests-drawn (the count of the last MapView::DrawObjects) and sea-share (MapView::GetVisibleTileRange)
 //   probes map-blocks (mapped background blocks of MapView), map-hash and map-hash-lo/-hi (FNV-1a of their indices and bytes; the halves print exactly),
@@ -328,7 +330,7 @@ int Arg(const Command& c, size_t i)
 }
 
 // step <n> [dt]: n game_api::Update frames back to back with a fixed frame time (dt seconds, default: the `fixed-dt` value or 1/60)
-// with rendering only at state/save/GUI script changes, so settled gameplay runs as fast as the simulation allows.
+// with rendering only at state/save/GUI script changes, or every frame in a windowed benchmark phase.
 // A resolution change sets Game::m_guiReloadPending: game_api::Render must clear it before another update touches the new GUI.
 // The game at 8x and ~40 FPS steps 0.2 s per frame; measured in docs/testing/determinism.md, from ~1 s on guests visit less.
 constexpr double kSafeGameDt = 0.25;
@@ -346,15 +348,14 @@ void RunSteps(const Command& c)
     using Clock = std::chrono::steady_clock;
     const Clock::time_point t0 = Clock::now();
     SetFixedDt(dt);
+    const bool renderBenchmarkFrames = BenchmarkActive() && !config::Get().headless;
     int renders = 0;
-    auto renderTransition = [&](bool transition) {
-        if (transition || game->m_guiReloadPending) {
-            // Use the normal render path (including state PostRender), without an extra simulation update.
-            game::game_api::Render(static_cast<game::Game*>(g_gameSelf));
-            ++renders;
-        }
+    auto render = [&] {
+        // Use the normal render path (including state PostRender), without an extra simulation update.
+        game::game_api::Render(game);
+        ++renders;
     };
-    renderTransition(false);
+    if (game->m_guiReloadPending) render();
     // Where the time of a step goes: the test helper (OnFrame), the game's update, transition renders and world-hash checkpoints.
     double onFrameMs = 0, updateMs = 0, renderMs = 0, hashMs = 0;
     Clock::time_point mark = t0;
@@ -371,9 +372,12 @@ void RunSteps(const Command& c)
         lap();
         OnFrame();
         onFrameMs += lap();
-        g_gameUpdate(g_gameSelf);
-        updateMs += lap();
-        renderTransition(transition || state != game->m_currentState);
+        {
+            BenchmarkFrame frame;
+            g_gameUpdate(g_gameSelf);
+            updateMs += lap();
+            if (renderBenchmarkFrames || transition || state != game->m_currentState || game->m_guiReloadPending) render();
+        }
         renderMs += lap();
         bool more = WorldHashStep();
         hashMs += lap();
@@ -519,6 +523,7 @@ bool Execute(const Command& raw, uint32_t now)
         g_resumeAt = 0;
         return false;
     } else if (c.name == "quit") {
+        FinishBenchmarkScript();
         for (const auto& [path, contents] : g_modFixtureFiles)
             if (!WriteFixtureFile(path, contents)) OBL_LOG("autotest: FAILED could not restore %s", PathUtf8(path).c_str());
         g_modFixtureFiles.clear();
@@ -526,6 +531,7 @@ bool Execute(const Command& raw, uint32_t now)
         OBL_LOG("autotest: completed");
         g_completed = true;
         CloseGame();
+    } else if (ExecuteBenchmarkCommand(c.name, c.args)) {
     } else if (ExecuteDeterminismCommand(c.name, c.args)) {
     } else if (ExecuteFlowCommand(c.name, c.args)) {
     } else if (ExecuteAssertionCommand(c.name, c.args)) {
@@ -748,6 +754,7 @@ bool StartNextScript()
     g_closeRequested = false;
     g_completed = false;
     g_refused.clear();
+    FinishBenchmarkScript();
     ResetAssertions();
     ResetDeterminism();
     ResetFlow();

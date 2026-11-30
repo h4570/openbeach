@@ -355,6 +355,7 @@ add_library(openbeach OBJECT
     fatal.cpp
     runtime_reports.h
     ../testing/autotest.cpp
+    ../testing/benchmark.cpp
     ../testing/assertions.cpp
     ../testing/assertions.h
     ../testing/autotest.h

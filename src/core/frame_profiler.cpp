@@ -126,7 +126,7 @@ void Recorder::BeginFrame()
 
 void Recorder::EndFrame()
 {
-    m_current.elapsed = ReadClock() - m_current.start;
+    FinishFrame();
     if (m_frames.size() == kMaxTraceFrames) {
         // Reuse the oldest frame's storage after it drops out of the ring.
         Frame oldest = std::move(m_frames.front());
@@ -136,7 +136,13 @@ void Recorder::EndFrame()
     } else {
         m_frames.push_back(std::move(m_current));
     }
+}
+
+const Frame& Recorder::FinishFrame()
+{
+    m_current.elapsed = ReadClock() - m_current.start;
     m_inFrame = false;
+    return m_current;
 }
 
 void Recorder::CancelFrame()
@@ -162,18 +168,27 @@ void Recorder::Add(Event event)
 
 Summary Recorder::Summarize(Duration threshold) const
 {
-    if (m_frames.empty()) return {};
     const size_t count = std::min(m_frames.size(), kHistoryFrames);
     std::vector<Duration> times;
     times.reserve(count);
-    size_t hitches = 0;
-    for (auto it = m_frames.end() - count; it != m_frames.end(); ++it) {
-        times.push_back(it->elapsed);
-        if (it->elapsed > threshold) ++hitches;
-    }
+    for (auto it = m_frames.end() - count; it != m_frames.end(); ++it) times.push_back(it->elapsed);
+    return SummarizeFrames(std::move(times), threshold);
+}
+
+Summary SummarizeFrames(std::vector<Duration> times, Duration threshold)
+{
+    if (times.empty()) return {};
     std::sort(times.begin(), times.end());
     const auto rank = [&](size_t pct) { return times[(times.size() * pct + 99) / 100 - 1]; };
+    const auto hitches = static_cast<size_t>(times.end() - std::upper_bound(times.begin(), times.end(), threshold));
     return {times.size(), hitches, rank(50), rank(95), rank(99), times.back()};
+}
+
+Duration HitchThreshold(int hitchMs, int maxFps)
+{
+    const int fps = maxFps > 0 ? maxFps : 60;
+    if (hitchMs > 0) return std::chrono::duration_cast<Duration>(std::chrono::milliseconds(hitchMs));
+    return std::chrono::duration_cast<Duration>(std::chrono::duration<double>(2.0 / fps));
 }
 
 std::vector<ZoneTotal> ZoneTotals(const Frame& frame)
@@ -217,9 +232,7 @@ void WriteTrace(std::ostream& out, const std::deque<Frame>& frames, std::span<co
 void Start(const Options& options, const std::filesystem::path& tracePath)
 {
     g_session.emplace();
-    const int fps = options.maxFps > 0 ? options.maxFps : 60;
-    g_session->threshold = options.hitchMs > 0 ? std::chrono::duration_cast<Duration>(std::chrono::milliseconds(options.hitchMs))
-                                               : std::chrono::duration_cast<Duration>(std::chrono::duration<double>(2.0 / fps));
+    g_session->threshold = HitchThreshold(options.hitchMs, options.maxFps);
     g_session->interval = std::chrono::seconds(std::max(1, options.summarySec));
     g_session->tracePath = tracePath;
     g_session->traceFrames = std::clamp(options.traceFrames, 0, kMaxTraceFrames);
