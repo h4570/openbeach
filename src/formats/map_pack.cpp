@@ -11,6 +11,7 @@
 #include <iterator>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace obl::map_pack {
 namespace {
@@ -45,7 +46,19 @@ bool ReadPackFile(const std::filesystem::path& file, std::vector<uint8_t>& bytes
         error = file.string() + ": cannot open (Import the game data again)";
         return false;
     }
-    bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    // Island PNGs can be tens of megabytes, so read through the stream buffer in bulk.
+    in.seekg(0, std::ios::end);
+    const std::streamoff size = in.tellg();
+    if (size < 0 || !std::cmp_less_equal(size, bytes.max_size()) || !std::in_range<std::streamsize>(size)) {
+        error = file.string() + ": invalid file size (Import the game data again)";
+        return false;
+    }
+    in.seekg(0, std::ios::beg);
+    bytes.resize(static_cast<size_t>(size));
+    if (!in.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(size))) {
+        error = file.string() + ": cannot read (Import the game data again)";
+        return false;
+    }
     return true;
 }
 

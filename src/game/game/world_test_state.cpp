@@ -10,6 +10,7 @@
 #include "game/ui/loop_sound_control.h"
 #include "game/ui/sprite_bank.h"
 #include "game/game/world_test_state.h"
+#include "core/frame_profiler.h"
 #include "game/objects/object_vehicle.h"
 #include "game/ui/gui_radar.h"
 #include "game/game/game_api.h"
@@ -255,8 +256,10 @@ const char* LayoutScript()
 void StartAmbience(WorldTestState* state)
 {
     Gui()->SetMode(4);
-    const char* script = state->GetGuiScript();
-    game_api::LoadGuiScript(script);
+    {
+        OBL_PROFILE_SCOPE("load.gameplay_gui");
+        game_api::LoadGuiScript(state->GetGuiScript());
+    }
     gui::UpdateRadarViewRectDirect(Gui());
     StopAllSamples();
     state->m_wavesChannel = PlayLoop("waves_loop");

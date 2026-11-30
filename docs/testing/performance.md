@@ -22,6 +22,15 @@ between animation callbacks. Use Windows Performance Recorder and Windows Perfor
 Superluminal) on Windows, `perf` on Linux, or the Performance tab in browser DevTools to investigate a zone
 outside the engine's instrumentation.
 
+For scenario starts and save loads, capture the transition from the menu into the first gameplay frame.
+`load.world` includes the island image read and decode (`load.map_planes`), map block assembly
+(`load.map_blocks`) and world setup. `load.progress` measures loading-screen presents, including
+those inside block assembly. The renderer waits at least 33 ms between loading-screen presents, with an
+immediate present when progress reaches 100%.
+`load.gameplay_gui` measures gameplay layout loading. `load.save_prepare` covers save reading and validation,
+and `load.save_restore` covers restoring world state. The first gameplay draw can also include
+`sprite.load` and `sprite.decode` for newly visible objects.
+
 ## Scripted benchmarks
 
 Use the same script, pack, mods, save, resolution and machine when comparing builds. Start the script with

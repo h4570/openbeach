@@ -51,6 +51,31 @@ uint8_t Paeth(int a, int b, int c)
     return static_cast<uint8_t>(c);
 }
 
+bool DecodeRow(uint8_t filter, const uint8_t* line, uint8_t* out, const uint8_t* up, size_t stride, size_t bpp)
+{
+    // The filter is constant for the entire row. Straight-line loops also allow copying or vectorizing the independent bytes.
+    switch (filter) {
+    case 0: std::memcpy(out, line, stride); break;
+    case 1:
+        std::memcpy(out, line, bpp);
+        for (size_t x = bpp; x < stride; ++x) out[x] = static_cast<uint8_t>(line[x] + out[x - bpp]);
+        break;
+    case 2:
+        for (size_t x = 0; x < stride; ++x) out[x] = static_cast<uint8_t>(line[x] + up[x]);
+        break;
+    case 3:
+        for (size_t x = 0; x < bpp; ++x) out[x] = static_cast<uint8_t>(line[x] + up[x] / 2);
+        for (size_t x = bpp; x < stride; ++x) out[x] = static_cast<uint8_t>(line[x] + (out[x - bpp] + up[x]) / 2);
+        break;
+    case 4:
+        for (size_t x = 0; x < bpp; ++x) out[x] = static_cast<uint8_t>(line[x] + up[x]);
+        for (size_t x = bpp; x < stride; ++x) out[x] = static_cast<uint8_t>(line[x] + Paeth(out[x - bpp], up[x], up[x - bpp]));
+        break;
+    default: return false;
+    }
+    return true;
+}
+
 } // namespace
 
 bool Decode(std::span<const uint8_t> bytes, Image& image, std::string& error)
@@ -128,26 +153,14 @@ bool Decode(std::span<const uint8_t> bytes, Image& image, std::string& error)
 
     const auto* in = reinterpret_cast<const uint8_t*>(raw.get());
     samples.assign(stride * static_cast<size_t>(height), 0);
+    // A row above the image is all zeroes, just like the left neighbours of the first pixel.
+    const std::vector<uint8_t> firstAbove(stride, 0);
+    const uint8_t* up = firstAbove.data();
     for (int y = 0; y < height; ++y) {
-        const uint8_t filter = in[static_cast<size_t>(y) * (stride + 1)];
-        if (filter > 4) return Fail(error, "unrecognized PNG filter");
-        const uint8_t* line = in + static_cast<size_t>(y) * (stride + 1) + 1;
+        const uint8_t* row = in + static_cast<size_t>(y) * (stride + 1);
         uint8_t* out = samples.data() + static_cast<size_t>(y) * stride;
-        const uint8_t* up = y ? out - stride : nullptr;
-        for (size_t x = 0; x < stride; ++x) {
-            const int left = x >= bpp ? out[x - bpp] : 0;
-            const int above = up ? up[x] : 0;
-            const int upLeft = (up && x >= bpp) ? up[x - bpp] : 0;
-            int predictor = 0;
-            switch (filter) {
-            case 1: predictor = left; break;
-            case 2: predictor = above; break;
-            case 3: predictor = (left + above) / 2; break;
-            case 4: predictor = Paeth(left, above, upLeft); break;
-            default: break;
-            }
-            out[x] = static_cast<uint8_t>(line[x] + predictor);
-        }
+        if (!DecodeRow(*row, row + 1, out, up, stride, bpp)) return Fail(error, "unrecognized PNG filter");
+        up = out;
     }
     return true;
 }

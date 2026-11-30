@@ -34,6 +34,7 @@
 #include "game/objects/script_types.h"
 #include "game/world/world_script_types.h"
 #include "core/call_counter.h"
+#include "core/frame_profiler.h"
 #include "game/world/scenario_load.h"
 #include "game/world/world_construct.h"
 #include "game/world/world_construct_pis.h"
@@ -209,6 +210,7 @@ World* ConstructWorld(World& world, ui::Cursor* cursor, ui::Input* input, const 
 
 World* Create(ui::Cursor* cursor, ui::Input* input, const char* scenarioId, bool loadingSave)
 {
+    OBL_PROFILE_SCOPE("load.world");
     g_constructCalls.Count();
     return ConstructWorld(*new World(), cursor, input, scenarioId, loadingSave);
 }
