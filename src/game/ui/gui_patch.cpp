@@ -101,7 +101,7 @@ struct Parser {
     std::string_view text;
     size_t pos = 0;
     std::string error;
-    bool allowLegacyBounds = false;
+    bool allowSpaceAfterLastCoordinate = false;
 
     bool Done() const { return pos >= text.size(); }
     char Peek() const { return Done() ? '\0' : text[pos]; }
@@ -212,7 +212,7 @@ struct Parser {
         int32_t vals[4] = {};
         for (int i = 0; i < 4; ++i) {
             bool comma = false;
-            if (!ReadIntArg(vals[i], comma, allowLegacyBounds && i == 3)) {
+            if (!ReadIntArg(vals[i], comma, allowSpaceAfterLastCoordinate && i == 3)) {
                 error = "invalid bounds coordinate";
                 return false;
             }
