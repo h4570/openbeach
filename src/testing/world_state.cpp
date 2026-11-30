@@ -414,7 +414,7 @@ bool ExecuteWorldStateCommand(const std::string& name, const std::vector<std::st
         object::StaffCreateParams record{};
         if (args[0].size() >= sizeof(record.m_key) ||
                 world_params_queries::FindStaffId(*game::GetWorldParams(), args[0].c_str()) == world_params_queries::kNotFound) {
-            OBL_LOG("autotest: FAILED spawn-waiter unknown staff key %s", args[0].c_str());
+            OBL_LOG("autotest: FAILED spawn-waiter staff key %s is not defined", args[0].c_str());
             return true;
         }
         std::strcpy(record.m_key, args[0].c_str());
