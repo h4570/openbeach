@@ -130,3 +130,29 @@ OBL_TEST_CASE("frame_profiler.trace_keeps_worker_on_its_own_track")
     OBL_CHECK_EQ(events[2].at("ts").get<int>(), 0);
     OBL_CHECK_EQ(events[2].at("dur").get<int>(), 4000);
 }
+
+OBL_TEST_CASE("frame_profiler.fine_zones_total_every_entry_but_trace_only_slow_ones")
+{
+    Recorder recorder(FakeClock);
+    g_now = {};
+    recorder.CaptureTrace(true);
+    recorder.BeginFrame();
+    g_frame = &recorder;
+    for (int i = 0; i < 100; ++i) {
+        FineScope fast("objects.draw.static");
+        g_now += 100us;
+    }
+    {
+        FineScope slow("objects.draw.static");
+        g_now += 3ms;
+    }
+    g_frame = nullptr;
+    recorder.EndFrame();
+
+    const auto& frame = recorder.Frames().back();
+    const auto zones = ZoneTotals(frame);
+    OBL_REQUIRE(zones.size() == 1);
+    OBL_CHECK_EQ(Ms(zones[0].elapsed), 13);
+    OBL_CHECK_EQ(frame.events.size(), 1u);
+    OBL_CHECK_EQ(Ms(frame.events[0].elapsed), 3);
+}

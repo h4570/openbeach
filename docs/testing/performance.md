@@ -10,6 +10,12 @@ so `draw.objects` can include time also reported as `sprite.decode`. `limiter.wa
 The summary gives nearest-rank p50/p95/p99, maximum frame time and hitch count for the last 300 frames.
 It appears every `[Debug] ProfileSummarySec` seconds (10 by default) and at exit if more frames have run.
 
+`draw.objects` has finer zones. `objects.cull` is the visibility test and prefetch check of each object,
+`objects.draw.moving` and `objects.draw.static` the `Draw` call of guests, staff and vehicles against buildings and
+scenery, and `sprite.blit` and `sprite.blit.scaled` the blit of one sprite plane after its frame is loaded (`sprite.load`).
+These zones are entered once per object, so their totals count every entry, but the trace lists only entries of 0.5 ms or
+more.
+
 Set `[Debug] ProfileTraceFrames` to a value from 1 to 600 to capture the first game frames after startup.
 The game writes `openbeach-profile.json` next to its log when the span completes, or at normal exit for a shorter
 run. Open it in [Perfetto](https://ui.perfetto.dev/) and zoom in on a frame to see the nested work. On handheld

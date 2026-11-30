@@ -150,7 +150,7 @@ void Recorder::CancelFrame()
     m_inFrame = false;
 }
 
-void Recorder::Add(Event event)
+void Recorder::Add(Event event, bool trace)
 {
     if (!m_inFrame) return;
     const auto matches = [&](const ZoneTotal& zone) { return zone.name == event.name; };
@@ -159,7 +159,7 @@ void Recorder::Add(Event event)
         zone->elapsed += event.elapsed;
     else
         m_current.totals.push_back({event.name, event.elapsed});
-    if (!m_captureTrace) return;
+    if (!trace || !m_captureTrace) return;
     if (m_current.events.size() < kEventsPerFrame)
         m_current.events.push_back(event);
     else
