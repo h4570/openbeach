@@ -35,6 +35,7 @@ struct Input {
     int m_recordCount;
     uint8_t m_deferredLeftRelease;
     uint8_t m_deferredRightRelease;
+    uint8_t m_touchPointer; // the cursor of this update is a finger's, which lands on a control without a hover first
 };
 
 } // namespace obl::ui

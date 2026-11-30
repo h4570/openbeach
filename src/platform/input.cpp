@@ -721,6 +721,7 @@ public:
             pos = g_syntheticClient ? ClientToGame(GameWindow(), g_synthetic) : g_synthetic;
         else
             pos = ClientToGame(GameWindow(), g_sdlMouseClient);
+        const bool touch = g_touchCursor; // the press of a tap and the finger's lift can be in this same update
         // The records above were read at the finger's position; with the finger gone the cursor leaves, unless a camera drag is
         // still ending (its release is the game's to process first).
         if (g_touchCursor && !g_touch.AnyFingerDown() && !Dragging()) {
@@ -728,6 +729,7 @@ public:
             g_touchCursor = false;
         }
         MouseRead read;
+        read.touch = touch;
         read.count = static_cast<int>(count);
         read.ok = true;
         read.pos = {pos.x, pos.y};

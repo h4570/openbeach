@@ -223,27 +223,12 @@ template<class Env> void UpdateProgressBarMouse(Env& env, View* manager, int x, 
     if (manager->m_progressDialog) env.WidgetMouse(manager->m_progressDialog, x, y, state);
 }
 
-// One frame of mouse input. The wheel goes to the front dialog (if active) or else the mode object. Then the active dialogs get the left
-// button front to back until one takes it; a hovered or modal dialog makes every later receiver see state 3 for both buttons. A dialog
-// that took the click moves to the front unless any dialog in the list is modal. The HUD bar (not in camera mode), the radar, the progress
-// bar and finally the mode object (only when nobody took the click) follow.
-template<class Env> void UpdateMouse(Env& env, View* manager)
+// The button, HUD, radar, progress bar and mode receivers of one mouse state (the part of UpdateMouse after the wheel). A hovered or modal
+// dialog makes every later receiver see state 3 for both buttons. A dialog that took the click moves to the front unless any dialog in
+// the list is modal; the HUD bar (not in camera mode), the radar, the progress bar and finally the mode object (only when nobody took the
+// click) follow.
+template<class Env> void DispatchMouse(Env& env, View* manager, int x, int y, int left, int right)
 {
-    const int x = env.CursorX();
-    const int y = env.CursorY();
-    const int wheel = env.Wheel();
-    int left = env.LeftButton();
-    int right = env.RightButton();
-    if (wheel != 0) {
-        Node* first = manager->m_dialogs->m_next;
-        bool taken = false;
-        if (first != manager->m_dialogs && first->m_entry->m_state == kActiveDialog) {
-            manager->m_variableProvider = first->m_entry->m_provider;
-            taken = env.DialogWheel(first->m_entry->m_dialog, x, y, wheel);
-        }
-        if (!taken && manager->m_modeObject) env.ModeWheel(manager->m_modeObject.get(), x, y, wheel);
-    }
-
     bool taken = false, modal = false;
     Node* hit = nullptr;
     for (Node* node = manager->m_dialogs->m_next; node != manager->m_dialogs; node = node->m_next) {
@@ -269,6 +254,29 @@ template<class Env> void UpdateMouse(Env& env, View* manager)
     env.RadarMouse(manager, x, y, left);
     env.ProgressBarMouse(manager, x, y, left);
     if (manager->m_modeObject && !taken) env.ModeMouse(manager->m_modeObject.get(), x, y, left, right);
+}
+
+// One frame of mouse input. The wheel goes to the front dialog (if active) or else the mode object. Then DispatchMouse. A button takes a
+// press only after a hover (state 0) put it in its hovered state; a mouse gets that from its approach, a finger lands on the button
+// directly, so a press that a finger started is preceded by a move pass at the same point (the mouse path is unchanged).
+template<class Env> void UpdateMouse(Env& env, View* manager)
+{
+    const int x = env.CursorX();
+    const int y = env.CursorY();
+    const int wheel = env.Wheel();
+    int left = env.LeftButton();
+    int right = env.RightButton();
+    if (wheel != 0) {
+        Node* first = manager->m_dialogs->m_next;
+        bool taken = false;
+        if (first != manager->m_dialogs && first->m_entry->m_state == kActiveDialog) {
+            manager->m_variableProvider = first->m_entry->m_provider;
+            taken = env.DialogWheel(first->m_entry->m_dialog, x, y, wheel);
+        }
+        if (!taken && manager->m_modeObject) env.ModeWheel(manager->m_modeObject.get(), x, y, wheel);
+    }
+    if (left == 1 && env.TouchPointer()) DispatchMouse(env, manager, x, y, 0, 0);
+    DispatchMouse(env, manager, x, y, left, right);
 }
 
 // ---- Credits ----
