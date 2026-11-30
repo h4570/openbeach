@@ -228,6 +228,7 @@ struct GuiManager {
     void RefreshAllDialogs();
     void InvalidateAllDialogs(uint8_t clear);
     void InvalidateDialog(const char* name, uint8_t clear);
+    void InvalidateScenarioObjectives();
     bool CloseDialog(const char* name);
     void SetDialogMinimized(const char* name, int value);
     void SetContext(int index, int value);

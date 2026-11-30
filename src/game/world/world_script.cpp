@@ -414,12 +414,12 @@ void SetScriptValue(World& world, int key, const void* index, int type, int32_t 
         world.m_demoTime = ToFloat(type, bits);
         world.m_demoTimeSet = 1;
         break;
-    case 0xc6: { // ScenarioObj<n>: a change refreshes the Objectives window
+    case 0xc6: { // ScenarioObj<n>
         int32_t n = number();
         int32_t status = ToInt(type, bits);
         if (static_cast<int32_t>((world.m_objectiveStatus + 0)[n]) != status) {
             (world.m_objectiveStatus + 0)[n] = static_cast<uint32_t>(status);
-            game::GetGuiManager()->InvalidateDialog("Objectives", 0);
+            game::GetGuiManager()->InvalidateScenarioObjectives();
         }
         break;
     }

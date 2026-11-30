@@ -40,7 +40,7 @@ test::CallCounter g_panelDrive("GuiManagerPanelsDrive");
 struct GameEnv {
     void ClearSurface(Manager* manager, int surface) { obl::ui::renderer::ClearSurface(View(manager).m_renderer, surface); }
     void Refresh(Dialog* dialog) { dialog->Refresh(); }
-    void Invalidate(Dialog* dialog) { dialog->Invalidate(); }
+    void Invalidate(ui::GuiWidget* widget) { widget->Invalidate(); }
     void InvalidateByName(Manager* manager, const char* name, uint8_t clear) { manager->InvalidateDialog(name, clear); }
     void StorePosition(int x, int y, int key) { game::settings_store::StoreDialogPosition(game::settings_store::Current(), x, y, key); }
     bool FindPosition(int key, int* x, int* y)
@@ -231,6 +231,11 @@ void GuiManager::InvalidateDialog(const char* name, uint8_t clear)
     gui::g_counter.Count();
     gui::GameEnv env;
     gui::InvalidateDialog(env, this, name, clear);
+}
+void GuiManager::InvalidateScenarioObjectives()
+{
+    gui::GameEnv env;
+    gui::InvalidateScenarioObjectives(env, this);
 }
 bool GuiManager::CloseDialog(const char* name)
 {
