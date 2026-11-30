@@ -157,6 +157,84 @@ OBL_TEST_CASE("gui_patch.operations_add_hide_move_and_anchor")
     OBL_CHECK(hasBinding("ModPanel.Button.ExitDialog"));
 }
 
+OBL_TEST_CASE("gui_patch.adds_dialog_to_layout_with_slash_separators")
+{
+    constexpr std::string_view kBase = "/\r\n"
+                                       "/ Layout comments may include text\r\n"
+                                       "Define SharedPanel\r\n"
+                                       "{\r\n"
+                                       "  Image(0, 0, 10, 10, panel_image)\r\n"
+                                       "}\r\n"
+                                       "MainItem {\n"
+                                       "  / \t\n"
+                                       "  SharedPanel\r\n"
+                                       "  Button(10, 20, 110, 60, build_button, None, BuildList, None)\n"
+                                       "}\n"
+                                       "/";
+    const gp::PatchSource patch{
+            "mod_a",
+            "mods/mod_a/gui/in_game.patch.json",
+            R"json({
+                "format": "obl.gui_patch",
+                "version": 1,
+                "ops": [
+                    { "op": "add_dialog",
+                      "dialog": "DialogItem ModPanel(0, 0, 200, 100, None, 0, 0) { Button(10, 10, 110, 34, close_button, None, ExitDialog, None) }" }
+                ]
+            })json",
+    };
+    const std::vector<std::string> active = {"mod_a"};
+    gp::ApplyResult out;
+    std::string error;
+    OBL_REQUIRE(gp::ApplyPatches(kBase, std::span(&patch, 1), active, 800, 600, out, error));
+    OBL_CHECK(Contains(out.scriptText, "Define SharedPanel\r\n{"));
+    OBL_CHECK(Contains(out.scriptText, "\tSharedPanel\r\n"));
+    OBL_CHECK(Contains(out.scriptText, "Button(10, 20, 110, 60, build_button, None, BuildList, None)"));
+    OBL_CHECK(Contains(out.scriptText, "DialogItem ModPanel(0, 0, 200, 100, None, 0, 0)"));
+    OBL_CHECK(Contains(out.scriptText, "Button(10, 10, 110, 34, close_button, None, ExitDialog, None)"));
+
+    std::vector<std::string> ids;
+    OBL_REQUIRE(gp::DeriveControlIds(out.scriptText, ids, error));
+    OBL_CHECK(std::find(ids.begin(), ids.end(), "MainItem.Button.BuildList") != ids.end());
+    OBL_CHECK(std::find(ids.begin(), ids.end(), "ModPanel.Button.ExitDialog") != ids.end());
+
+    OBL_CHECK(!gp::ApplyPatches("/\nUnexpected\n", std::span(&patch, 1), active, 800, 600, out, error));
+    OBL_CHECK(Contains(error, "base GUI layout: unexpected top-level command \"Unexpected\""));
+}
+
+OBL_TEST_CASE("gui_patch.preserves_existing_controls_with_ambiguous_ids")
+{
+    constexpr std::string_view kBase = R"(
+DialogItem Options(0, 0, 400, 200, None, 0, 0)
+{
+    Image(0, 0, 10, 10, divider)
+    Image(20, 0, 30, 10, divider)
+    CheckBox(40, 0, 60, 20 check_box, SampleSetting)
+    ComboBox(80, 0, 130, 20, SampleList, 5, 0, 0, 1, 0, )
+}
+)";
+    const std::vector<std::string> active = {"mod_a"};
+    gp::PatchSource patch{
+            "mod_a",
+            "mods/mod_a/gui/in_game.patch.json",
+            R"json({"format":"obl.gui_patch","version":1,"ops":[{"op":"set_anchor","dialog":"Options","anchor":"top_left"}]})json",
+    };
+    gp::ApplyResult out;
+    std::string error;
+    OBL_REQUIRE(gp::ApplyPatches(kBase, std::span(&patch, 1), active, 800, 600, out, error));
+    OBL_CHECK(Contains(out.scriptText, "Image(0, 0, 10, 10, divider)"));
+    OBL_CHECK(Contains(out.scriptText, "Image(20, 0, 30, 10, divider)"));
+    OBL_CHECK(Contains(out.scriptText, "CheckBox(40, 0, 60, 20, check_box, SampleSetting)"));
+    OBL_CHECK(Contains(out.scriptText, "ComboBox(80, 0, 130, 20, SampleList, 5, 0, 0, 1, 0, )"));
+    OBL_REQUIRE(out.bindings.size() == 2u);
+    OBL_CHECK_EQ(out.bindings.front().id, "Options.CheckBox.SampleSetting");
+    OBL_CHECK_EQ(out.bindings.front().childIndex, 2u);
+
+    patch.jsonText = R"json({"format":"obl.gui_patch","version":1,"ops":[{"op":"hide_control","id":"Options.Image.divider"}]})json";
+    OBL_CHECK(!gp::ApplyPatches(kBase, std::span(&patch, 1), active, 800, 600, out, error));
+    OBL_CHECK(Contains(error, "ambiguous control id \"Options.Image.divider\""));
+}
+
 OBL_TEST_CASE("gui_patch.slot_order_across_two_mods_column_and_row")
 {
     const std::string base = R"(

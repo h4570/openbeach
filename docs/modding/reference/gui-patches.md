@@ -6,7 +6,7 @@ When no active mod provides a patch for a layout, the engine parses the base `.g
 
 ## Control IDs
 
-Every control in a patched layout has a string ID so patches and scripts can address it:
+Patches and scripts address controls by string ID:
 
 - **Explicit ID in `.gui`:** append `id=<identifier>` after the control's closing parenthesis, for example:
   ```
@@ -20,7 +20,8 @@ Every control in a patched layout has a string ID so patches and scripts can add
   - `Icon`: `<name>.<frame>`.
   - `Bar`, `ImageList`, `NumberAdjust`: key/list argument.
   - `RadioButton`: integer value.
-- If two controls in a layout resolve to the same ID, loading is refused with an error naming the colliding ID.
+- Existing controls that share a derived ID remain in the layout. A patch that references that ID reports it as ambiguous.
+  Explicit IDs and IDs introduced by a patch must be unique.
 
 ## Slots
 
