@@ -9,7 +9,8 @@ with defaults and comments when it is missing; the [settings window](settings-wi
 | `[Display] Windowed` | 1 | `OBL_WINDOWED` | 1 = window, 0 = borderless fullscreen on the monitor; Alt+Enter switches and stores it (not in scripted runs) |
 | `[Display] ConfineMouse` | 1 | `OBL_CONFINEMOUSE` | 1 = in gameplay the pointer stays in the game window while it is active, so the screen edge scrolls the map (the menus, the in-game options, a pause with P and Alt+Tab let it go; never in hidden runs) |
 | `[Display] Scale` | 1 | `OBL_SCALE` | window size multiplier 1-4 (decimals allowed), capped at the monitor size; at a fractional scale the buffer is enlarged with nearest sampling to the next whole multiple and scaled to the window with linear filtering (`SharpMultiple`, `sdl_present.cpp`), so pixel-font strokes stay even; whole scales are drawn directly, pixel for pixel. SDL's software renderer keeps the direct nearest path (its linear pass costs several times the frame); `OBL_SHARP_SCALE=1` forces the sharp path there, `0` turns it off |
-| `[Display] MaxFps` | 60 | `OBL_MAXFPS` | frame cap, 0 = unlimited (scripted runs: 0) |
+| `[Display] MaxFps` | 60 | `OBL_MAXFPS` | frame cap, `-1` = match the window's display refresh rate, `0` = no software cap (scripted runs: 0) |
+| `[Display] VSync` | 0 | `OBL_VSYNC` | `1` = synchronize presentation with the display refresh (scripted runs: 0) |
 | `[Debug] Profile` | 0 | `OBL_PROFILE` | enable the [frame profiler](../testing/performance.md) |
 | `[Debug] ProfileHitchMs` | 0 | | hitch threshold in milliseconds, 0 = twice the target frame period |
 | `[Debug] ProfileSummarySec` | 10 | | seconds between frame-time summaries (minimum 1) |
@@ -20,6 +21,11 @@ with defaults and comments when it is missing; the [settings window](settings-wi
 | `[Mods] Dev` | 0 | | reload active mod files in the interactive game ([developer mode](../modding/guides/developer-mode.md)) |
 | `[Launcher] ShowSettings` | 1 | | the settings window before the game starts ([settings-window.md](settings-window.md)); `--settings` shows it anyway, `--no-settings` never |
 
+For refresh-paced presentation on desktop, enable VSync and choose **Match display**. The cap follows the window
+when it moves between displays and falls back to 60 FPS if the refresh rate is unavailable. A fixed cap below the refresh
+rate still applies with VSync enabled. Without VSync, Match display uses the reported rate as a timer cap.
+The browser uses its animation-frame clock for Match display and ignores VSync.
+
 ## Rule
 **No setting in `openbeach.ini` changes the simulation.** Display, frame rate, input, intro and launcher settings, and the settings
 of mods, are read by the host and the presentation, never by the world; what does change it is a scenario or a world mod, which saves
@@ -27,7 +33,7 @@ and replays record. Two things keep it so:
 - the engine's settings are described once, in `start_settings` on the schema of `src/core/settings_schema.h`, and
   `settings_schema_test` checks that the defaults, the settings window and the commented default file agree with it;
 - `tests/golden_hash_l0_settings_s1.txt` (a `.golden` entry on the L0 pack) is the L0 golden run with every engine setting off its
-  default (fullscreen, no mouse confinement, another scale, another frame cap, no intro, another language); it must give the
+  default (fullscreen, no mouse confinement, another scale, display-rate cap, VSync, no intro, another language); it must give the
   world hashes of the default run, `tests/golden-hashes/golden_hash_l0_s1.tsv`. A new setting goes into that script too.
 
 Other environment variables used by tools and tests: `OBL_HIDDEN` (hidden window), `OBL_SCRIPT` (scripted test run),

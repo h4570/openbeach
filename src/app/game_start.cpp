@@ -14,7 +14,6 @@
 #include "game/ui/gui_layouts_runtime.h"
 #include "game/ui/mods_screen.h"
 #include "game/ui/blit.h"
-#include "platform/frame_limiter.h"
 #include "platform/hidden_window.h"
 #include "platform/instance_lock.h"
 #include "game/ui/input.h"
@@ -206,11 +205,11 @@ int obl::InitGame(const Text16& gameDir)
     const bool started = (platform::SetInstanceLockDirectory(gameDir), true) && OBL_WINDOWS_ONLY(platform::RegisterPlatformMainReports()) &&
             OBL_WINDOWS_ONLY(platform::StartHiddenMode()) && ui::RegisterInput() && platform::InitializeResolutions() &&
 
-            ui::RegisterBitmapFontTestDriver() && OBL_WINDOWS_ONLY(platform::ConfigureFrameLimiter()) &&
-            world::RegisterWorldParamsDriver() && (audio::ConfigureScriptedSound(gameDir), audio::ConfigureLoopSounds(), true) &&
-            ui::RegisterTextTableDrivers() && ui::images::RegisterDrivers() && ui::RegisterBlitDrivers() &&
-            (audio::ConfigureSamples(gameDir), true) && (map::SetPackDirectory(gameDir), true) && gui::RegisterGuiDialogDrivers() &&
-            ui::SetMapPackDirectory(gameDir) && world::ConfigureWorldQueryDrivers() && ui::ConfigureSpriteAnimations(WidePath(gameDir)) &&
+            ui::RegisterBitmapFontTestDriver() && world::RegisterWorldParamsDriver() &&
+            (audio::ConfigureScriptedSound(gameDir), audio::ConfigureLoopSounds(), true) && ui::RegisterTextTableDrivers() &&
+            ui::images::RegisterDrivers() && ui::RegisterBlitDrivers() && (audio::ConfigureSamples(gameDir), true) &&
+            (map::SetPackDirectory(gameDir), true) && gui::RegisterGuiDialogDrivers() && ui::SetMapPackDirectory(gameDir) &&
+            world::ConfigureWorldQueryDrivers() && ui::ConfigureSpriteAnimations(WidePath(gameDir)) &&
             ui::ConfigureSpriteBank(WidePath(gameDir)) && world::RegisterWorldScriptDrivers() && object::RegisterGuestTestDrivers() &&
             object::RegisterPerformerTestDrivers() && ui::RegisterFurniture() && world::RegisterWorldUpdateDriver() &&
             world::RegisterWorldMessageDrivers() && weather::RegisterTestDrivers() && object::RegisterBuildingThoughtDriver() &&

@@ -1,6 +1,6 @@
 # The guard of docs/build/settings.md: no setting of openbeach.ini changes the simulation. This is the fixture of
 # golden_hash_l0_sN.txt (keep the steps equal) with every engine setting at a value other than its default, checked against the
-# same trace, so a setting that reached the world would move a hash. Windowed, ConfineMouse, Scale, MaxFps and PlayMovie come in
+# same trace, so a setting that reached the world would move a hash. Windowed, ConfineMouse, Scale, MaxFps, VSync and PlayMovie come in
 # through their environment overrides (the same values the file would hold); the language is the fixture's own Polish, and the
 # settings window's ShowSettings is read by the launcher alone, which a scripted run never opens.
 # @golden golden_hash_l0_s1
@@ -8,7 +8,8 @@
 # @env OBL_WINDOWED=0
 # @env OBL_CONFINEMOUSE=0
 # @env OBL_SCALE=2.5
-# @env OBL_MAXFPS=240
+# @env OBL_MAXFPS=-1
+# @env OBL_VSYNC=1
 # @env OBL_PLAYMOVIE=0
 # @env OBL_TEST_MOD_DEV=1
 # @env OBL_PROFILE=1

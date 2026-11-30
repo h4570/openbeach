@@ -27,8 +27,10 @@ const char kDefaultFile[] = "; OpenBeach settings (read at start-up)\r\n"
                             "ConfineMouse=1\r\n"
                             "; window size multiplier (1..4, decimals allowed), capped at the monitor size\r\n"
                             "Scale=1\r\n"
-                            "; frame rate cap, 0 = unlimited (render as fast as possible)\r\n"
+                            "; frame rate cap, -1 = match the display refresh rate, 0 = no frame cap\r\n"
                             "MaxFps=60\r\n"
+                            "; 1 = synchronize presentation with the display refresh, 0 = off\r\n"
+                            "VSync=0\r\n"
                             "\r\n"
                             "[Intro]\r\n"
                             "; 1 = play the Eidos intro movie (in the game window when Windowed=1), 0 = skip it\r\n"
@@ -119,10 +121,11 @@ const std::vector<EngineSetting>& EngineSettings()
                     "Display"},
             {Toggle("ConfineMouse", true), "Display"},
             {Choice("MaxFps",
-                     {{"30", "30 fps"}, {"60", "60 fps"}, {"75", "75 fps"}, {"120", "120 fps"}, {"144", "144 fps"}, {"240", "240 fps"},
-                             {"0", "unlimited"}},
+                     {{std::to_string(config::kMatchDisplayFps), "match display"}, {"30", "30 fps"}, {"60", "60 fps"}, {"75", "75 fps"},
+                             {"120", "120 fps"}, {"144", "144 fps"}, {"240", "240 fps"}, {"0", "unlimited"}},
                      "60", true),
                     "Display"},
+            {Toggle("VSync", false), "Display"},
             {Toggle("PlayMovie", true), "Intro"},
             {Toggle("ShowSettings", true), "Launcher"},
     };
@@ -148,6 +151,7 @@ std::string Get(const Values& v, Setting setting)
     case Scale: return Number(v.scale);
     case ConfineMouse: return v.confineMouse ? "1" : "0";
     case MaxFps: return std::to_string(v.maxFps);
+    case VSync: return v.vsync ? "1" : "0";
     case PlayMovie: return v.playMovie ? "1" : "0";
     default: return v.showAtStart ? "1" : "0";
     }
@@ -164,6 +168,7 @@ void Set(Values& v, Setting setting, std::string_view canonical)
     case Scale: v.scale = std::atof(text.c_str()); break;
     case ConfineMouse: v.confineMouse = on; break;
     case MaxFps: v.maxFps = std::atoi(text.c_str()); break;
+    case VSync: v.vsync = on; break;
     case PlayMovie: v.playMovie = on; break;
     default: v.showAtStart = on; break;
     }
@@ -185,6 +190,7 @@ Values Load(const fs::path& gameDir, const fs::path& pack)
     values.confineMouse = ReadBool(file, "Display", "ConfineMouse", values.confineMouse);
     values.scale = ReadScale(file);
     values.maxFps = ini::ReadInt(file, "Display", "MaxFps", values.maxFps);
+    values.vsync = ReadBool(file, "Display", "VSync", values.vsync);
     values.playMovie = ReadBool(file, "Intro", "PlayMovie", values.playMovie);
     values.showAtStart = ReadBool(file, "Launcher", "ShowSettings", values.showAtStart);
 
@@ -208,12 +214,14 @@ bool Save(const fs::path& gameDir, const Values& before, const Values& after)
     };
     const auto flag = [](bool value) { return std::string(value ? "1" : "0"); };
     if (after.windowed != before.windowed || after.scale != before.scale || after.confineMouse != before.confineMouse ||
-            after.maxFps != before.maxFps || after.playMovie != before.playMovie || after.showAtStart != before.showAtStart)
+            after.maxFps != before.maxFps || after.vsync != before.vsync || after.playMovie != before.playMovie ||
+            after.showAtStart != before.showAtStart)
         written &= CreateDefaultFile(file);
     if (after.windowed != before.windowed) put(file, "Display", "Windowed", flag(after.windowed));
     if (after.confineMouse != before.confineMouse) put(file, "Display", "ConfineMouse", flag(after.confineMouse));
     if (after.scale != before.scale) put(file, "Display", "Scale", Number(after.scale));
     if (after.maxFps != before.maxFps) put(file, "Display", "MaxFps", std::to_string(after.maxFps));
+    if (after.vsync != before.vsync) put(file, "Display", "VSync", flag(after.vsync));
     if (after.playMovie != before.playMovie) put(file, "Intro", "PlayMovie", flag(after.playMovie));
     if (after.showAtStart != before.showAtStart) put(file, "Launcher", "ShowSettings", flag(after.showAtStart));
 

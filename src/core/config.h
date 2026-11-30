@@ -5,11 +5,15 @@
 
 namespace obl::config {
 
+inline constexpr int kMatchDisplayFps = -1;
+inline constexpr int kDefaultMaxFps = 60;
+
 struct Settings {
     bool windowed = true; // [Display] Windowed
     bool confineMouse = true; // [Display] ConfineMouse
     bool playIntroMovie = true; // [Intro] PlayMovie
-    int maxFps = 60; // [Display] MaxFps (0 = unlimited)
+    int maxFps = kDefaultMaxFps; // [Display] MaxFps (0 = unlimited, -1 = match display)
+    bool vsync = false; // [Display] VSync
     double scale = 1.0; // [Display] Scale (1..4, window size only)
     std::string mods; // [Mods] Active: comma separated mod ids in load order (docs/modding/reference/mods.md); OBL_MODS replaces it
     bool modDev = false; // [Mods] Dev: reload edited mods in a windowed game
