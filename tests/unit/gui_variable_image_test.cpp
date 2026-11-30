@@ -643,6 +643,19 @@ OBL_TEST_CASE("gui_variable_image.goal_icons_sit_after_the_progress_caption")
     OBL_CHECK(DrawRun("OBJ_ICON_-1", env).canvas.calls.empty()); // atoi gives 0xffffffff
 }
 
+OBL_TEST_CASE("Compact objective marks draw at their control position")
+{
+    FakeEnv env;
+    env.goals = 2;
+    env.goalStatus[1] = 1;
+    DrawRun run("OBJ_MARK_1", env);
+    OBL_REQUIRE(run.canvas.calls.size() == 2u);
+    OBL_CHECK_EQ(run.canvas.calls[1].frame, 1);
+    OBL_CHECK_EQ(run.canvas.calls[1].x, 100);
+    OBL_CHECK_EQ(FrameOf(DrawRun("OBJ_MARK_3", env)), 0);
+    OBL_CHECK(DrawRun("OBJ_MARK_4", env).canvas.calls.empty());
+}
+
 OBL_TEST_CASE("gui_variable_image.photos_follow_the_window_object")
 {
     FakeEnv env;
