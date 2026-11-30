@@ -38,7 +38,7 @@ struct Env {
         return mapCache.data();
     }
     void CloseTempFile(void*) { calls.push_back("close temp file"); }
-    void UnmapAllBlocks(MapView&) { calls.push_back("unmap blocks"); }
+    void ClearBlocks(MapView&) { calls.push_back("clear blocks"); }
     void CloseMapCache(void*) { calls.push_back("close bizmap"); }
     void DeleteMapCache(void*) { calls.push_back("delete bizmap"); }
 };
@@ -73,11 +73,9 @@ OBL_TEST_CASE("map_view_lifecycle.construct_sets_the_view")
     OBL_CHECK_EQ(view.m_depthSlantOffset, 0x10);
     OBL_CHECK_EQ(view.m_depthPlaneOffset, 0);
     OBL_CHECK_EQ(view.m_guestObjectsDrawn, 0);
-    OBL_CHECK_EQ(view.m_blocksMapped, 0);
     OBL_CHECK_EQ(view.m_mapLocked, 0);
     OBL_CHECK_EQ(view.m_movingMap, 0);
     OBL_CHECK(view.m_blocks == nullptr);
-    OBL_CHECK(view.m_mappedFile == nullptr);
     OBL_CHECK(view.m_tempFile == nullptr);
     OBL_CHECK_EQ(view.m_mapWidth, 0);
     OBL_CHECK_EQ(view.m_blockSize, 0);
@@ -97,11 +95,11 @@ OBL_TEST_CASE("map_view_lifecycle.destruct_returns_what_the_view_owns")
     MapView view{};
     int file = 0;
     view.m_tempFile = &file;
-    view.m_blocksMapped = 1;
+    view.m_blocks = std::make_unique<ui::MapBlock[]>(1);
     view.m_mapCache = env.mapCache.data();
     DestructMapView(env, view);
     OBL_CHECK(env.calls ==
-            std::vector<std::string>({"close temp file", "unmap blocks", "close bizmap", "delete bizmap", "instance cleared"}));
+            std::vector<std::string>({"close temp file", "clear blocks", "close bizmap", "delete bizmap", "instance cleared"}));
     OBL_CHECK(env.instance == nullptr);
 
     Env bare;

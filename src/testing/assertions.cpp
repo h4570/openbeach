@@ -101,22 +101,20 @@ template<class Group, class T> Probe WorldField(T Group::* field)
     return ObjectProbe(&game::GetWorld, [field](const world_data::World& world) { return world.*field; });
 }
 
-// The mapped background blocks of MapView (step 12 of the `MapView_*` plan): the block table flags and the contents of every mapped view,
-// as one FNV-1a hash (a 32-bit value is exact as a double, but `expect` prints six digits: `map-hash-lo`/`-hi` are its 16-bit halves, exact
-// in the log). The block lifecycle and every writer of the blocks leave their effect only in the mapped file.
+// Hash the indices and pixels of the visible blocks and blocks written since the last visibility update.
 enum class MapBlocksValue { Count, Hash, HashLow, HashHigh };
 
 bool MapBlocksProbe(double& out, MapBlocksValue value)
 {
     ui::MapView* view = ui::GetMapView();
-    if (!view || !view->m_blocksMapped || !view->m_blocks || view->m_blockSize <= 0) return false;
+    if (!view || !view->m_blocks || view->m_blockSize <= 0) return false;
     const int count = view->m_blocksPerRow * view->m_blocksPerColumn;
     const size_t bytes = static_cast<size_t>(view->m_blockSize) * static_cast<size_t>(view->m_blockSize) * map_blocks::kBytesPerPixel;
     uint32_t hash = map_blocks::kFnvOffset;
     int mapped = 0;
     for (int i = 0; i < count; ++i) {
         const ui::MapBlock& block = view->m_blocks[i];
-        if (!block.m_loaded || !block.m_pixels) continue;
+        if (!view->IsBlockActive(i % view->m_blocksPerRow, i / view->m_blocksPerRow)) continue;
         ++mapped;
         hash = map_blocks::Fnv1a(hash, &i, sizeof(i));
         if (value != MapBlocksValue::Count) hash = map_blocks::Fnv1a(hash, block.m_pixels, bytes);
@@ -268,7 +266,7 @@ const std::map<std::string, Probe>& Probes()
             {"rebuild-queue",
                     [](double& out) {
                         ui::MapView* view = ui::GetMapView();
-                        if (!view || !view->m_blocksMapped) return false;
+                        if (!view || !view->m_blocks) return false;
                         out = view->GetRebuildQueueSize();
                         return true;
                     }},

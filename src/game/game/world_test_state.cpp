@@ -338,7 +338,7 @@ void FinishWorldLoad(WorldTestState* state)
 void ResizeWorldView(int width, int height)
 {
     auto* view = ui::GetMapView();
-    view->UnmapBlocks();
+    view->ResetVisibleBlocks();
     view->SetViewportSize(width, height);
     view->ClampCamera();
 }

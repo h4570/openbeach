@@ -476,7 +476,7 @@ struct Synthetic {
 
 bool DriverReady(MapView* view)
 {
-    return view && view->m_blocksMapped && view->m_blocks && view->m_blockSize == sprite_bake::kBlockEdge && view->m_blocksPerRow >= 4 &&
+    return view && view->m_blocks && view->m_blockSize == sprite_bake::kBlockEdge && view->m_blocksPerRow >= 4 &&
             view->m_blocksPerColumn >= 4;
 }
 

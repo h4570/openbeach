@@ -1,9 +1,11 @@
 #pragma once
 
 #include "game/map/grid_math.h"
+#include "game/ui/map_blocks.h"
 #include <bit>
 #include <cstdint>
 #include <deque>
+#include <memory>
 #include <span>
 
 namespace obl::object {
@@ -16,18 +18,18 @@ namespace obl::ui {
 struct Renderer;
 
 struct MapBlock {
-    uint8_t m_loaded;
+    uint64_t m_lastWriteFrame;
     uint8_t m_usesWaterMask;
     uint32_t* m_pixels;
 };
 
 struct MapView {
     bool BuildTempMap(int blocksPerRow, int blocksPerColumn, int blockSize, float fade);
-    void LoadBlock(int x, int y);
     void LoadBlockPair(uint32_t x, uint32_t y);
-    void UnmapBlocks();
-    bool UnmapAllBlocks();
-    void UnloadFarBlocks();
+    void ClearBlocks();
+    void ResetVisibleBlocks();
+    void UpdateVisibleBlocks();
+    bool IsBlockActive(int x, int y) const;
     void ClampCamera();
     void AddCameraVelocity(float x, float y);
     void SetCameraPos(int x, int y);
@@ -90,16 +92,16 @@ struct MapView {
     void* m_owner;
     int32_t m_viewLeft, m_viewTop;
     int32_t m_viewWidth, m_viewHeight;
-    uint8_t m_blocksMapped;
     int32_t m_cameraX, m_cameraY;
     int32_t m_mapWidth, m_mapHeight;
     int32_t m_blocksPerRow;
     int32_t m_blocksPerColumn;
     int32_t m_blockSize;
-    MapBlock* m_blocks;
+    std::unique_ptr<MapBlock[]> m_blocks;
     float m_cameraPositionX, m_cameraPositionY;
     float m_velocityX, m_velocityY;
-    void* m_mappedFile;
+    map_blocks::BlockRange m_visibleBlocks;
+    uint64_t m_blockFrame;
     Renderer* m_renderer;
     uint8_t m_reuseTempMap;
     std::deque<int32_t> m_burnQueue;

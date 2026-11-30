@@ -8,8 +8,7 @@
 
 #include <cstdint>
 
-// Shared by the step 12 writers of the mapped background blocks (the background restorers of map_view_restore.cpp and the building bakers of
-// sprite_instance_bake.cpp): the game's side of the block Env of src/game/ui/map_restore.h.
+// Background block access for terrain restoration and sprite baking.
 namespace obl::ui::map_snapshot {
 
 using ui::MapView;
@@ -21,16 +20,18 @@ public:
     int BlocksPerRow() const { return m_view.m_blocksPerRow; }
     int BlocksPerColumn() const { return m_view.m_blocksPerColumn; }
     int BlockSize() const { return m_view.m_blockSize; }
-    bool Loaded(int index) const { return m_view.m_blocks[index].m_loaded != 0; }
-    void Map(uint32_t x, uint32_t y) { (m_view).LoadBlock(static_cast<int>(x), static_cast<int>(y)); }
-    uint32_t* View(uint32_t x, uint32_t y)
-    {
-        return m_view.m_blocks[map_blocks::BlockIndex(m_view.m_blocksPerRow, static_cast<int>(x), static_cast<int>(y))].m_pixels;
-    }
+    bool Loaded(int index) const { return m_view.m_blocks[index].m_lastWriteFrame == m_view.m_blockFrame; }
+    void Map(uint32_t x, uint32_t y) { Block(x, y).m_lastWriteFrame = m_view.m_blockFrame; }
+    uint32_t* View(uint32_t x, uint32_t y) { return Block(x, y).m_pixels; }
     const uint16_t* Depth(uint32_t x, uint32_t y) { return static_cast<ui::MapCache*>(m_view.m_mapCache)->GetDepthBlock(x, y); }
     const uint16_t* Colour(uint32_t x, uint32_t y) { return static_cast<ui::MapCache*>(m_view.m_mapCache)->GetColourBlock(x, y); }
 
 private:
+    MapBlock& Block(uint32_t x, uint32_t y)
+    {
+        return m_view.m_blocks[map_blocks::BlockIndex(m_view.m_blocksPerRow, static_cast<int>(x), static_cast<int>(y))];
+    }
+
     MapView& m_view;
 };
 

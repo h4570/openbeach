@@ -40,8 +40,6 @@ Linux captures). CI (job `windowed`, [ci.md](../build/ci.md)) runs the same set;
 A real host difference gets no tag: it is fixed.
 
 ## Host differences
-- Map cache: `ui::CreateMemoryMapping` was a stub off Windows, so every gameplay boot stopped with "Could not build the
-  in-memory map cache"; non-Windows hosts now keep the cache in one heap block (`src/platform/memory_mapping.cpp`).
 - `quit` and `close-window` post the close request with `PostSdlGameWindowClose` off Windows (Windows posts `WM_CLOSE`).
   It is a flag the next `PumpSdlEvents` takes, not a pushed SDL event: the input adapter drains the window events during
   the frame, before the next pump, and the game never ended.

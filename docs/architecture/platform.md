@@ -40,7 +40,6 @@ A game module that needs an OS service includes a declaration-only header under 
 | Interface (`src/game/`) | Implementation (`src/platform/`) | Service |
 |------|------|------|
 | `ui/renderer_api.h` | `renderer_*` | renderer backend calls |
-| `ui/memory_mapping.h` | `memory_mapping.cpp` | page-file mapping of the map view block cache; Linux: none (headless only) |
 | `game/local_time.h` | `runtime.cpp` | the 32-bit msvcrt `localtime` of the save-slot dates |
 | `game/diagnostics.h` (`RaiseAccessViolation`) | `diagnostics.cpp` | the null-node crash of the event list |
 | `ui/input.h` | `input.cpp` (test injection) | the `Input` object API with opaque handles; `platform/input.h` keeps only the message pump |
