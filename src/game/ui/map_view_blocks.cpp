@@ -3,6 +3,7 @@
 #include "game/ui/map_view_blocks.h"
 
 #include "core/config.h"
+#include "core/frame_profiler.h"
 #include "core/log.h"
 #include "game/ui/map_blocks.h"
 #include "game/ui/map_view_access.h"
@@ -21,6 +22,7 @@ std::vector<uint32_t> g_backgroundPixels;
 
 void BuildMapCache(MapCache& cache, int blocksPerRow, int blocksPerColumn, size_t pixels, float fade)
 {
+    OBL_PROFILE_SCOPE("load.map_blocks");
     WatchdogLongCommand building(true);
     const size_t rowPixels = pixels * static_cast<size_t>(blocksPerRow);
     std::vector<uint16_t> row(rowPixels * 2);

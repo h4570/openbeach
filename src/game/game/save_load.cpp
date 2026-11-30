@@ -1,4 +1,5 @@
 #include "game/game/save_load.h"
+#include "core/frame_profiler.h"
 #include "game/tables/catalog_load.h"
 #include "game/map/path_queries.h"
 
@@ -775,6 +776,7 @@ bool ConfirmModDifferences(const std::filesystem::path& file, const std::vector<
 
 bool QueueOblSave(const std::filesystem::path& file, std::string& error)
 {
+    OBL_PROFILE_SCOPE("load.save_prepare");
     // Mapping a whole document runs inside one frame and takes over 20 s on a loaded PC: give it the save load's limit.
     WatchdogLongCommand mapping(true);
     json_schema::Registry* schemas = nullptr;

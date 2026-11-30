@@ -27,6 +27,7 @@
 #include "game/objects/script_types.h"
 #include "game/world/world_script_types.h"
 #include "core/log.h"
+#include "core/frame_profiler.h"
 #include "core/watchdog.h"
 #include "core/call_counter.h"
 #include "game/world/world_save.h"
@@ -151,6 +152,7 @@ void DestroySubsystem(save::Subsystem which, void* pointer)
 
 void LoadFromSave(World& world)
 {
+    OBL_PROFILE_SCOPE("load.save_restore");
     // A synchronous world reload can legitimately take over 20 s under parallel test load.
     WatchdogLongCommand loading(true);
     g_loadCalls.Count();

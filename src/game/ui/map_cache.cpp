@@ -4,6 +4,7 @@
 
 #include "game/game/game_accessors.h"
 #include "core/config.h"
+#include "core/frame_profiler.h"
 #include "game/ui/map_cache_types.h"
 #include "game/ui/renderer_types.h"
 #include "formats/map_pack.h"
@@ -43,6 +44,7 @@ struct GameEnv {
         }
         if (g_island.loaded && g_island.id == id) return true;
         g_island = IslandCache{};
+        OBL_PROFILE_SCOPE("load.map_planes");
         if (!map_pack::ReadIslandPlanes(g_packDirectory, id, g_island.planes, g_island.error)) {
             g_island = IslandCache{};
             return false;

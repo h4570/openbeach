@@ -6,8 +6,10 @@
 #include "game/ui/renderer_types.h"
 #include "game/ui/renderer_ops.h"
 #include "core/call_counter.h"
+#include "core/frame_profiler.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 #include <vector>
 
@@ -184,10 +186,18 @@ void DrawImageImpl(Renderer* r, const int* pos, const int* rect, const RendererI
 
 void DrawLoadingBarImpl(Renderer* r, float progress)
 {
+    g_loadingBar.Count();
+    // Progress reports arrive from terrain, scripts and save restore in the same frame. Each present redraws the entire screen.
+    constexpr auto kProgressInterval = std::chrono::milliseconds(33);
+    using Clock = std::chrono::steady_clock;
+    static auto nextPresent = Clock::time_point::min();
+    if (progress < 1.0f && Clock::now() < nextPresent) return;
+
+    OBL_PROFILE_SCOPE("load.progress");
     LoadingPixels(r, progress);
     obl::ui::renderer::PresentWorld(r);
     obl::ui::renderer::Present(r);
-    g_loadingBar.Count();
+    nextPresent = Clock::now() + kProgressInterval;
 }
 
 } // namespace
