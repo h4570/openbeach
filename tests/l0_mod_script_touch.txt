@@ -39,5 +39,12 @@ await frames 3
 touch up 1 $x $y
 await frames 15
 expect gui-mod-action-count 2
+# A finger that lands on the button with no hover before it (the mouse is elsewhere and the button idle) still presses it.
+move 5 5
+await frames 10
+touch down 1 $x $y
+touch up 1 $x $y
+await frames 15
+expect gui-mod-action-count 3
 gui-mod-action Mod:l0_touch.ping
 quit
