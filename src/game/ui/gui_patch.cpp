@@ -90,14 +90,18 @@ struct TopLevelItem {
 struct Document {
     std::vector<TopLevelItem> order;
     std::vector<ContainerNode> containers;
+    std::unordered_set<std::string> ambiguousIds;
     bool hasStartDebug = false;
 };
+
+using ControlIds = std::unordered_map<std::string, bool>; // ID to whether it was explicitly assigned.
 
 // Lightweight recursive-descent parser for `.gui` layout text.
 struct Parser {
     std::string_view text;
     size_t pos = 0;
     std::string error;
+    bool allowLegacyBounds = false;
 
     bool Done() const { return pos >= text.size(); }
     char Peek() const { return Done() ? '\0' : text[pos]; }
@@ -113,6 +117,16 @@ struct Parser {
             } else {
                 break;
             }
+        }
+    }
+
+    void SkipStatementTrivia()
+    {
+        SkipTrivia();
+        while (Peek() == '/') {
+            // Like the runtime reader, treat slash-prefixed lines between commands as comments.
+            while (!Done() && Peek() != '\n') ++pos;
+            SkipTrivia();
         }
     }
 
@@ -164,14 +178,25 @@ struct Parser {
         return !out.empty();
     }
 
-    bool ReadIntArg(int32_t& out, bool& endedByComma)
+    bool ReadIntArg(int32_t& out, bool& endedByComma, bool allowSpaceSeparator = false)
     {
+        SkipTrivia();
+        const size_t start = pos;
         std::string tok;
         if (!ReadArgToken(tok, endedByComma)) return false;
         if (tok.empty()) return false;
         char* endPtr = nullptr;
         const long long v = std::strtoll(tok.c_str(), &endPtr, 10);
-        if (!endPtr || *endPtr != '\0') return false;
+        if (endPtr == tok.c_str()) return false;
+        if (*endPtr != '\0') {
+            if (!allowSpaceSeparator || *endPtr != ' ') return false;
+            const char* next = endPtr;
+            while (*next == ' ' || *next == '\t') ++next;
+            if (!IsIdentChar(*next) || (*next >= '0' && *next <= '9')) return false;
+            // The runtime reader accepts a space after the last coordinate before a named argument.
+            pos = start + static_cast<size_t>(next - tok.c_str());
+            endedByComma = true;
+        }
         out = static_cast<int32_t>(v);
         return true;
     }
@@ -187,7 +212,7 @@ struct Parser {
         int32_t vals[4] = {};
         for (int i = 0; i < 4; ++i) {
             bool comma = false;
-            if (!ReadIntArg(vals[i], comma)) {
+            if (!ReadIntArg(vals[i], comma, allowLegacyBounds && i == 3)) {
                 error = "invalid bounds coordinate";
                 return false;
             }
@@ -210,6 +235,8 @@ struct Parser {
         for (;;) {
             SkipTrivia();
             if (!Done() && Peek() == ')') {
+                // A trailing comma can mark an omitted optional field for the runtime reader.
+                args.emplace_back();
                 ++pos;
                 return true;
             }
@@ -438,7 +465,7 @@ struct Parser {
     bool ParseBlockChildren(std::vector<ControlNode>& children, std::vector<SlotDef>* ownerSlots)
     {
         for (;;) {
-            SkipTrivia();
+            SkipStatementTrivia();
             if (Done()) {
                 error = "unterminated '{' block";
                 return false;
@@ -513,7 +540,7 @@ struct Parser {
     bool ParseDocument(Document& doc)
     {
         for (;;) {
-            SkipTrivia();
+            SkipStatementTrivia();
             if (Done()) return true;
             const size_t stmtStart = pos;
             const std::string word = ReadWord();
@@ -666,8 +693,8 @@ std::string DeriveControlKey(const ControlNode& ctrl)
     return ctrl.kind;
 }
 
-bool AssignIdsRecursive(const std::string& scope, std::vector<ControlNode>& nodes, std::unordered_set<std::string>& seen,
-        std::vector<std::string>& outIds, std::string& error)
+bool AssignIdsRecursive(const std::string& scope, std::vector<ControlNode>& nodes, ControlIds& seen, std::vector<std::string>& outIds,
+        std::string& error, std::unordered_set<std::string>* ambiguousIds = nullptr)
 {
     for (auto& ctrl : nodes) {
         if (ctrl.kind == "DefineUse") continue;
@@ -680,25 +707,31 @@ bool AssignIdsRecursive(const std::string& scope, std::vector<ControlNode>& node
             else
                 ctrl.id = scope + "." + ctrl.kind + "." + key;
         }
-        if (!seen.insert(ctrl.id).second) {
-            error = "duplicate control id \"" + ctrl.id + "\"";
-            return false;
+        const bool explicitId = !ctrl.explicitId.empty();
+        const auto [previous, inserted] = seen.emplace(ctrl.id, explicitId);
+        if (!inserted) {
+            if (!ambiguousIds || explicitId || previous->second) {
+                error = "duplicate control id \"" + ctrl.id + "\"";
+                return false;
+            }
+            ambiguousIds->insert(ctrl.id);
         }
         outIds.push_back(ctrl.id);
         if (!ctrl.children.empty()) {
-            if (!AssignIdsRecursive(ctrl.id, ctrl.children, seen, outIds, error)) return false;
+            if (!AssignIdsRecursive(ctrl.id, ctrl.children, seen, outIds, error, ambiguousIds)) return false;
         }
     }
     return true;
 }
 
-bool AssignDocumentIds(Document& doc, std::unordered_set<std::string>& seen, std::vector<std::string>& outIds, std::string& error)
+bool AssignDocumentIds(Document& doc, ControlIds& seen, std::vector<std::string>& outIds, std::string& error,
+        std::unordered_set<std::string>* ambiguousIds = nullptr)
 {
     seen.clear();
     outIds.clear();
     for (auto& c : doc.containers) {
         const std::string scope = (c.kind == ContainerNode::Kind::Define) ? ("Define." + c.name) : c.name;
-        if (!AssignIdsRecursive(scope, c.children, seen, outIds, error)) return false;
+        if (!AssignIdsRecursive(scope, c.children, seen, outIds, error, ambiguousIds)) return false;
     }
     return true;
 }
@@ -712,14 +745,16 @@ ControlNode* FindControlByIdRecursive(std::vector<ControlNode>& nodes, std::stri
     return nullptr;
 }
 
-ControlNode* FindControlById(Document& doc, std::string_view id, ContainerNode** outOwner = nullptr)
+ControlNode* FindPatchControl(Document& doc, const std::string& id, const std::string& where, std::string& error)
 {
-    for (auto& c : doc.containers) {
-        if (auto* found = FindControlByIdRecursive(c.children, id)) {
-            if (outOwner) *outOwner = &c;
-            return found;
-        }
+    if (doc.ambiguousIds.contains(id)) {
+        error = where + "ambiguous control id \"" + id + "\"";
+        return nullptr;
     }
+    for (auto& c : doc.containers) {
+        if (auto* found = FindControlByIdRecursive(c.children, id)) return found;
+    }
+    error = where + "unknown control id \"" + id + "\"";
     return nullptr;
 }
 
@@ -773,8 +808,8 @@ bool ReadBoundsArray(const json& obj, const char* key, Rect& out)
     return true;
 }
 
-bool ApplySinglePatch(const PatchSource& patch, Document& doc, std::unordered_set<std::string>& seenIds,
-        std::span<const std::string> activeMods, std::string& error)
+bool ApplySinglePatch(
+        const PatchSource& patch, Document& doc, ControlIds& seenIds, std::span<const std::string> activeMods, std::string& error)
 {
     const std::string prefix = "mod \"" + patch.modId + "\" (" + patch.file + "): ";
     const json root = json::parse(patch.jsonText, nullptr, false);
@@ -1014,11 +1049,8 @@ bool ApplySinglePatch(const PatchSource& patch, Document& doc, std::unordered_se
                 error = where + "missing \"id\" string";
                 return false;
             }
-            ControlNode* ctrl = FindControlById(doc, idIt->get<std::string>());
-            if (!ctrl) {
-                error = where + "unknown control id \"" + idIt->get<std::string>() + "\"";
-                return false;
-            }
+            ControlNode* ctrl = FindPatchControl(doc, idIt->get_ref<const std::string&>(), where, error);
+            if (!ctrl) return false;
             ctrl->hidden = true;
             continue;
         }
@@ -1029,11 +1061,8 @@ bool ApplySinglePatch(const PatchSource& patch, Document& doc, std::unordered_se
                 error = where + "missing \"id\" string";
                 return false;
             }
-            ControlNode* ctrl = FindControlById(doc, idIt->get<std::string>());
-            if (!ctrl) {
-                error = where + "unknown control id \"" + idIt->get<std::string>() + "\"";
-                return false;
-            }
+            ControlNode* ctrl = FindPatchControl(doc, idIt->get_ref<const std::string&>(), where, error);
+            if (!ctrl) return false;
             if (!ctrl->hasRect) {
                 error = where + "control \"" + ctrl->id + "\" has no bounds";
                 return false;
@@ -1113,11 +1142,8 @@ bool ApplySinglePatch(const PatchSource& patch, Document& doc, std::unordered_se
                     error = where + "\"id\" must be a string";
                     return false;
                 }
-                ControlNode* ctrl = FindControlById(doc, opObj["id"].get<std::string>());
-                if (!ctrl) {
-                    error = where + "unknown control id \"" + opObj["id"].get<std::string>() + "\"";
-                    return false;
-                }
+                ControlNode* ctrl = FindPatchControl(doc, opObj["id"].get_ref<const std::string&>(), where, error);
+                if (!ctrl) return false;
                 ctrl->anchor = anchor;
             }
             continue;
@@ -1198,7 +1224,8 @@ void EmitControl(std::ostringstream& out, const ControlNode& ctrl, int indent)
     if (ctrl.hidden) return;
     for (int i = 0; i < indent; ++i) out << '\t';
     if (ctrl.kind == "DefineUse") {
-        out << ctrl.rawText << '\n';
+        // The runtime reads bare names up to a carriage return.
+        out << ctrl.rawText << "\r\n";
         return;
     }
     if (ctrl.isAngle) {
@@ -1267,20 +1294,20 @@ void EmitDocument(const Document& doc, ApplyResult& out)
         } else if (c.kind == ContainerNode::Kind::MainItem640) {
             ss << "MainItem640 {\n";
         } else {
-            ss << "Define " << c.name << " {\n";
+            ss << "Define " << c.name << "\r\n{\n";
         }
         size_t emittedChildIndex = 0;
         for (const auto& ctrl : c.children) {
             if (ctrl.hidden) continue;
             EmitControl(ss, ctrl, 1);
-            if (c.kind != ContainerNode::Kind::Define && !ctrl.id.empty()) {
+            if (c.kind != ContainerNode::Kind::Define && !ctrl.id.empty() && !doc.ambiguousIds.contains(ctrl.id)) {
                 out.bindings.push_back({ctrl.id, c.name, emittedChildIndex, ctrl.fromMod});
             }
             ++emittedChildIndex;
         }
         ss << "}\n";
     }
-    if (doc.hasStartDebug) ss << "StartDebug\n";
+    if (doc.hasStartDebug) ss << "StartDebug\r\n";
     out.scriptText = ss.str();
 }
 
@@ -1467,13 +1494,13 @@ bool DeriveControlIds(std::string_view scriptText, std::vector<std::string>& ids
 {
     error.clear();
     ids.clear();
-    Parser parser{scriptText, 0, {}};
+    Parser parser{scriptText, 0, {}, true};
     Document doc;
     if (!parser.ParseDocument(doc)) {
         error = parser.error;
         return false;
     }
-    std::unordered_set<std::string> seen;
+    ControlIds seen;
     return AssignDocumentIds(doc, seen, ids, error);
 }
 
@@ -1482,15 +1509,15 @@ bool ApplyPatches(std::string_view baseScriptText, std::span<const PatchSource> 
 {
     error.clear();
     out = {};
-    Parser parser{baseScriptText, 0, {}};
+    Parser parser{baseScriptText, 0, {}, true};
     Document doc;
     if (!parser.ParseDocument(doc)) {
         error = "base GUI layout: " + parser.error;
         return false;
     }
-    std::unordered_set<std::string> seenIds;
+    ControlIds seenIds;
     std::vector<std::string> derived;
-    if (!AssignDocumentIds(doc, seenIds, derived, error)) {
+    if (!AssignDocumentIds(doc, seenIds, derived, error, &doc.ambiguousIds)) {
         error = "base GUI layout: " + error;
         return false;
     }
