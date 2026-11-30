@@ -2,6 +2,7 @@
 
 #include "game/ui/map_view.h"
 #include "game/objects/object_base.h"
+#include "game/objects/object_building.h"
 #include "game/ui/sprite_instance_geometry.h"
 
 #include "game/map/grid_state.h"
@@ -111,21 +112,28 @@ double VisibleTileRange(MapView* view)
     return map_culling::SeaShare(sea, range);
 }
 
-// Starts decoding the animations of `object` in the background while it is near the view, where the host asked for it (the
-// handheld build, sprite_anim.h): scrolling then finds them ready. A building draws several planes at once (image, depth, shadow,
-// pick ...), so all of them; a guest has hundreds of animations, so the one it plays.
+bool HasCurrentAnimation(const SpriteInstance* instance)
+{
+    return instance && instance->m_sprite && instance->m_animIndex >= 0 && instance->m_animIndex < instance->m_sprite->m_animCount;
+}
+
 void PrefetchNearView(MapView* view, const object::Base* object)
 {
     const auto* instance = static_cast<const SpriteInstance*>(object->m_sprite);
-    if (!SpritePrefetchEnabled() || !instance || !instance->m_sprite || instance->m_animIndex < 0 ||
-            instance->m_animIndex >= instance->m_sprite->m_animCount)
-        return;
-    if (!IsNearView(view, object)) return;
+    if (!SpritePrefetchEnabled() || !HasCurrentAnimation(instance) || !IsNearView(view, object)) return;
     const auto* sprite = instance->m_sprite;
+    // A small sprite may draw several planes together. Actors with large banks only need the animation they are playing.
     if (sprite->m_animCount <= 8)
         for (int i = 0; i < sprite->m_animCount; ++i) PrefetchSpriteAnim(sprite->m_anims[i]);
     else
         PrefetchSpriteAnim(sprite->m_anims[instance->m_animIndex]);
+
+    if (object->m_type == object::ObjectType::Building) {
+        // Moving and zooming can reveal these parts even when the main building sprite is already loaded.
+        const auto& building = *static_cast<const object::Building*>(object);
+        for (const auto* part : building.m_animSprites)
+            if (HasCurrentAnimation(part)) PrefetchSpriteAnim(part->m_sprite->m_anims[part->m_animIndex]);
+    }
 }
 
 } // namespace
