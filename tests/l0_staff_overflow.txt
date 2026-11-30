@@ -1,5 +1,7 @@
 # A script can give one home more staff than it has slots; the surplus must not corrupt the building (the 14th member used to crash).
 # Home 0 is the first object of the scene, so every spawned member reports to the same building.
+# The overwritten memory sat behind the building's staff arrays, so what it did depended on the heap layout: a crowd with 13
+# staff gave other world hashes in the browser build than in the native ones. The hash at the end must be the same in every build.
 # @env OBL_PACK=l0
 seed 1
 fixed-dt 0.02
@@ -24,4 +26,7 @@ spawn-staff Cleaner
 step 5
 object-find staff Cleaner 1
 expect-last count 17
+spawn-guests 300
+step 200
+world-hash expect f31966db524f1ea2
 quit
