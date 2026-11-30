@@ -8,7 +8,10 @@ struct Env {
     std::vector<std::string> events;
     Manager* manager;
     void ClearSurface(Manager*, int) { events.push_back("clear"); }
-    void Invalidate(obl::ui::GuiDialogData* d) { events.push_back("I" + std::to_string(d->m_id)); }
+    void Invalidate(obl::ui::GuiWidget* widget)
+    {
+        events.push_back("I" + std::to_string(static_cast<obl::ui::GuiDialogData*>(widget)->m_id));
+    }
     void Refresh(obl::ui::GuiDialogData* d)
     {
         OBL_CHECK(manager->m_variableProvider == d);
@@ -17,6 +20,32 @@ struct Env {
     void InvalidateByName(Manager* m, const char* name, uint8_t clear) { InvalidateDialog(*this, m, name, clear); }
 };
 } // namespace
+OBL_TEST_CASE("Scenario objective changes redraw the compact progress panel")
+{
+    Manager manager{};
+    Node head{}, open{};
+    obl::ui::GuiDialogData objectives{}, progress{};
+    objectives.m_name = const_cast<char*>("Objectives");
+    objectives.m_id = 1;
+    progress.m_id = 2;
+    obl::ui::GuiManagerDialogEntry entry{&objectives, 0, 1, &objectives};
+    head.m_next = &open;
+    open.m_next = &head;
+    open.m_entry = &entry;
+    manager.m_dialogs = &head;
+    Env env{{}, &manager};
+
+    InvalidateScenarioObjectives(env, &manager);
+    OBL_CHECK((env.events == std::vector<std::string>{"I1"}));
+    OBL_CHECK_EQ(manager.m_progressDirty, 0);
+
+    head.m_next = &head;
+    manager.m_progressDialog = &progress;
+    env.events.clear();
+    InvalidateScenarioObjectives(env, &manager);
+    OBL_CHECK((env.events == std::vector<std::string>{"I2"}));
+    OBL_CHECK_EQ(manager.m_progressDirty, 1);
+}
 OBL_TEST_CASE("GuiManager list queries keep pending entries and choose the first duplicate")
 {
     Manager manager{};

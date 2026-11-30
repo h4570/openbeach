@@ -84,6 +84,11 @@ Patches from active mods apply in load order after the base layout:
 
 ## Mod button actions and runtime control
 
+In a scenario's compact `progress_dialog`, use `VariableImage(..., OBJ_MARK_<n>, <tooltip>)` to draw the status of
+`ScenarioObj<n>` at the control's position. It refreshes when the status changes. The four status slots (0–3)
+can also hold milestones that do not have an entry in the full Objectives dialog. That dialog uses `OBJ_ICON_<n>`,
+which includes the localized caption offset and only draws entries listed in the scenario's `objectives`.
+
 - A `Button` may use `Mod:<mod_id>.<event>` as its left or right action in place of a built-in engine action. The patch loader verifies that `<mod_id>` is active; clicking the button dispatches the event through `obl::gui_patch_runtime` (where presentation scripts register their handler).
 - `obl::gui_patch_runtime` (`src/game/ui/gui_patch_runtime.h`) also exposes `FindControl`, `SetControlVisible`, `MoveControl`, `ShowDialog`, `HideDialog`, and `MoveDialog` by string ID for script bindings.
 - Any error stops layout loading with a message naming the mod, the patch file, the operation index/name, and the reason (unknown dialog, slot, or ID; duplicate dialog or ID; invalid anchor; or an action referencing an inactive mod).

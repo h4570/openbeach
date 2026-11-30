@@ -42,6 +42,15 @@ template<class Env> void InvalidateDialog(Env& env, Manager* manager, const char
     if (clear) env.ClearSurface(manager, entry->m_surface);
     env.Invalidate(entry->m_dialog);
 }
+template<class Env> void InvalidateScenarioObjectives(Env& env, Manager* manager)
+{
+    InvalidateDialog(env, manager, "Objectives", 0);
+    if (manager->m_progressDialog) {
+        // Clear the cached panel so the previous objective icon is erased before its replacement draws.
+        manager->m_progressDirty = 1;
+        env.Invalidate(manager->m_progressDialog);
+    }
+}
 template<class Env> void InvalidateAllDialogs(Env& env, Manager* manager, uint8_t clear)
 {
     for (Node* node = View(manager).m_dialogs->m_next; node != View(manager).m_dialogs; node = node->m_next) {

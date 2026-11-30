@@ -293,6 +293,7 @@ constexpr const char* kDrawKeys[] = {
         "BI_MALE_APPEAL_ICON",
         "BI_FEMALE_APPEAL_ICON",
         "OBJ_ICON_1",
+        "OBJ_MARK_1",
         "STAFF_PHOTO",
         "SCENARIO_PIC_LARGE",
         "GUEST_PHOTO",
@@ -441,11 +442,13 @@ Result DrawWidget(const Widget& widget, const Env& env, Canvas& canvas)
         if ((female ? env.AverageFemaleIntensity(building) : env.AverageMaleIntensity(building)) > 0.0)
             PlainPicture(
                     widget, canvas, env.SpriteName(female ? NameSlot::BiSideiconFemale : NameSlot::BiSideiconMale), CreateCall::Sprite);
-    } else if (std::strncmp(key, "OBJ_ICON_", 9) == 0) {
-        // The tick, cross or dot in front of goal n of the goals panel, after the "progress" caption.
+    } else if (std::strncmp(key, "OBJ_ICON_", 9) == 0 || std::strncmp(key, "OBJ_MARK_", 9) == 0) {
         const uint32_t goal = Atoi(key + 9);
-        if (goal >= env.ObjectiveCount()) return Result::Handled;
-        const int shift = env.ProgressLabelWidth() + 10;
+        const bool inObjectivesDialog = std::strncmp(key, "OBJ_ICON_", 9) == 0;
+        constexpr uint32_t kObjectiveSlots = 4;
+        if (goal >= (inObjectivesDialog ? env.ObjectiveCount() : kObjectiveSlots)) return Result::Handled;
+        // Only the Objectives dialog reserves room for the localized progress caption.
+        const int shift = inObjectivesDialog ? env.ProgressLabelWidth() + 10 : 0;
         canvas.Create(env.SpriteName(NameSlot::ObjChecks), CreateCall::Sprite, true);
         canvas.SetAnimType(3);
         const uint32_t status = env.ObjectiveStatus(goal);
