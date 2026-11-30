@@ -1,0 +1,27 @@
+# @env OBL_PACK=l0
+# @env OBL_MAXFPS=0
+# @expect-log autotest: bench phase=idle frames=3 p50_ms=
+# @expect-log autotest: bench phase=pan frames=5 p50_ms=
+# @expect-log autotest: bench-zone phase=pan zone=simulation total_ms=
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+expect buildings 3
+spawn-guests 6
+step 2
+bench-begin idle
+step 3
+bench-end
+expect-last frames 3
+bench-begin pan
+zoom 0
+step 1
+camera 10% 10%
+step 2
+camera 60% 60%
+step 2
+bench-end
+expect-last frames 5
+world-hash expect 265da10f20e61028
+quit

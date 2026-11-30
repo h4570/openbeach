@@ -54,6 +54,7 @@ public:
 
     void BeginFrame();
     void EndFrame();
+    const Frame& FinishFrame(); // Finish without adding to the rolling history.
     void CancelFrame();
     void Add(Event event);
     Time ReadClock() const { return m_now(); }
@@ -71,6 +72,8 @@ private:
 };
 
 std::vector<ZoneTotal> ZoneTotals(const Frame& frame);
+Summary SummarizeFrames(std::vector<Duration> times, Duration threshold);
+Duration HitchThreshold(int hitchMs, int maxFps);
 void WriteTrace(std::ostream& out, const std::deque<Frame>& frames, std::span<const Event> worker);
 
 struct Options {
@@ -103,7 +106,6 @@ class Scope {
 public:
     explicit Scope(const char* name) : m_name(name)
     {
-        if (!g_enabled.load(std::memory_order_relaxed)) return;
         m_recorder = g_frame;
         if (m_recorder) m_start = m_recorder->ReadClock();
     }

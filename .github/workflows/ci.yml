@@ -178,6 +178,13 @@ jobs:
           python3 tools/obl_sim_tests.py --windowed --no-build --jobs 1 --game-dir build/l0-run --filter \
             'l0_official_*' l0_mod_template_dev l0_mod_scenario_template l0_mod_building l0_mod_object_script l0_mod_world_script \
             l0_mod_gui_patch l0_mod_settings l0_mod_actions l0_mod_install l0_mod_catalog
+      - name: Fixed-step benchmark smoke test
+        run: |
+          bash tools/bench.sh run tests/l0_benchmark.txt --runs 1 --pack l0 --game-dir build/l0-run \
+            --exe "$OBL_SIM_BUILD/bin/obl-sim" --headless --output build/l0-bench-headless.json
+          bash tools/bench.sh run tests/l0_benchmark.txt --runs 1 --pack l0 --game-dir build/l0-run \
+            --exe "$OBL_SIM_BUILD/bin/OpenBeach" --output build/l0-bench-windowed.json
+          bash tools/bench.sh compare build/l0-bench-headless.json build/l0-bench-windowed.json
       - name: Official mod catalog
         id: official_catalog
         env:

@@ -665,10 +665,18 @@ bool ExecuteWorldStateCommand(const std::string& name, const std::vector<std::st
         }
         ui::GetMapView()->QueueBlockRebuild(bx, by, w, h);
         OBL_LOG("autotest: queue-blocks x=%d y=%d w=%d h=%d", bx, by, w, h);
-    } else if (name == "camera" && args.size() == 2 && Integer(args[0], x) && Integer(args[1], y)) {
+    } else if (name == "camera") {
         // MapView::SetCameraPos through its address: float camera clamped, the int one follows on
         // the next world update, so `step 1` must come before the camera-x/-y probes or a shot.
         ui::MapView* view = ui::GetMapView();
+        if (args.size() == 2 && args[0].ends_with('%') && args[1].ends_with('%') && Integer(args[0].substr(0, args[0].size() - 1), x) &&
+                Integer(args[1].substr(0, args[1].size() - 1), y) && x >= 0 && x <= 100 && y >= 0 && y <= 100) {
+            x = static_cast<int>(static_cast<int64_t>(view->m_mapWidth) * x / 100);
+            y = static_cast<int>(static_cast<int64_t>(view->m_mapHeight) * y / 100);
+        } else if (args.size() != 2 || !Integer(args[0], x) || !Integer(args[1], y)) {
+            OBL_LOG("autotest: FAILED camera needs <x> <y> in pixels or two percentages between 0%% and 100%%");
+            return true;
+        }
         view->SetCameraPos(x, y);
         OBL_LOG("autotest: camera x=%d y=%d fx=%g fy=%g", x, y, view->m_cameraPositionX, view->m_cameraPositionY);
     } else if (name == "spawn-guests" && (args.size() == 1 || args.size() == 2) && Integer(args[0], x) && x >= 0 &&

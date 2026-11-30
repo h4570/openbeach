@@ -21,3 +21,74 @@ On the web, set `Module.profileFrames = 300` in the developer console before cli
 between animation callbacks. Use Windows Performance Recorder and Windows Performance Analyzer (or
 Superluminal) on Windows, `perf` on Linux, or the Performance tab in browser DevTools to investigate a zone
 outside the engine's instrumentation.
+
+## Scripted benchmarks
+
+Use the same script, pack, mods, save, resolution and machine when comparing builds. Start the script with
+`seed 1` and `fixed-dt 0.02`, then boot or load a save and `await gameplay`. Keep setup and warm-up steps
+outside the measured phases. Each `bench-begin <phase>` / `bench-end` pair measures every frame advanced
+by `step` between them. Use a unique name per phase with letters, digits, underscores or hyphens.
+
+```text
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+spawn-guests 100
+step 60
+bench-begin idle
+step 120
+bench-end
+bench-begin pan
+camera 15% 20%
+step 15
+camera 25% 25%
+step 15
+camera 35% 30%
+step 15
+bench-end
+bench-begin zoom
+zoom 0
+step 60
+bench-end
+world-hash
+quit
+```
+
+`camera` accepts pixel coordinates or two percentages of the map dimensions. The camera still clamps to the
+playable view. Build a denser scene with `spawn-building` and `spawn-staff`, or replace `boot-gameplay` with
+`load-obl-save <path>` followed by `await world-loaded` for an OpenBeach save. Relative save paths start
+in the game directory. For a click phase on the windowed host, use `move <x> <y>`, `step 3`, `down 0`, `step 6`, `up 0`
+and `step` again. Pick coordinates for the scene and resolution being tested. These commands fix the number
+of frames given to the press and release. The headless host refuses pointer and GUI commands, so use phases
+without them when measuring the same workload on both hosts.
+
+Each phase logs the number of measured frames, nearest-rank p50/p95/p99, maximum and number of hitches.
+The hitch threshold follows the profiler setting. Each `bench-zone` line gives one inclusive zone total for
+the phase in milliseconds. Windowed steps update, draw and present each measured frame. Headless steps
+skip regular rendering and keep the transition renders required for script state changes. Wall times exclude
+time spent advancing the script and writing world-hash snapshots. The tools turn off the frame cap and the
+ordinary profiler. When launching the game directly, use `--max-fps 0` for unpaced measurements.
+
+Run the game from a dedicated game directory containing the pack and any saves and mods the scene needs.
+The runner restores the settings and campaign progress files between runs. Use scripts that only read saves.
+Point `--exe` at each build and keep the results in separate files.
+
+```powershell
+./tools/bench.ps1 run scene.txt --exe before/OpenBeach.exe --runs 5 --output run/bench/before.json
+./tools/bench.ps1 run scene.txt --exe after/OpenBeach.exe --runs 5 --output run/bench/after.json
+./tools/bench.ps1 compare run/bench/before.json run/bench/after.json
+```
+
+```bash
+bash tools/bench.sh run scene.txt --exe build/linux-sim-x64/bin/OpenBeach --output run/bench/windowed.json
+bash tools/bench.sh run scene.txt --exe build/linux-sim-x64/bin/obl-sim --headless --output run/bench/headless.json
+bash tools/bench.sh compare run/bench/headless.json run/bench/windowed.json
+```
+
+`--game-dir` overrides `run/`, and `--pack l0` selects the small public test pack for a smoke run.
+Results default to `run/bench/<script>-<mode>.json`. The comparison takes the median of each metric over
+the runs and checks that the script, phase frame counts, hitch thresholds and any world hash checkpoints
+match. Windowed versus headless timings show the extra work of presentation. Use an explicit final
+`world-hash` checkpoint to check that the builds did the same work. Timings depend on the host and have
+no test thresholds.
