@@ -1,3 +1,5 @@
+#include "core/frame_profiler.h"
+
 #include "game/ui/map_view.h"
 #include "game/objects/object_base.h"
 #include "game/ui/sprite_instance_geometry.h"
@@ -135,6 +137,7 @@ bool MapView::ClipObjectRect(const object::Base* object)
 
 void MapView::DrawObjects(object::Base** list, int count, int)
 {
+    OBL_PROFILE_SCOPE("draw.objects");
     Renderer* renderer = game::GetRenderer();
     renderer->m_trackDirtyRects = 1;
     m_guestObjectsDrawn = 0;
@@ -157,6 +160,7 @@ void MapView::DrawObjects(object::Base** list, int count, int)
 
 void MapView::RenderVisibleObjects(object::Base** list, int count)
 {
+    OBL_PROFILE_SCOPE("draw.objects");
     for (int i = 0; i < count; ++i) {
         object::Base* object = list[i];
         if (CullQuery(this, object)) object->DrawOverlay();

@@ -9,6 +9,7 @@ add_executable(obl_unit_tests
     game_core_test.cpp
     game_logic_test.cpp
     platform_main_test.cpp
+    frame_profiler_test.cpp
     det_math_test.cpp
     renderer_jpeg_test.cpp
     gui_manager_dialogs_test.cpp

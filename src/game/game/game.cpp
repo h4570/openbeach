@@ -43,6 +43,7 @@
 #include "core/pack_path.h"
 #include "core/rect.h"
 #include "core/log.h"
+#include "core/frame_profiler.h"
 #include "game/game/progress_file.h"
 #include "game/ui/sound_types.h"
 #include "game/game/game_parameters.h"
@@ -589,19 +590,28 @@ void Update(Game* game)
     if (longFrame) platform::ResumeAudioOutput();
     ui::save_panel::UpdateLoadInfoBox(game);
     UpdateClock(&game->m_clock);
-    InputUpdate(*GetInput());
-    // The mods' presentation scripts see the input before the game does, so they can consume it (docs/architecture/input.md).
-    mods::PresentationInput(GetInput());
-    // The player's commands of this tick run before the world update (docs/architecture/commands.md).
-    RunCommandTick(game, switched);
-    if (!loading) game->m_currentState->Update();
+    {
+        OBL_PROFILE_SCOPE("input");
+        InputUpdate(*GetInput());
+        // The mods' presentation scripts see the input before the game does, so they can consume it (docs/architecture/input.md).
+        mods::PresentationInput(GetInput());
+    }
+    {
+        OBL_PROFILE_SCOPE("simulation");
+        // The player's commands of this tick run before the world update (docs/architecture/commands.md).
+        RunCommandTick(game, switched);
+        if (!loading) game->m_currentState->Update();
+    }
     CursorUpdate(GetCursor());
     const float dt = game->m_clock.m_deltaTime;
     if (!g_staleGameplayGui) game->m_guiManager.get()->Update(dt);
     game->m_sound.get()->Update(dt);
     game->m_loopSounds->UpdateFrame(dt);
     // The mods' presentation scripts after the state's update: a command they submit runs at the next tick, like a GUI click.
-    mods::PresentationFrame(dt);
+    {
+        OBL_PROFILE_SCOPE("mods.on_frame");
+        mods::PresentationFrame(dt);
+    }
     // Left Shift held, U pressed, left Alt held (physical keys), only outside a world.
     const ui::Input& input = *GetInput();
     if (InputKeyHeld(input, obl::input::KeyCode::LeftShift) && InputKeyPressed(input, obl::input::KeyCode::U) &&
@@ -659,7 +669,10 @@ void Render(Game* game)
     ui::Renderer* renderer = GetRenderer();
     int viewport[4] = {0, 0, renderer->m_width, renderer->m_height};
     ui::renderer::SetViewport(renderer, viewport);
-    if (!g_staleGameplayGui) game->m_guiManager.get()->DrawSurfaces();
+    if (!g_staleGameplayGui) {
+        OBL_PROFILE_SCOPE("draw.gui");
+        game->m_guiManager.get()->DrawSurfaces();
+    }
     uint8_t nightDay = 0; // stays off when the key is missing
     game_parameters::GetBool(game_parameters::Current(), &nightDay, "bNIGHT_DAY_ENABLED");
     if (nightDay && GetWorld())
@@ -669,7 +682,10 @@ void Render(Game* game)
         ui::renderer::PresentWorld(renderer);
     ui::renderer::RecoverUnavailableSurfaces(renderer);
     game->m_currentState->PostRender();
-    if (!g_staleGameplayGui) DrawOverlay(game->m_guiManager.get());
+    if (!g_staleGameplayGui) {
+        OBL_PROFILE_SCOPE("draw.gui");
+        DrawOverlay(game->m_guiManager.get());
+    }
     // The mods' overlay over everything the game drew; nothing in the game reads it back.
     mods::DrawPresentationOverlay();
     ui::renderer::Present(renderer);

@@ -1,3 +1,5 @@
+#include "core/frame_profiler.h"
+
 #include "game/ui/renderer_api.h"
 #include "game/ui/map_view.h"
 
@@ -135,6 +137,7 @@ void MapView::DarkenByDepth()
 
 bool MapView::DrawSea()
 {
+    OBL_PROFILE_SCOPE("draw.terrain");
     g_calls.Count();
     g_callsSea.Count();
     DrawSeaBlocks(this);

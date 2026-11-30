@@ -1,6 +1,7 @@
 #include "frame_limiter.h"
 
 #include "core/config.h"
+#include "core/frame_profiler.h"
 #include "core/log.h"
 #include "core/os.h"
 #include "game/game/game_api.h"
@@ -38,7 +39,10 @@ void WaitUntil(Uint64 deadline)
     (void)deadline;
 #else
     const Uint64 now = SDL_GetTicksNS();
-    if (deadline > now) SDL_DelayPrecise(deadline - now);
+    if (deadline > now) {
+        OBL_PROFILE_SCOPE("limiter.wait");
+        SDL_DelayPrecise(deadline - now);
+    }
 #endif
 }
 

@@ -1,3 +1,5 @@
+#include "core/frame_profiler.h"
+
 #include "game/ui/map_cache.h"
 #include "game/ui/renderer_api.h"
 #include "game/ui/map_view_blocks.h"
@@ -66,6 +68,7 @@ void UnmapBlockView(MapView*, void* mapped)
 
 void LoadBlockImpl(MapView* view, int x, int y)
 {
+    OBL_PROFILE_SCOPE("map.block_load");
     Block(view, x, y).m_loaded = 1;
     void* mapped = MapBlockView(view, x, y);
     Block(view, x, y).m_pixels = static_cast<uint32_t*>(mapped);
@@ -218,6 +221,7 @@ bool MapView::UnmapAllBlocks()
 
 void MapView::UnloadFarBlocks()
 {
+    OBL_PROFILE_SCOPE("map.blocks");
     const map_blocks::BlockRange range = map_blocks::ViewBlockRange(m_cameraX, m_cameraY, m_blockSize, static_cast<uint32_t>(m_viewWidth),
             static_cast<uint32_t>(m_viewHeight), m_renderer->m_zoomLevel);
     for (int y = 0; y < m_blocksPerColumn; ++y) {
