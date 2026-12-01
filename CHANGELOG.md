@@ -1,5 +1,35 @@
 # Changelog
 
+## [1.17.0](https://github.com/h4570/openbeach/compare/v1.16.0...v1.17.0) (2026-12-01)
+
+
+### Features
+
+* **game:** add a frame profiler with hitch logs and traces ([#246](https://github.com/h4570/openbeach/issues/246)) ([f3707d9](https://github.com/h4570/openbeach/commit/f3707d96a1574e271da69acdc1342f00d92352ff))
+* **game:** add objective marks to compact progress dialogs ([#245](https://github.com/h4570/openbeach/issues/245)) ([82ad7ca](https://github.com/h4570/openbeach/commit/82ad7ca58419346c1b53c16ab1ae604251144c7a))
+* **platform:** add vsync and display-rate frame pacing ([#249](https://github.com/h4570/openbeach/issues/249)) ([8af4e4d](https://github.com/h4570/openbeach/commit/8af4e4d36a77b820873b850ca1864a4416767aee))
+
+
+### Bug Fixes
+
+* **game:** accept slash separators in patched GUI layouts ([23582f4](https://github.com/h4570/openbeach/commit/23582f4503c1c95a79b28589b1d6dcc9b3234d93))
+* **game:** hover buttons before a press that a finger started ([#273](https://github.com/h4570/openbeach/issues/273)) ([00fed2d](https://github.com/h4570/openbeach/commit/00fed2d9314130295b063c3b8021bbbf78ae1194))
+* **game:** ignore staff past the last building slot ([#276](https://github.com/h4570/openbeach/issues/276)) ([004621f](https://github.com/h4570/openbeach/commit/004621f46639430da22c5cf57b87c081778ef560)), closes [#274](https://github.com/h4570/openbeach/issues/274)
+* **game:** restore waiter action state without corrupting the heap ([#277](https://github.com/h4570/openbeach/issues/277)) ([64bea72](https://github.com/h4570/openbeach/commit/64bea72eb436380e9389c17b34689533d81c0cf1))
+* **tools:** reword the spawn-waiter undefined staff key message ([#288](https://github.com/h4570/openbeach/issues/288)) ([8294566](https://github.com/h4570/openbeach/commit/8294566e81c8582b1e167c66e0612bb490d74adf))
+
+
+### Performance Improvements
+
+* **game:** cache rendered terrain buffer and speed up water blit ([#291](https://github.com/h4570/openbeach/issues/291)) ([b714c13](https://github.com/h4570/openbeach/commit/b714c13b43eb8b7a3c210c78ea7b921c2b15a9be))
+* **game:** keep background blocks in memory ([#248](https://github.com/h4570/openbeach/issues/248)) ([dd2a596](https://github.com/h4570/openbeach/commit/dd2a596a19b3030f9b0e2c4328ab7c9f149f97d1))
+* **game:** prefetch animated building parts ([#285](https://github.com/h4570/openbeach/issues/285)) ([b55de06](https://github.com/h4570/openbeach/commit/b55de06a0898e31b9245e8017886eb276dd32ec2))
+* **game:** prefetch sprite animations on desktop and in the browser ([#259](https://github.com/h4570/openbeach/issues/259)) ([93533ef](https://github.com/h4570/openbeach/commit/93533ef5be214ffc17307b3cf109764d64d65ca5))
+* **game:** profile sprite installation and prefetch waits ([#289](https://github.com/h4570/openbeach/issues/289)) ([d13f682](https://github.com/h4570/openbeach/commit/d13f6820c82569b45cdef88e25e4931b5d3335b4))
+* **game:** shorten scenario start and save load frames ([#286](https://github.com/h4570/openbeach/issues/286)) ([b7b4422](https://github.com/h4570/openbeach/commit/b7b442266cce2818ee6a49e69912cc7cf8286909))
+* **game:** split draw.objects into profiler sub-zones ([#287](https://github.com/h4570/openbeach/issues/287)) ([69e43f9](https://github.com/h4570/openbeach/commit/69e43f97e01aa44b6d305462e414e510dc7a660e)), closes [#280](https://github.com/h4570/openbeach/issues/280)
+* **game:** warm sprites ahead of the camera and across the map ([#290](https://github.com/h4570/openbeach/issues/290)) ([18850ca](https://github.com/h4570/openbeach/commit/18850ca409694f949ddab639f67fc445ce7e7c14))
+
 ## [1.16.0](https://github.com/h4570/openbeach/compare/v1.15.0...v1.16.0) (2026-11-29)
 
 
