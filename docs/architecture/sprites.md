@@ -13,12 +13,14 @@
   alongside the game's thread. While nothing nearer waits, it puts the current animations of the rest of the map in a warm lane, every
   30 frames (a large converted park warms about 50 MB). `GetFrame` also queues the other directions of an animation that just loaded.
   On Windows, Linux and the handheld up to three worker threads decode (one core fewer than the machine has). In the browser,
-  `PumpSpritePrefetch` (called after presentation in `renderer_display.cpp`) decodes on the game's thread for 2 ms per frame, near work
-  before warm work (a sheet that started runs to its end, so a frame can overrun by one job). `GetFrame` takes the prepared frames,
-  waits for an animation being decoded, and otherwise loads as before. Frames cut from one decode (`sprite_pack::SliceFrames`) equal
+  `PumpSpritePrefetch` (called after presentation in `renderer_display.cpp`) decodes on the game's thread in incremental slices
+  (`png_read::StreamDecoder` and `sprite_pack::FrameEncoder`) within the frame's remaining time (up to 16 ms toward a 24 ms frame
+  ceiling, 2 ms when called outside a timed frame), near work before warm work, so a large sheet never blocks a single frame.
+  `GetFrame` takes the prepared frames, finishes an in-progress slice or waits for a worker decoding that animation, and otherwise
+  loads as before. Frames cut from one decode (`sprite_pack::SliceFrames`) equal
   those of a per-direction load byte for byte, so only the moment of decoding changes; `l0_sprite_prefetch` and
-  `l0_sprite_prefetch_off` keep the L0 world hashes with it on and off. Prepared frames that nothing drew yet are capped at 64 MB
-  (32 MB in the browser); warm frames go first, and warm jobs start only while an eighth of the cap is free. An actor that switches
+  `l0_sprite_prefetch_off` keep the L0 world hashes with it on and off. Prepared frames that nothing drew yet are capped at 64 MB;
+  warm frames go first, and warm jobs start only while an eighth of the cap is free. An actor that switches
   to an animation nobody drew yet still decodes it in that frame.
 - `sprite_bank.cpp` loads resources, creates and releases instances, and sweeps idle animation caches.
   `ConfigureSpriteBank` selects the directory and registers the bank driver. `GetSpriteBank` and `SetSpriteBank`

@@ -21,6 +21,7 @@
 #include <deque>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -147,6 +148,12 @@ struct Job {
     bool warm = false;
 };
 
+struct IdleJob {
+    uint32_t index = 0;
+    Prepared prepared;
+    sprite_pack::FrameEncoder encoder;
+};
+
 struct Prefetch {
     std::mutex mutex;
     std::condition_variable wake, decoded;
@@ -156,16 +163,21 @@ struct Prefetch {
     std::unordered_set<uint32_t> decoding;
     std::unordered_map<uint32_t, Prepared> results;
     size_t resultBytes = 0;
+    std::optional<IdleJob> idleJob; // idle mode only (game thread only)
 };
 
 // Prepared frames that nothing drew yet; beyond the cap the oldest go, speculative ones first. Warm jobs start only while an eighth
 // of it is free for the near ones, so a map larger than the cache does not decode the same sheets over and over (the large
-// converted parks warm about 50 MB). The browser's wasm heap is the tighter one, so it keeps less.
+// converted parks warm about 50 MB).
 constexpr size_t kPreparedBytes = 64u << 20;
-constexpr size_t kPreparedBytesIdle = 32u << 20;
+constexpr size_t kPreparedBytesIdle = 64u << 20;
+constexpr std::chrono::microseconds kPrefetchFallbackBudget{2000};
+constexpr std::chrono::microseconds kPrefetchFrameCeiling{24000};
+constexpr std::chrono::microseconds kPrefetchMaxBudget{16000};
 constexpr size_t kMaxWorkers = 3; // one core stays with the game's thread
 bool g_prefetch; // set once by EnableSpritePrefetch, on the game's thread
 bool g_idleMode; // no worker thread (the browser has none): PumpSpritePrefetch drains the queue on the game's thread
+std::optional<std::chrono::steady_clock::time_point> g_frameStart;
 std::atomic<uint64_t> g_drawnJobs, g_warmJobs; // for SpritePrefetchCounts
 
 // The visible animations still to decode, kept between frames for the capacity.
@@ -344,6 +356,20 @@ bool TakePrepared(const Anim* a, Prepared& out)
     if (!g_prefetch) return false;
     Prefetch& pf = Prefetching();
     std::unique_lock lock(pf.mutex);
+    if (g_idleMode && pf.idleJob && pf.idleJob->index == a->m_dataOffset) {
+        IdleJob job = std::move(*pf.idleJob);
+        pf.idleJob.reset();
+        pf.decoding.erase(job.index);
+        pf.pending.erase(job.index);
+        lock.unlock();
+        {
+            OBL_PROFILE_SCOPE("sprite.decode");
+            job.encoder.Finish(job.prepared.data, job.prepared.offsets, job.prepared.error);
+        }
+        job.prepared.done = std::chrono::steady_clock::now();
+        out = std::move(job.prepared);
+        return true;
+    }
     if (pf.decoding.count(a->m_dataOffset)) {
         OBL_PROFILE_SCOPE("sprite.prefetch_wait");
         pf.decoded.wait(lock, [&] { return !pf.decoding.count(a->m_dataOffset); });
@@ -369,7 +395,11 @@ void Forget(const Anim* a)
     Prefetch& pf = Prefetching();
     std::unique_lock lock(pf.mutex);
     const uint32_t index = a->m_dataOffset;
-    if (!pf.decoding.count(index) && pf.pending.erase(index)) {
+    if (g_idleMode && pf.idleJob && pf.idleJob->index == index) {
+        pf.idleJob.reset();
+        pf.decoding.erase(index);
+        pf.pending.erase(index);
+    } else if (!pf.decoding.count(index) && pf.pending.erase(index)) {
         Job job;
         if (!Dequeue(pf.queue, index, job)) Dequeue(pf.warm, index, job);
     }
@@ -653,21 +683,53 @@ void EnableSpritePrefetch(PrefetchMode mode)
     for (size_t i = 0; i < workers; ++i) std::thread(PrefetchWorker).detach(); // they run for the rest of the process
 }
 
+void MarkSpritePrefetchFrameStart()
+{
+    if (g_idleMode) g_frameStart = std::chrono::steady_clock::now();
+}
+
+std::chrono::microseconds SpritePrefetchFrameBudget()
+{
+    if (!g_idleMode) return std::chrono::microseconds::zero();
+    if (!g_frameStart) return kPrefetchFallbackBudget;
+    const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - *g_frameStart);
+    g_frameStart.reset();
+    if (elapsed >= kPrefetchFrameCeiling) return std::chrono::microseconds::zero();
+    return std::min(kPrefetchFrameCeiling - elapsed, kPrefetchMaxBudget);
+}
+
 void PumpSpritePrefetch(std::chrono::microseconds budget)
 {
-    if (!g_idleMode) return;
+    if (!g_idleMode || budget <= std::chrono::microseconds::zero()) return;
+    OBL_PROFILE_SCOPE("sprite.prefetch_pump");
     Prefetch& pf = Prefetching();
-    const auto start = std::chrono::steady_clock::now();
-    // A job is a whole sheet and cannot be split: it starts only while budget is left, so one frame overruns by at most one job.
-    while (std::chrono::steady_clock::now() - start < budget) {
-        Job job;
+    const auto deadline = std::chrono::steady_clock::now() + budget;
+    while (std::chrono::steady_clock::now() < deadline) {
+        if (!pf.idleJob) {
+            Job job;
+            {
+                std::lock_guard lock(pf.mutex);
+                if (!NextJob(pf, job)) return;
+            }
+            Prepared prepared;
+            prepared.offsets.resize(job.anim.uniqueFrames);
+            prepared.warm = job.warm;
+            const int uniqueFrames = job.anim.uniqueFrames;
+            pf.idleJob.emplace(IdleJob{job.index, std::move(prepared),
+                    sprite_pack::FrameEncoder(std::move(job.directory), std::move(job.anim), 0, uniqueFrames, 0)});
+        }
+        sprite_pack::EncodeStep step;
+        {
+            profile::WorkerScope decode("sprite.decode");
+            step = pf.idleJob->encoder.Step(deadline, pf.idleJob->prepared.data, pf.idleJob->prepared.offsets, pf.idleJob->prepared.error);
+        }
+        if (step == sprite_pack::EncodeStep::More) return;
+        pf.idleJob->prepared.done = std::chrono::steady_clock::now();
         {
             std::lock_guard lock(pf.mutex);
-            if (!NextJob(pf, job)) return;
+            Store(pf, pf.idleJob->index, std::move(pf.idleJob->prepared));
         }
-        Prepared prepared = Decode(job);
-        std::lock_guard lock(pf.mutex);
-        Store(pf, job.index, std::move(prepared));
+        pf.idleJob.reset();
     }
 }
 
