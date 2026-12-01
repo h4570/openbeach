@@ -62,7 +62,8 @@ bool IsStaff(const object::Base& object)
     case ObjectType::Rep:
     case ObjectType::Builder:
     case ObjectType::Cleaner:
-    case ObjectType::SecurityGuard: return true;
+    case ObjectType::SecurityGuard:
+    case ObjectType::CustomStaff: return true;
     default: return false;
     }
 }
@@ -78,6 +79,7 @@ const char* Profession(object::ObjectType type)
     case ObjectType::Builder: return "builder";
     case ObjectType::Cleaner: return "cleaner";
     case ObjectType::SecurityGuard: return "security";
+    case ObjectType::CustomStaff: return "custom";
     default: return "other";
     }
 }

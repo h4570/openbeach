@@ -526,4 +526,19 @@ void SecurityGuard::Sack()
 {
     object::SackSlots<SecuritySack>::Run(this);
 }
+bool CustomStaff::OnEnterState(uint32_t state)
+{
+    object::ProfessionEnv<CustomStaff> env{*this};
+    return staff::EnterRepOrSecurity(*this, state, env);
+}
+bool CustomStaff::Update()
+{
+    if (!object::RunStaffUpdate(this)) game::FatalError("Update of custom staff \"%s\" failed", m_Name);
+    if (auto* script = object::StaffScript(*this)) object::ScriptProgramRunOnUpdate(*script, this, m_state);
+    return true;
+}
+bool CustomStaff::OnExitState()
+{
+    return object::RunOnExitState(this);
+}
 } // namespace obl::object

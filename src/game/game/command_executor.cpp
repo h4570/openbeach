@@ -49,6 +49,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <iterator>
 #include <string_view>
 #include <vector>
 
@@ -268,18 +269,50 @@ CommandResult Apply(const Demolish& c)
 }
 
 // The hire-staff action: the first home building of the profession with a free place and no build or demolish job takes the hire.
+// Accepts either a built-in profession name (Cleaner, Builder, Mechanic, Rep, Lifeguard, SecurityGuard) or a CUSTOM staff catalog key.
 CommandResult Apply(const HireStaff& c)
 {
     using namespace gui_actions;
     const char* homeKey = nullptr;
     for (const feedback::Profession& profession : feedback::CurrentVocabulary().professions)
         if (c.profession == profession.name) homeKey = HireInfoOf(profession.hireType).home;
-    if (!homeKey) return Reject("no such profession");
+    const tables::WorldParams& params = *GetWorldParams();
+    if (!homeKey) {
+        const int customStaffId = world_params_queries::FindStaffId(params, c.profession.c_str());
+        if (customStaffId == world_params_queries::kNotFound || !ascii::EqualsNoCase(params.m_staff[customStaffId].m_ObjectType, "CUSTOM"))
+            return Reject("no such profession");
+        auto hiresCustom = [&](const Building& building) {
+            return building.m_definition && world_params_queries::BuildingOffersStaff(*building.m_definition, params, customStaffId);
+        };
+        auto hasRoom = [](const Building& building) {
+            const int count = building.m_numFemalestaff + building.m_numMalestaff;
+            return count < building.m_definition->m_MaxStaff && count < static_cast<int>(std::size(building.m_staff));
+        };
+        if (c.home) {
+            object::Base* candidate = ObjectById(*c.home);
+            if (!candidate || TypeOf(candidate) != ObjectType::Building) return Reject("no such home building id");
+            auto* building = static_cast<Building*>(candidate);
+            if (!hiresCustom(*building)) return Reject("home building does not hire this profession");
+            if (building->m_waitingForDeath || HasBuildJob(building) || HasDemolishJob(building))
+                return Reject("home building is unavailable");
+            if (!hasRoom(*building)) return Reject("no free place in the home building");
+            return object::BuildingHireStaff(building, customStaffId) ? kApplied : Reject("home building could not hire staff");
+        }
+        bool anyHome = false;
+        for (object::Base* candidate : GetObjectManager()->m_buildings) {
+            auto* building = static_cast<Building*>(candidate);
+            if (!hiresCustom(*building)) continue;
+            anyHome = true;
+            if (building->m_waitingForDeath || HasBuildJob(candidate) || HasDemolishJob(candidate)) continue;
+            if (!hasRoom(*building)) continue;
+            return object::BuildingHireStaff(building, customStaffId) ? kApplied : Reject("home building could not hire staff");
+        }
+        return Reject(anyHome ? "no free place in a home building" : "no home building");
+    }
     const tables::BuildingDef* home = BuildingDefByKey(homeKey);
     if (!home) return Reject("no home building in this world");
     // A pack without the staff class the home hires (L0 has no staff table entry for its builder) refuses instead of
     // stopping the game in the staff constructor's lookup.
-    const tables::WorldParams& params = *GetWorldParams();
     for (const std::string* key : {&home->m_MaleFileName, &home->m_FemaleFileName})
         if (world_params_queries::FindStaffId(params, key->c_str()) == world_params_queries::kNotFound)
             return Reject("pack has no such staff class");

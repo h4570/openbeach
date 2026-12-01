@@ -1,0 +1,6 @@
+# Replay the custom hire, wage and shift commands recorded by l0_mod_custom_staff.txt.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_custom_staff
+# @expect-log replay ticks=.* commands=10 .* applied=10 rejected=0 ignored=0 mismatches=0
+replay replays/l0_mod_custom_staff.replay
+quit

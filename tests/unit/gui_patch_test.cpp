@@ -326,6 +326,20 @@ OBL_TEST_CASE("gui_patch.mod_world_actions_are_split_and_the_mod_must_be_active"
     OBL_CHECK(Contains(out.scriptText, "ModWorld:my_mod.loan=2"));
     const std::vector<std::string> none;
     OBL_CHECK(!gp::ApplyPatches(kSampleMenu, std::span(&source, 1), none, 800, 600, out, error) && Contains(error, "not active"));
+
+    // HireStaff:<staff_key> parses and validates in patch buttons.
+    std::string staffKey;
+    OBL_CHECK(gp::IsHireStaffAction("HireStaff:spa_attendant"));
+    OBL_CHECK(!gp::IsHireStaffAction("HireNewStaff"));
+    OBL_REQUIRE(gp::ParseHireStaffAction("HireStaff:spa_attendant", staffKey, error));
+    OBL_CHECK(staffKey == "spa_attendant");
+    for (const char* bad : {"HireStaff:", "HireStaff:bad key", "HireStaff:../evil"})
+        OBL_CHECK(!gp::ParseHireStaffAction(bad, staffKey, error));
+    const std::string hirePatch = R"json({"format":"obl.gui_patch","version":1,"ops":[{"op":"add_control","dialog":"MainMenu",
+        "control":"Button(0,0,10,10,b,None,HireStaff:spa_attendant,None)"}]})json";
+    const gp::PatchSource hireSource{"my_mod", "mods/my_mod/gui/main_menu.patch.json", hirePatch};
+    OBL_CHECK(gp::ApplyPatches(kSampleMenu, std::span(&hireSource, 1), active, 800, 600, out, error));
+    OBL_CHECK(Contains(out.scriptText, "HireStaff:spa_attendant"));
 }
 
 OBL_TEST_CASE("gui_patch.errors_name_mod_file_and_operation")

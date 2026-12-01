@@ -2,6 +2,7 @@
 
 #include "core/char16.h"
 #include <cstdint>
+#include <optional>
 
 namespace obl::object {
 
@@ -18,7 +19,7 @@ namespace obl::object {
 // The building's own steps (each counts its `<name>` call counter).
 void BuildingSpawnVehicles(object::Building* building);
 void BuildingSpawnTables(object::Building* building);
-bool BuildingHireStaff(object::Building* building);
+bool BuildingHireStaff(object::Building* building, std::optional<int> customStaffId = {});
 void BuildingSpawnInitialStaff(object::Building* building);
 void BuildingDismissStaff(object::Building* building, uint32_t staffId);
 void BuildingHideStaffAndEvents(object::Building* building);

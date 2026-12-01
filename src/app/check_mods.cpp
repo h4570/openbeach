@@ -309,6 +309,13 @@ void CheckData(const fs::path& pack, const ModFiles& files, const std::set<std::
                         !IsFile(pack_path::Resolve(pack, fs::path("scripts/object") / (Lower(script->get<std::string>()) + ".obs"))))
                     errors.push_back(file.string() + ": missing object script " + script->get<std::string>());
             }
+            if (kind == "obl.staff") {
+                const auto prof = value.find("script");
+                const auto objScript = value.find("object_script");
+                if (prof != value.end() && prof->is_string() && Lower(prof->get<std::string>()) == "custom" &&
+                        (objScript == value.end() || !objScript->is_string() || objScript->get_ref<const std::string&>().empty()))
+                    errors.push_back(file.string() + ": staff with script \"CUSTOM\" requires \"object_script\"");
+            }
         }
     }
     CheckSprites(pack, sprites, files, recipeSprites, errors);

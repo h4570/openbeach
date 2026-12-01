@@ -49,7 +49,7 @@ Object fields (`building`, `object`, `staff`, `target`, `home`) take object IDs.
 dialog state, the executor checks that the target exists, has a building dialog, has no construction or demolition job and
 isn't pending removal. The dialog can stay closed. Command-specific checks still apply.
 
-`hire-staff` takes one of `Cleaner`, `Builder`, `Mechanic`, `Rep`, `Lifeguard`, or `SecurityGuard`.
+`hire-staff` takes one of `Cleaner`, `Builder`, `Mechanic`, `Rep`, `Lifeguard`, `SecurityGuard`, or a `"script": "CUSTOM"` staff catalog key.
 With `home`, the ID must name an available home of that profession with a free staff slot. Omitting `home` uses the
 staff browser's first eligible home. Debug commands such as `break-object` are unavailable to scripts.
 

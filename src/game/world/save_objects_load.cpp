@@ -506,6 +506,7 @@ bool HasObjectReader(uint8_t type)
     case ObjectType::Builder:
     case ObjectType::Cleaner:
     case ObjectType::SecurityGuard:
+    case ObjectType::CustomStaff:
     case ObjectType::Building:
     case ObjectType::Guest: return true;
     default: return false;
@@ -554,6 +555,7 @@ bool ReadObjectJson(const json& in, const ReadContext& context, const ObjectLoad
     case ObjectType::Builder: ReadStaff(static_cast<object::Builder&>(o), reader); break;
     case ObjectType::Cleaner: ReadStaff(static_cast<object::Cleaner&>(o), reader); break;
     case ObjectType::SecurityGuard: ReadStaff(static_cast<object::SecurityGuard&>(o), reader); break;
+    case ObjectType::CustomStaff: ReadStaff(static_cast<object::CustomStaff&>(o), reader); break;
     case ObjectType::Building: {
         // A building (object_building.h VisitFields): the fields with their parts, the static layer, then the rotation the
         // writer moved out of the sprite.
@@ -594,8 +596,9 @@ bool ReadObjectHeaderJson(const json& in, const ReadContext& context, uint8_t& t
     static constexpr KindType kClasses[] = {{"service", ObjectType::ServiceStaff}, {"waiter", ObjectType::SnootyStaff},
             {"lifeguard", ObjectType::Lifeguard}, {"mechanic", ObjectType::Mechanic}, {"rep", ObjectType::Rep},
             {"builder", ObjectType::Builder}, {"cleaner", ObjectType::Cleaner}, {"security", ObjectType::SecurityGuard},
-            {"cabaret", ObjectType::Cabaret}, {"singer", ObjectType::Singer}, {"weightlifter", ObjectType::WeightLifter},
-            {"catwalk", ObjectType::Catwalk}, {"wettshirt", ObjectType::WetTShirt}, {"aerobic", ObjectType::Aerobic}};
+            {"custom", ObjectType::CustomStaff}, {"cabaret", ObjectType::Cabaret}, {"singer", ObjectType::Singer},
+            {"weightlifter", ObjectType::WeightLifter}, {"catwalk", ObjectType::Catwalk}, {"wettshirt", ObjectType::WetTShirt},
+            {"aerobic", ObjectType::Aerobic}};
     const std::string kind = text("kind", "");
     const std::string key = text("type", "");
     const std::string objectClass = text("class", "");

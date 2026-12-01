@@ -788,6 +788,9 @@ bool ValidateButtonActionsRecursive(const ControlNode& ctrl, std::span<const std
                 std::string modId, worldAction;
                 int32_t value = 0;
                 if (!ValidateModWorldAction(ctrl.tailArgs[idx], activeMods, modId, worldAction, value, error)) return false;
+            } else if (idx < ctrl.tailArgs.size() && IsHireStaffAction(ctrl.tailArgs[idx])) {
+                std::string staffKey;
+                if (!ParseHireStaffAction(ctrl.tailArgs[idx], staffKey, error)) return false;
             }
         }
     }
@@ -1548,6 +1551,28 @@ bool ValidateModWorldAction(std::string_view action, std::span<const std::string
         error = "action \"" + std::string(action) + "\" references mod \"" + modId + "\", which is not active";
         return false;
     }
+    return true;
+}
+
+bool IsHireStaffAction(std::string_view action)
+{
+    return action.starts_with("HireStaff:");
+}
+
+bool ParseHireStaffAction(std::string_view action, std::string& staffKey, std::string& error)
+{
+    const std::string text(action);
+    if (!IsHireStaffAction(action)) {
+        error = "action \"" + text + "\" is not a HireStaff:<staff_key> action";
+        return false;
+    }
+    const std::string_view key = action.substr(10);
+    if (key.empty() ||
+            key.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") != std::string_view::npos) {
+        error = "invalid hire staff action \"" + text + "\" (expected HireStaff:<staff_key>)";
+        return false;
+    }
+    staffKey.assign(key);
     return true;
 }
 

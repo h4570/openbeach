@@ -155,6 +155,45 @@ OBL_TEST_CASE("world_queries.adjacent_staff_filter_exact_class_and_stably_sort_n
     for (int type : {-1, 262, 9}) OBL_CHECK_EQ(world_queries::GetAdjacentStaffByName(*objects, 10, type, 2), 2u);
 }
 
+OBL_TEST_CASE("world_queries.adjacent_custom_staff_stays_within_profession_group")
+{
+    auto objects = std::make_unique<object::Manager>();
+    obl::tables::StaffDef spaMale{}, spaFemale{}, djDef{};
+    spaMale.m_key = "spa_m";
+    spaMale.m_ProfessionGroup = "spa";
+    spaFemale.m_key = "spa_f";
+    spaFemale.m_ProfessionGroup = "SPA";
+    djDef.m_key = "dj";
+
+    std::array<object::CustomStaff, 3> custom{};
+    custom[0].m_id = 100;
+    custom[0].m_type = object::ObjectType::CustomStaff;
+    custom[0].m_staffDefinition = &spaMale;
+    std::strcpy(custom[0].m_Name, "spa_m");
+    custom[1].m_id = 101;
+    custom[1].m_type = object::ObjectType::CustomStaff;
+    custom[1].m_staffDefinition = &spaFemale;
+    std::strcpy(custom[1].m_Name, "spa_f");
+    custom[2].m_id = 102;
+    custom[2].m_type = object::ObjectType::CustomStaff;
+    custom[2].m_staffDefinition = &djDef;
+    std::strcpy(custom[2].m_Name, "dj");
+
+    object::Mechanic mechanic{};
+    mechanic.m_id = 103;
+    mechanic.m_type = object::ObjectType::Mechanic;
+    std::strcpy(mechanic.m_Name, "mechanic");
+
+    for (auto& s : custom) objects->AddOther(&s, s.m_id);
+    objects->AddOther(&mechanic, mechanic.m_id);
+
+    const int customType = static_cast<int>(object::ObjectType::CustomStaff);
+    OBL_CHECK_EQ(world_queries::GetAdjacentStaffByName(*objects, 100, customType, 1), 101u);
+    OBL_CHECK_EQ(world_queries::GetAdjacentStaffByName(*objects, 101, customType, 1), 100u);
+    OBL_CHECK_EQ(world_queries::GetAdjacentStaffByName(*objects, 102, customType, 1), 102u);
+    OBL_CHECK_EQ(world_queries::GetAdjacentStaffByName(*objects, 103, static_cast<int>(object::ObjectType::Mechanic), 1), 103u);
+}
+
 OBL_TEST_CASE("world_queries.circuit_append_preserves_other_bytes_and_returns_live_storage")
 {
     // The circuits live in the Boats group; the rest of the World owns memory and is not compared.

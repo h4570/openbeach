@@ -180,6 +180,18 @@ struct BuilderSelect {
         staff_draw::ProfessionOnSelect(member, clicked, center, staff_draw::kBuilderDialog, env);
     }
 };
+struct CustomStaffSelect {
+    using Object = object::CustomStaff;
+    static constexpr object::ObjectType kType = object::ObjectType::CustomStaff;
+    static constexpr bool kWrapper = true;
+    static void Run(Object& member, bool clicked, bool center, GameEnv& env)
+    {
+        const char* menu = (member.m_staffDefinition && !member.m_staffDefinition->m_Menu.empty())
+                ? member.m_staffDefinition->m_Menu.c_str()
+                : staff_draw::kCleanerDialog;
+        staff_draw::ProfessionOnSelect(member, clicked, center, menu, env);
+    }
+};
 
 // Only the low byte of each flag counts.
 template<class D> void Select(typename D::Object& member, uint32_t clicked, uint32_t center)
@@ -365,5 +377,9 @@ void Rep::OnSelect(uint32_t clicked, uint32_t centerCamera)
 void SecurityGuard::OnSelect(uint32_t clicked, uint32_t centerCamera)
 {
     Select<SecurityGuardSelect>(*this, clicked, centerCamera);
+}
+void CustomStaff::OnSelect(uint32_t clicked, uint32_t centerCamera)
+{
+    Select<CustomStaffSelect>(*this, clicked, centerCamera);
 }
 } // namespace obl::object

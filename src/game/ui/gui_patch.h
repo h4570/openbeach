@@ -87,6 +87,9 @@ bool ValidateModWorldAction(std::string_view action, std::span<const std::string
         int32_t& value, std::string& error);
 bool ValidateModAction(
         std::string_view action, std::span<const std::string> activeMods, std::string& modId, std::string& event, std::string& error);
+// `HireStaff:<staff_key>`: a button action that submits the `hire-staff` command for a staff catalog key (or built-in profession name).
+bool IsHireStaffAction(std::string_view action);
+bool ParseHireStaffAction(std::string_view action, std::string& staffKey, std::string& error);
 
 // Parses a `.gui` script (without the `#obl-gui 1` header) and validates that all explicit and derived control IDs are
 // unique. Populates `ids` in declaration order on success; on collision or parse error returns false with `error`.

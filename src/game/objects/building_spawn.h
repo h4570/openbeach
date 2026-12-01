@@ -1,10 +1,12 @@
 #pragma once
 
 #include "core/ascii_case.h"
+#include "game/objects/object_base.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <optional>
 
 // Building spawning (docs/architecture/objects.md): what a finished building creates around itself and the staff list.
 // SpawnVehicles   posts one place command (kind 4) per vehicle of the definition
@@ -193,9 +195,10 @@ constexpr int kPlaceRepairman = 9;
 constexpr int kPlaceBuilder = 10;
 constexpr int kPlaceCleaner = 11;
 constexpr int kPlaceSecurityGuard = 12;
+constexpr int kPlaceCustomStaff = static_cast<int>(object::ObjectType::CustomStaff);
 
 struct StaffInfo {
-    const char* type = ""; // "LIFEGUARD", "MECHANIC", "REP", "CLEANER", "SECURITYGUARD", "BUILDER", "SERVE"
+    const char* type = ""; // "LIFEGUARD", "MECHANIC", "REP", "CLEANER", "SECURITYGUARD", "BUILDER", "SERVE", "CUSTOM"
     const char* key = "";
 };
 
@@ -260,7 +263,8 @@ inline int StaffKind(const char* type)
         int kind;
     };
     constexpr Entry kinds[] = {{"SERVE", kPlaceServe}, {"LIFEGUARD", kPlaceLifeguard}, {"MECHANIC", kPlaceMechanic},
-            {"REP", kPlaceRepairman}, {"BUILDER", kPlaceBuilder}, {"CLEANER", kPlaceCleaner}, {"SECURITYGUARD", kPlaceSecurityGuard}};
+            {"REP", kPlaceRepairman}, {"BUILDER", kPlaceBuilder}, {"CLEANER", kPlaceCleaner}, {"SECURITYGUARD", kPlaceSecurityGuard},
+            {"CUSTOM", kPlaceCustomStaff}};
     for (const Entry& entry : kinds)
         if (ascii::EqualsNoCase(type, entry.type)) return entry.kind;
     return 0;
@@ -285,12 +289,12 @@ inline PlaceCommand StaffCommand(const StaffSite& site, int kind, const char* ke
 // Hires one more member of the staff the building's first definition names. False when the list is full (`==` the maximum, the exact test
 // matters) or the type is none of the hireable ones (SERVE is not hireable). The new member's index is the lowest builder number the current
 // builders do not use, otherwise the count; it travels as the payload's rotation, and builders are offset by it (ApplyStaffOffset).
-template<class Env> bool HireStaff(Env& env, const StaffSite& site)
+template<class Env> bool HireStaff(Env& env, const StaffSite& site, std::optional<int> customStaffId = {})
 {
     if (site.males + site.females == site.maxStaff) return false;
-    const StaffInfo info = env.StaffDefinition(site.initial[0]);
+    const StaffInfo info = env.StaffDefinition(customStaffId.value_or(site.initial[0]));
     const int kind = detail::StaffKind(info.type);
-    if (kind == 0 || kind == kPlaceServe) return false;
+    if (kind == 0 || kind == kPlaceServe || (customStaffId && kind != kPlaceCustomStaff)) return false;
     const uint32_t total = static_cast<uint32_t>(site.males + site.females);
     uint32_t slot = total;
     if (kind == kPlaceBuilder) {
@@ -306,9 +310,9 @@ template<class Env> bool HireStaff(Env& env, const StaffSite& site)
             }
         }
     }
-    PlaceCommand command = detail::StaffCommand(site, kind,
-            static_cast<uint32_t>(site.males) > static_cast<uint32_t>(site.females) ? site.maleKey : site.femaleKey,
-            static_cast<int32_t>(slot));
+    const char* key = static_cast<uint32_t>(site.males) > static_cast<uint32_t>(site.females) ? site.maleKey : site.femaleKey;
+    if (kind == kPlaceCustomStaff) key = info.key;
+    PlaceCommand command = detail::StaffCommand(site, kind, key, static_cast<int32_t>(slot));
     if (kind == kPlaceBuilder) ApplyStaffOffset(static_cast<int>(slot), command.x, command.y);
     env.Place(command);
     return true;
@@ -352,7 +356,8 @@ template<class Env> void SpawnInitialStaff(Env& env, const StaffSite& site)
         }
         case kPlaceMechanic:
         case kPlaceCleaner:
-        case kPlaceSecurityGuard: {
+        case kPlaceSecurityGuard:
+        case kPlaceCustomStaff: {
             PlaceCommand command = detail::StaffCommand(site, kind, info.key, 0);
             command.rotationWritten = false;
             env.Place(command);

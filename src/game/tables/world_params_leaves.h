@@ -95,6 +95,7 @@ struct StaffDef {
     std::string m_Sprite;
     std::string m_ObjectType; // the type string of the staff object (profession class key)
     std::string m_ObjectScript; // optional scripts/object/<name>.obs stem overriding the profession's default script
+    std::string m_ProfessionGroup; // optional grouping key for CUSTOM staff (defaults to m_key)
     std::string m_Menu;
     int m_RecommendedWage{}; // base salary expectation; the severance of Staff::Sack is ten times this
     float m_scale{};

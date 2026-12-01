@@ -1,0 +1,11 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "SPA_HUT": "Spa Hut",
+    "BUILDING_NAME_SPA_HUT": "Spa Hut",
+    "BUILD_TIPTEXT_SPA_HUT": "Spa Hut",
+    "SPA_ATTENDANT": "Spa Attendant",
+    "SPA_GUIDE": "Spa Guide"
+  }
+}

@@ -25,7 +25,7 @@ constexpr const char* kOutOfBuildingSlots = "No free slot left for a new buildin
 constexpr const char* kOutOfGuestSlots = "No free slot left for a new guest";
 constexpr const char* kOutOfOtherSlots = "No free slot left for a new object";
 
-constexpr uint32_t kLastObjectType = static_cast<uint32_t>(ObjectType::Aerobic);
+constexpr uint32_t kLastObjectType = static_cast<uint32_t>(ObjectType::CustomStaff);
 constexpr uint32_t kUnusableId = 0xfffffffeu;
 
 // The object goes into the list of its class *after* its constructor ran (the constructor may create objects itself, so the count is read

@@ -4,6 +4,7 @@
 #include "core/ascii_case.h"
 #include "core/float_to_int.h"
 #include "game/ui/gui_canvas.h"
+#include "game/objects/object_base.h"
 
 #include <cstdint>
 #include <cstring>
@@ -205,7 +206,7 @@ inline bool StaffTileAllowed(uint32_t flags)
 
 inline bool IsStaffType(int objectType)
 {
-    return objectType > 6 && objectType < 13;
+    return (objectType > 6 && objectType < 13) || objectType == static_cast<int>(object::ObjectType::CustomStaff);
 }
 inline bool SelectionLevelWanted(bool preferSelected, int level)
 {

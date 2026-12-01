@@ -62,7 +62,8 @@ struct Profession {
 };
 const Profession kProfessions[] = {{"Lifeguard", object::ObjectType::Lifeguard}, {"Mechanic", object::ObjectType::Mechanic},
         {"Cleaner", object::ObjectType::Cleaner}, {"Rep", object::ObjectType::Rep}, {"Builder", object::ObjectType::Builder},
-        {"SecurityGuard", object::ObjectType::SecurityGuard}, {"ServiceStaff", object::ObjectType::ServiceStaff}};
+        {"SecurityGuard", object::ObjectType::SecurityGuard}, {"ServiceStaff", object::ObjectType::ServiceStaff},
+        {"CustomStaff", object::ObjectType::CustomStaff}};
 
 const Profession* FindProfession(const std::string& name, bool ignoreCase = false)
 {

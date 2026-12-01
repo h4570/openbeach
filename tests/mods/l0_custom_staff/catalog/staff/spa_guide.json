@@ -1,0 +1,20 @@
+{
+  "format": "obl.staff",
+  "version": 2,
+  "key": "spa_guide",
+  "name": "SPA_GUIDE",
+  "gender": "f",
+  "sprite": "dummy",
+  "script": "CUSTOM",
+  "object_script": "spa_attendant",
+  "menu": "CleanerInfo",
+  "wage": 21,
+  "recommended_wage": 15,
+  "scale": 0.0002,
+  "expectation_growth": 1.0,
+  "initial_happiness": 0.85,
+  "hours": [
+    8,
+    16
+  ]
+}

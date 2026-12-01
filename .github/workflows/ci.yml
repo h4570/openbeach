@@ -177,7 +177,7 @@ jobs:
           cp -R data/mods/* tests/mods/l0_* docs/modding/examples/mod_template docs/modding/examples/scenario_template build/l0-run/mods/
           python3 tools/obl_sim_tests.py --windowed --no-build --jobs 1 --game-dir build/l0-run --filter \
             'l0_official_*' l0_mod_template_dev l0_mod_scenario_template l0_mod_building l0_mod_object_script l0_mod_world_script \
-            l0_mod_gui_patch l0_mod_settings l0_mod_actions l0_mod_install l0_mod_catalog
+            l0_mod_gui_patch l0_mod_settings l0_mod_actions l0_mod_install l0_mod_catalog l0_mod_custom_staff l0_mod_custom_staff_replay
       - name: Fixed-step benchmark smoke test
         run: |
           bash tools/bench.sh run tests/l0_benchmark.txt --runs 1 --pack l0 --game-dir build/l0-run \

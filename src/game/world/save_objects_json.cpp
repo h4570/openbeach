@@ -78,6 +78,7 @@ const char* ClassOf(ObjectType type)
     case ObjectType::Builder: return "builder";
     case ObjectType::Cleaner: return "cleaner";
     case ObjectType::SecurityGuard: return "security";
+    case ObjectType::CustomStaff: return "custom";
     case ObjectType::Cabaret: return "cabaret";
     case ObjectType::Singer: return "singer";
     case ObjectType::WeightLifter: return "weightlifter";
@@ -483,6 +484,7 @@ bool HasObjectWriter(const object::Base& object)
     case ObjectType::Builder:
     case ObjectType::Cleaner:
     case ObjectType::SecurityGuard:
+    case ObjectType::CustomStaff:
     case ObjectType::SnootyStaff: return true;
     default: return false;
     }
@@ -570,6 +572,7 @@ bool WriteObjectJson(const object::Base& o, const JsonContext& context, ordered_
     case ObjectType::Builder: WriteStaff(static_cast<const object::Builder&>(o), writer, out); break;
     case ObjectType::Cleaner: WriteStaff(static_cast<const object::Cleaner&>(o), writer, out); break;
     case ObjectType::SecurityGuard: WriteStaff(static_cast<const object::SecurityGuard&>(o), writer, out); break;
+    case ObjectType::CustomStaff: WriteStaff(static_cast<const object::CustomStaff&>(o), writer, out); break;
     default: break;
     }
     return error.empty();

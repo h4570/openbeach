@@ -138,4 +138,9 @@ bool SecurityGuard::HasState(uint32_t state)
 {
     return object::staff_facade::HasState<4>(this, state);
 }
+bool CustomStaff::HasState(uint32_t state)
+{
+    const script::ScriptProgram* program = StaffScript(*this);
+    return program && script_program::exec::FindState(*program, static_cast<int32_t>(state)) != nullptr;
+}
 } // namespace obl::object

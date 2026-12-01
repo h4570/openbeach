@@ -6,6 +6,7 @@
 #include "game/objects/object_moving.h"
 
 #include <cstdint>
+#include <string_view>
 
 // Staff (docs/architecture/objects.md): the state every staff profession
 // shares (home building, wage and happiness, shift, the directed target, the three thoughts). The logic is staff_*.h.
@@ -653,6 +654,34 @@ template<SelfOf<SecurityGuard> Self, class Visitor> void VisitFields(Self& o, Vi
     v.Float("security.fine_offset.z", o.m_FineOffsetY_7f0, Hashed::No);
     v.Int("security.fine_level", o.m_FineLevel, Hashed::No);
     v.UInt("security.cautioned", o.m_numCautioned, Hashed::No);
+}
+
+// ---- CustomStaff -------------------------------------------------------------------------------------------------------------------
+
+// Type 21: mod-defined staff profession ("script": "CUSTOM" in obl.staff v2, requiring "object_script").
+struct CustomStaff : Staff {
+    CustomStaff() = default;
+    explicit CustomStaff(const char* name);
+    ~CustomStaff() override;
+    bool HasState(uint32_t state) override;
+    bool OnEnterState(uint32_t state) override;
+    bool Update() override;
+    bool OnExitState() override;
+    void GetVariableText(const char* key, Char16* out) override;
+    void Send(messages::Message message) override;
+    void SendDelayed(messages::Message message, float delay) override;
+    float PlayAnimation(const char* name, uint32_t reverse, int exitState, uint32_t loop, const char* finish) override;
+    void OnSelect(uint32_t clicked, uint32_t centerCamera) override;
+};
+
+template<class Visitor> void VisitFields(const CustomStaff&, Visitor&) {}
+
+inline std::string_view CustomStaffGroupKey(const CustomStaff& member)
+{
+    const auto* definition = member.m_staffDefinition;
+    if (!definition) return member.m_Name;
+    if (!definition->m_ProfessionGroup.empty()) return definition->m_ProfessionGroup;
+    return definition->m_key;
 }
 
 // The script of a staff member ("<Profession>Logic": the constructors of the professions store it) is the staff script word, where a guest keeps its

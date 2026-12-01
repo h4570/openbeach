@@ -207,6 +207,7 @@ struct LiveEnv {
     int BrowsedStaffId() { return Gui()->m_context[12]; }
     void SetContext(int index, int value) { Gui()->SetContext(index, value); }
     int StaffClass(void* object) { return static_cast<int>(Obj(object)->m_type); }
+    std::string_view StaffGroupKey(void* object) { return object::CustomStaffGroupKey(*static_cast<const object::CustomStaff*>(object)); }
     uint32_t AdjacentStaff(uint32_t id, int objectClass, bool forward) { return game::GetWorld()->AdjacentStaff(id, objectClass, forward); }
     uint32_t HomeId(void* object) { return static_cast<uint32_t>(static_cast<object::Staff*>(object)->m_HomeID); }
     void IncShift(void* object)

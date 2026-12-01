@@ -147,8 +147,9 @@ void DriveFuzz(int count)
         return;
     }
     static const Char16* const kTexts[] = {u"Notice one", u"Notice two", u"Notice three", u"Notice four"};
-    // Every personnel class, the shark (a staff type without a mask) before the guests.
-    std::vector<int> staffTypes(object::kHumanClasses.begin(), object::kHumanClasses.end() - 1);
+    // The built-in staff masks, then the shark (which has no mask) and guests.
+    std::vector<int> staffTypes;
+    for (const object::StaffClass& profession : object::kStaffClasses) staffTypes.push_back(static_cast<int>(profession.type));
     staffTypes.push_back(static_cast<int>(object::ObjectType::Shark));
     staffTypes.push_back(static_cast<int>(object::ObjectType::Guest));
     DriveRandom random;

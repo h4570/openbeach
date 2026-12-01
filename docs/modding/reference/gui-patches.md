@@ -95,6 +95,8 @@ which includes the localized caption offset and only draws entries listed in the
   ([world-scripts.md](world-scripts.md#player-actions-mod-action)). `<value>` is a 32-bit integer; the loader refuses a malformed
   action or a mod that is not active, and the executor checks the declared range when the command runs. A world script can open a dialog added by `add_dialog` with
   `ShowMenu`, so its buttons can all answer with `ModWorld:` actions.
+- A `Button` may use `HireStaff:<staff_key>` to submit a `hire-staff` command for a custom staff catalog key. In an eligible
+  building's dialog it uses that building. From a toolbar it uses the first available building that offers the staff key.
 - `obl::gui_patch_runtime` (`src/game/ui/gui_patch_runtime.h`) also exposes `FindControl`, `SetControlVisible`, `MoveControl`, `ShowDialog`, `HideDialog`, and `MoveDialog` by string ID for script bindings.
 - Any error stops layout loading with a message naming the mod, the patch file, the operation index/name, and the reason (unknown dialog, slot, or ID; duplicate dialog or ID; invalid anchor; or an action referencing an inactive mod).
 

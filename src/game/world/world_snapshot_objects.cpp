@@ -265,7 +265,8 @@ void EmitObject(WorldSnapshot& s, const object::Base& o)
     case ObjectType::Rep: EmitProfession(s, static_cast<const object::Rep&>(o)); break;
     case ObjectType::SecurityGuard: EmitProfession(s, static_cast<const object::SecurityGuard&>(o)); break;
     case ObjectType::ServiceStaff:
-    case ObjectType::SnootyStaff: EmitStaff(s, static_cast<const object::Staff&>(o)); break;
+    case ObjectType::SnootyStaff:
+    case ObjectType::CustomStaff: EmitStaff(s, static_cast<const object::Staff&>(o)); break;
     // The performers' own records are not part of the snapshot; their base is Person.
     case ObjectType::Cabaret:
     case ObjectType::Singer:

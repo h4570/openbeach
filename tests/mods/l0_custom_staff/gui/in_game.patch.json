@@ -1,0 +1,11 @@
+{
+  "format": "obl.gui_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "add_dialog",
+      "dialog": "DialogItem HireSpaStaff(0, 0, 380, 260, l0_play_panel, 25, 0) { Button(140, 80, 240, 104, l0_play_button, SPA_ATTENDANT, HireStaff:spa_attendant, None, SPA_ATTENDANT) id=hire_attendant_btn }",
+      "anchor": "center"
+    }
+  ]
+}

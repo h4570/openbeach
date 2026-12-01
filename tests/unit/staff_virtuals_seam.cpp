@@ -575,4 +575,42 @@ void SecurityGuard::DirectToObject(int32_t)
     Trap("SecurityGuardObject::DirectToObject");
 }
 
+CustomStaff::~CustomStaff() = default;
+bool CustomStaff::HasState(uint32_t)
+{
+    Trap("CustomStaffObject::HasState");
+}
+bool CustomStaff::OnEnterState(uint32_t)
+{
+    Trap("CustomStaffObject::OnEnterState");
+}
+bool CustomStaff::Update()
+{
+    Trap("CustomStaffObject::Update");
+}
+bool CustomStaff::OnExitState()
+{
+    Trap("CustomStaffObject::OnExitState");
+}
+void CustomStaff::GetVariableText(const char*, obl::Char16*)
+{
+    Trap("CustomStaffObject::GetVariableText");
+}
+void CustomStaff::Send(messages::Message)
+{
+    Trap("CustomStaffObject::Send");
+}
+void CustomStaff::SendDelayed(messages::Message, float)
+{
+    Trap("CustomStaffObject::SendDelayed");
+}
+float CustomStaff::PlayAnimation(const char*, uint32_t, int, uint32_t, const char*)
+{
+    Trap("CustomStaffObject::PlayAnimation");
+}
+void CustomStaff::OnSelect(uint32_t, uint32_t)
+{
+    Trap("CustomStaffObject::OnSelect");
+}
+
 } // namespace obl::object

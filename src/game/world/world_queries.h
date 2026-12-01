@@ -5,6 +5,7 @@
 #include "game/objects/object_guest.h"
 #include "game/objects/object_manager_state.h"
 #include "game/objects/object_building.h"
+#include "game/objects/object_staff.h"
 #include "game/world/world_state.h"
 #include "game/tables/world_params_tables.h"
 
@@ -70,10 +71,24 @@ inline uint32_t GetAdjacentBuildingByName(const object::Manager& objects, uint32
 
 inline uint32_t GetAdjacentStaffByName(const object::Manager& objects, uint32_t id, int type, uint32_t forward)
 {
+    const bool isCustom = type == static_cast<int>(object::ObjectType::CustomStaff);
+    auto groupOf = [](const object::Base* object) { return object::CustomStaffGroupKey(*static_cast<const object::CustomStaff*>(object)); };
+    std::string_view sourceGroup;
+    if (isCustom) {
+        for (uint32_t i = 0; i < objects.m_others.size(); ++i) {
+            const auto* object = objects.m_others[i];
+            if (object->m_id == id && static_cast<int>(object->m_type) == type) {
+                sourceGroup = groupOf(object);
+                break;
+            }
+        }
+    }
     std::vector<object::Base*> sorted;
     for (uint32_t i = 0; i < objects.m_others.size(); ++i) {
         auto* object = objects.m_others[i];
-        if (static_cast<int>(object->m_type) == type) sorted.push_back(object);
+        if (static_cast<int>(object->m_type) != type) continue;
+        if (isCustom && !sourceGroup.empty() && !ascii::EqualsNoCase(groupOf(object), sourceGroup)) continue;
+        sorted.push_back(object);
     }
     std::stable_sort(sorted.begin(), sorted.end(), [](const auto* a, const auto* b) { return ascii::LessUpper(a->m_Name, b->m_Name); });
     return AdjacentId(sorted, id, forward);

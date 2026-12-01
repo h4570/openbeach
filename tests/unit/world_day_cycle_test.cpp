@@ -87,8 +87,8 @@ OBL_TEST_CASE("world_day_cycle.midnight_posts_new_day_then_new_hour_in_order")
     const std::vector<std::string> expected = {"buildings type=38 sender=-2 data=3 flags=0", "class6 type=38 sender=-2 data=3 flags=0",
             "class7 type=38 sender=-2 data=3 flags=0", "class8 type=38 sender=-2 data=3 flags=0", "class9 type=38 sender=-2 data=3 flags=0",
             "class10 type=38 sender=-2 data=3 flags=0", "class11 type=38 sender=-2 data=3 flags=0",
-            "class12 type=38 sender=-2 data=3 flags=0", "class3 type=38 sender=-2 data=3 flags=0", "ferry", "roll",
-            "staff type=85 sender=-2 data=3 flags=0"};
+            "class12 type=38 sender=-2 data=3 flags=0", "class21 type=38 sender=-2 data=3 flags=0",
+            "class3 type=38 sender=-2 data=3 flags=0", "ferry", "roll", "staff type=85 sender=-2 data=3 flags=0"};
     OBL_CHECK(calls == expected);
     // the "today" counters are zero by the time the statistics roll
     OBL_CHECK_EQ(world->m_todayGuestArrive[0], 0);
@@ -125,8 +125,8 @@ OBL_TEST_CASE("world_day_cycle.hour_is_truncated_toward_zero_like_truncation")
     OBL_CHECK(Run(*world).empty()); // the integer hour is the same: nothing happens even though the float went back
     auto backwards = NewWorld(13.0f, 12.5f);
     const std::vector<std::string> calls = Run(*backwards);
-    // a lower integer hour reads as a day change: buildings + 8 classes, ferry, roll, then the hour message
-    OBL_CHECK_EQ(calls.size(), static_cast<size_t>(12));
+    // a lower integer hour reads as a day change: buildings + 9 classes, ferry, roll, then the hour message
+    OBL_CHECK_EQ(calls.size(), static_cast<size_t>(13));
 }
 
 OBL_TEST_CASE("world_day_cycle.music_switches_at_nineteen_and_seven")

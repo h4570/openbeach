@@ -88,12 +88,12 @@ OBL_TEST_CASE("object_manager.create_appends_to_the_array_of_its_class_and_hands
     OBL_CHECK(env.fatal.empty());
 }
 
-OBL_TEST_CASE("object_manager.create_rejects_types_outside_1_to_20_before_allocating")
+OBL_TEST_CASE("object_manager.create_rejects_types_outside_1_to_21_before_allocating")
 {
     auto m = Manager();
     FakeEnv env;
     OBL_CHECK(om::CreateObject(*m, "x", 0, env) == nullptr);
-    OBL_CHECK(om::CreateObject(*m, "x", 21, env) == nullptr);
+    OBL_CHECK(om::CreateObject(*m, "x", 22, env) == nullptr);
     OBL_CHECK(om::CreateObject(*m, "x", 0xff, env) == nullptr);
     OBL_CHECK_EQ(env.fatal.size(), 3u);
     OBL_CHECK(env.constructed.empty());

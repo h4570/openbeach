@@ -3,8 +3,9 @@
 
 #include <algorithm>
 #include <cmath>
-#include <ostream>
 #include <limits>
+#include <map>
+#include <ostream>
 #include <string>
 #include <vector>
 
@@ -17,6 +18,8 @@ struct Env {
     int zoomLevel = 1, selection = -1, providerId = 7, openDialogs = 0;
     bool hasProvider = true, sandbox = false, radarEnabled = true, radarFlag = false, progressEnabled = true, progressFlag = false;
     bool dialogOpen = false, toggleResult = true;
+    std::vector<uint32_t> classMembers;
+    std::map<uint32_t, std::string> staffGroups;
 
     float MaxDistance() { return maxDistance; }
     void WriteMaxDistance(float v) { log.push_back("dist=" + std::to_string(v)); }
@@ -136,6 +139,11 @@ struct Env {
     int BrowsedStaffId() { return browsedStaff; }
     void SetContext(int i, int v) { log.push_back("context " + std::to_string(i) + " " + std::to_string(v)); }
     int StaffClass(void*) { return staffClass; }
+    std::string_view StaffGroupKey(void* o)
+    {
+        if (const auto it = staffGroups.find(Id(o)); it != staffGroups.end()) return it->second;
+        return {};
+    }
     uint32_t AdjacentStaff(uint32_t id, int, bool forward) { return forward ? id + 1 : id; }
     uint32_t HomeId(void*) { return 77; }
     void IncShift(void* o) { log.push_back("inc shift " + std::to_string(Id(o))); }
@@ -149,6 +157,11 @@ struct Env {
     std::vector<void*> ObjectsOfClass(int c)
     {
         log.push_back("class " + std::to_string(c));
+        if (!classMembers.empty()) {
+            std::vector<void*> out;
+            for (uint32_t id : classMembers) out.push_back(Obj(id));
+            return out;
+        }
         return {Obj(21), Obj(22)};
     }
     std::vector<void*> HomeBuildings(const char* name)
@@ -606,4 +619,15 @@ OBL_TEST_CASE("gui_actions.reset_progress_confirms_then_rewrites_the_progress")
 {
     OBL_CHECK_EQ(Do(Action::ResetProgress), Log{"show ResetProgressConfirm modal"});
     OBL_CHECK_EQ(Do(Action::ResetProgressConfirm, {}, 12), (Log{"closeid 12", "reset progress", "save progress"}));
+}
+
+OBL_TEST_CASE("gui_actions.custom_staff_wage_and_shift_stay_within_profession_group")
+{
+    Env env;
+    env.staffClass = static_cast<int>(obl::object::ObjectType::CustomStaff);
+    env.classMembers = {7, 30, 31};
+    env.staffGroups = {{7, "spa"}, {30, "SPA"}, {31, "dj"}};
+    OBL_CHECK_EQ(Do(Action::SetStaffWages, env), (Log{"class 21", "wage 7 55", "happiness 7", "wage 30 55", "happiness 30"}));
+    env.log.clear();
+    OBL_CHECK_EQ(Do(Action::SetStaffShift, env), (Log{"class 21", "shift 7 8-16", "shift 30 8-16"}));
 }

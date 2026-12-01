@@ -195,4 +195,16 @@ float SecurityGuard::PlayAnimation(const char* name, uint32_t reverse, int exitS
 {
     return object::RunPlay<object::Profession::Cleaner, object::Cleaner>(this, name, reverse, exitState, loop, finish);
 }
+void CustomStaff::Send(messages::Message message)
+{
+    object::RunSend(this, message);
+}
+void CustomStaff::SendDelayed(messages::Message message, float delay)
+{
+    object::RunDelayed(this, message, delay);
+}
+float CustomStaff::PlayAnimation(const char* name, uint32_t reverse, int exitState, uint32_t loop, const char* finish)
+{
+    return object::RunPlay<object::Profession::Cleaner, object::CustomStaff>(this, name, reverse, exitState, loop, finish);
+}
 } // namespace obl::object

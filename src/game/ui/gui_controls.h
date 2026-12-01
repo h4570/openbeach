@@ -267,6 +267,8 @@ void ConstructButton(ui::GuiButtonData& w, const char* graphic, const char* text
     w.m_rightModAction = (right && std::strncmp(right, "Mod:", 4) == 0) ? env.CopyString(right) : nullptr;
     w.m_leftWorldAction = (left && std::strncmp(left, "ModWorld:", 9) == 0) ? env.CopyString(left) : nullptr;
     w.m_rightWorldAction = (right && std::strncmp(right, "ModWorld:", 9) == 0) ? env.CopyString(right) : nullptr;
+    w.m_leftHireAction = (left && std::strncmp(left, "HireStaff:", 10) == 0) ? env.CopyString(left) : nullptr;
+    w.m_rightHireAction = (right && std::strncmp(right, "HireStaff:", 10) == 0) ? env.CopyString(right) : nullptr;
     w.m_repeat = 0;
     w.m_drawnState = 3;
     if (!ascii::EqualsNoCase(text, "None")) {
