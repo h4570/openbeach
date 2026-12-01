@@ -65,6 +65,27 @@
     "available_buildings": {
       "$ref": "obl.common#/$defs/key_list"
     },
+    "build_tree": {
+      "description": "Scenario-local build-tree rule: \"catalog\" (default), \"none\" (ignore prerequisites for this scenario), or an object mapping building key to a requires override.",
+      "oneOf": [
+        {
+          "enum": [
+            "catalog",
+            "none"
+          ]
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "obl.common#/$defs/key"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ]
+    },
     "objectives": {
       "type": "array",
       "items": {

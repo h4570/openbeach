@@ -1043,3 +1043,13 @@ OBL_TEST_CASE("gui_variable.staff_amounts_outside_the_seven_categories_are_undef
         OBL_CHECK(out.text[0] == u'\0');
     }
 }
+
+OBL_TEST_CASE("gui_variable.build_tree_none_draws_empty_without_lookup")
+{
+    FakeEnv env;
+    env.selectedBuilding = 0;
+    env.buildings[0].tree = "none";
+    const Output out = RunOutput("BUILD_BUILDING_TREE", env);
+    OBL_CHECK(!out.undefined);
+    OBL_CHECK(out.text[0] == u'\0');
+}

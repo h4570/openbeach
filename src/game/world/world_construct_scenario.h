@@ -56,6 +56,8 @@ template<class Env> void ApplyBuildings(world::World& world, const scenario_load
             ++world.m_numValidBuildings;
         }
     }
+    world.m_buildTreeNone = s.buildTree.mode == scenario_load::BuildTreeMode::None;
+    world.m_buildTreeOverrides = s.buildTree.overrides;
 }
 
 } // namespace obl::world_construct_scenario

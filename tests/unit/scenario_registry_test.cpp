@@ -329,3 +329,65 @@ OBL_TEST_CASE("scenario_registry.refuses_broken_scenario_sets")
         OBL_CHECK(error.find(item.expectedSubstring) != std::string::npos);
     }
 }
+
+OBL_TEST_CASE("scenario_progress.set_variables_round_trip_and_reset")
+{
+    obl::scenario_progress::ScenarioProgress progress;
+    const int32_t initial[] = {0};
+    const int32_t always[] = {0};
+    progress.Reset(initial, always);
+
+    // Omitted from progress.json when empty.
+    OBL_CHECK(progress.ToJson().find("\"set_variables\"") == std::string::npos);
+
+    // Persisted in deterministic key order and preserved across round-trip, including inactive sets.
+    progress.SetSetVars("set_a", {{"reputation", 42}, {"debt", -5}});
+    progress.SetSetVars("inactive_set", {{"branch", 1}});
+    const std::string saved = progress.ToJson();
+    OBL_CHECK(saved.find("\"set_variables\"") != std::string::npos);
+    OBL_CHECK(saved.find("\"debt\": -5") < saved.find("\"reputation\": 42"));
+
+    obl::scenario_progress::ScenarioProgress reloaded;
+    OBL_REQUIRE(reloaded.FromJson(saved));
+    OBL_CHECK_EQ(reloaded.SetVars("set_a").at("reputation"), 42);
+    OBL_CHECK_EQ(reloaded.SetVars("set_a").at("debt"), -5);
+    OBL_CHECK_EQ(reloaded.SetVars("inactive_set").at("branch"), 1);
+    OBL_CHECK(reloaded.SetVars("missing_set").empty());
+
+    // Malformed set_variables is rejected without touching existing state.
+    auto badDoc = Json::parse(saved);
+    badDoc["set_variables"]["set_a"]["reputation"] = "not-an-int";
+    OBL_CHECK(!reloaded.FromJson(badDoc.dump()));
+    OBL_CHECK_EQ(reloaded.SetVars("set_a").at("reputation"), 42);
+
+    // Reset progress clears set variables and drops the key from progress.json.
+    reloaded.Reset(initial, always);
+    OBL_CHECK(reloaded.AllSetVars().empty());
+    OBL_CHECK(reloaded.ToJson().find("\"set_variables\"") == std::string::npos);
+}
+
+OBL_TEST_CASE("scenario_load.build_tree_modes")
+{
+    ActiveModsGuard env;
+    const auto modsRoot = std::filesystem::path(OBL_REPO_DIR) / "tests/mods";
+    env.CopyMod(modsRoot / "l0_build_tree_set_vars", "l0_build_tree_set_vars");
+    std::string error;
+    OBL_REQUIRE(env.Activate("l0_build_tree_set_vars", error));
+
+    sl::Setup defaultSetup;
+    OBL_REQUIRE(sl::LoadPack(env.packDir, "l0_build_tree_set_vars_one", defaultSetup, error));
+    OBL_CHECK(defaultSetup.buildTree.mode == sl::BuildTreeMode::Catalog);
+    OBL_CHECK(defaultSetup.buildTree.overrides.empty());
+
+    sl::Setup noneSetup;
+    OBL_REQUIRE(sl::LoadPack(env.packDir, "l0_build_tree_set_vars_free", noneSetup, error));
+    OBL_CHECK(noneSetup.buildTree.mode == sl::BuildTreeMode::None);
+    OBL_CHECK(noneSetup.buildTree.overrides.empty());
+
+    sl::Setup customSetup;
+    OBL_REQUIRE(sl::LoadPack(env.packDir, "l0_build_tree_set_vars_custom", customSetup, error));
+    OBL_CHECK(customSetup.buildTree.mode == sl::BuildTreeMode::Overrides);
+    OBL_CHECK_EQ(customSetup.buildTree.overrides.size(), size_t{2});
+    OBL_CHECK_EQ(customSetup.buildTree.overrides.at("loo"), std::string("none"));
+    OBL_CHECK_EQ(customSetup.buildTree.overrides.at("kiosk"), std::string("loo"));
+}

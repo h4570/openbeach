@@ -122,6 +122,26 @@ inline bool IsBuildingInScenario(const world::World& world, int id)
 // Value of the global string: BuildingDef::m_Tree of a building without a predecessor.
 inline constexpr const char* kTreeNone = "none";
 
+// Effective prerequisite of `def` in `world`, applying any scenario-local `build_tree` rule.
+struct TreeRequirement {
+    bool overriddenNone = false; // true when scenario `build_tree` dropped the prerequisite
+    const char* prerequisite = kTreeNone;
+};
+
+inline TreeRequirement EffectiveTreeRequirement(const world::World& world, const tables::BuildingDef& def)
+{
+    if (world.m_buildTreeNone) return {true, kTreeNone};
+    if (!world.m_buildTreeOverrides.empty()) {
+        for (const auto& [key, value] : world.m_buildTreeOverrides) {
+            if (ascii::EqualsNoCase(key, def.m_key)) {
+                if (ascii::EqualsNoCase(value, kTreeNone)) return {true, kTreeNone};
+                return {false, value.c_str()};
+            }
+        }
+    }
+    return {false, def.m_Tree.c_str()};
+}
+
 inline bool IsNamed(const object::Base& object, const char* name)
 {
     return ascii::EqualsNoCase(object.m_Name, name);
@@ -142,11 +162,13 @@ template<class Env> bool IsBuildingAllowed(const world::World& world, int id, En
     const tables::BuildingDef& def = *env.BuildingDef(id);
     const auto& objects = *world.m_objectManager;
     if (def.m_MaxInstances == 1 && AnyBuildingNamed(objects, def.m_key.c_str())) return false;
-    if (ascii::EqualsNoCase(def.m_Tree, kTreeNone)) return true;
-    return AnyBuildingNamed(objects, def.m_Tree.c_str()); // Any instance counts, even one under construction.
+    const TreeRequirement req = EffectiveTreeRequirement(world, def);
+    if (req.overriddenNone || ascii::EqualsNoCase(req.prerequisite, kTreeNone)) return true;
+    return AnyBuildingNamed(objects, req.prerequisite); // Any instance counts, even one under construction.
 }
 
-// "Locked" is true when the predecessor has no finished instance, and also for a NONE tree (not player-buildable).
+// "Locked" is true when the predecessor has no finished instance, and also for a catalog NONE tree (not player-buildable).
+// A scenario-local `build_tree` drop (`overriddenNone`) unlocks the building instead.
 // The scan goes on after the first finished predecessor, so every name match asks for its jobs.
 template<class Env> bool IsBuildingLockedByTree(const world::World& world, int id, Env& env)
 {
@@ -154,11 +176,13 @@ template<class Env> bool IsBuildingLockedByTree(const world::World& world, int i
     const tables::BuildingDef& def = *env.BuildingDef(id);
     const auto& objects = *world.m_objectManager;
     if (def.m_MaxInstances == 1 && AnyBuildingNamed(objects, def.m_key.c_str())) return false;
-    if (ascii::EqualsNoCase(def.m_Tree, kTreeNone)) return true;
+    const TreeRequirement req = EffectiveTreeRequirement(world, def);
+    if (req.overriddenNone) return false;
+    if (ascii::EqualsNoCase(req.prerequisite, kTreeNone)) return true;
     bool finished = false;
     for (uint32_t i = 0; i < objects.m_buildings.size(); ++i) {
         auto* building = static_cast<object::Building*>(objects.m_buildings[i]);
-        if (IsNamed(*building, def.m_Tree.c_str()) && !env.HasBuildJob(building) && !env.HasDemolishJob(building)) finished = true;
+        if (IsNamed(*building, req.prerequisite) && !env.HasBuildJob(building) && !env.HasDemolishJob(building)) finished = true;
     }
     return !finished;
 }

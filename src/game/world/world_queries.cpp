@@ -98,6 +98,11 @@ bool World::BuildingLockedByTree(int id)
     Env env;
     return Answer(g_queries[6], [&] { return world_queries::IsBuildingLockedByTree(*this, id, env); });
 }
+const char* World::BuildingTreeKey(int id) const
+{
+    const tables::BuildingDef* def = world_params::GetBuildingDef(game::GetWorldParams(), id);
+    return world_queries::EffectiveTreeRequirement(*this, *def).prerequisite;
+}
 uint32_t World::AdjacentBuilding(uint32_t id, uint32_t forward)
 {
     return Answer(g_queries[7], [&] { return world_queries::GetAdjacentBuildingByName(*game::GetObjectManager(), id, forward); });

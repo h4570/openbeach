@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -26,6 +27,14 @@ struct Radar {
     int posY = 0;
 };
 
+enum class BuildTreeMode : uint8_t { Catalog, None, Overrides };
+
+// Scenario-local build-tree rule (`build_tree` in scenario.json): catalog defaults, no prerequisites, or per-building overrides.
+struct BuildTree {
+    BuildTreeMode mode = BuildTreeMode::Catalog;
+    std::map<std::string, std::string> overrides; // building key -> requires override ("none"/"NONE" removes the prerequisite)
+};
+
 struct Setup {
     std::string id; // "s3", "sandbox3"
     std::string title; // SCENARIO_OBJ_TITLE: the text key of the scenario's name
@@ -39,6 +48,7 @@ struct Setup {
     std::vector<std::string> objectives; // SCENARIO_OBJ_<n>, in order
     std::vector<std::string> messages; // MESSAGE_<n>: the feedback types suppressed in this scenario
     std::vector<std::string> buildings; // BUILDING_<n>: the engine's spelling of each key (the catalog's "/key"), in order
+    BuildTree buildTree; // optional scenario-local build-tree rule (`build_tree` in scenario.json)
     std::string mapId; // the pack's map id, the scenario's `map`
     std::string mapFile; // WORLD_MAPFILENAME: data/Scenario/<map>/<map>.biz
     std::string script; // logical pack path, scenarios/<id>/<script>

@@ -164,6 +164,16 @@ World* ConstructWorld(World& world, ui::Cursor* cursor, ui::Input* input, const 
     const char* worldScript = setup.hostScript.empty() ? setup.script.c_str() : setup.hostScript.c_str();
     const int scriptSize = static_cast<int>(world.m_worldScriptHost->Load(worldScript, setup.script.c_str()));
     world.m_worldScriptHost->LoadModScripts();
+    if (const auto* activeGame = game::GetGame()) {
+        if (const auto ref = activeGame->m_scenarioRegistry.FindById(scenarioId)) {
+            if (const auto* entry = activeGame->m_scenarioRegistry.Find(*ref)) {
+                if (const auto* set = activeGame->m_scenarioRegistry.FindSet(entry->setIndex)) {
+                    world.m_worldScriptHost->SetScenarioSetId(set->id);
+                    if (!loadingSave) world.m_worldScriptHost->SetVars() = activeGame->m_scenarioProgress.SetVars(set->id);
+                }
+            }
+        }
+    }
     const float fraction = pis::LoadFraction(scriptSize, world.m_loadingSave != 0);
     (world.m_mapView)->BuildTempMap(0x20, 0x20, 0x80, fraction);
     (world.m_mapView)->SetDepthPlaneOffset(setup.depthPlane);

@@ -217,9 +217,14 @@ bool ExecuteFlowCommand(const std::string& name, const std::vector<std::string>&
         bool sandbox = args.empty() || args[0] == "sandbox";
         // A named mod scenario boots by its start name; a number keeps the menu-slot boot (and its replay recording).
         if (args.size() >= 2 && args[1].find_first_not_of("0123456789") != std::string::npos) {
-            if (const auto ref = game->m_scenarioRegistry.FindByStartName(args[1])) {
+            if (const auto ref = game->m_scenarioRegistry.FindByStartName(args[1]); !ref) {
+                OBL_LOG("autotest: FAILED boot-gameplay (unrecognized scenario %s)", args[1].c_str());
+                return true;
+            } else {
+                const auto& entry = game->m_scenarioRegistry.Get(*ref);
+                if (!entry.IsSandbox() && entry.menuSlot >= 0) g_lastScenarioBoot = entry.menuSlot + 1;
                 BootNewGame(*game, *ref);
-                OBL_LOG("autotest: boot-gameplay %s id=%s", sandbox ? "sandbox" : "scenario", args[1].c_str());
+                OBL_LOG("autotest: boot-gameplay %s id=%s", entry.IsSandbox() ? "sandbox" : "scenario", entry.id.c_str());
                 return true;
             }
         }
@@ -273,6 +278,17 @@ bool ExecuteFlowCommand(const std::string& name, const std::vector<std::string>&
         if (const auto it = shared.find(args[0]); it != shared.end())
             for (const auto& [varName, value] : it->second) extra += " " + varName + "=" + std::to_string(value);
         OBL_LOG("autotest: mod-var-report %s count=%zu%s", args[0].c_str(), shared.count(args[0]) ? shared.at(args[0]).size() : size_t{0},
+                extra.c_str());
+    } else if (name == "set-var-report") {
+        world_data::World* world = World();
+        if (!world || !world->m_worldScriptHost || !args.empty()) {
+            OBL_LOG("autotest: FAILED set-var-report (needs a world and no arguments)");
+            return true;
+        }
+        std::string extra;
+        const auto& vars = world->m_worldScriptHost->SetVars();
+        for (const auto& [varName, value] : vars) extra += " " + varName + "=" + std::to_string(value);
+        OBL_LOG("autotest: set-var-report set=%s count=%zu%s", world->m_worldScriptHost->ScenarioSetId().c_str(), vars.size(),
                 extra.c_str());
     } else if (name == "mod-option-report") {
         // The world options this world runs with (`ModOption.<id>`), for one mod: `<id>=<value>` for each.

@@ -49,15 +49,25 @@ Each scenario's `scenarios/<id>/scenario.json` supplies its own presentation fie
 - `title` and `description` (and optional `menu_texts` `{ "title", "description" }`) are text keys looked up in the text table (supply them via `text/<lang>.patch.json`).
 - `pictures` (`large`, `load`, `save`) can name either a sprite frame `{ "sprite": "<key>", "frame": <n> }` or a logical PNG path (such as `"scenarios/<id>/preview.png"`).
 
-## Scenario scripts
+## Per-scenario build trees (`build_tree`)
+
+Each `scenario.json` may set `build_tree` to override building prerequisites (`requires`) for that scenario only, without touching the global catalog or other scenarios:
+
+- `"catalog"` (default when omitted): every building uses its catalog `requires`.
+- `"none"`: prerequisites are dropped for all buildings in this scenario (every building in `available_buildings` can be placed right away).
+- `{ "<building_key>": "<requires>" }`: per-building overrides; any unlisted building keeps its catalog `requires`, and `"none"` (or `"NONE"`) removes the prerequisite for that building.
+
+## Scenario scripts and set variables
 
 A mod scenario's own `world.wsc` (or the file named by `script` in `scenario.json`) is parsed in strict mod mode and requires `STATE_WORLD_STARTUP`.
 
 - `Function UnlockNextScenario`, `ShowMenu ScenarioWon`, and `ShowMenu ScenarioLost` are allowed (unlike world-mod scripts under `scripts/world/*.wsc`, which cannot end a scenario).
 - `ShowMenu GameWon` is reserved for the pack campaign's end credits and is refused in mod scenario scripts. Winning the last scenario of a set marks it completed and returns to the menu.
+- `SetVar.<name>` reads and writes a 32-bit integer variable shared across the scenarios of the active set (`<name>` uses ASCII letters, digits, `_` and `-`; unset variables read as `0`). Values are seeded from `progress.json` when a set scenario starts, committed back when a campaign scenario completes (`UnlockNextScenario`), and stored in saves (`world.set_variables`) when non-empty. Outside a scenario set, `SetVar.<name>` reads `0` and ignores writes.
 
 ## Progress, saves and replays
 
 - Extra scenario progress is stored by scenario id in `progress.json` under the optional `"extra": { "<id>": <flags> }` object using the same flag bits as the 12 pack slots (`1` locked, `2` unlocked, `4` always available, `8` completed).
-- Entries for mods that are not currently active are preserved when `progress.json` is written. "Reset progress" and the unlock cheat cover active extras.
-- Saves record the scenario id and active mods in the header. Loading a save whose mod is inactive triggers the missing-mod confirmation and names the mod if the scenario is unknown. Replays record the mod like any world mod.
+- Set variables are stored in `progress.json` under the optional `"set_variables": { "<set id>": { "<name>": <int> } }` object (omitted when empty).
+- Entries for mods that are not currently active are preserved when `progress.json` is written. "Reset progress" clears extra progress and set variables; the unlock cheat covers active extras.
+- Saves record the scenario id and active mods in the header, and any active set variables in optional `world.set_variables` (omitted when empty). Loading a save whose mod is inactive triggers the missing-mod confirmation and names the mod if the scenario is unknown. Replays record the mod like any world mod.

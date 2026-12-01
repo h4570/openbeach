@@ -362,6 +362,9 @@ ScriptValue GetScriptValue(World& world, int key, const int32_t* data)
         if (!world.m_worldScriptHost || !SplitSharedModVar(reinterpret_cast<const char*>(data), modId, varName)) return {kInt, 0};
         return {kInt, world.m_worldScriptHost->GetSharedModVar(modId, varName)};
     }
+    case world_script::kScriptValueSetVar:
+        if (!data || !world.m_worldScriptHost) return {kInt, 0};
+        return {kInt, world.m_worldScriptHost->GetSetVar(reinterpret_cast<const char*>(data))};
     default: return {key, static_cast<int32_t>(reinterpret_cast<uintptr_t>(data))};
     }
 }
@@ -501,6 +504,10 @@ void SetScriptValue(World& world, int key, const void* index, int type, int32_t 
             world.m_worldScriptHost->SetSharedModVar(modId, varName, ToInt(type, bits));
         break;
     }
+    case world_script::kScriptValueSetVar:
+        if (index && world.m_worldScriptHost && !world.m_worldScriptHost->ScenarioSetId().empty())
+            world.m_worldScriptHost->SetSetVar(static_cast<const char*>(index), ToInt(type, bits));
+        break;
     default: break;
     }
 }

@@ -28,12 +28,12 @@ bool OwnsData(int kind)
 {
     return kind == 0x36 || kind == 0xe3 || kind == 0xe4 || kind == 0xe8 || kind == 0xbc || kind == 0xc2 || kind == 0xc6 ||
             (kind >= 0xd2 && kind <= 0xd5) || kind == kScriptValueModVar || kind == kScriptValueSharedModVar ||
-            kind == kScriptValueModOption;
+            kind == kScriptValueModOption || kind == kScriptValueSetVar;
 }
 bool TextData(int kind)
 {
     return kind == 0x36 || (kind >= 0xd2 && kind <= 0xd5) || kind == kScriptValueModVar || kind == kScriptValueSharedModVar ||
-            kind == kScriptValueModOption;
+            kind == kScriptValueModOption || kind == kScriptValueSetVar;
 }
 bool IsModVarSegment(std::string_view segment)
 {
@@ -184,6 +184,11 @@ private:
             const std::string id = token.substr(10);
             if (!IsModVarSegment(id)) Fail("invalid mod option name in the world script: " + token);
             return {kScriptValueModOption, String(id)};
+        }
+        if (token.compare(0, 7, "SetVar.") == 0) {
+            const std::string name = token.substr(7);
+            if (!IsModVarSegment(name)) Fail("invalid set variable name in the world script: " + token);
+            return {kScriptValueSetVar, String(name)};
         }
         if (token.compare(0, 7, "ModVar.") == 0) {
             const std::string suffix = token.substr(7);

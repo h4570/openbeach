@@ -76,6 +76,7 @@ Ids are ours and match the replay header (`s1`..`s12`, `sandbox1`..`sandbox12`; 
   "map": "scenario3", "start_view": [1520, 2210],
   "catalog": "catalog/index.json", "guests": "campaign_03",
   "available_buildings": ["beachbar", "hotel"],
+  "build_tree": "catalog",
   "objectives": [{ "text": "<text key>" }],
   "messages": ["<text key>"],
   "tilesets": { "pavement": "<sprite>", "beach_edge": "<sprite>" },
@@ -95,7 +96,8 @@ Ids are ours and match the replay header (`s1`..`s12`, `sandbox1`..`sandbox12`; 
 - The objective *logic* lives in the world script; `objectives` only lists texts and their order
   (`SCENARIO_OBJ_*`).
 - `available_buildings` replaces `BUILDING_<n>`; order and duplicates are kept, stopping at the first missing or
-  wrong-type entry and the engine's 128 slots. `messages` names suppressed feedback message types, also stopping at
+  wrong-type entry and the engine's 128 slots. Optional `build_tree` overrides building prerequisites for this scenario only:
+  `"catalog"` (default), `"none"`, or `{ "<building_key>": "<requires>" }`. `messages` names suppressed feedback message types, also stopping at
   the first gap; these are not greetings.
 - `objectives_title` preserves `SCENARIO_OBJ_OBJECTIVES`. The scenario menu reads the text keys
   `menu_texts.title` and `menu_texts.description`. Sandbox gameplay and newly written sandbox saves also use
@@ -129,7 +131,8 @@ Mods can add extra campaign scenarios and sandboxes beside `scenarios/campaign.j
   and `--check-mods` refuse wrong prefixes, duplicate ids, missing `scenario.json`/map/script (listing available pack
   maps on an unknown `map`), and unknown `requires_completed` pack campaign ids.
 - `ScenarioProgress` stores extra scenario progress in `progress.json` under the optional `"extra": { "<id>": <flags> }`
-  object using the same flag bits (`1` locked, `2` unlocked, `4` always available, `8` completed). Entries of inactive
+  object using the same flag bits (`1` locked, `2` unlocked, `4` always available, `8` completed), and scenario-set variables
+  (`SetVar.<name>`) under the optional `"set_variables": { "<set id>": { "<name>": <int> } }` object. Entries of inactive
   mods are preserved when `progress.json` is written.
 - A mod scenario's own `world.wsc` is parsed in strict mod mode: `UnlockNextScenario` and `ShowMenu ScenarioWon` /
   `ScenarioLost` are allowed, while `ShowMenu GameWon` is reserved for the pack campaign.

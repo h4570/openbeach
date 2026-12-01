@@ -161,7 +161,11 @@ public:
     const char* BuildingKey(int building) const override { return BuildingAt(building)->m_key.c_str(); }
     int BuildingCost(int building) const override { return BuildingAt(building)->m_Cost2Build; }
     int BuildingPower(int building) const override { return BuildingAt(building)->m_Power; }
-    const char* BuildingTreeKey(int building) const override { return BuildingAt(building)->m_Tree.c_str(); }
+    const char* BuildingTreeKey(int building) const override
+    {
+        if (const world_data::World* world = game::GetWorld()) return world->BuildingTreeKey(building);
+        return BuildingAt(building)->m_Tree.c_str();
+    }
     const char* BuildingHoursKey(int building) const override
     {
         return game::GetWorldParams()->m_openingHours[BuildingAt(building)->m_OpeningHours].m_key.c_str();

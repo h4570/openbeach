@@ -2,14 +2,16 @@
 
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <map>
 #include <string>
 #include <string_view>
 #include <nlohmann/json.hpp>
 
 // The campaign progress of the user, kept outside the packs as `progress.json` in the game directory:
-// {"format": "obl.progress", "version": 1, "scenarios": [12 flag values], "extra": {"<id>": <flags>}}. The flags are game_core.h's
-// (1 locked, 2 unlocked, 4 always available, 8 completed). The 48-byte `sp.bin` of the installed game is only read, once, when
+// {"format": "obl.progress", "version": 1, "scenarios": [12 flag values], "extra": {"<id>": <flags>},
+//  "set_variables": {"<set id>": {"<name>": <int32>}}}. The flags are game_core.h's (1 locked, 2 unlocked,
+// 4 always available, 8 completed). The 48-byte `sp.bin` of the installed game is only read, once, when
 // `progress.json` is absent.
 namespace obl::progress_file {
 
@@ -17,7 +19,9 @@ inline constexpr const char* kFileName = "progress.json";
 inline constexpr const char* kSeedFileName = "sp.bin";
 inline constexpr size_t kSeedSize = 48;
 
-inline std::string ToJson(const int32_t (&progress)[12], const std::map<std::string, int32_t>& extra = {})
+using SetVarTable = std::map<std::string, std::map<std::string, int32_t>>;
+
+inline std::string ToJson(const int32_t (&progress)[12], const std::map<std::string, int32_t>& extra = {}, const SetVarTable& setVars = {})
 {
     nlohmann::json document = {{"format", "obl.progress"}, {"version", 1}, {"scenarios", nlohmann::json::array()}};
     for (const int32_t value : progress) document["scenarios"].push_back(value);
@@ -26,11 +30,23 @@ inline std::string ToJson(const int32_t (&progress)[12], const std::map<std::str
         for (const auto& [id, flags] : extra) extraObj[id] = flags;
         document["extra"] = std::move(extraObj);
     }
+    if (!setVars.empty()) {
+        nlohmann::json setsObj = nlohmann::json::object();
+        for (const auto& [setId, vars] : setVars) {
+            if (vars.empty()) continue;
+            nlohmann::json varsObj = nlohmann::json::object();
+            for (const auto& [name, value] : vars) varsObj[name] = value;
+            setsObj[setId] = std::move(varsObj);
+        }
+        if (!setsObj.empty()) document["set_variables"] = std::move(setsObj);
+    }
     return document.dump(2) + "\n";
 }
 
-// False (and outputs untouched) for anything but a version-1 document with 12 flag values of 0 to 15 (and optional "extra" object of 0 to 15).
-inline bool FromJson(std::string_view text, int32_t (&progress)[12], std::map<std::string, int32_t>* extra = nullptr)
+// False (and outputs untouched) for anything but a version-1 document with 12 flag values of 0 to 15 (and optional "extra" object of 0 to 15
+// and optional "set_variables" map of set id -> variable name -> int32).
+inline bool FromJson(
+        std::string_view text, int32_t (&progress)[12], std::map<std::string, int32_t>* extra = nullptr, SetVarTable* setVars = nullptr)
 {
     const nlohmann::json document = nlohmann::json::parse(text.begin(), text.end(), nullptr, false);
     if (!document.is_object() || document.value("format", "") != "obl.progress" || document.value("version", 0) != 1) return false;
@@ -50,8 +66,24 @@ inline bool FromJson(std::string_view text, int32_t (&progress)[12], std::map<st
             parsedExtra[key] = value.get<int32_t>();
         }
     }
+    SetVarTable parsedSetVars;
+    if (const auto setVarsIt = document.find("set_variables"); setVarsIt != document.end()) {
+        if (!setVarsIt->is_object()) return false;
+        for (const auto& [setId, varsObj] : setVarsIt->items()) {
+            if (!varsObj.is_object()) return false;
+            std::map<std::string, int32_t> vars;
+            for (const auto& [name, value] : varsObj.items()) {
+                if (!value.is_number_integer()) return false;
+                const int64_t v = value.get<int64_t>();
+                if (v < std::numeric_limits<int32_t>::min() || v > std::numeric_limits<int32_t>::max()) return false;
+                vars[name] = static_cast<int32_t>(v);
+            }
+            if (!vars.empty()) parsedSetVars[setId] = std::move(vars);
+        }
+    }
     std::memcpy(progress, parsed, sizeof(parsed));
     if (extra) *extra = std::move(parsedExtra);
+    if (setVars) *setVars = std::move(parsedSetVars);
     return true;
 }
 

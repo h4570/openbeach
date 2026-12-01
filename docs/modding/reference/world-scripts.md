@@ -202,6 +202,7 @@ Besides `Var0`..`Var31`, mod world scripts may use any number of named 32-bit in
 - `ModVar.<name>` belongs to the script itself (no 32-slot limit). Unset variables read as `0`.
 - `ModVar.<modId>.<name>` is shared across all scripts of `<modId>` and readable/writable by any other mod script. Because mod
   scripts run in load order, a later mod sees values written by earlier mods and wins when both write the same shared variable.
+- `SetVar.<name>` is shared across the scenarios of the active [scenario set](scenarios.md#scenario-scripts-and-set-variables) and persisted in `progress.json` and saves; outside a set it reads `0` and ignores writes.
 
 Segment names (`<name>` and `<modId>`) use ASCII letters, digits, `_` and `-`. Named and shared variables work in `Set`, `Add`,
 `Minus`, `Divide`, `Multiply` and `If`.

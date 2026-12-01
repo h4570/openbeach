@@ -111,6 +111,7 @@
 //   world-script-change <state>   the scenario script's `ChangeState <state>;` (e.g. STATE_WORLD_AFTERGAME: no day limit; testing/flow.cpp)
 //   mod-world-script-report <mod>/<file>   a mod world script's `state= flags= var0=`..`var7=` and named vars (testing/flow.cpp)
 //   mod-var-report <mod>                   a mod's shared `ModVar.<mod>.<name>` values (testing/flow.cpp)
+//   set-var-report                         active scenario set's `SetVar.<name>` values (testing/flow.cpp)
 //   world-option <mod> <id> <value>        chooses a world option of an active world mod for the next new game (testing/building_events.cpp)
 //   object-param-report <id> <mod> <key>   `declared= value= stored=` of a mod parameter of one object (testing/commands.cpp)
 //   mod-option-report <mod>                the world options the world runs with, `<id>=<value>` (testing/flow.cpp)

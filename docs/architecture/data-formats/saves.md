@@ -97,6 +97,8 @@ save written without mods is byte for byte what it was before mods existed.
   optional `world.mod_variables` (omitted when empty). Those keys are written only while a mod script is active, so other saves
   stay as they were; older saves without `named_variables` or `mod_variables` load cleanly. On load an entry is matched by mod
   and file name, and a script without an entry (or a state name it no longer has) starts in `STATE_WORLD_STARTUP`.
+- Scenario-set variables (`SetVar.<name>`) live in optional `world.set_variables` (`{"<name>": <int>}`, omitted when empty),
+  so saves of scenarios without set variables stay byte-for-byte identical.
 
 ## Initial schema and implementation boundary
 `data/schemas/save.schema.json` defines the envelope, pack identity, scalar world state, histories, grid arrays,

@@ -100,6 +100,14 @@ Setup Fill(const json& scenario, const json& map, const std::string& id)
     if (scenario.contains("messages"))
         for (const json& message : scenario.at("messages")) s.messages.push_back(message.get<std::string>());
     for (const json& building : scenario.at("available_buildings")) s.buildings.push_back(building.get<std::string>());
+    if (const auto treeIt = scenario.find("build_tree"); treeIt != scenario.end()) {
+        if (treeIt->is_string()) {
+            s.buildTree.mode = treeIt->get<std::string>() == "none" ? BuildTreeMode::None : BuildTreeMode::Catalog;
+        } else if (treeIt->is_object()) {
+            s.buildTree.mode = BuildTreeMode::Overrides;
+            for (const auto& [key, value] : treeIt->items()) s.buildTree.overrides[key] = value.get<std::string>();
+        }
+    }
 
     const std::string mapId = scenario.at("map").get<std::string>();
     s.mapId = mapId;
