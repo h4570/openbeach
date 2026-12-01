@@ -49,6 +49,55 @@ struct FakeHost : mods::ScriptHost {
     std::vector<mods::GuiRequest> gui;
     std::vector<mods::OverlayOp> overlay;
     std::optional<mods::GameSnapshot> snapshot;
+    // The world queries: what the fake answers, and what the script asked for.
+    bool world = false;
+    std::vector<std::string> queries;
+    mods::GuestQuery lastGuestQuery;
+    static mods::ScriptData Sample(const std::string& what)
+    {
+        using D = mods::ScriptData;
+        return D::Map()
+                .Set("what", D::Text(what))
+                .Set("n", D::Number(2.5))
+                .Set("flag", D::Bool(true))
+                .Set("list", D::List().Add(D::Number(1)).Add(D::Text("a")));
+    }
+    mods::ScriptData QueryFinances() override
+    {
+        queries.push_back("finances");
+        return world ? Sample("finances") : mods::ScriptData{};
+    }
+    mods::ScriptData QueryResort() override
+    {
+        queries.push_back("resort");
+        return world ? Sample("resort") : mods::ScriptData{};
+    }
+    mods::ScriptData QueryBuilding(uint32_t id) override
+    {
+        queries.push_back("building " + std::to_string(id));
+        return world && id == 7 ? Sample("building") : mods::ScriptData{};
+    }
+    mods::ScriptData QueryGuests(const mods::GuestQuery& query) override
+    {
+        lastGuestQuery = query;
+        queries.push_back("guests");
+        return world ? mods::ScriptData::List().Add(Sample("guest")) : mods::ScriptData{};
+    }
+    mods::ScriptData QueryGuest(uint32_t id) override
+    {
+        queries.push_back("guest " + std::to_string(id));
+        return world && id == 3 ? Sample("guest") : mods::ScriptData{};
+    }
+    mods::ScriptData QueryStaff() override
+    {
+        queries.push_back("staff");
+        return world ? mods::ScriptData::List().Add(Sample("staff")) : mods::ScriptData{};
+    }
+    mods::ScriptData QueryModVar(const std::string& mod, const std::string& name) override
+    {
+        queries.push_back("mod_var " + mod + "." + name);
+        return world && mod == "wm" && name == "score" ? mods::ScriptData::Number(41) : mods::ScriptData{};
+    }
     void Log(const std::string& line) override { lines.push_back(line); }
     void SubmitCommand(command::Command command) override { commands.push_back(command::Format(command)); }
     bool InWorld() const override { return inWorld; }
@@ -778,4 +827,56 @@ OBL_TEST_CASE("script_runtime.scripts_read_the_game_state_and_frame_statistics")
     OBL_CHECK(host.Logged("mod reader: building 7 kiosk 10,12"));
     OBL_CHECK(host.Logged("mod reader: selected guest 9 hovered nil"));
     OBL_CHECK(host.Logged("mod reader: frame 50 ms fps 29")); // two frames in 0.07 s
+}
+
+OBL_TEST_CASE("script_runtime.scripts_read_the_world_queries")
+{
+    test::TempPath game("scripts-queries");
+    const std::string script = R"(
+        function on_frame(dt)
+          local f, r, b = obl.game.finances(), obl.game.resort(), obl.game.building(7)
+          if not f then print("no world") print("no building " .. tostring(obl.game.building(8))) return end
+          print(string.format("%s %s %.1f %s %d %s", f.what, r.what, b.n, tostring(b.flag), #b.list, b.list[2]))
+          print("guests " .. #obl.game.guests() .. " " .. #obl.game.guests({ offset = 4, limit = 9999, ill = true, leaving = true }))
+          print("guest " .. obl.game.guest(3).what .. " " .. tostring(obl.game.guest(4)))
+          print("staff " .. obl.game.staff()[1].what)
+          print("mod_var " .. tostring(obl.game.mod_var("wm", "score")) .. " " .. tostring(obl.game.mod_var("wm", "other")))
+        end)";
+    const std::vector<mods::ScriptMod> list = {Mod(game.path, "reader", script)};
+    FakeHost host;
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(list);
+    runtime.Frame(0.02f);
+    OBL_CHECK(host.Logged("mod reader: no world"));
+    OBL_CHECK(host.Logged("mod reader: no building nil"));
+    host.world = true;
+    runtime.Frame(0.02f);
+    OBL_CHECK(host.Logged("mod reader: finances resort 2.5 true 2 a"));
+    OBL_CHECK(host.Logged("mod reader: guests 1 1"));
+    OBL_CHECK_EQ(host.lastGuestQuery.offset, 4);
+    OBL_CHECK_EQ(host.lastGuestQuery.limit, mods::kMaxGuestPage); // a page is capped
+    OBL_CHECK(host.lastGuestQuery.ill && host.lastGuestQuery.leaving && !host.lastGuestQuery.drunk);
+    OBL_CHECK(host.Logged("mod reader: guest guest nil"));
+    OBL_CHECK(host.Logged("mod reader: staff staff"));
+    OBL_CHECK(host.Logged("mod reader: mod_var 41 nil"));
+    OBL_CHECK(runtime.RunningMods().size() == 1);
+}
+
+OBL_TEST_CASE("script_runtime.bad_world_query_arguments_are_errors")
+{
+    test::TempPath game("scripts-bad-queries");
+    FakeHost host;
+    mods::ScriptRuntime runtime(host);
+    const auto fails = [&](const std::string& call, const std::string& message) {
+        const std::vector<mods::ScriptMod> list = {Mod(game.path, "bad", "function on_frame() " + call + " end")};
+        runtime.Start(list);
+        runtime.Frame(0.02f);
+        OBL_CHECK(runtime.RunningMods().empty());
+        OBL_CHECK(runtime.Failures().size() == 1 && Contains(runtime.Failures()[0], message));
+    };
+    fails("obl.game.building('x')", "number expected");
+    fails("obl.game.guest()", "number expected");
+    fails("obl.game.mod_var('wm')", "string expected");
+    fails("obl.game.guests(5)", "table expected");
+    fails("obl.game.guests({ limit = 'many' })", "'limit' must be an integer");
 }

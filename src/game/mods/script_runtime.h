@@ -97,6 +97,88 @@ struct GameSnapshot {
     std::optional<ObjectInfo> hovered;
 };
 
+// A tree of plain values the host builds for the world queries (obl.game.finances and the calls beside it): the runtime turns it
+// into Lua tables. A map keeps its fields in insertion order, so a test can compare two trees.
+struct ScriptData {
+    enum class Kind { Nil, Bool, Number, Text, List, Map };
+    Kind kind = Kind::Nil;
+    bool flag = false;
+    double number = 0;
+    std::string text;
+    std::vector<ScriptData> items; // List
+    // A named field of a map. Defined after ScriptData, and so are the members below: a field holds a ScriptData, which must be
+    // complete there, and the vector of fields needs a complete Field wherever it is built or destroyed.
+    struct Field;
+    std::vector<Field> fields; // Map
+
+    static ScriptData Bool(bool value);
+    static ScriptData Number(double value);
+    static ScriptData Text(std::string value);
+    static ScriptData List();
+    static ScriptData Map();
+    ScriptData& Set(std::string name, ScriptData value);
+    ScriptData& Add(ScriptData value);
+};
+
+struct ScriptData::Field {
+    std::string name;
+    ScriptData value;
+};
+
+inline ScriptData ScriptData::Bool(bool value)
+{
+    ScriptData d;
+    d.kind = Kind::Bool;
+    d.flag = value;
+    return d;
+}
+inline ScriptData ScriptData::Number(double value)
+{
+    ScriptData d;
+    d.kind = Kind::Number;
+    d.number = value;
+    return d;
+}
+inline ScriptData ScriptData::Text(std::string value)
+{
+    ScriptData d;
+    d.kind = Kind::Text;
+    d.text = std::move(value);
+    return d;
+}
+inline ScriptData ScriptData::List()
+{
+    ScriptData d;
+    d.kind = Kind::List;
+    return d;
+}
+inline ScriptData ScriptData::Map()
+{
+    ScriptData d;
+    d.kind = Kind::Map;
+    return d;
+}
+inline ScriptData& ScriptData::Set(std::string name, ScriptData value)
+{
+    fields.push_back(Field{std::move(name), std::move(value)});
+    return *this;
+}
+inline ScriptData& ScriptData::Add(ScriptData value)
+{
+    items.push_back(std::move(value));
+    return *this;
+}
+
+// The filter of obl.game.guests: a page of the guests in the object list's order, optionally only those with a flag set.
+struct GuestQuery {
+    int offset = 0; // guests to skip (after the filter)
+    int limit = 100; // at most kMaxGuestPage
+    bool ill = false;
+    bool drunk = false;
+    bool leaving = false;
+};
+inline constexpr int kMaxGuestPage = 500;
+
 // One named action as the key table settles it (formats/key_actions.h), for obl.actions.list.
 struct ActionInfo {
     std::string name; // "game.pause", "<mod>.<id>"
@@ -141,6 +223,16 @@ public:
     virtual std::string BindAction(const std::string&, const std::string&) { return "key bindings are not available"; }
     // The game state after the last tick; null outside a world.
     virtual const GameSnapshot* Snapshot() { return nullptr; }
+    // The world queries (obl.game.finances, resort, building, guests, guest, staff, mod_var): each builds its answer when called, from
+    // the world after the last tick, so a mod that does not call it costs nothing. Nil when there is no world or no such object.
+    virtual ScriptData QueryFinances() { return {}; }
+    virtual ScriptData QueryResort() { return {}; }
+    virtual ScriptData QueryBuilding(uint32_t /*id*/) { return {}; }
+    virtual ScriptData QueryGuests(const GuestQuery&) { return {}; }
+    virtual ScriptData QueryGuest(uint32_t /*id*/) { return {}; }
+    virtual ScriptData QueryStaff() { return {}; }
+    // The shared variable `ModVar.<mod>.<name>` of a world mod; nil when no world mod has set it.
+    virtual ScriptData QueryModVar(const std::string& /*mod*/, const std::string& /*name*/) { return {}; }
 };
 
 struct ScriptLimits {
