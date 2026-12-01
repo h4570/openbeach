@@ -18,6 +18,7 @@
 
 #include "core/config.h"
 #include "core/frame_profiler.h"
+#include "game/ui/sprite_anim.h"
 #include "game/game/game.h"
 #include "game/game/game_context.h"
 #include "game/game/game_parameters.h"
@@ -141,6 +142,7 @@ WindowedGame g_windowed;
 bool RunFrame()
 {
     profile::FrameScope frame;
+    ui::MarkSpritePrefetchFrameStart();
     const auto pump = [] {
         OBL_PROFILE_SCOPE("events");
         return PumpSdlEvents();

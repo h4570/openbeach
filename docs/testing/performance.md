@@ -20,7 +20,8 @@ more.
 Within `sprite.load`, `sprite.decode` measures synchronous sheet reads, decoding and frame encoding. `sprite.install`
 measures allocating and copying decoded frame data into the animation cache, and `sprite.prefetch_wait` measures
 how long the game thread waits for a worker already decoding that animation. The worker's `sprite.decode` time
-overlaps the wait, so use the game thread's zones to calculate the frame cost.
+overlaps the wait, so use the game thread's zones to calculate the frame cost. In the browser's single-threaded
+prefetch mode, `sprite.prefetch_pump` measures the post-present incremental decoding slice on the game thread.
 
 Set `[Debug] ProfileTraceFrames` to a value from 1 to 600 to capture the first game frames after startup.
 The game writes `openbeach-profile.json` next to its log when the span completes, or at normal exit for a shorter

@@ -22,8 +22,11 @@ void AttachPackAnim(ui::SpriteAnim* anim, sprite_pack::Anim pack, bool metadataO
 enum class PrefetchMode { Thread, Idle };
 void EnableSpritePrefetch(PrefetchMode mode = PrefetchMode::Thread);
 bool SpritePrefetchEnabled();
-// Idle mode: decodes queued animations until `budget` is used up (a job that started runs to its end); a no-op otherwise.
+// Idle mode: decodes queued animations in slices until `budget` is used up; a no-op otherwise.
 void PumpSpritePrefetch(std::chrono::microseconds budget);
+// Records the start of a rendered frame so idle-mode prefetch can use the frame's remaining time instead of overrunning slow frames.
+void MarkSpritePrefetchFrameStart();
+std::chrono::microseconds SpritePrefetchFrameBudget();
 // Near: may come into view next. Warm: speculative (the rest of the map), decoded only while nothing nearer waits and the prepared
 // frames leave room.
 enum class PrefetchPriority { Near, Warm };

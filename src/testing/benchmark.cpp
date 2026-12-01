@@ -3,6 +3,7 @@
 #include "core/config.h"
 #include "core/frame_profiler.h"
 #include "core/log.h"
+#include "game/ui/sprite_anim.h"
 #include "testing/determinism.h"
 
 #include <chrono>
@@ -92,6 +93,7 @@ BenchmarkFrame::BenchmarkFrame() : m_active(BenchmarkActive())
     auto& recorder = g_phase->recorder;
     m_previous = std::exchange(profile::g_frame, &recorder);
     recorder.BeginFrame();
+    ui::MarkSpritePrefetchFrameStart();
 }
 
 BenchmarkFrame::~BenchmarkFrame()

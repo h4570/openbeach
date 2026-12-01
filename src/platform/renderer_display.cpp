@@ -20,7 +20,6 @@
 namespace obl::ui {
 namespace {
 using screen::Rect;
-constexpr std::chrono::microseconds kPrefetchBudget{2000};
 using ui::Renderer;
 using ui::RendererFade;
 using ui::RendererSurface;
@@ -62,7 +61,7 @@ void Present(Renderer* r)
     platform::PresentBackBuffer(bits, static_cast<int>(obl::ui::renderer::GetSurfacePitch(r)), r->m_width, r->m_height, r->m_rgb555 != 0);
     r->m_surfaceLocked = 0;
     // Browser: the time the frame has left decodes the animations near the view (a no-op where a worker thread does it).
-    PumpSpritePrefetch(kPrefetchBudget);
+    PumpSpritePrefetch(SpritePrefetchFrameBudget());
 }
 
 // RendererConstruct always takes the windowed branch, so no DirectDraw flip path is left.
