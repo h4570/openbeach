@@ -28,6 +28,7 @@ Validated against `data/schemas/building.schema.json`. Required fields are marke
 | `accommodation` | `"none" \| "hotel" \| "block"` | Guest lodging tier (`"hotel"` filled first, then `"block"`) and accommodation income. |
 | `idle_sound` | string | Looping sound played while open (buildings with vehicles require a free vehicle); `""` clears a behavior's default. |
 | `object_script` | string | Optional object script stem (`scripts/object/<name>.obs`) run while the building stands; see [Object scripts](object-scripts.md). |
+| `guest_use_script` | string | **Experimental:** optional object script stem (`scripts/object/<name>.obs`) run by guests while visiting this building; see [Building use scripts](object-scripts.md#building-use-scripts-guest_use_script). |
 | `sprite` | key | **Required.** Sprite key in `sprites/<sprite>.json` (`kind: "building"`). |
 | `icon` | integer >= 0 | Frame index in the icon sprite sheet (default `0`). |
 | `icon_sprite` | key | Own sprite (`kind: "ui"`) for the build-panel icon and `BUILD_THUMB`; when omitted, uses the pack's `UI3_bp_thumb` at frame `icon`. |

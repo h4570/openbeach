@@ -40,7 +40,8 @@ Mods never pick numeric ids for their own states or messages. Instead, declare n
 
 ## Attaching a script to guests and staff
 
-- **Guest types (`guests/<set>.json`, `obl.guest_set` v2):** add an optional `"script": "<stem>"` field on a guest type entry (for example via `guests/l0.patch.json`). The engine loads `scripts/object/<stem>.obs` on first use. Omitting `"script"` keeps the scenario's default `GuestLogic`.
+- **Guest types (`guests/<set>.json`, `obl.guest_set` v2):** add an optional `"script": "<stem>"` field on a guest type entry (for example via `guests/l0.patch.json`) to replace the scenario's default `GuestLogic` with `scripts/object/<stem>.obs`. To add states, message handlers, and lifecycle takeovers on top of `GuestLogic` without replacing it, use `"extend_script"` and `"script_takeovers"` instead (experimental; see below). Omitting both keeps the scenario's default `GuestLogic`.
+- **Buildings (`catalog/buildings/<key>.json`, `obl.building` v2):** add an optional `"object_script": "<stem>"` to run a script on the building itself, or `"guest_use_script": "<stem>"` (experimental; see below) to run a mod script on guests while they visit the building.
 - **Staff records (`catalog/staff/<key>.json`, `obl.staff` v2):** `"script"` selects the staff profession class (`BUILDER`, `CLEANER`, `MECHANIC`, `LIFEGUARD`, `REP`, `SECURITYGUARD`, `SERVE`). Add an optional `"object_script": "<stem>"` field to override that profession's default object script with `scripts/object/<stem>.obs`.
 
 ## Blocks and commands
@@ -70,7 +71,7 @@ The engine's fixed list of `Function <name>;` targets (matched ignoring ASCII ca
 - **Cleaner:** `FindLitter`, `FindBinToClean`, `FindToiletToClean`, `FindUrgentClean`, `RemoveLitter`, `GoToBinFront`, `FaceBin`, `CleanBin`, `CleanToilet`, `ResetIdle`, `FaceLitter`, `FindWanderPos`, `DidNotClean`, `StartedCleaning`, `IdleThought`, `DirectedThought`, `StrollThought`, `CleanToiletTime`, `FindBestScoredJob`
 - **Security:** `FindMisdemeanour`, `IncNumSeriousFines`, `IncNumMinorFines`, `IncNumJailed`, `IncNumCautioned`, `GoToFineOffsetAtHut`, `SetFacingDir`, `ChooseAction`, `SendDetainTickerMsg`, `Move2Hotel`
 - **Lifeguard:** `Move2Tower`, `FindBeachPoint`, `FnMove2SeaEntry`, `Move2SeaEntryPoint`, `SearchForGuests`, `PullGuest`, `FaceLadder`, `FindBeach`, `GuestDrowned`, `GuestSaved`, `IsInMyArea`, `OffsetAfterRescue`, `SetGuestInvisible`, `SetGuestVisible`, `CheckGuestStillAlive`
-- **Mod characters (mod scripts only):** `FindNearestBuilding`, `FindNearestCommodity`, `WalkToObject`, `ChangeGuestsHappiness`, `ChangeGuestsDesire`, `PayMoney`, `ChargeMoney`, `CreateObject`, `RemoveObject`, `SendToNearby`, `GetGuestDesire` (details in the last section)
+- **Mod characters (mod scripts only):** `FindNearestBuilding`, `FindNearestCommodity`, `WalkToObject`, `ChangeGuestsHappiness`, `ChangeGuestsDesire`, `PayMoney`, `ChargeMoney`, `CreateObject`, `RemoveObject`, `SendToNearby`, `GetGuestDesire`, `EndBuildingUse`, `EndGuestTakeover` (details in the sections below)
 - **Mechanic & rep & shared staff:** `FindJob`, `LookForBetterJob`, `LookWatering`, `DidNotRepair`, `FinishedRepairs`, `Repairing`, `GetWateringPos`, `FacePlant`, `MoveToNextBuilding`, `LookForGuests`, `ArrivedAtGuest`, `AddToBoostTotal`, `PatrollingThought`, `AddOpinionData`, `DecIdleTime`, `ResetDirectingStaff`, `SendToJob`, `StartShift`, `EndShift`, `DrawAttention`, `GotAttention`, `ForgetAttention`
 
 ## Values
@@ -121,6 +122,8 @@ End
 | RemoveObject | Arg1: object id | none | Removes a guest of a mod type, like the message that kills an object. |
 | SendToNearby | Arg1: radius, Arg2: message, Arg3: data | objects reached | Sends the message from the caller to the guests and staff around it, the caller excluded. |
 | GetGuestDesire | Arg1: guest id, Arg2: desire or need key (text) | float value (0 for unnamed needs) | Experimental: reads one pack desire or mod [guest need](guest-needs.md) of the given guest. |
+| EndBuildingUse | none | none | Experimental: ends the active `guest_use_script` on a guest and finishes the visit as usual (payment, opinions, desire satisfaction, exiting the building). |
+| EndGuestTakeover | none | none | Experimental: returns a guest from an active `extend_script` takeover (`arrival`, `idle`, `missed_desire`, `before_leaving`) back to the default `GuestLogic`. |
 
 Waiting is not a function: send a message to yourself with `Time`, or use `ChangeState ... Time`. Walking to a fixed point stays `Message MT_MOVE2POINT Me <tile x> <tile y>`.
 
@@ -133,5 +136,50 @@ Waiting is not a function: send a message to yourself with `Time`, or use `Chang
 | Change of a happiness or desire | -1 to 1 |
 | Objects of mod types created a day | 20 (counted among the ones that arrived today and are still in the resort) |
 | Objects of one mod type | 40 |
+| Building use script / guest takeover time limit | 60 seconds of game time |
 
 A mod that needs another function asks for it in an issue; the function comes with a test. The worked example is the busker show in [first-busker.md](../guides/first-busker.md).
+
+## Building use scripts (`guest_use_script`)
+
+> **Experimental:** `guest_use_script` and `EndBuildingUse` are experimental and may change before stabilizing.
+
+Set `"guest_use_script": "<stem>"` on a building record (`catalog/buildings/<key>.json`, `obl.building` v2) to run `scripts/object/<stem>.obs` on any guest while they visit that building:
+
+- When the guest arrives at the building's serve point and the building begins serving them, the guest enters the **first `State`** defined in `<stem>.obs` (using states and messages declared in `scripts/object_vocabulary.patch.json`).
+- Inside the script, `DestObject` is the building's id. The guest can walk to the building's points (`Message MT_MOVE_INSIDE_BUILDING Me DestObject 0;`, `Message MT_MOVE_DIRECT_2OBJECT Me DestObject 1;`, or `MT_MOVE2POINT`), play animations on its own sprite (`PlayAnimation`) or on a mod sprite attached via `Set AttachedSprite "<sprite>"; Set AttachedAnimation "<anim>";`, and wait via delayed messages.
+- Call `Function EndBuildingUse;` when the attraction use finishes. The guest returns to its default `GuestLogic` and receives `MT_SERVED_COMMOD`, which finishes the visit as usual (deducting cash, updating price opinions, satisfying the desire, exiting the building, and freeing the capacity slot for the next queued guest).
+- **Time limit:** If the script does not call `EndBuildingUse` within **60 seconds** of game time (or if the building is demolished mid-use), the engine automatically ends the use, clears any attached sprite, stops movement, and returns the guest to its default logic so a guest can never get stuck.
+- **Saves and hashes:** Active building-use state is saved in `obl.save` (`guest.building_use`) and hashed only while a guest is mid-use; worlds without `guest_use_script` stay byte-identical.
+
+## Extending a guest type (`extend_script` and `script_takeovers`)
+
+> **Experimental:** `extend_script`, `script_takeovers`, and `EndGuestTakeover` are experimental and may change before stabilizing.
+
+To add new behaviors to a guest type without replacing `GuestLogic`, set `"extend_script": "<stem>"` (instead of `"script"`) on a guest type entry in `guests/<set>.json` (`obl.guest_set` v2):
+
+```json
+{
+  "key": "vip_guest",
+  "name": "VIP_GUEST",
+  "gender": "m",
+  "sprite": "dummy",
+  "extend_script": "vip_extra",
+  "script_takeovers": {
+    "arrival": "STATE_VIP_ARRIVE",
+    "idle": "STATE_VIP_IDLE",
+    "missed_desire": "STATE_VIP_GRUMBLE",
+    "before_leaving": "STATE_VIP_FAREWELL"
+  }
+}
+```
+
+- `"extend_script"` and `"script"` are mutually exclusive; setting both is refused at load time. `"script_takeovers"` requires `"extend_script"`.
+- Every mod state defined in `extend_script` is added to the guest alongside `GuestLogic`'s states. Message handlers defined in `extend_script` on a `GuestLogic` state take precedence for that message type while leaving all other handlers and state lists of `GuestLogic` intact.
+- **Takeover points (`script_takeovers`):** each optional key names a state in `extend_script` that the engine enters at that lifecycle point:
+  - `arrival`: entered once when the guest first enters `STATE_GUEST_ENTERING_WORLD`. Calling `Function EndGuestTakeover;` resumes `STATE_GUEST_ENTERING_WORLD`'s default entry.
+  - `idle`: entered when the guest is idle in `STATE_GUEST_SEARCH_DESIRE` and about to choose a desire (`MT_DO_NEXT_ACTION`). Calling `Function EndGuestTakeover;` returns to `STATE_GUEST_SEARCH_DESIRE` and runs `SearchDesire`.
+  - `missed_desire`: entered when the guest returns to `STATE_GUEST_SEARCH_DESIRE` after a desire was missed (`MissedDesire`). Calling `Function EndGuestTakeover;` resumes `STATE_GUEST_SEARCH_DESIRE`.
+  - `before_leaving`: entered once before `STATE_GUEST_LEAVING_WORLD` removes the guest. Calling `Function EndGuestTakeover;` resumes `STATE_GUEST_LEAVING_WORLD` so the guest departs and is counted normally.
+- **Time limit:** Each takeover has the same **60-second** safety time limit as `guest_use_script`, automatically calling `EndGuestTakeover` if the script never returns.
+- **Saves and hashes:** Active or completed takeover state is saved in `obl.save` (`guest.script_takeover`) and hashed only on guests that use `extend_script`; worlds without it stay byte-identical.

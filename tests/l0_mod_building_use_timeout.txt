@@ -1,0 +1,36 @@
+# Building guest_use_script timeout (#266, l0_guest_extend):
+# A guest visits STUCK_RIDE whose guest_use_script (STATE_STUCK_RIDE = 102) never calls EndBuildingUse.
+# After the 60-second safety time limit, the engine returns the guest to default logic, finishes the visit and lets the guest depart.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_guest_extend
+# @timeout 180
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+place-find building STUCK_RIDE
+command place-building key=STUCK_RIDE x=$x y=$y dir=0
+step 10
+object-find building STUCK_RIDE
+expect-last count 1
+log stuck stuck=$id
+object-report $stuck
+expect-last state 0
+set-hour 8
+spawn-guests 1 rider
+step 5
+object-find guest rider
+expect-last count 1
+log rider rider=$id
+# Advance until the guest is stuck in STATE_STUCK_RIDE (102).
+step 900
+object-report $rider
+expect-last state 102
+# Advance past the 60 s safety limit (3000 steps at 0.02 s) plus exit time: guest is returned and departs cleanly.
+step 3500
+expect guests 0
+expect guests-departed-total 1
+object-report $stuck
+expect-last-range income-today 9 100
+quit

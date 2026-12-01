@@ -138,6 +138,8 @@ template<class Env> Guest* Initialize(Guest& guest, const void* params, Env& env
     ++env.Counts()[ConstructionSlot(def->m_Attractive, def->m_Gender)];
     const char* scriptName = def->m_Script.empty() ? "GuestLogic" : def->m_Script.c_str();
     guest.m_script = static_cast<script::ScriptProgram*>(env.ScriptLookup(scriptName));
+    if (!def->m_ExtendScript.empty())
+        guest.m_extendScript = static_cast<script::ScriptProgram*>(env.ScriptLookup(def->m_ExtendScript.c_str()));
 
     // Desires start at zero but the sentinel of SunTanLotion (docs/architecture/objects.md).
     for (float& desire : guest.m_desires) desire = 0.0f;

@@ -715,6 +715,7 @@ enum class ReadyRoute : uint8_t {
     SelfEvent, // ... a show: the guest joins the audience and is served at once
     SelfNow, // ... swimming and the fun slide: served at once
     SelfDelayed, // ... anything else: served 4 s later
+    SelfGuestUse, // ... building has guest_use_script: guest runs the mod script until EndBuildingUse or timeout
     OtherTables, // somebody else serves, the building has tables: the table of that vehicle seats the guest
     OtherPlain, // ... a plain good: the server is told to serve the guest
     OtherBeer, // ... with a beer chosen: the server is also told the beer's effect and price
@@ -901,6 +902,14 @@ template<class Env> ImReadyReport ImReady(Env& env, object::Building& building, 
     }
 
     if (message.data == buildingId) {
+        if (!def.m_Traits.guestUseScript.empty()) {
+            if constexpr (requires { env.StartGuestUse(guest, def.m_Traits.guestUseScript.c_str()); }) {
+                if (env.StartGuestUse(guest, def.m_Traits.guestUseScript.c_str())) {
+                    report.route = ReadyRoute::SelfGuestUse;
+                    return report;
+                }
+            }
+        }
         if (building.m_numTables != 0) {
             report.route = ReadyRoute::SelfTables;
             for (int32_t i = 0; i < static_cast<int32_t>(building.m_numTables); ++i) {

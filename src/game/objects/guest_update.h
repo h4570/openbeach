@@ -118,6 +118,16 @@ template<class Env> bool UpdateGuest(object::Guest& guest, Env& env)
             static_cast<double>(env.GameTime()) > static_cast<double>(kOffenceSeconds) + static_cast<double>(guest.m_timeOfOffence))
         guest.m_OffenceState = 0;
 
+    if (guest.m_useScript != nullptr) {
+        if constexpr (requires { env.TickBuildingUse(delta); }) {
+            env.TickBuildingUse(delta);
+        }
+    } else if (guest.m_takeoverKind != object::kGuestTakeoverNone) {
+        if constexpr (requires { env.TickScriptTakeover(delta); }) {
+            env.TickScriptTakeover(delta);
+        }
+    }
+
     env.RunOnUpdate(guest.m_state);
     return true;
 }

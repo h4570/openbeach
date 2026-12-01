@@ -7,6 +7,7 @@
 #include "game/messages/message_state.h"
 #include "game/objects/object_building.h"
 #include "game/objects/object_create_params.h"
+#include "game/objects/guest.h"
 #include "game/objects/object_guest.h"
 #include "game/objects/object_registry_api.h"
 #include "game/objects/script_text.h"
@@ -287,6 +288,21 @@ std::string SendNearby(Base& self, Registers& r)
     return {};
 }
 
+std::string EndBuildingUse(Base& object)
+{
+    if (object.m_type != object::ObjectType::Guest) return "can only be called by a guest";
+    if (!object::EndGuestBuildingUse(static_cast<object::Guest&>(object), false)) return "guest is not running a building guest_use_script";
+    return {};
+}
+
+std::string EndGuestTakeover(Base& object)
+{
+    if (object.m_type != object::ObjectType::Guest) return "can only be called by a guest";
+    if (!object::EndGuestScriptTakeover(static_cast<object::Guest&>(object), false))
+        return "guest is not running an extend_script takeover";
+    return {};
+}
+
 } // namespace
 
 std::string CreateModGuest(const char* key, const float* point, int32_t& id)
@@ -328,6 +344,8 @@ std::string Call(Base& self, int32_t id, Registers& registers)
     case kRemoveObject: return Remove(registers);
     case kSendToNearby: return SendNearby(self, registers);
     case kGetGuestDesire: return GetGuestDesire(registers);
+    case kEndBuildingUse: return EndBuildingUse(self);
+    case kEndGuestTakeover: return EndGuestTakeover(self);
     default: return "unknown function";
     }
 }

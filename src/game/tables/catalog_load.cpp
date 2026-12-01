@@ -545,6 +545,21 @@ void Reader::Building(tables::BuildingDef& b, const json& d)
                         "building object_script \"" + b.m_Traits.objectScript + "\": must be a script name without path separators");
         }
     }
+    if (d.contains("guest_use_script")) {
+        const json& value = d.at("guest_use_script");
+        if (!value.is_string() || value.get<std::string>().empty())
+            throw std::runtime_error("building trait \"guest_use_script\" must be a non-empty string");
+        b.m_Traits.guestUseScript = value.get<std::string>();
+        if (b.m_Traits.guestUseScript == "." || b.m_Traits.guestUseScript == ".." ||
+                b.m_Traits.guestUseScript.find("..") != std::string::npos)
+            throw std::runtime_error(
+                    "building guest_use_script \"" + b.m_Traits.guestUseScript + "\": must be a script name without path separators");
+        for (char c : b.m_Traits.guestUseScript) {
+            if (c == '/' || c == '\\' || static_cast<unsigned char>(c) < 0x20)
+                throw std::runtime_error(
+                        "building guest_use_script \"" + b.m_Traits.guestUseScript + "\": must be a script name without path separators");
+        }
+    }
     if (d.contains("icon")) Number(b.m_Icon, d.at("icon"));
     Number(b.m_Cost2Build, d.at("cost").at("build"));
     Number(b.m_RefundValue, d.at("cost").at("refund"));

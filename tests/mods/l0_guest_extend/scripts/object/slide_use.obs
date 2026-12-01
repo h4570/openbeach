@@ -1,0 +1,15 @@
+#obl-script 1 object
+State STATE_SLIDE_RIDE
+	OnEntry
+		PlayAnimation StandAnimation;
+		Set AttachedSprite "dummy";
+		Set AttachedAnimation "dummy";
+		Message MT_SLIDE_DONE Me 0 0 Time 4;
+	End
+	Message MT_SLIDE_DONE
+		OnReceipt
+			Set AttachedSprite "NONE";
+			Function EndBuildingUse;
+		End
+	End
+End

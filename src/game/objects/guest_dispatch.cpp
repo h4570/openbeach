@@ -6,9 +6,14 @@
 #include "game/objects/guest_call_tap.h"
 #include "game/objects/guest_update.h"
 #include "game/messages/message_state.h"
+#include "game/objects/object_building.h"
 #include "game/objects/object_moving.h"
 #include "game/objects/object_guest.h"
+#include "game/objects/object_registry_api.h"
+#include "game/objects/script_program_exec.h"
+#include "game/objects/script_program_load.h"
 #include "game/objects/script_types.h"
+#include "game/world/world_script_host.h"
 #include "game/world/world_script_types.h"
 #include "core/call_counter.h"
 #include "game/messages/message_handler.h"
@@ -17,13 +22,16 @@
 #include "game/game/diagnostics.h"
 
 #include <cstdint>
+#include <string>
 
 // Guest Update and ReceiveMessage dispatch frame and message work; state entry and exit run the corresponding script handlers.
 // Send and SendDelayed run the script send handler before delivery. The shared decisions live in guest_update.h;
 // the environment supplied here calls the base update, script interpreter and movement services.
 namespace obl::object {
 using game::FatalError;
+using game::GetObjectManager;
 using game::GetWorld;
+using game::GetWorldScriptHost;
 using game::Rand;
 
 // Never set; src/game/objects/staff_feedback.cpp asks for it.
@@ -40,6 +48,9 @@ using object::Guest;
 using script::ScriptProgram;
 
 constexpr auto kReleaseSprite = [](auto* owner, void* instance) { static_cast<ui::SpriteBank*>(owner)->ReleaseInstance(instance); };
+constexpr int32_t kStateSearchDesire = 12;
+constexpr int32_t kStateEnteringWorld = 40;
+constexpr int32_t kStateLeavingWorld = 41;
 
 test::CallCounter g_update("objects.guest-update");
 test::CallCounter g_receive("objects.guest-receive-message");
@@ -51,6 +62,41 @@ test::CallCounter g_sendDelayed("objects.guest-send-message-delayed");
 messages::Handler* Handler()
 {
     return messages::message_facade::Current();
+}
+
+void PostMessage(const Message& message)
+{
+    Message copy = message;
+    messages::message_facade::Post(Handler(), &copy);
+}
+
+bool BuildingUseAlive(const Guest& guest)
+{
+    if (guest.m_useBuildingId < 0) return false;
+    const Base* object = object_manager::ObjectById(GetObjectManager(), static_cast<uint32_t>(guest.m_useBuildingId));
+    if (!object || object->m_type != ObjectType::Building) return false;
+    return object->m_state == 0 || object->m_state == 4;
+}
+
+ScriptProgram* SelectStateScript(const Guest& guest, int32_t state, script::ScriptCommand* script::ProgramState::* list)
+{
+    if (guest.m_useScript) return guest.m_useScript;
+    if (guest.m_extendScript && script_program::exec::SelectStateList(*guest.m_extendScript, state, list) != nullptr)
+        return guest.m_extendScript;
+    return guest.m_script;
+}
+
+bool TryEnterTakeover(Guest& guest, uint8_t kind, const std::string& stateName, int32_t returnState)
+{
+    if (!guest.m_extendScript || stateName.empty()) return false;
+    const int32_t takeoverState = FindObjectStateId(stateName);
+    if (takeoverState < 0 || script_program::exec::FindState(*guest.m_extendScript, takeoverState) == nullptr) return false;
+    guest.m_takeoverKind = kind;
+    guest.m_takeoverReturnState = returnState;
+    guest.m_takeoverTimeRemaining = kMaxBuildingUseSeconds;
+    guest.m_state = takeoverState;
+    ScriptProgramRunOnEntry(*guest.m_extendScript, &guest, takeoverState);
+    return true;
 }
 
 // The environment on the game.
@@ -71,28 +117,180 @@ struct UpdateEnv {
     void Post(Message message) { messages::message_facade::Post(Handler(), &message); }
     void PostDelayed(Message message, float delay) { messages::message_facade::PostDelayed(Handler(), &message, delay); }
     int Rand() { return game::Rand(); }
-    void RunOnUpdate(int32_t state) { ScriptProgramRunOnUpdate(*guest.m_script, &guest, state); }
+    void TickBuildingUse(float delta)
+    {
+        const double remaining = static_cast<double>(guest.m_useTimeRemaining) - static_cast<double>(delta);
+        guest.m_useTimeRemaining = static_cast<float>(remaining);
+        if (!(remaining > 0.0) || !BuildingUseAlive(guest)) EndGuestBuildingUse(guest, true);
+    }
+    void TickScriptTakeover(float delta)
+    {
+        const double remaining = static_cast<double>(guest.m_takeoverTimeRemaining) - static_cast<double>(delta);
+        guest.m_takeoverTimeRemaining = static_cast<float>(remaining);
+        if (!(remaining > 0.0)) EndGuestScriptTakeover(guest, true);
+    }
+    void RunOnUpdate(int32_t state)
+    {
+        if (ScriptProgram* program = SelectStateScript(guest, state, &script::ProgramState::m_onUpdate))
+            ScriptProgramRunOnUpdate(*program, &guest, state);
+    }
 };
 
 struct ReceiveEnv {
     Guest& guest;
 
     float GameTime() const { return GetWorld()->m_gameTime; }
-    bool RunOnReceipt(const Message& message) { return ScriptProgramRunOnReceipt(*guest.m_script, &guest, message) != 0; }
+    bool RunOnReceipt(const Message& message)
+    {
+        if (guest.m_useScript) return ScriptProgramRunOnReceipt(*guest.m_useScript, &guest, message) != 0;
+        if (guest.m_extendScript && guest.m_takeoverKind == kGuestTakeoverNone && guest.m_state == kStateSearchDesire &&
+                message.type == messages::MT_DO_NEXT_ACTION && message.extra == kStateSearchDesire && guest.m_definition &&
+                !guest.m_definition->m_TakeoverIdle.empty()) {
+            if (TryEnterTakeover(guest, kGuestTakeoverIdle, guest.m_definition->m_TakeoverIdle, kStateSearchDesire)) return true;
+        }
+        if (guest.m_extendScript && ScriptProgramRunOnReceipt(*guest.m_extendScript, &guest, message) != 0) return true;
+        return guest.m_script && ScriptProgramRunOnReceipt(*guest.m_script, &guest, message) != 0;
+    }
     bool Movement(const Message& message) { return guest.Person::ReceiveMessage(const_cast<Message*>(&message)); }
 };
 
 struct ScriptEnv {
     Guest& guest;
-    void RunOnEntry(int32_t state) { ScriptProgramRunOnEntry(*guest.m_script, &guest, state); }
-    void RunOnExit(int32_t state) { ScriptProgramRunOnExit(*guest.m_script, &guest, state); }
-    void Send(const Message& message) { ScriptProgramSendMessage(*guest.m_script, &guest, message); }
-    void SendDelayed(const Message& message, float delay) { ScriptProgramSendMessageDelayed(*guest.m_script, &guest, message, delay); }
+    void RunOnEntry(int32_t state)
+    {
+        if (!guest.m_useScript && guest.m_extendScript && guest.m_takeoverKind == kGuestTakeoverNone && guest.m_definition) {
+            if (state == kStateEnteringWorld && !(guest.m_takeoverDoneMask & (1u << kGuestTakeoverArrival)) &&
+                    TryEnterTakeover(guest, kGuestTakeoverArrival, guest.m_definition->m_TakeoverArrival, kStateEnteringWorld))
+                return;
+            if (state == kStateLeavingWorld && !(guest.m_takeoverDoneMask & (1u << kGuestTakeoverBeforeLeaving)) &&
+                    TryEnterTakeover(guest, kGuestTakeoverBeforeLeaving, guest.m_definition->m_TakeoverBeforeLeaving, kStateLeavingWorld))
+                return;
+            if (state == kStateSearchDesire && guest.m_pendingMissedTakeover != 0) {
+                guest.m_pendingMissedTakeover = 0;
+                if (TryEnterTakeover(guest, kGuestTakeoverMissedDesire, guest.m_definition->m_TakeoverMissedDesire, kStateSearchDesire))
+                    return;
+            }
+        }
+        if (ScriptProgram* program = SelectStateScript(guest, state, &script::ProgramState::m_onEntry))
+            ScriptProgramRunOnEntry(*program, &guest, state);
+    }
+    void RunOnExit(int32_t state)
+    {
+        if (ScriptProgram* program = SelectStateScript(guest, state, &script::ProgramState::m_onExit))
+            ScriptProgramRunOnExit(*program, &guest, state);
+    }
+    void Send(const Message& message)
+    {
+        if (guest.m_useScript) {
+            ScriptProgramSendMessage(*guest.m_useScript, &guest, message);
+            return;
+        }
+        if (guest.m_extendScript && script_program::exec::SelectSend(*guest.m_extendScript, guest.m_state, message.type) != nullptr) {
+            ScriptProgramSendMessage(*guest.m_extendScript, &guest, message);
+            return;
+        }
+        if (guest.m_script) ScriptProgramSendMessage(*guest.m_script, &guest, message);
+    }
+    void SendDelayed(const Message& message, float delay)
+    {
+        if (guest.m_useScript) {
+            ScriptProgramSendMessageDelayed(*guest.m_useScript, &guest, message, delay);
+            return;
+        }
+        if (guest.m_extendScript && script_program::exec::SelectSend(*guest.m_extendScript, guest.m_state, message.type) != nullptr) {
+            ScriptProgramSendMessageDelayed(*guest.m_extendScript, &guest, message, delay);
+            return;
+        }
+        if (guest.m_script) ScriptProgramSendMessageDelayed(*guest.m_script, &guest, message, delay);
+    }
 };
 
 // ---- the dispatchers ---------------------------------------------------------------------------------------------------------
 
 } // namespace
+
+bool StartGuestBuildingUse(Guest& guest, int32_t buildingId, const char* scriptStem)
+{
+    if (!scriptStem || !*scriptStem) return false;
+    ScriptProgram* useScript = GetWorldScriptHost()->FindOrLoad(scriptStem);
+    if (!useScript || useScript->m_NumStates == 0) return false;
+    guest.m_useScript = useScript;
+    guest.m_useBuildingId = buildingId;
+    guest.m_useReturnState = guest.m_state;
+    guest.m_useTimeRemaining = kMaxBuildingUseSeconds;
+    const int32_t entryState = useScript->m_states[0].m_stateId;
+    guest.m_state = entryState;
+    guest.OnEnterState(entryState);
+    return true;
+}
+
+bool EndGuestBuildingUse(Guest& guest, bool timedOut)
+{
+    if (!guest.m_useScript) return false;
+    const int32_t buildingId = guest.m_useBuildingId;
+    const int32_t returnState = guest.m_useReturnState;
+    const bool buildingAlive = BuildingUseAlive(guest);
+    guest.OnExitState();
+    guest.m_useScript = nullptr;
+    guest.m_useBuildingId = -1;
+    guest.m_useReturnState = 0;
+    guest.m_useTimeRemaining = 0.0f;
+    if (timedOut) {
+        if (guest.m_attachedSprite) {
+            kReleaseSprite(ui::GetSpriteBank(), guest.m_attachedSprite);
+            guest.m_attachedSprite = nullptr;
+        }
+        Message stop{};
+        stop.sender = static_cast<int>(guest.m_id);
+        stop.receiver = static_cast<int>(guest.m_id);
+        stop.type = messages::MT_MOVESTOP;
+        PostMessage(stop);
+    }
+    if (buildingAlive) {
+        guest.m_state = returnState;
+        guest.OnEnterState(returnState);
+        Message served{};
+        served.sender = buildingId;
+        served.receiver = static_cast<int>(guest.m_id);
+        served.type = messages::MT_SERVED_COMMOD;
+        PostMessage(served);
+    } else {
+        guest.m_state = kStateSearchDesire;
+        guest.OnEnterState(kStateSearchDesire);
+    }
+    return true;
+}
+
+bool EndGuestScriptTakeover(Guest& guest, bool timedOut)
+{
+    if (guest.m_takeoverKind == kGuestTakeoverNone) return false;
+    const uint8_t kind = guest.m_takeoverKind;
+    const int32_t returnState = guest.m_takeoverReturnState;
+    guest.OnExitState();
+    guest.m_takeoverKind = kGuestTakeoverNone;
+    guest.m_takeoverReturnState = 0;
+    guest.m_takeoverTimeRemaining = 0.0f;
+    if (kind == kGuestTakeoverArrival || kind == kGuestTakeoverBeforeLeaving) guest.m_takeoverDoneMask |= static_cast<uint8_t>(1u << kind);
+    if (timedOut) {
+        if (guest.m_attachedSprite) {
+            kReleaseSprite(ui::GetSpriteBank(), guest.m_attachedSprite);
+            guest.m_attachedSprite = nullptr;
+        }
+        Message stop{};
+        stop.sender = static_cast<int>(guest.m_id);
+        stop.receiver = static_cast<int>(guest.m_id);
+        stop.type = messages::MT_MOVESTOP;
+        PostMessage(stop);
+    }
+    guest.m_state = returnState;
+    if (kind == kGuestTakeoverIdle) {
+        guest.PlayAnimation(guest.m_StandAnimation, 0, -1, 1, nullptr);
+        guest.SearchDesire();
+    } else {
+        guest.OnEnterState(returnState);
+    }
+    return true;
+}
 
 // The dispatchers: the per-frame update and the message receiver run the guest's Env-driven logic (guest_update.h).
 bool Guest::Update()

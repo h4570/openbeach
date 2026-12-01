@@ -116,6 +116,11 @@ struct GuestDef {
     std::string m_Name;
     std::string m_Sprite;
     std::string m_Script; // optional scripts/object/<name>.obs stem; empty uses GuestLogic
+    std::string m_ExtendScript; // experimental: optional scripts/object/<name>.obs stem extending GuestLogic
+    std::string m_TakeoverArrival; // optional state name in m_ExtendScript entered on arrival
+    std::string m_TakeoverIdle; // optional state name in m_ExtendScript entered when idle (before SearchDesire)
+    std::string m_TakeoverMissedDesire; // optional state name in m_ExtendScript entered after MissedDesire
+    std::string m_TakeoverBeforeLeaving; // optional state name in m_ExtendScript entered before leaving the world
     int m_Gender{}; // 0 = M, 1 = F
     float m_Money{};
     float m_SwimEnergy{};

@@ -1,0 +1,69 @@
+# Building guest_use_script and guest extend_script / script_takeovers (#266, l0_guest_extend):
+# 1. A default GuestLogic guest ("rider") visits SLIDE_RIDE, enters its guest_use_script (STATE_SLIDE_RIDE = 101),
+#    attaches a mod sprite and waits 4 s before EndBuildingUse finishes the visit (payment, opinions, exit, departure).
+#    A save in the middle of STATE_SLIDE_RIDE reloads into the same state and reaches the same world hash twice.
+# 2. A guest type with extend_script + script_takeovers ("vip_visitor") runs its arrival takeover (STATE_VIP_ARRIVE = 103, +25 cash),
+#    continues with default GuestLogic to visit SLIDE_RIDE, then runs its before_leaving takeover (STATE_VIP_FAREWELL = 104, +15 cash)
+#    and departs cleanly.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_guest_extend
+# @timeout 180
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+place-find building SLIDE_RIDE
+command place-building key=SLIDE_RIDE x=$x y=$y dir=0
+step 10
+object-find building SLIDE_RIDE
+expect-last count 1
+log slide slide=$id
+object-report $slide
+expect-last state 0
+set-hour 8
+# 1. Default GuestLogic guest visiting SLIDE_RIDE (guest_use_script).
+spawn-guests 1 rider
+step 5
+object-find guest rider
+expect-last count 1
+log rider rider=$id
+# Advance until the rider is inside STATE_SLIDE_RIDE (101), then save mid-use.
+step 900
+object-report $rider
+expect-last state 101
+save-obl testlogs/l0_mod_guest_extend.obl.save
+# Reload mid-use: the guest resumes in STATE_SLIDE_RIDE (101), finishes the ride, pays and departs.
+seed 1
+load-obl-save testlogs/l0_mod_guest_extend.obl.save
+await world-loaded
+object-report $rider
+expect-last state 101
+step 800
+expect guests 0
+expect guests-departed-total 1
+object-report $slide
+expect-last-range income-today 9 100
+world-hash
+seed 1
+load-obl-save testlogs/l0_mod_guest_extend.obl.save
+await world-loaded
+step 800
+world-hash expect-same
+# 2. Extended guest type (extend_script + arrival & before_leaving takeovers).
+spawn-guests 1 vip_visitor
+step 5
+object-find guest vip_visitor
+expect-last count 1
+log vip vip=$id
+object-report $vip
+expect-last state 103
+step 2000
+expect guests 0
+expect guests-departed-total 2
+object-report $slide
+expect-last-range income-today 19 200
+claim-mods none
+expect-obl-save-refused testlogs/l0_mod_guest_extend.obl.save l0_guest_extend
+claim-mods l0_guest_extend
+quit

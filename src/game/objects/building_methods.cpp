@@ -761,6 +761,12 @@ public:
             GuestAddFoodIll(*static_cast<object::Guest*>(guest), amount);
     }
     void AddEventGuest(int32_t guestId) const { m_building.m_events->AddGuest(guestId); }
+    bool StartGuestUse(int32_t guestId, const char* scriptStem) const
+    {
+        object::Base* object = object_manager::ObjectById(GetObjectManager(), guestId);
+        if (!object || object->m_type != object::ObjectType::Guest) return false;
+        return StartGuestBuildingUse(*static_cast<object::Guest*>(object), m_id, scriptStem);
+    }
     const tables::BeerDef& Beer(int32_t id) const
     {
         return *world::world_params::GetBeerDefinition(GetWorldParams(), id);

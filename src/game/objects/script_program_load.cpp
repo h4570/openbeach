@@ -125,6 +125,14 @@ void ScriptProgramLoad(ScriptProgram& script, const char* path)
     if (!TryParse(script, path, kGameMemory, error)) FatalError("%s (%s)", error.c_str(), path);
 }
 
+int32_t FindObjectStateId(std::string_view name)
+{
+    if (!g_vocabularyOk || name.empty()) return -1;
+    for (const auto& entry : g_vocabulary.states)
+        if (entry.name == name) return entry.id;
+    return -1;
+}
+
 bool LoadScriptProgramVocabulary(const Text16& gameDirectory, std::vector<std::string>* errors)
 {
     g_packDirectory = WidePath(gameDirectory) / pack_path::Selected();

@@ -167,3 +167,43 @@ Add the display name in `text/en.patch.json`:
 Activate the mod with `OBL_PACK=l0` and `OBL_MODS=l0_busker` (or `[Mods] Active = l0_busker` in `openbeach.ini`). Any syntax error, unknown state/message, or name collision stops start-up naming the mod, file, and line.
 
 The worked game tests `tests/l0_mod_object_script.txt` and `tests/l0_mod_object_script_replay.txt` verify determinism across runs, mid-script save/reload in `STATE_BUSKER_PERFORM`, and replay playback with `l0_busker`.
+
+To add custom behaviors to a guest type **without** replacing the scenario's default `GuestLogic`, use `"extend_script"` and `"script_takeovers"` instead of `"script"` (experimental; see [Extending a guest type](../reference/object-scripts.md#extending-a-guest-type-extend_script-and-script_takeovers)).
+
+## Guest sprite animations
+
+When shipping a custom guest sprite (`sprites/<key>.json`, `obl.sprite` v1), provide the animation names expected by the guest's script and by engine functions:
+
+### Required for default `GuestLogic` and L0
+
+| Animation name | Used for |
+|---|---|
+| `D_WALK_NORMAL` | Default `WalkAnimation` (walking along paths, heading to buildings, entering/exiting) |
+| `D_STAND_NORMAL` | Default `StandAnimation` (queuing, idling, standing at serve points; fidget variants hang on the `D_STAND` prefix) |
+
+### Additional animations referenced by engine functions
+
+If the guest uses the full default guest logic (not a minimal custom script), the engine's built-in guest functions also reference these animation names when the corresponding activity occurs:
+
+| Animation name | Trigger |
+|---|---|
+| `D_WALK_DESPERATE` | Walking when bladder/toilet urgency is high |
+| `D_STAND_DESPERATE1`, `D_STAND_DESPERATE2` | Standing while urgent (alternated by parity) |
+| `D_WALK_HOLDHAND_LEFT`, `D_WALK_HOLDHAND_RIGHT` | Walking hand-in-hand with a flirt partner |
+| `D_WALK_DRINK`, `D_STAND_DROPDRINK` | Carrying or dropping a drink (litter spawn) |
+| `D_STAND_DROPICE` | Dropping an ice cream (litter spawn) |
+| `D_WALK_BURGER`, `D_STAND_DROPBURGER` | Carrying or dropping a burger (litter spawn) |
+| `D_STAND_VOMIT` | Sickness / vomiting (litter spawn) |
+| `D_WINDSURF_TURNL` | Turning on a windsurf board |
+
+### Playing custom animations on any guest (attached sprites)
+
+A building's `guest_use_script` or a guest's `extend_script` can play animations from a mod's own sprite even on pack guests whose sprite does not contain those animation names by attaching a sprite:
+
+```text
+Set AttachedSprite "my_attraction_fx";
+Set AttachedAnimation "ride_spin";
+Set AttachedDirection "MyDir";
+```
+
+Prefixing `AttachedAnimation` with `Reverse_` plays the animation backwards; `Clamp_` stops on the last frame. Set `AttachedSprite` to `"NONE"` to detach it. On L0, the placeholder `dummy` sprite has a single `dummy` animation and falls back cleanly when a requested animation name is absent.

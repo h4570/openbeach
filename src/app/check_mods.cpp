@@ -289,6 +289,9 @@ void CheckData(const fs::path& pack, const ModFiles& files, const std::set<std::
                 if (!guest.m_Script.empty() &&
                         !IsFile(pack_path::Resolve(pack, fs::path("scripts/object") / (Lower(guest.m_Script) + ".obs"))))
                     errors.push_back(file.string() + ": missing object script " + guest.m_Script);
+                if (!guest.m_ExtendScript.empty() &&
+                        !IsFile(pack_path::Resolve(pack, fs::path("scripts/object") / (Lower(guest.m_ExtendScript) + ".obs"))))
+                    errors.push_back(file.string() + ": missing object script " + guest.m_ExtendScript);
             }
         } else if (kind == "obl.guest_set") {
             errors.push_back(error);
@@ -300,10 +303,12 @@ void CheckData(const fs::path& pack, const ModFiles& files, const std::set<std::
                 if (key != value.end() && key->is_string() && !key->get_ref<const std::string&>().empty())
                     sprites.insert(key->get<std::string>());
             }
-            const auto script = value.find("object_script");
-            if (script != value.end() && script->is_string() &&
-                    !IsFile(pack_path::Resolve(pack, fs::path("scripts/object") / (Lower(script->get<std::string>()) + ".obs"))))
-                errors.push_back(file.string() + ": missing object script " + script->get<std::string>());
+            for (const auto* field : {"object_script", "guest_use_script"}) {
+                const auto script = value.find(field);
+                if (script != value.end() && script->is_string() &&
+                        !IsFile(pack_path::Resolve(pack, fs::path("scripts/object") / (Lower(script->get<std::string>()) + ".obs"))))
+                    errors.push_back(file.string() + ": missing object script " + script->get<std::string>());
+            }
         }
     }
     CheckSprites(pack, sprites, files, recipeSprites, errors);

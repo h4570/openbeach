@@ -101,7 +101,7 @@ ordered_json Point(float x, float y)
 
 // The guest and staff state the binary records drop, after the saved records of their sections (saves.md, the dropped-state
 // section); every profession, the restaurant waiter included, shares Staff and its `staff` section.
-void GuestExtras(const object::Guest& guest, ordered_json& out)
+void GuestExtras(const object::Guest& guest, ordered_json& out, const JsonContext& context)
 {
     out["topless"] = guest.m_topless;
     out["times_blocked"] = guest.m_NumTimesBlocked;
@@ -116,6 +116,24 @@ void GuestExtras(const object::Guest& guest, ordered_json& out)
         needs = ordered_json::object();
         for (size_t i = 0; i < guest.m_definition->m_Needs.size() && i < static_cast<size_t>(tables::kMaxGuestNeeds); ++i)
             needs[guest.m_definition->m_Needs[i].m_key] = {world_save::Float(guest.m_needRates[i]), world_save::Float(guest.m_needs[i])};
+    }
+    if (guest.m_useScript != nullptr && guest.m_useBuildingId >= 0) {
+        ordered_json& use = out["building_use"];
+        use = ordered_json::object();
+        use["building"] = guest.m_useBuildingId;
+        use["return_state"] = formats::SaveStateValue(formats::SaveStateSet::ObjectState, guest.m_useReturnState, &context.objectStates);
+        use["time_remaining"] = world_save::Float(guest.m_useTimeRemaining);
+    }
+    if (guest.m_extendScript != nullptr &&
+            (guest.m_takeoverKind != object::kGuestTakeoverNone || guest.m_takeoverDoneMask != 0 || guest.m_pendingMissedTakeover != 0)) {
+        ordered_json& takeover = out["script_takeover"];
+        takeover = ordered_json::object();
+        takeover["kind"] = guest.m_takeoverKind;
+        takeover["done_mask"] = guest.m_takeoverDoneMask;
+        takeover["pending_missed"] = guest.m_pendingMissedTakeover;
+        takeover["return_state"] =
+                formats::SaveStateValue(formats::SaveStateSet::ObjectState, guest.m_takeoverReturnState, &context.objectStates);
+        takeover["time_remaining"] = world_save::Float(guest.m_takeoverTimeRemaining);
     }
 }
 
@@ -541,7 +559,7 @@ bool WriteObjectJson(const object::Base& o, const JsonContext& context, ordered_
     case ObjectType::Guest: {
         const auto& guest = static_cast<const object::Guest&>(o);
         WriteClass(guest, writer);
-        GuestExtras(guest, out["guest"]);
+        GuestExtras(guest, out["guest"], context);
         break;
     }
     case ObjectType::ServiceStaff: WriteStaff(static_cast<const object::ServiceStaff&>(o), writer, out); break;

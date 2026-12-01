@@ -1,0 +1,13 @@
+# Replays l0_mod_guest_extend.replay with l0_guest_extend active: building guest_use_script and guest extend_script replay
+# deterministically with zero world-hash mismatches.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_guest_extend
+# @timeout 240
+seed 1
+fixed-dt 0.02
+replay replays/l0_mod_guest_extend.replay
+expect-last mismatches 0
+object-find building SLIDE_RIDE
+object-report $id
+expect-last-range visits 1 100
+quit
