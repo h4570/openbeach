@@ -226,6 +226,17 @@ function checkLanguagePages(siteDir) {
                 const game = blocks.find((data) => data["@type"] === "VideoGame");
                 check(game && game.inLanguage === code && game.url === url && game.sameAs === "https://en.wikipedia.org/wiki/Beach_Life",
                     `pages: ${name} carries localized VideoGame structured data`);
+                const faq = blocks.find((data) => data["@type"] === "FAQPage");
+                const questions = [...html.matchAll(/<details><summary data-t="(faq\w+q)">/g)]
+                    .map(([, key]) => kSiteTexts[code][key]);
+                check(faq && faq.inLanguage === code && faq.mainEntity.length === questions.length &&
+                    faq.mainEntity.every((entry, i) => entry["@type"] === "Question" && entry.name === questions[i] &&
+                        entry.acceptedAnswer["@type"] === "Answer" && entry.acceptedAnswer.text),
+                    `pages: ${name} carries localized FAQPage structured data for every question`);
+                const mods = faq?.mainEntity.find((entry) => entry.name === kSiteTexts[code].faq13q);
+                check(mods?.acceptedAnswer.text.includes(kSiteTexts[code].faq13help) &&
+                    mods.acceptedAnswer.text.includes(kSiteTexts[code].faq13scenarios),
+                    `pages: ${name} includes both localized mod links in the structured answer`);
                 check(html.includes(`alt="${kSiteTexts[code].shot1Alt}"`), `pages: ${name} translates screenshot alt text`);
             }
             check(!/@[A-Z0-9]+@/.test(html), `pages: ${name} has no unfilled marker`);
