@@ -171,13 +171,15 @@ struct Prefetch {
 // converted parks warm about 50 MB).
 constexpr size_t kPreparedBytes = 64u << 20;
 constexpr size_t kPreparedBytesIdle = 64u << 20;
-constexpr std::chrono::microseconds kPrefetchFallbackBudget{2000};
-constexpr std::chrono::microseconds kPrefetchFrameCeiling{24000};
-constexpr std::chrono::microseconds kPrefetchMaxBudget{16000};
+// Idle-mode prefetch only spends spare time: a small slice per frame, none once the frame is long or while the camera moves.
+constexpr std::chrono::microseconds kPrefetchMaxBudget{800};
+constexpr std::chrono::microseconds kPrefetchFrameCeiling{10000};
+constexpr int kPrefetchMotionHoldFrames = 8;
 constexpr size_t kMaxWorkers = 3; // one core stays with the game's thread
 bool g_prefetch; // set once by EnableSpritePrefetch, on the game's thread
 bool g_idleMode; // no worker thread (the browser has none): PumpSpritePrefetch drains the queue on the game's thread
 std::optional<std::chrono::steady_clock::time_point> g_frameStart;
+int g_motionHold; // frames left before the pump may run again after the camera moved
 std::atomic<uint64_t> g_drawnJobs, g_warmJobs; // for SpritePrefetchCounts
 
 // The visible animations still to decode, kept between frames for the capacity.
@@ -683,6 +685,11 @@ void EnableSpritePrefetch(PrefetchMode mode)
     for (size_t i = 0; i < workers; ++i) std::thread(PrefetchWorker).detach(); // they run for the rest of the process
 }
 
+void NoteSpritePrefetchCameraMotion()
+{
+    if (g_idleMode) g_motionHold = kPrefetchMotionHoldFrames;
+}
+
 void MarkSpritePrefetchFrameStart()
 {
     if (g_idleMode) g_frameStart = std::chrono::steady_clock::now();
@@ -691,7 +698,12 @@ void MarkSpritePrefetchFrameStart()
 std::chrono::microseconds SpritePrefetchFrameBudget()
 {
     if (!g_idleMode) return std::chrono::microseconds::zero();
-    if (!g_frameStart) return kPrefetchFallbackBudget;
+    if (g_motionHold > 0) {
+        --g_motionHold;
+        g_frameStart.reset();
+        return std::chrono::microseconds::zero();
+    }
+    if (!g_frameStart) return kPrefetchMaxBudget;
     const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - *g_frameStart);
     g_frameStart.reset();
     if (elapsed >= kPrefetchFrameCeiling) return std::chrono::microseconds::zero();

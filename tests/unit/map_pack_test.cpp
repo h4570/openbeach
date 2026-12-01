@@ -238,6 +238,17 @@ OBL_TEST_CASE("png_read.decodes_rgb_and_gray16_rows_by_bytes_per_pixel")
     OBL_REQUIRE(res == obl::png_read::StepResult::Done);
     OBL_CHECK(steps > 1);
     OBL_CHECK(streamed.bytes == rgbRaw);
+
+    // The same decoder and image serve the next file (their buffers are reused); a failed start leaves nothing to step.
+    OBL_REQUIRE(decoder.Start(grayFile, streamed, error));
+    OBL_CHECK(decoder.Step(0, streamed, error) == obl::png_read::StepResult::Done);
+    OBL_CHECK(streamed.bytes == grayRaw);
+    OBL_CHECK(!decoder.Start(std::vector<uint8_t>{1, 2, 3}, streamed, error));
+    OBL_CHECK(streamed.bytes.empty());
+    OBL_CHECK(decoder.Step(1, streamed, error) == obl::png_read::StepResult::Error);
+    OBL_REQUIRE(decoder.Start(rgbFile, streamed, error));
+    OBL_CHECK(decoder.Step(0, streamed, error) == obl::png_read::StepResult::Done);
+    OBL_CHECK(streamed.bytes == rgbRaw);
 }
 
 OBL_TEST_CASE("png_read.samples_reject_rgb_and_16_bit_images")

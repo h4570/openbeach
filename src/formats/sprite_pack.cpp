@@ -296,7 +296,7 @@ EncodeStep FrameEncoder::Step(
     Impl& s = *m_impl;
     const size_t w = s.anim.width, h = s.anim.height;
     const bool unbounded = deadline == std::chrono::steady_clock::time_point::max();
-    constexpr size_t kDecodeSliceBytes = 512u << 10;
+    constexpr size_t kDecodeSliceBytes = 128u << 10; // about half a millisecond of inflate
 
     while (s.u < s.end) {
         const int pageIndex = s.u / s.anim.framesPerPage;
@@ -316,7 +316,7 @@ EncodeStep FrameEncoder::Step(
         if (!s.pageReady) {
             const size_t rowStride = static_cast<size_t>(s.page.width) * 2;
             const size_t sliceRows = unbounded ? static_cast<size_t>(s.page.height)
-                                               : std::clamp<size_t>(kDecodeSliceBytes / std::max<size_t>(rowStride, 1), 16, 256);
+                                               : std::clamp<size_t>(kDecodeSliceBytes / std::max<size_t>(rowStride, 1), 4, 128);
             while (!s.pageReady) {
                 const png_read::StepResult res = s.decoder.Step(sliceRows, s.page, error);
                 if (res == png_read::StepResult::Error) {
