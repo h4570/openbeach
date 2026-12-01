@@ -42,6 +42,7 @@ the same fields and executor checks. Replays record them like any other command.
 | `set-show` | `building slot key` | Experimental |
 | `set-repair-interval` | `object value` | Experimental |
 | `set-beach-open-policy` | `object value` | Experimental |
+| `mod-action` | `mod action value` | Experimental: a world mod's declared player action ([world-scripts.md](world-scripts.md#player-actions-mod-action)) |
 
 Object fields (`building`, `object`, `staff`, `target`, `home`) take object IDs. For a command that requires the building's own
 dialog state, the executor checks that the target exists, has a building dialog, has no construction or demolition job and

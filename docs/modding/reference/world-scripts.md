@@ -91,6 +91,49 @@ Inside an `OnEvent` block, three read-only values carry the event's arguments (o
 | `BusArrived` | A bus finishes unloading guests. | `"BUS"` | Vehicle id | Arrived guest count |
 | `ShowStarted` | A scheduled stage show starts. | Show key | Building id | Show id |
 | `BeerChanged` | A building's beer type changes after start-up. | Beer key | Building id | Beer id |
+| `ModAction` | The player's `mod-action` command for this mod executes ([below](#player-actions-mod-action)). Only the owning mod's scripts hear it. | Action id | `-1` | The value sent |
+
+## Player actions (`mod-action`)
+> **Experimental:** `world_actions`, the `mod-action` command, `OnEvent ModAction` and the `ModWorld:` button action may change before stabilizing, until a real mod (official or ported) uses them.
+
+A world script cannot see the player's mouse, so a decision of the player ("take a loan", "start a party tonight", "pick a branch")
+reaches it as a command. The mod declares its actions in `mod.json`, each with an integer range:
+```json
+{ "world_actions": [ { "id": "loan", "min": 1, "max": 3 } ] }
+```
+The command `mod-action mod=<mod id> action=<id> value=<n>` ([commands.md](../../architecture/commands.md#command-set-format-version-1))
+runs the `OnEvent ModAction <id>` blocks of that mod's scripts, on the tick the command executes, with `EventKey` the action id
+and `EventValue` the value (`EventObjectId` is `-1`). The header filter is the action id, so a script writes one block per action:
+```text
+OnEvent ModAction loan
+    Set Var0 EventValue;
+    Multiply Var0 1000;
+    Add PlayerCash Var0;
+End
+```
+The executor refuses the command, like any other, when the mod is not an active world mod, does not declare the action, the
+value lies outside `min`..`max`, or the mod has no world script. It is recorded in replays with the tick it executed, so a replay
+replays the choice, and a replay that holds it is refused without the mod (the `mods` line). Nothing is sent to other mods.
+
+Three sources submit it:
+- **A GUI patch button**, without Lua: a `Button` whose left or right action is `ModWorld:<mod id>.<action>=<value>`
+  ([gui-patches.md](gui-patches.md#mod-button-actions-and-runtime-control)). A patch that names an inactive mod is refused at load.
+- **Presentation scripts**: `obl.command("mod-action", { mod = "my_mod", action = "loan", value = 2 })` ([scripting.md](scripting.md#commands)).
+- **Test scripts and bots**: `command mod-action mod=my_mod action=loan value=2`.
+
+### Asking the player
+A world script opens a dialog that the mod's own GUI patch added (`add_dialog`) with `ShowMenu <Dialog>;`, so a decision with
+several answers is a dialog whose buttons each carry a `ModWorld:` action:
+```text
+OnEvent ModAction ask
+    ShowMenu LoanDialog;
+End
+```
+```json
+{ "op": "add_dialog", "dialog": "DialogItem LoanDialog(210, 120, 590, 380, l0_play_panel, 0, 1) { Button(12, 35, 112, 59, l0_play_button, L0_PLAY_BUILDLIST, ModWorld:my_mod.loan=2, None, L0_PLAY_BUILDLIST) id=loan2_btn }" }
+```
+A button of the HUD (an `add_control` on `MainItem`) with `ModWorld:my_mod.ask=0` opens it. The dialog is presentation: the choice
+enters the simulation only when a button submits `mod-action`. The L0 test mod `tests/mods/l0_loan` does exactly this.
 
 ## Named and shared mod variables
 > **Experimental:** The named variables `ModVar.<name>` and the shared variables `ModVar.<modId>.<name>` (with their save fields) are experimental and may change before stabilizing, until a real mod (official or ported) uses them.
@@ -155,5 +198,9 @@ are set) only when a mod script is active.
   save/load), `tests/l0_mod_world_vars.txt` (`tests/mods/l0_world_vars_a` and `l0_world_vars_b` cover >32 `ModVar.<name>`
   variables, cross-mod `ModVar.<modId>.<name>`, load-order precedence and save/load), `tests/l0_mod_world_script_refused.txt`
   (`tests/mods/l0_world_refused` opens `ScenarioWon` and stops the start), `tests/l0_mods_world_scripts.txt` (two world
-  mods with scripts at once, saved and loaded). `mod-world-script-report <mod>/<file>` reports a mod script's
+  mods with scripts at once, saved and loaded). `tests/l0_mod_loan.txt` (`tests/mods/l0_loan`: `mod-action` loans, refusals of an
+  undeclared action, a value out of range and an inactive mod, repayment on the next day, a save keeping the debt),
+  `tests/l0_mod_loan_gui.txt` (the patch's HUD button, and the dialog opened by `ShowMenu` whose buttons answer with `mod-action`) and
+  `tests/replay_l0_mod_loan.txt` / `tests/replay_l0_mod_loan_refused.txt` (the replay `l0_loan.replay` matches with the mod and is
+  refused without it). `mod-world-script-report <mod>/<file>` reports a mod script's
   `state=`, `flags=`, `var0=`..`var7=` and named variables; `mod-var-report <mod>` reports shared variables.

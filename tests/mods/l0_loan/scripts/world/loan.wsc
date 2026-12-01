@@ -1,0 +1,39 @@
+#obl-script 1 world
+// A loan the player takes through the mod's buttons (world_actions "loan", 1..3 thousand) and repays at the next midnight.
+// "ask" opens the mod's own dialog (added by gui/in_game.patch.json), whose buttons answer with the same "loan" action.
+State STATE_WORLD_STARTUP
+	OnEntry
+		ChangeState STATE_LOAN;
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End
+
+State STATE_LOAN
+	OnEntry
+	End
+	OnUpdate
+	End
+	OnEvent ModAction ask
+		Add ModVar.asked 1;
+		ShowMenu LoanDialog;
+	End
+	OnEvent ModAction loan
+		Set Var0 EventValue;
+		Multiply Var0 1000;
+		Add PlayerCash Var0;
+		Add ModVar.debt Var0;
+		Add ModVar.loans 1;
+	End
+	OnEvent DayStarted
+		If ( ModVar.debt > 0 )
+			Minus PlayerCash ModVar.debt;
+			Set ModVar.repaid ModVar.debt;
+			Set ModVar.debt 0;
+		End
+	End
+	OnExit
+	End
+End

@@ -1,0 +1,35 @@
+# The loan mod's GUI patch (tests/mods/l0_loan): the HUD button submits mod-action directly (ModWorld:l0_loan.loan=1, no Lua), the second
+# button asks the world script to open the mod's own dialog (ShowMenu LoanDialog), and the dialog's buttons answer with mod-action.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_loan
+# @env OBL_WINDOWED=1
+# @timeout 240
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+world-script-change STATE_WORLD_AFTERGAME
+command set-game-speed level=2
+step 1
+set-cash 0
+click 58 542
+step 3
+expect cash 1000
+gui-mod-action ModWorld:l0_loan.loan=1
+# The ask button submits ask=0; the script opens the dialog on that tick.
+gui-state LoanDialog
+expect-last visible 0
+click 162 542
+step 3
+gui-state LoanDialog
+expect-last visible 1
+gui-click LoanDialog id loan3_btn
+step 3
+expect cash 4000
+mod-world-script-report l0_loan/loan.wsc
+expect-last asked 1
+expect-last loans 2
+expect-last debt 4000
+command-report
+expect-last rejected 0
+quit

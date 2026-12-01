@@ -1,0 +1,56 @@
+# Player actions for world mods (docs/modding/reference/world-scripts.md#player-actions): the mod-action command reaches the owning mod's
+# OnEvent ModAction block with EventKey and EventValue; the executor refuses an undeclared action, a value outside the declared range
+# and a mod that is not active; the loan is repaid when the next day starts, and a save keeps the debt.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_loan
+# @timeout 240
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+# The scenario loses on day 1 at 17:00; its after-game state lets the days run on.
+world-script-change STATE_WORLD_AFTERGAME
+command set-game-speed level=2
+step 1
+set-cash 0
+command mod-action mod=l0_loan action=loan value=2
+step 1
+expect cash 2000
+mod-world-script-report l0_loan/loan.wsc
+expect-last debt 2000
+expect-last loans 1
+# Refused: outside the declared range (twice), an action the mod does not declare, and a mod that is not active.
+command mod-action mod=l0_loan action=loan value=4
+command mod-action mod=l0_loan action=loan value=0
+command mod-action mod=l0_loan action=wish value=1
+command mod-action mod=l0_world_script action=loan value=1
+command mod-action mod=l0_loan action=ask value=1
+step 1
+expect cash 2000
+mod-world-script-report l0_loan/loan.wsc
+expect-last debt 2000
+expect-last loans 1
+command-report
+expect-last applied 2
+expect-last rejected 5
+# A second loan on the same day, then a save written before midnight keeps the debt.
+command mod-action mod=l0_loan action=loan value=1
+step 1
+expect cash 3000
+set-hour 23.5
+save-obl testlogs/l0_mod_loan.obl.save
+load-obl-save testlogs/l0_mod_loan.obl.save
+await world-loaded
+command set-game-speed level=2
+step 1
+expect cash 3000
+mod-world-script-report l0_loan/loan.wsc
+expect-last debt 3000
+# The next day repays it.
+step 250
+expect day 1
+expect cash 0
+mod-world-script-report l0_loan/loan.wsc
+expect-last debt 0
+expect-last repaid 3000
+quit

@@ -1046,6 +1046,21 @@ void DispatchModWorldEvent(World& world, world_script::WorldEvent event, const w
     ForEachMod(world, [event, &context](world_script::WorldScript& script) { WorldScriptDispatchEvent(script, event, context); });
 }
 
+bool DispatchModWorldEventTo(
+        World& world, std::string_view modId, world_script::WorldEvent event, const world_script::WorldEventContext& context)
+{
+    if (!world.m_worldScriptHost || world.m_worldScriptHost->ModWorldScriptCount() == 0) return false;
+    ScopedEventContext eventScope(&context);
+    bool delivered = false;
+    world.m_worldScriptHost->ForEachModWorldScript([&](world_script::WorldScript& script, world_script::ModWorldScript* mod, size_t index) {
+        if (!mod || mod->modId != modId) return;
+        ScopedModScript scope(mod, static_cast<uint32_t>(index));
+        WorldScriptDispatchEvent(script, event, context);
+        delivered = true;
+    });
+    return delivered;
+}
+
 void DispatchModWorldMessage(World& world, const messages::Message& message)
 {
     ForEachMod(world, [&message](world_script::WorldScript& script) { WorldScriptDispatch(script, message); });

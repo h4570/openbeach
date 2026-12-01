@@ -6,6 +6,7 @@
 #include "game/world/world_script_types.h"
 
 #include <cstdint>
+#include <string_view>
 
 namespace obl::world {
 
@@ -67,6 +68,9 @@ void StartModWorldScripts(world_data::World& world);
 // The scenario script's OnUpdate list, then each mod world script's, in load order (one tick).
 void RunWorldScriptsOnUpdate(world_data::World& world);
 void DispatchModWorldEvent(world_data::World& world, world_script::WorldEvent event, const world_script::WorldEventContext& context = {});
+// Only the world scripts of mod `modId`, in their order; false when that mod has none.
+bool DispatchModWorldEventTo(world_data::World& world, std::string_view modId, world_script::WorldEvent event,
+        const world_script::WorldEventContext& context = {});
 void DispatchModWorldMessage(world_data::World& world, const messages::Message& message);
 // False when no mod world script has that index (the message then belongs to the scenario script).
 bool ChangeModWorldScriptState(world_data::World& world, uint32_t modIndex, uint32_t state);

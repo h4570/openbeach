@@ -78,6 +78,13 @@ Rect ApplyAnchor(Rect rect, Anchor anchor, int32_t refW, int32_t refH, int32_t t
 // Validates a `Mod:<mod_id>.<event>` button action string. Returns false if it does not start with "Mod:".
 // When it does start with "Mod:", sets `modId` and `event` if valid, or sets `error` if malformed or inactive.
 bool IsModAction(std::string_view action);
+// `ModWorld:<mod_id>.<action>=<value>`: a button action that submits the `mod-action` command of a world mod directly.
+bool IsModWorldAction(std::string_view action);
+// Splits one into its parts; false with `error` when it is malformed.
+bool ParseModWorldAction(std::string_view action, std::string& modId, std::string& worldAction, int32_t& value, std::string& error);
+// ParseModWorldAction, then the mod must be in `activeMods`.
+bool ValidateModWorldAction(std::string_view action, std::span<const std::string> activeMods, std::string& modId, std::string& worldAction,
+        int32_t& value, std::string& error);
 bool ValidateModAction(
         std::string_view action, std::span<const std::string> activeMods, std::string& modId, std::string& event, std::string& error);
 
