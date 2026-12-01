@@ -22,7 +22,11 @@ public:
     int BlockSize() const { return m_view.m_blockSize; }
     bool Loaded(int index) const { return m_view.m_blocks[index].m_lastWriteFrame == m_view.m_blockFrame; }
     void Map(uint32_t x, uint32_t y) { Block(x, y).m_lastWriteFrame = m_view.m_blockFrame; }
-    uint32_t* View(uint32_t x, uint32_t y) { return Block(x, y).m_pixels; }
+    uint32_t* View(uint32_t x, uint32_t y)
+    {
+        ui::InvalidateTerrainCache();
+        return Block(x, y).m_pixels;
+    }
     const uint16_t* Depth(uint32_t x, uint32_t y) { return static_cast<ui::MapCache*>(m_view.m_mapCache)->GetDepthBlock(x, y); }
     const uint16_t* Colour(uint32_t x, uint32_t y) { return static_cast<ui::MapCache*>(m_view.m_mapCache)->GetColourBlock(x, y); }
 

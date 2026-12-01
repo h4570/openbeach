@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <vector>
 
 namespace obl::blit {
@@ -699,6 +700,52 @@ void Water(uint32_t* dst, const uint32_t* src, const uint8_t* mask, WaterRect r,
     }
     if ((!mask && !src) || !r.width || !r.height) return;
     const uint32_t rows = halfRes ? r.height / 2 : r.height;
+    if (!halfRes && rows > 0) {
+        const auto srcBegin = reinterpret_cast<uintptr_t>(src + static_cast<size_t>(r.srcY) * r.srcPitch + r.srcX);
+        const auto srcEnd = reinterpret_cast<uintptr_t>(src + static_cast<size_t>(r.srcY + rows - 1) * r.srcPitch + r.srcX + r.width);
+        const auto dstBegin = reinterpret_cast<uintptr_t>(dst + static_cast<ptrdiff_t>(r.dstY) * r.dstPitch + r.dstX);
+        const auto dstEnd = reinterpret_cast<uintptr_t>(
+                dst + static_cast<ptrdiff_t>(r.dstY + static_cast<int>(rows) - 1) * r.dstPitch + r.dstX + r.width);
+        const bool disjoint = srcEnd <= dstBegin || dstEnd <= srcBegin;
+        if (disjoint) {
+            const size_t rowBytes = static_cast<size_t>(r.width) * sizeof(uint32_t);
+            if (!mask) {
+                for (uint32_t y = 0; y < rows; ++y) {
+                    const uint32_t* in = src + static_cast<size_t>(r.srcY + y) * r.srcPitch + r.srcX;
+                    uint32_t* out = dst + static_cast<ptrdiff_t>(r.dstY + static_cast<int>(y)) * r.dstPitch + r.dstX;
+                    std::memcpy(out, in, rowBytes);
+                }
+                return;
+            }
+            auto applySparkle = [&](uint32_t& pixel, uint8_t m) {
+                if (!m || (pixel & 0x10000u)) return;
+                uint32_t color = pixel & 0xffffu;
+                switch (m) {
+                case 1: color = ((color & masks.half) >> 1) + ((color & masks.quarter) >> 2) + colors.quarterWhite; break;
+                case 2: color = ((color & masks.half) >> 1) + colors.halfWhite; break;
+                case 3: color = ((color & masks.quarter) >> 2) + colors.threeQuarterWhite; break;
+                case 4: color = 0xffffu; break;
+                }
+                pixel = (pixel & 0xffff0000u) | (color & 0xffffu);
+            };
+            for (uint32_t y = 0; y < rows; ++y) {
+                const size_t srcOffset = static_cast<size_t>(r.srcY + y) * r.srcPitch + r.srcX;
+                const uint32_t* in = src + srcOffset;
+                const uint8_t* maskRow = mask + srcOffset;
+                uint32_t* out = dst + static_cast<ptrdiff_t>(r.dstY + static_cast<int>(y)) * r.dstPitch + r.dstX;
+                std::memcpy(out, in, rowBytes);
+                uint32_t x = 0;
+                for (; x + 8 <= r.width; x += 8) {
+                    uint64_t word = 0;
+                    std::memcpy(&word, maskRow + x, sizeof(word));
+                    if (word == 0) continue;
+                    for (uint32_t k = 0; k < 8; ++k) applySparkle(out[x + k], maskRow[x + k]);
+                }
+                for (; x < r.width; ++x) applySparkle(out[x], maskRow[x]);
+            }
+            return;
+        }
+    }
     // The unmasked full copy traverses bottom-up, which matters for overlapping buffers.
     for (uint32_t i = 0; i < rows; ++i) {
         const uint32_t y = !mask && !halfRes ? rows - i - 1 : i;

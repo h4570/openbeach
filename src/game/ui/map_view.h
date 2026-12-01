@@ -124,4 +124,6 @@ struct MapView {
     int32_t m_depthSlantOffset;
 };
 
+void InvalidateTerrainCache();
+
 } // namespace obl::ui

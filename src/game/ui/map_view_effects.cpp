@@ -87,10 +87,112 @@ void HighlightTile(MapView* view, uint32_t tileX, uint32_t tileY, uint32_t color
     map_effects::DrawTileHighlight(scene, terrain.terrain, HighlightInput(view, tileX, tileY, color), stats);
 }
 
+struct TerrainCacheKey {
+    const MapView* view = nullptr;
+    int32_t cameraX = 0;
+    int32_t cameraY = 0;
+    int32_t viewWidth = 0;
+    int32_t viewHeight = 0;
+    int32_t rendererWidth = 0;
+    int32_t rendererHeight = 0;
+    int32_t rendererView[4] = {};
+    int32_t zoomLevel = 0;
+    float zoomScale = 0.0f;
+    int32_t blockSize = 0;
+    int32_t blocksPerRow = 0;
+    int32_t blocksPerColumn = 0;
+    const MapBlock* blocks = nullptr;
+    map_blocks::BlockRange visibleBlocks{};
+    uint64_t blockFrame = 0;
+    uint8_t waterLoaded = 0;
+    uint8_t waterEnabled = 0;
+    int32_t waterFrame = -1;
+    uint16_t halfMask = 0;
+    uint16_t quarterMask = 0;
+    uint16_t waterQuarterWhite = 0;
+    uint16_t waterHalfWhite = 0;
+    uint16_t waterThreeQuarterWhite = 0;
+};
+
+struct TerrainCache {
+    bool valid = false;
+    bool hasWaterBlocks = false;
+    TerrainCacheKey key{};
+    size_t copyBytes = 0;
+    std::vector<uint32_t> pixels;
+};
+
+TerrainCache g_terrainCache;
+
+TerrainCacheKey BuildTerrainCacheKey(const MapView* view, const Renderer* renderer)
+{
+    TerrainCacheKey key{};
+    key.view = view;
+    key.cameraX = view->m_cameraX;
+    key.cameraY = view->m_cameraY;
+    key.viewWidth = view->m_viewWidth;
+    key.viewHeight = view->m_viewHeight;
+    key.rendererWidth = renderer->m_width;
+    key.rendererHeight = renderer->m_height;
+    std::memcpy(key.rendererView, renderer->m_view, sizeof(key.rendererView));
+    key.zoomLevel = renderer->m_zoomLevel;
+    key.zoomScale = renderer->m_zoomScale;
+    key.blockSize = view->m_blockSize;
+    key.blocksPerRow = view->m_blocksPerRow;
+    key.blocksPerColumn = view->m_blocksPerColumn;
+    key.blocks = view->m_blocks.get();
+    key.visibleBlocks = view->m_visibleBlocks;
+    key.blockFrame = view->m_blockFrame;
+    if (renderer->m_waterAnim) {
+        key.waterLoaded = renderer->m_waterAnim->m_loaded;
+        key.waterEnabled = renderer->m_waterAnim->m_enabled;
+        key.waterFrame = renderer->m_waterAnim->m_lastFrame;
+    }
+    key.halfMask = game::GetBlitHalfMask();
+    key.quarterMask = game::GetBlitQuarterMask();
+    key.waterQuarterWhite = game::GetBlitWaterQuarterWhite();
+    key.waterHalfWhite = game::GetBlitWaterHalfWhite();
+    key.waterThreeQuarterWhite = game::GetBlitWaterThreeQuarterWhite();
+    return key;
+}
+
+bool SameTerrainCacheKey(const TerrainCacheKey& a, const TerrainCacheKey& b, bool checkWater)
+{
+    if (a.view != b.view || a.cameraX != b.cameraX || a.cameraY != b.cameraY || a.viewWidth != b.viewWidth ||
+            a.viewHeight != b.viewHeight || a.rendererWidth != b.rendererWidth || a.rendererHeight != b.rendererHeight ||
+            std::memcmp(a.rendererView, b.rendererView, sizeof(a.rendererView)) != 0 || a.zoomLevel != b.zoomLevel ||
+            a.zoomScale != b.zoomScale || a.blockSize != b.blockSize || a.blocksPerRow != b.blocksPerRow ||
+            a.blocksPerColumn != b.blocksPerColumn || a.blocks != b.blocks ||
+            std::memcmp(&a.visibleBlocks, &b.visibleBlocks, sizeof(a.visibleBlocks)) != 0 || a.blockFrame != b.blockFrame) {
+        return false;
+    }
+    if (!checkWater) return true;
+    return a.waterLoaded == b.waterLoaded && a.waterEnabled == b.waterEnabled && a.waterFrame == b.waterFrame && a.halfMask == b.halfMask &&
+            a.quarterMask == b.quarterMask && a.waterQuarterWhite == b.waterQuarterWhite && a.waterHalfWhite == b.waterHalfWhite &&
+            a.waterThreeQuarterWhite == b.waterThreeQuarterWhite;
+}
+
 void DrawSeaBlocks(MapView* view)
 {
     if (!view->m_blocks || view->m_blocksPerRow <= 0 || view->m_blocksPerColumn <= 0) return;
     Renderer* renderer = game::GetRenderer();
+    const bool canCache = renderer && view->m_renderer == renderer && renderer->m_workBuffer && renderer->m_width > 0 &&
+            renderer->m_height > 0 && view->m_viewHeight > 0;
+    const size_t copyRows = canCache ? static_cast<size_t>(std::clamp(view->m_viewHeight, 0, renderer->m_height)) : 0;
+    const size_t copyPixels = canCache ? copyRows * static_cast<size_t>(renderer->m_width) : 0;
+    const size_t copyBytes = copyPixels * sizeof(uint32_t);
+    TerrainCacheKey cacheKey{};
+    if (canCache) {
+        cacheKey = BuildTerrainCacheKey(view, renderer);
+        if (g_terrainCache.valid && g_terrainCache.copyBytes == copyBytes &&
+                SameTerrainCacheKey(g_terrainCache.key, cacheKey, g_terrainCache.hasWaterBlocks)) {
+            std::memcpy(renderer->m_workBuffer, g_terrainCache.pixels.data(), copyBytes);
+            screen::Rect dirty{};
+            while (ui::renderer::PopDirtyRect(renderer, &dirty)) {}
+            return;
+        }
+    }
+
     const map_effects::SeaRange range = map_effects::VisibleSeaBlocks(
             view->m_cameraX, view->m_cameraY, view->m_viewWidth, view->m_viewHeight, view->m_blockSize, renderer->m_zoomScale);
     const bool extendsPastMap =
@@ -106,6 +208,7 @@ void DrawSeaBlocks(MapView* view)
     const int endRow = std::min(range.endRow, view->m_blocksPerColumn);
     const int firstColumn = std::max(range.firstColumn, 0);
     const int endColumn = std::min(range.endColumn, view->m_blocksPerRow);
+    bool hasWaterBlocks = false;
     for (int row = firstRow; row < endRow; ++row) {
         for (int column = firstColumn; column < endColumn; ++column) {
             const ui::MapBlock& block = view->m_blocks[view->m_blocksPerRow * row + column];
@@ -116,6 +219,7 @@ void DrawSeaBlocks(MapView* view)
             uint32_t rect[4] = {0, 0, 0, 0};
             const void* image = &WaterBlockImage();
             const int useMask = block.m_usesWaterMask != 0 ? 1 : 0;
+            if (useMask) hasWaterBlocks = true;
             WaterSource() = reinterpret_cast<uint8_t*>(block.m_pixels);
             ui::renderer::DrawWaterBlock(view->m_renderer, column, row, pos, rect, const_cast<void*>(image), 8, 0, useMask);
         }
@@ -124,9 +228,23 @@ void DrawSeaBlocks(MapView* view)
     screen::Rect dirty{};
     while (ui::renderer::PopDirtyRect(renderer, &dirty)) {}
     WaterSource() = nullptr;
+
+    if (canCache) {
+        g_terrainCache.pixels.resize(copyPixels);
+        std::memcpy(g_terrainCache.pixels.data(), renderer->m_workBuffer, copyBytes);
+        g_terrainCache.key = cacheKey;
+        g_terrainCache.hasWaterBlocks = hasWaterBlocks;
+        g_terrainCache.copyBytes = copyBytes;
+        g_terrainCache.valid = true;
+    }
 }
 
 } // namespace
+
+void InvalidateTerrainCache()
+{
+    g_terrainCache.valid = false;
+}
 
 void MapView::DarkenByDepth()
 {
