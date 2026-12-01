@@ -1,5 +1,5 @@
--- The test mod of tests/l0_mod_script_overlay_world.txt (docs/modding/reference/scripting.md): it centres the camera on the kiosk (at the
--- zoomed-out level on a tile of open land, where no building is in view), fills that tile and labels the kiosk in the world layer, and
+-- The test mod of tests/l0_mod_script_overlay_world.txt (docs/modding/reference/scripting.md): it centres the camera on the kiosk
+-- (at every zoom level, so the building is in view when zoomed out), fills that tile and labels the kiosk in the world layer, and
 -- logs what the camera calls answer.
 local centred_at = nil -- the zoom and width the camera was centred for
 local last = ""
@@ -23,9 +23,6 @@ function on_frame(dt)
   local zoom = obl.camera.zoom()
   local sw, sh = obl.screen.size()
   local tile_x, tile_y = b.x, b.y
-  if zoom < 1 then
-    tile_x, tile_y = 90, 90
-  end
   local tx, ty = obl.camera.tile_to_screen(tile_x, tile_y)
 
   local key = zoom .. "x" .. sw
