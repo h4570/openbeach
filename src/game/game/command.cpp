@@ -66,6 +66,16 @@ bool ParseValue(std::string_view text, bool& out)
     out = text == "1";
     return true;
 }
+template<class T> bool ParseValue(std::string_view text, std::optional<T>& out)
+{
+    T value{};
+    if (!ParseValue(text, value)) return false;
+    out = std::move(value);
+    return true;
+}
+
+template<class T> constexpr bool kOptionalField = false;
+template<class T> constexpr bool kOptionalField<std::optional<T>> = true;
 
 std::string FormatValue(const std::string& value)
 {
@@ -110,8 +120,10 @@ template<class T> std::optional<Command> ParseFields(std::vector<Token>& tokens,
             token.used = true;
             return;
         }
-        SetError(error, std::string(T::kName) + ": missing field " + name);
-        ok = false;
+        if constexpr (!kOptionalField<std::decay_t<decltype(member)>>) {
+            SetError(error, std::string(T::kName) + ": missing field " + name);
+            ok = false;
+        }
     });
     if (!ok) return std::nullopt;
     for (const Token& token : tokens) {
@@ -187,11 +199,18 @@ std::string Format(const Command& command)
             [](const auto& c) {
                 using T = std::decay_t<decltype(c)>;
                 std::string text(T::kName);
-                T::Fields(c, [&](const char* name, const auto& member) {
+                const auto append = [&](const char* name, const auto& value) {
                     text += ' ';
                     text += name;
                     text += '=';
-                    text += FormatValue(member);
+                    text += FormatValue(value);
+                };
+                T::Fields(c, [&](const char* name, const auto& member) {
+                    if constexpr (kOptionalField<std::decay_t<decltype(member)>>) {
+                        if (member) append(name, *member);
+                    } else {
+                        append(name, member);
+                    }
                 });
                 return text;
             },

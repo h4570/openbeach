@@ -1,0 +1,14 @@
+# Replay the Lua-issued commands with no presentation mod. Recreate the broken-building starting save locally.
+# @env OBL_PACK=l0
+# @env OBL_MODS=
+# @gameini Sound.PlayListCount=0
+# @timeout 180
+# @expect-log replay ticks=.* commands=3 .* applied=2 rejected=1 ignored=0 mismatches=0
+seed 1
+fixed-dt 0.02
+boot-gameplay sandbox 2
+await gameplay
+fail-lightning-all 3
+save-obl testlogs/l0_mod_script_commands.obl.save
+replay replays/l0_mod_script_commands.replay
+quit

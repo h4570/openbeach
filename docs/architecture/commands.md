@@ -48,7 +48,7 @@ complete (below); object dialog controls use typed commands (`command_controls.h
 | `paint-surface` | `key x y` | grass and paving modes' `PlaceTile` (one per newly painted tile of a drag) | known key of category 1, tile on the map and free for the surface (`m_PathFlag` != 0 grass, else path), cash covers |
 | `dozer` | `x y` | `GuiModeDozer_OnMouse` -> `GuiModeDozer_RemoveAt` (scenery, bare path or surface, with the removal income) | tile on the map, `GuiModeDozer_CanRemove` |
 | `demolish` | `object` | `ConfirmSell` -> `BuildingObject_BeginDemolish` | building in its own dialog state (below) |
-| `hire-staff` | `profession` | `HireNewStaff` | Cleaner, Builder, Mechanic, Rep, Lifeguard or SecurityGuard; a home with a free place and no job |
+| `hire-staff` | `profession`, optional `home` | `HireNewStaff` | Cleaner, Builder, Mechanic, Rep, Lifeguard or SecurityGuard. Uses the first home with a free place and no build or demolish job by default. An explicit home ID must resolve to an available building of that profession's home type with a free place |
 | `dismiss-staff` | `staff` | `DismissConfirm` -> home's `BuildingObject_DismissStaff` | staff member (types 7..12) with a home |
 | `set-staff-wage` | `staff wage` | wage number adjuster: the member's `SetVariable("STAFF_WAGES")` | staff member; 0..999, setter clamps below 5 |
 | `copy-staff-wage` | `staff wage` | one member of "apply wage to all" (`CopyWageToClass`), then `StaffObject_RecalculateHappinessTarget` | staff member; 5..999 |
@@ -73,8 +73,9 @@ complete (below); object dialog controls use typed commands (`command_controls.h
 | `set-mechanic-repair` / `set-mechanic-vandals` / `set-mechanic-water` | `object value` | `MECHANIC_REPAIR` / `MECHANIC_VANDALS` / `MECHANIC_WATER` | live mechanic; integer 0..255 |
 | `set-rep-guest-time` / `set-security-harshness` | `object value` | `REP_GUEST_TIME` / `SECURITY_HARSHNESS` | live rep / security guard respectively; 0..1 |
 
-- "Building in its own dialog state": a building with a build or demolish job opens the construction or demolition dialog
-  instead (`BuildingObject_OnSelect`), which has none of these buttons, so the executor rejects such buildings.
+- "Building in its own dialog state" is an executor check shared by GUI, scripts, and replays. The object must exist, be a
+  building with a dialog (`MENU` other than `NONE`), have no build or demolish job, and have no removal pending. The
+  dialog can stay closed. Demolition additionally requires the sell button in that building's dialog definition.
 - Ids: the all-ones value is the "no object" id and appears in the id lists, so it never resolves; the object found must carry
   the asked id.
 - `x y` of the place commands is the footprint origin the mode computed from the tile under the cursor
@@ -138,8 +139,9 @@ than truncated; float words preserve their bits, including nonfinite values acce
 
 ## Text form
 One command per line: the name, then `field=value` tokens separated by spaces (output uses single spaces), e.g.
-`place-building key=BeachBar x=40 y=52 dir=2`. Fields may come in any order on input, every field is required exactly
-once, unknown fields and names are errors (format drift fails loudly). Output always uses the declared order.
+`place-building key=BeachBar x=40 y=52 dir=2`. Fields may come in any order on input. Supply each required field once and each
+optional field at most once. Unknown names and fields are errors. Output uses the declared order and omits unset optional
+fields, so version-1 `hire-staff profession=Cleaner` continues to read and write as before.
 - Integers in decimal; `bool` as `0`/`1`; `float` in the shortest form that round-trips bit for bit (`std::to_chars`),
   so a replay applies the same float the GUI produced.
 - Strings are percent-encoded: bytes outside `!`..`~`, `%` itself and `=` become `%XX`; an empty string is `key=`.

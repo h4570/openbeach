@@ -48,10 +48,13 @@ constexpr const char* kPlatform =
         "linux";
 #endif
 
-// The first list (#114): what the HUD's pause and speed controls and the place modes send. Selecting objects, panels and the build
-// tool's preview are not commands (docs/architecture/commands.md); they come as script calls of their own.
-constexpr std::string_view kCommands[] = {
-        "set-paused", "resume-game", "set-game-speed", "place-building", "place-scenery", "paint-surface"};
+// Explicit opt-in so debug and future engine commands stay private until they have a scripting contract.
+constexpr std::string_view kCommands[] = {"set-paused", "resume-game", "set-game-speed", "place-building", "place-scenery", "paint-surface",
+        "dozer", "demolish", "hire-staff", "dismiss-staff", "set-staff-wage", "copy-staff-wage", "set-staff-shift", "send-staff",
+        "send-staff-to", "set-cleaner-toilets", "set-cleaner-bins", "set-cleaner-litter", "set-mechanic-repair", "set-mechanic-vandals",
+        "set-mechanic-water", "set-rep-guest-time", "set-security-harshness", "set-building-open", "call-repair", "call-cleaner",
+        "set-price", "set-event-price", "set-beer", "set-beer-strength", "set-beer-price", "set-show", "set-repair-interval",
+        "set-beach-open-policy"};
 
 } // namespace
 

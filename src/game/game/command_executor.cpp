@@ -116,7 +116,8 @@ bool HasDemolishJob(object::Base* building)
     return object::building_api::HasDemolishJob(static_cast<const object::Building*>(building));
 }
 
-// A building the player can act on through its own dialog: selecting a building under construction or demolition opens the construction or
+// Check what dialog the building would open, so the same command works from Lua or a replay with no dialog currently open.
+// Selecting a building under construction or demolition opens the construction or
 // demolition dialog instead (Building::OnSelect), which has none of the building's buttons and sliders. A building with
 // MENU NONE (the wharf, the bus stop) opens no dialog at all: without that check the chaos bot sold the wharf, and guests
 // leaving the island then hit the "no wharf" FatalError (scenario 9 seed 6).
@@ -280,10 +281,22 @@ CommandResult Apply(const HireStaff& c)
         if (world_params_queries::FindStaffId(params, key->c_str()) == world_params_queries::kNotFound)
             return Reject("pack has no such staff class");
     const auto capacity = static_cast<uint32_t>(home->m_MaxStaff);
+    const auto hasRoom = [capacity](const Building& building) {
+        return static_cast<uint32_t>(building.m_numFemalestaff + building.m_numMalestaff) < capacity;
+    };
+    if (c.home) {
+        object::Base* candidate = ObjectById(*c.home);
+        if (!candidate || TypeOf(candidate) != ObjectType::Building) return Reject("no such home building id");
+        auto* building = static_cast<Building*>(candidate);
+        if (building->m_definition != home) return Reject("home building does not hire this profession");
+        if (building->m_waitingForDeath || HasBuildJob(building) || HasDemolishJob(building)) return Reject("home building is unavailable");
+        if (!hasRoom(*building)) return Reject("no free place in the home building");
+        return object::BuildingHireStaff(building) ? kApplied : Reject("home building could not hire staff");
+    }
     const auto homes = object::object_manager::FindObjectsByName(GetObjectManager(), homeKey);
     for (object::Base* candidate : homes) {
         const auto* building = reinterpret_cast<const Building*>(candidate);
-        if (static_cast<uint32_t>(building->m_numFemalestaff + building->m_numMalestaff) >= capacity) continue;
+        if (!hasRoom(*building)) continue;
         if (HasBuildJob(candidate) || HasDemolishJob(candidate)) continue;
         object::BuildingHireStaff(reinterpret_cast<Building*>(candidate));
         return kApplied;

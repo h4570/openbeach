@@ -118,7 +118,7 @@ an error of the script, which switches off the mod like any other error.
 | `obl.api` | the API version of the game (a number) |
 | `obl.platform` | `"windows"`, `"linux"`, `"macos"`, `"web"` or `"android"` |
 | `obl.log(...)` | writes its arguments, separated by spaces, to the game log with the mod's id |
-| `obl.command(name, fields)` | submits a game command (below) in its text form's name with a table of fields, e.g. `obl.command("set-game-speed", { level = 2 })`; booleans become `0`/`1`. It runs at the start of the next gameplay tick; outside gameplay the game drops it. A command off the list, an unknown or missing field is an error |
+| `obl.command(name, fields)` | submits a game command (below) in its text form's name with a table of fields, e.g. `obl.command("set-game-speed", { level = 2 })`; booleans become `0`/`1`. It runs at the start of the next gameplay tick; outside gameplay the game drops it. A command off the list, an unknown field or a missing required field is an error |
 | `obl.settings.get(id)` | the player's value of a setting the mod declares in `mod.json`, or its default: a boolean, a string or a number ([Settings](#settings)); another id is an error |
 | `obl.actions.list()` | every named action, the engine's and the mods' ([actions.md](actions.md#rebinding-from-a-script)), as a list of tables: `name` (`"game.pause"`, `"<mod>.<id>"`), `label`, `mod` (empty for an engine action), `held` (acts while its key is down), `keys` and `defaults` (lists of key names: what acts now, and what would with no `[Keys]` line) |
 | `obl.actions.bind(name, keys)` | the player's `[Keys]` binding of an action in `openbeach.ini`: `keys` is a key name, a list of names, `"none"` or `"default"`; answers `true`, or `false` and the reason (unknown action or key, a key another action holds). Presentation only |
@@ -197,7 +197,7 @@ A copy taken after the simulation's tick: reading it cannot change the simulatio
 | `obl.game.selected()` | the selected object as `{id, kind, key, x, y, state}` (`kind`: `"building"`, `"guest"`, `"staff"`, `"scenery"`, `"vehicle"`, `"other"`), or `nil` |
 | `obl.game.hovered()` | the object under the cursor, the same way |
 
-`script_runtime_test` compares the tables of this section and the command list below with what the engine registers.
+`script_runtime_test` compares the tables of this section and the linked command reference with what the engine registers.
 
 ### Store
 A small key-value store per mod, `<game dir>/mod-data/<id>.json`, kept outside saves and outside the mod's directory, so
@@ -213,23 +213,7 @@ with the new value, for every setting whose value really changed. A script that 
 store. Settings sit in `openbeach.ini`, never in a save, and the simulation never reads them.
 
 ## Commands
-The commands a script may send are the GUI's ([commands.md](../../architecture/commands.md#command-set-format-version-1)), with
-the same fields and executor checks. Replays record them like any other command.
-
-| Command | Fields |
-|---|---|
-| `set-paused` | `paused` |
-| `resume-game` | |
-| `set-game-speed` | `level` |
-| `place-building` | `key x y dir` |
-| `place-scenery` | `key x y dir` |
-| `paint-surface` | `key x y` |
-
-A replay records a script's commands like the GUI's, so it plays back without the mod; playing a replay while a mod that sends
-commands is active fails, since during a replay the recording owns the input and the script's commands count as ignored.
-
-Selecting an object, opening a panel and the build tool's preview are not commands: they change no world state, and come as
-calls of their own (`obl.gui`).
+See [presentation script commands](script-commands.md) for the fields, executor checks and replay rules.
 
 ## Interpreter
 Lua 5.4.9 (MIT), fetched by CMake from lua.org with a pinned SHA-256 (`cmake/lua.cmake`, like zlib) and compiled as C++, so a
@@ -249,6 +233,8 @@ update, consumed keys and buttons hidden from the game, made-up clicks, the scri
 scope check, `packs`, the API version, `takes_over`. Game tests on L0 with the test mods of `tests/mods/`:
 - `tests/l0_mod_script.txt` (`l0_script`): the script sets the game speed; `tests/replay_l0_mod_script.txt` plays back, without
   the mod, the replay `l0_mod_script.record.txt` recorded with it;
+- `tests/replays/l0_mod_script_commands.record.txt` (`l0_script_commands`): the script calls for repair and hires a cleaner;
+  `tests/replay_l0_mod_script_commands.txt` checks the same world hashes with the mod disabled;
 - `tests/l0_mod_settings.txt` (`l0_settings`): settings and `on_setting`;
 - `tests/l0_mod_script_touch.txt` (`l0_touch`): taking over `input.touch` turns a tap into a right click; the mod fails on purpose
   and a tap is a left click again;
