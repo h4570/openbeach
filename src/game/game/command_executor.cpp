@@ -1,5 +1,6 @@
 #include "game/ui/gui_action_entries.h"
 #include "formats/mod_pack.h"
+#include "game/world/object_params.h"
 #include "game/world/world_script.h"
 #include "core/ascii_case.h"
 #include "game/objects/building_events_state.h"
@@ -506,6 +507,15 @@ CommandResult Apply(const ModAction& c)
     context.value = c.value;
     if (!world::DispatchModWorldEventTo(*GetWorld(), c.mod, world_script::WorldEvent::ModAction, context))
         return Reject("the mod has no world script");
+    return kApplied;
+}
+
+// A player's change of a mod parameter of one object (`object_params`): see object_params::Set for the checks.
+CommandResult Apply(const SetObjectParam& c)
+{
+    object::Base* object = ObjectById(c.object);
+    if (!object) return Reject("no such object id");
+    if (const char* reason = object_params::Set(*object, c.mod, c.key, c.value, true)) return Reject(reason);
     return kApplied;
 }
 

@@ -246,6 +246,8 @@ public:
     virtual ScriptData QueryStaff() { return {}; }
     // The shared variable `ModVar.<mod>.<name>` of a world mod; nil when no world mod has set it.
     virtual ScriptData QueryModVar(const std::string& /*mod*/, const std::string& /*name*/) { return {}; }
+    // The value of the mod parameter `key` (`object_params`) of one object; nil when the object or the declaration does not exist.
+    virtual ScriptData QueryObjectParam(uint32_t /*object*/, const std::string& /*mod*/, const std::string& /*key*/) { return {}; }
 };
 
 struct ScriptLimits {

@@ -115,6 +115,7 @@ std::vector<Command> Samples()
             SetRepGuestTime{9, 0.3f},
             SetSecurityHarshness{9, 0.3f},
             ModAction{"l0_loan", "loan", -2},
+            SetObjectParam{9, "l0_object_params", "mode", -2},
     };
 }
 

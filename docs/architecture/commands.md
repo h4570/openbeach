@@ -65,6 +65,7 @@ complete (below); object dialog controls use typed commands (`command_controls.h
 | `break-object` | `object` | `BreakObject` (sets `Entity::m_bDebugBreak`) | object exists |
 | `set-game-speed` | `level` | speed buttons: `GAME_GAME_SPEED` -> `World_SetGameSpeedLevel` | level 0..2 |
 | `mod-action` | `mod action value` | a button with `ModWorld:<mod>.<action>=<value>` (GUI patch), Lua `obl.command`, a test script | `mod` an active world mod, `action` declared in its `world_actions`, `value` within the declared `min`..`max`, the mod has a world script; then its `OnEvent ModAction <action>` blocks run (experimental, [world-scripts.md](../modding/reference/world-scripts.md#player-actions-mod-action)) |
+| `set-object-param` | `object mod key value` | a UI control of a mod (Lua `obl.command`), a test script | `object` exists, `mod` an active world mod that declares `key` in `object_params` for the object's building, staff or guest type, the parameter is not script-only (`"player": false`), `value` within its `min`..`max` (experimental, [object-scripts.md](../modding/reference/object-scripts.md#object-parameters)) |
 | `set-paused` | `paused` | pause key, `ClosePause` (`World::m_bPaused`) | none |
 | `set-repair-interval` | `object value` | `BUILDING_REPAIRINTERVAL` | building in its own dialog state; integer 0..999 (0 becomes 1 in the setter) |
 | `set-beer-strength` / `set-beer-price` | `object value` | `BEER_STRENGTH` / `BUILDING_BEERPRICE` | building in its own dialog state; strength 0..1, price 0..999.99 |

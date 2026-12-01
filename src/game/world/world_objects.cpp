@@ -9,6 +9,7 @@
 #include "game/objects/object_building.h"
 #include "game/world/world_objects_logic.h"
 #include "game/world/world_script.h"
+#include "game/world/world_script_host.h"
 #include "game/objects/building_methods.h"
 
 #include <cstdint>
@@ -37,7 +38,11 @@ public:
     void Update(object::Base& object) { object.Update(); }
     void OnObjectDeleting(object::Base& object) { NotifyObjectDeletingEntry(&m_world, &object); }
     void OnExitState(object::Base& object) { object.OnExitState(); }
-    void DeleteObject(uint32_t id) { m_world.m_objectManager->DeleteObject(id); }
+    void DeleteObject(uint32_t id)
+    {
+        m_world.m_objectManager->DeleteObject(id);
+        if (m_world.m_worldScriptHost) m_world.m_worldScriptHost->ForgetObjectParams(id);
+    }
     void RefreshDialogs() { game::GetGuiManager()->RefreshAllDialogs(); }
 
     void CloseDialog(object::Base& object) { game::GetGuiManager()->CloseDialogByProvider(&object); }

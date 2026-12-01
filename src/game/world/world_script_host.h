@@ -129,6 +129,37 @@ public:
         return it == modIt->second.end() ? 0 : it->second;
     }
 
+    // Mod parameters of objects (`object_params` in mod.json), by object id then (mod id, key). Sparse: only a value that differs from the
+    // parameter's default is stored, so a world without such mods holds nothing and saves and hashes as before.
+    using ObjectParamMap = std::map<uint32_t, std::map<std::pair<std::string, std::string>, int32_t>>;
+    const ObjectParamMap& ObjectParams() const { return m_objectParams; }
+    int32_t ObjectParam(uint32_t object, const std::string& mod, const std::string& key, int32_t initial) const
+    {
+        const auto objectIt = m_objectParams.find(object);
+        if (objectIt == m_objectParams.end()) return initial;
+        const auto it = objectIt->second.find({mod, key});
+        return it == objectIt->second.end() ? initial : it->second;
+    }
+    // Stores `value`, or forgets the entry when it equals `initial`.
+    void SetObjectParam(uint32_t object, const std::string& mod, const std::string& key, int32_t value, int32_t initial)
+    {
+        if (value != initial) {
+            m_objectParams[object][{mod, key}] = value;
+            return;
+        }
+        const auto objectIt = m_objectParams.find(object);
+        if (objectIt == m_objectParams.end()) return;
+        objectIt->second.erase({mod, key});
+        if (objectIt->second.empty()) m_objectParams.erase(objectIt);
+    }
+    // A saved value, kept as it is: it differed from the default when it was saved.
+    void RestoreObjectParam(uint32_t object, const std::string& mod, const std::string& key, int32_t value)
+    {
+        m_objectParams[object][{mod, key}] = value;
+    }
+    void ForgetObjectParams(uint32_t object) { m_objectParams.erase(object); }
+    void ClearObjectParams() { m_objectParams.clear(); }
+
     size_t ScriptProgramCount() const { return m_objectScripts.size(); }
     const std::string& ScriptProgramName(size_t i) const { return m_objectScripts[i].name; }
     script::ScriptProgram& ScriptProgramAt(size_t i) const { return *m_objectScripts[i].script; }
@@ -158,6 +189,7 @@ private:
     std::vector<world_script::ModWorldScript> m_modWorldScripts;
     SharedModVarMap m_sharedModVars;
     ModOptionMap m_modOptions;
+    ObjectParamMap m_objectParams;
 };
 
 } // namespace obl::world_script_host

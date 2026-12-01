@@ -1,0 +1,14 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_object_params",
+  "title": "L0 object parameters",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "world",
+  "object_params": [
+    { "object": "building:param_booth", "key": "mode", "min": 0, "max": 2, "default": 0 },
+    { "object": "building:param_booth", "key": "rounds", "min": 0, "max": 100000, "player": false },
+    { "object": "staff:param_worker", "key": "experience", "min": 0, "max": 50, "player": false }
+  ]
+}

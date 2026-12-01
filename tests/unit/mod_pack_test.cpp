@@ -576,6 +576,52 @@ OBL_TEST_CASE("mod_pack.a_world_mod_declares_world_actions_with_integer_ranges")
     refused("w_presentation", "\"scope\":\"presentation\",\"world_actions\":[{\"id\":\"a\",\"min\":0,\"max\":1}]", "world mod");
 }
 
+OBL_TEST_CASE("mod_pack.a_world_mod_declares_object_params_with_bounds_defaults_and_script_only_flags")
+{
+    test::TempPath game("mod-object-params");
+    const std::string fields = "\"pack\":\"l0\",";
+    WriteManifest(game.path, "params",
+            fields +
+                    "\"object_params\":[{\"object\":\"building:stage\",\"key\":\"mode\",\"min\":0,\"max\":2},"
+                    "{\"object\":\"staff:worker\",\"key\":\"experience\",\"min\":-5,\"max\":50,\"default\":3,\"player\":false},"
+                    "{\"object\":\"guest:rider\",\"key\":\"rides\",\"min\":1,\"max\":9}]");
+    std::vector<mod_pack::ActiveMod> mods;
+    std::string error;
+    std::vector<std::string> list = {"params"};
+    OBL_REQUIRE(mod_pack::CheckActive(game.path, "l0", list, mods, error));
+    const auto& params = mods[0].manifest.objectParams;
+    OBL_REQUIRE(params.size() == 3);
+    OBL_CHECK(params[0].kind == "building" && params[0].type == "stage" && params[0].key == "mode");
+    OBL_CHECK(params[0].min == 0 && params[0].max == 2 && params[0].initial == 0 && params[0].player);
+    OBL_CHECK(params[1].kind == "staff" && params[1].min == -5 && params[1].initial == 3 && !params[1].player);
+    OBL_CHECK(params[2].initial == 1); // zero is outside 1..9, so the default is the nearest value in range
+
+    // The command takes a value in range for a player parameter only; scripts may change both.
+    OBL_CHECK(mod_pack::CheckObjectParamValue(params[0], 2, true) == nullptr);
+    OBL_CHECK(mod_pack::CheckObjectParamValue(params[0], 3, true) != nullptr);
+    OBL_CHECK(mod_pack::CheckObjectParamValue(params[0], -1, false) != nullptr);
+    OBL_CHECK(mod_pack::CheckObjectParamValue(params[0], 4294967296LL, false) != nullptr);
+    OBL_CHECK(mod_pack::CheckObjectParamValue(params[1], 7, true) != nullptr);
+    OBL_CHECK(mod_pack::CheckObjectParamValue(params[1], 7, false) == nullptr);
+
+    const auto refused = [&](const std::string& id, const std::string& extra, const std::string& part) {
+        WriteManifest(game.path, id, fields + extra);
+        OBL_CHECK(!Accepted(game.path, "l0", id, error) && error.find(part) != std::string::npos);
+    };
+    const std::string base = "{\"object\":\"building:a\",\"key\":\"k\",\"min\":0,\"max\":2";
+    refused("p_twice", "\"object_params\":[" + base + "}," + base + "}]", "listed twice");
+    refused("p_kind", "\"object_params\":[{\"object\":\"scenery:a\",\"key\":\"k\",\"min\":0,\"max\":2}]", "building:<key>");
+    refused("p_type", "\"object_params\":[{\"object\":\"building:\",\"key\":\"k\",\"min\":0,\"max\":2}]", "building:<key>");
+    refused("p_key", "\"object_params\":[{\"object\":\"building:a\",\"key\":\"K k\",\"min\":0,\"max\":2}]", "lowercase");
+    refused("p_order", "\"object_params\":[{\"object\":\"building:a\",\"key\":\"k\",\"min\":3,\"max\":2}]", "above");
+    refused("p_float", "\"object_params\":[{\"object\":\"building:a\",\"key\":\"k\",\"min\":0,\"max\":1.5}]", "32-bit integer");
+    refused("p_big", "\"object_params\":[{\"object\":\"building:a\",\"key\":\"k\",\"min\":0,\"max\":4294967296}]", "32-bit integer");
+    refused("p_default", "\"object_params\":[" + base + ",\"default\":5}]", "outside min..max");
+    refused("p_player", "\"object_params\":[" + base + ",\"player\":1}]", "true or false");
+    refused("p_list", "\"object_params\":{}", "object_params");
+    refused("p_presentation", "\"scope\":\"presentation\",\"object_params\":[" + base + "}]", "world mod");
+}
+
 OBL_TEST_CASE("mod_pack.a_mod_declares_actions_and_bindings_and_may_take_over_an_engine_action")
 {
     test::TempPath game("mod-actions");

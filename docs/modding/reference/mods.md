@@ -52,6 +52,8 @@ Players install it from the [Mods screen](../players/mods-screen.md#installing-a
   `{ "id": "loan", "min": 1, "max": 3 }` (id: lowercase letters, digits, `_`; `min` and `max` are 32-bit integers, `min` at most
   `max`; at most 64, none listed twice). The `mod-action` command names one, and a GUI patch button can submit it, see
   [world-scripts.md](world-scripts.md#player-actions-mod-action).
+- `object_params` (optional, world mods only; **experimental**): integer parameters a mod adds to the objects of a building, staff or guest
+  type, see [object-scripts.md](object-scripts.md#object-parameters).
 
 ## Settings
 A mod lists the choices it offers the player in `settings`, at most 32. Every entry has an `id` (lowercase letters, digits, `_`

@@ -12,6 +12,8 @@
 #include "game/objects/object_guest.h"
 #include "game/objects/object_manager_state.h"
 #include "game/objects/object_staff.h"
+#include "game/objects/object_registry_api.h"
+#include "game/world/object_params.h"
 #include "game/world/world_queries.h"
 #include "game/world/world_script_host.h"
 #include "game/world/world_state.h"
@@ -19,6 +21,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <optional>
 
 namespace obl::mods {
 
@@ -295,6 +298,16 @@ ScriptData QueryModVar(const std::string& mod, const std::string& name)
     const auto varIt = modIt->second.find(name);
     if (varIt == modIt->second.end()) return {};
     return D::Number(varIt->second);
+}
+
+ScriptData QueryObjectParam(uint32_t object, const std::string& mod, const std::string& key)
+{
+    const object::Manager* manager = game::GetObjectManager();
+    if (!manager) return {};
+    const object::Base* found = object::object_manager::ObjectById(const_cast<object::Manager*>(manager), object);
+    if (!found) return {};
+    const std::optional<int32_t> value = object_params::Get(*found, mod, key);
+    return value ? D::Number(*value) : D();
 }
 
 } // namespace obl::mods

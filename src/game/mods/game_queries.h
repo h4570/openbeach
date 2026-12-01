@@ -16,5 +16,6 @@ ScriptData QueryGuests(const GuestQuery& query);
 ScriptData QueryGuest(uint32_t id);
 ScriptData QueryStaff();
 ScriptData QueryModVar(const std::string& mod, const std::string& name);
+ScriptData QueryObjectParam(uint32_t object, const std::string& mod, const std::string& key);
 
 } // namespace obl::mods

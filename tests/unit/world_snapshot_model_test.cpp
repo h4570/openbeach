@@ -1,6 +1,7 @@
 #include "game/weather/weather_state.h"
 #include "game/messages/message_state.h"
 #include "game/world/world_state.h"
+#include "game/world/world_script_host.h"
 #include "game/objects/building_queue_state.h"
 #include "game/objects/object_moving.h"
 #include "game/objects/object_guest.h"
@@ -133,6 +134,39 @@ OBL_TEST_CASE("world_snapshot_model.world_fields")
     ws::EmitWorldFields(normalized, *world, 2);
     normalized.Normalize();
     OBL_CHECK_EQ(normalized.Text(), text);
+}
+
+namespace {
+struct HostEnv {
+    void SetHost(obl::world_script_host::WorldScriptHost*) {}
+};
+} // namespace
+
+OBL_TEST_CASE("world_snapshot_model.object_params_enter_the_hash_only_when_present")
+{
+    auto world = std::make_unique<world_data::World>();
+    HostEnv env;
+    obl::world_script_host::WorldScriptHost host(env);
+    world->m_worldScriptHost.reset(&host);
+    WorldSnapshot without;
+    ws::EmitWorldFields(without, *world, 2);
+    OBL_CHECK(without.Text().find("ObjectParams") == std::string::npos);
+    // A value that differs from the default is hashed with its object, mod and key.
+    host.SetObjectParam(5, "mod", "mode", 2, 0);
+    WorldSnapshot with;
+    ws::EmitWorldFields(with, *world, 2);
+    OBL_CHECK(with.Text().find("ObjectParams") != std::string::npos);
+    OBL_CHECK(with.Text() != without.Text());
+    host.SetObjectParam(5, "mod", "mode", 1, 0);
+    WorldSnapshot other;
+    ws::EmitWorldFields(other, *world, 2);
+    OBL_CHECK(other.Text() != with.Text());
+    // Setting the default again forgets the entry, so the world hashes as one that never had a parameter.
+    host.SetObjectParam(5, "mod", "mode", 0, 0);
+    WorldSnapshot again;
+    ws::EmitWorldFields(again, *world, 2);
+    OBL_CHECK_EQ(again.Text(), without.Text());
+    world->m_worldScriptHost.release();
 }
 
 OBL_TEST_CASE("world_snapshot_model.first_difference")

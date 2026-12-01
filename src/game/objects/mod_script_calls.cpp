@@ -10,8 +10,10 @@
 #include "game/objects/guest.h"
 #include "game/objects/object_guest.h"
 #include "game/objects/object_registry_api.h"
+#include "game/objects/object_staff.h"
 #include "game/objects/script_text.h"
 #include "game/objects/script_value_convert.h"
+#include "game/world/object_params.h"
 #include "game/tables/world_params_leaves.h"
 #include "game/tables/world_params_tables.h"
 #include "game/ui/map_view.h"
@@ -22,6 +24,7 @@
 #include <bit>
 #include <cmath>
 #include <cstring>
+#include <optional>
 
 namespace obl::mod_script {
 namespace {
@@ -288,6 +291,58 @@ std::string SendNearby(Base& self, Registers& r)
     return {};
 }
 
+// The object a mod parameter call names: -1 is the calling object itself.
+Base* ParamTarget(Base& object, const script::ScriptValue& value)
+{
+    if (Number(value) == -1.0) return &object;
+    return Find(Number(value));
+}
+
+// Arg2 is the mod id and Arg3 the parameter key.
+std::string ParamNames(const Registers& r, std::string& mod, std::string& key)
+{
+    const char* modText = Text(r.arg[1]);
+    if (!modText || !*modText) return "Arg2 must be the id of the mod that declares the parameter";
+    const char* keyText = Text(r.arg[2]);
+    if (!keyText || !*keyText) return "Arg3 must be the key of the parameter";
+    mod = modText;
+    key = keyText;
+    return {};
+}
+
+std::string GetObjectParam(Base& object, Registers& r)
+{
+    const Base* target = ParamTarget(object, r.arg[0]);
+    if (!target) return "Arg1 is not an object (-1 is the object itself)";
+    std::string mod, key;
+    if (std::string error = ParamNames(r, mod, key); !error.empty()) return error;
+    const std::optional<int32_t> value = object_params::Get(*target, mod, key);
+    if (!value) return "the mod \"" + mod + "\" declares no parameter \"" + key + "\" for that object";
+    r.result = Int(*value);
+    return {};
+}
+
+// A script changes its own object's parameters and, for staff, those of the home building.
+std::string SetObjectParam(Base& object, Registers& r)
+{
+    Base* target = ParamTarget(object, r.arg[0]);
+    if (!target) return "Arg1 is not an object (-1 is the object itself)";
+    if (target != &object) {
+        std::string_view kind, type;
+        const bool isHome = object_params::KindAndType(object, kind, type) && kind == "staff" &&
+                static_cast<int64_t>(static_cast<const object::Staff&>(object).m_HomeID) == static_cast<int64_t>(target->m_id);
+        if (!isHome) return "Arg1 must be -1 (the object itself) or the home building of a staff member";
+    }
+    std::string mod, key;
+    if (std::string error = ParamNames(r, mod, key); !error.empty()) return error;
+    const double value = Number(r.arg[3]);
+    if (!std::isfinite(value) || value != std::floor(value) || value < -2147483648.0 || value > 2147483647.0)
+        return "Arg4 must be a whole number";
+    if (const char* reason = object_params::Set(*target, mod, key, static_cast<int64_t>(value), false))
+        return std::string("Arg4: ") + reason;
+    return {};
+}
+
 std::string EndBuildingUse(Base& object)
 {
     if (object.m_type != object::ObjectType::Guest) return "can only be called by a guest";
@@ -346,6 +401,8 @@ std::string Call(Base& self, int32_t id, Registers& registers)
     case kGetGuestDesire: return GetGuestDesire(registers);
     case kEndBuildingUse: return EndBuildingUse(self);
     case kEndGuestTakeover: return EndGuestTakeover(self);
+    case kGetObjectParam: return GetObjectParam(self, registers);
+    case kSetObjectParam: return SetObjectParam(self, registers);
     default: return "unknown function";
     }
 }

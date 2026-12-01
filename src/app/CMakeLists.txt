@@ -217,6 +217,8 @@ add_library(openbeach OBJECT
     ../game/world/world_script.cpp
     ../game/world/world_script_effects.cpp
     ../game/world/world_script_effects.h
+    ../game/world/object_params.cpp
+    ../game/world/object_params.h
     ../game/world/world_script_machine.cpp
     ../game/cleaning/cleaning_manager.cpp
     ../game/cleaning/cleaning_manager.h

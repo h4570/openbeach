@@ -1,0 +1,10 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "PARAM_BOOTH": "Param Booth",
+    "BUILDING_NAME_PARAM_BOOTH": "Param Booth",
+    "BUILD_TIPTEXT_PARAM_BOOTH": "Param Booth",
+    "PARAM_WORKER": "Param Waiter"
+  }
+}

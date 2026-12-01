@@ -75,6 +75,7 @@ list(REMOVE_ITEM COMMON_SOURCES
     # The game side of the presentation scripts submits into the game loop, reads the world and draws into the renderer, which
     # the units do not link.
     ${REPO}/src/game/mods/dev_mode.cpp
+    ${REPO}/src/game/mods/game_queries.cpp
     ${REPO}/src/game/mods/game_snapshot.cpp
     ${REPO}/src/game/mods/overlay_draw.cpp
     ${REPO}/src/game/mods/presentation_scripts.cpp
@@ -186,6 +187,7 @@ list(REMOVE_ITEM COMMON_SOURCES
     ${REPO}/src/game/world/world_control.cpp
     ${REPO}/src/game/world/world_script.cpp
     ${REPO}/src/game/world/world_script_effects.cpp
+    ${REPO}/src/game/world/object_params.cpp
     ${REPO}/src/game/events/event_manager.cpp)
 # Object runtime; these implementations build into the game hosts.
 list(REMOVE_ITEM COMMON_SOURCES

@@ -1,0 +1,10 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_object_params_ui",
+  "title": "L0 object parameters control",
+  "mod_version": "1.0.0",
+  "packs": ["l0"],
+  "scope": "presentation",
+  "api": 1
+}

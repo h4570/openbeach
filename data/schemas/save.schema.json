@@ -392,6 +392,35 @@
               "$ref": "#/$defs/i32"
             }
           }
+        },
+        "object_params": {
+          "description": "Mod parameters (object_params in mod.json) of objects that differ from the parameter's default. Absent when no object holds one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "object": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "mod": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "value": {
+                "$ref": "#/$defs/i32"
+              }
+            },
+            "required": [
+              "object",
+              "mod",
+              "key",
+              "value"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
