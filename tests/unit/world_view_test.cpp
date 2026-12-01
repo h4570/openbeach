@@ -94,6 +94,7 @@ struct Env {
     void ResetViewport() { Log("reset"); }
     void DrawSea() { Log("sea"); }
     void DarkenByDepth() { Log("darken"); }
+    void PrefetchSprites(const object::Manager&) { Log("prefetch"); }
     void DrawObjects(void** list, int count, uint32_t arg)
     {
         Log("objects " + std::to_string(reinterpret_cast<uintptr_t>(list) != 0) + " n" + std::to_string(count) + " a" +
@@ -311,12 +312,12 @@ OBL_TEST_CASE("world_view.draw_sequences_the_three_lists_and_the_rain")
     f.state.m_drawObjectsArg = 1;
     Env env;
     Draw(*f.world, f.state, env);
-    OBL_CHECK(Is(env, {"reset", "sea", "objects 1 n3 a1", "objects 1 n7 a1", "objects 1 n5 a1", "drawrain"}));
+    OBL_CHECK(Is(env, {"reset", "sea", "prefetch", "objects 1 n3 a1", "objects 1 n7 a1", "objects 1 n5 a1", "drawrain"}));
     env.calls.clear();
     f.state.m_darkenByDepth = 1;
     Draw(*f.world, f.state, env);
-    OBL_CHECK_EQ(env.calls.size(), 7u);
-    OBL_CHECK_EQ(env.calls[5], "darken");
+    OBL_CHECK_EQ(env.calls.size(), 8u);
+    OBL_CHECK_EQ(env.calls[6], "darken");
     env.calls.clear();
     DrawObjectOverlays(*f.world, env);
     OBL_CHECK(Is(env, {"surface0", "visible1", "moving1", "render n3", "render n7", "render n5", "moving0", "visible0"}));

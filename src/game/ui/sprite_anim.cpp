@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstring>
@@ -123,16 +124,19 @@ void LoadDirection(Anim* a, int d)
 }
 
 // ---- background decoding ---------------------------------------------------------------------------------------------------------
-// Decoding an animation's sheet takes the handheld's A53 150-375 ms, and GetFrame does it in the frame that first draws the animation
-// (the directions of a guest's animation share one sheet, so each new direction decodes it again). With EnableSpritePrefetch a worker
-// thread decodes whole animations ahead of time: those of objects just outside the view (map_view_culling.cpp) and the other
-// directions of one that just loaded. GetFrame takes the prepared frames, waits for an animation the worker is decoding, and otherwise
-// loads as before. The frames are byte for byte those of the inline load (sprite_pack::SliceFrames).
+// Decoding an animation's sheet takes the handheld's A53 150-375 ms, and GetFrame does it in the frame that first draws it (the
+// directions of a guest's animation share one sheet, so each new direction decodes it again). With EnableSpritePrefetch worker
+// threads decode whole animations ahead of time. The queue holds first the cold animations of the frame about to draw (the workers
+// then decode them alongside the game's thread), then those near the view or ahead of the camera and the other directions of one
+// that just loaded; the warm lane holds the rest of the map, decoded while nothing nearer waits. GetFrame takes the prepared
+// frames, waits for an animation a worker is decoding, and otherwise loads as before. The frames are byte for byte those of the
+// inline load (sprite_pack::SliceFrames).
 struct Prepared {
     std::vector<uint8_t> data; // every unique frame, base 0
     std::vector<uint32_t> offsets;
     std::string error;
     std::chrono::steady_clock::time_point done;
+    bool warm = false; // speculative: the first to go when the cache is full
 };
 
 // A copy of what the decode needs: the job never touches g_anims, which the game's thread may grow or the exit may free meanwhile.
@@ -140,31 +144,55 @@ struct Job {
     uint32_t index; // SpriteAnim::m_dataOffset
     sprite_pack::Anim anim;
     std::filesystem::path directory;
+    bool warm = false;
 };
 
 struct Prefetch {
     std::mutex mutex;
     std::condition_variable wake, decoded;
-    std::deque<Job> queue;
+    std::deque<Job> queue; // the animations of the frame being drawn at the front, the near ones behind
+    std::deque<Job> warm;
     std::unordered_set<uint32_t> pending; // queued or being decoded
+    std::unordered_set<uint32_t> decoding;
     std::unordered_map<uint32_t, Prepared> results;
     size_t resultBytes = 0;
-    uint32_t decoding = UINT32_MAX;
 };
 
-// Prepared frames that nothing drew yet; beyond the cap the oldest go. The browser's wasm heap is the tighter one, so it keeps less.
+// Prepared frames that nothing drew yet; beyond the cap the oldest go, speculative ones first. Warm jobs start only while an eighth
+// of it is free for the near ones, so a map larger than the cache does not decode the same sheets over and over (the large
+// converted parks warm about 50 MB). The browser's wasm heap is the tighter one, so it keeps less.
 constexpr size_t kPreparedBytes = 64u << 20;
 constexpr size_t kPreparedBytesIdle = 32u << 20;
+constexpr size_t kMaxWorkers = 3; // one core stays with the game's thread
 bool g_prefetch; // set once by EnableSpritePrefetch, on the game's thread
 bool g_idleMode; // no worker thread (the browser has none): PumpSpritePrefetch drains the queue on the game's thread
+std::atomic<uint64_t> g_drawnJobs, g_warmJobs; // for SpritePrefetchCounts
+
+// The visible animations still to decode, kept between frames for the capacity.
+std::vector<const SpriteAnim*>& Cold()
+{
+    static std::vector<const SpriteAnim*> cold;
+    return cold;
+}
+
+size_t PreparedCap()
+{
+    return g_idleMode ? kPreparedBytesIdle : kPreparedBytes;
+}
+
+// Warm jobs start only below this, so an eighth of the cap stays for the near ones.
+size_t WarmCap()
+{
+    return PreparedCap() - PreparedCap() / 8;
+}
 
 Prefetch& Prefetching()
 {
-    static Prefetch* prefetch = new Prefetch; // never destroyed: the worker may still wait on it while the process exits
+    static Prefetch* prefetch = new Prefetch; // never destroyed: the workers may still wait on it while the process exits
     return *prefetch;
 }
 
-// Decodes one job; runs on the worker, or on the game's thread in the idle mode.
+// Decodes one job; runs on a worker, or on the game's thread in the idle mode.
 Prepared Decode(const Job& job)
 {
     Prepared prepared;
@@ -174,20 +202,39 @@ Prepared Decode(const Job& job)
         sprite_pack::EncodeFrames(job.directory, job.anim, 0, job.anim.uniqueFrames, 0, prepared.data, prepared.offsets, prepared.error);
     }
     prepared.done = std::chrono::steady_clock::now();
+    prepared.warm = job.warm;
     return prepared;
 }
 
-// Files the result of job `index` and drops the oldest prepared frames beyond the cap. The caller holds pf.mutex.
+// Takes the next job, Visible and Near before Warm; false when none may start. The caller holds pf.mutex.
+bool NextJob(Prefetch& pf, Job& job)
+{
+    std::deque<Job>* lane = nullptr;
+    if (!pf.queue.empty())
+        lane = &pf.queue;
+    else if (!pf.warm.empty() && pf.resultBytes < WarmCap())
+        lane = &pf.warm;
+    if (!lane) return false;
+    job = std::move(lane->front());
+    lane->pop_front();
+    pf.decoding.insert(job.index);
+    return true;
+}
+
+// Files the result of job `index` and drops the oldest prepared frames beyond the cap, speculative ones first. The caller holds
+// pf.mutex.
 void Store(Prefetch& pf, uint32_t index, Prepared&& prepared)
 {
-    pf.decoding = UINT32_MAX;
+    pf.decoding.erase(index);
     pf.pending.erase(index);
     pf.resultBytes += prepared.data.size();
     pf.results[index] = std::move(prepared);
-    while (pf.resultBytes > (g_idleMode ? kPreparedBytesIdle : kPreparedBytes) && pf.results.size() > 1) {
+    while (pf.resultBytes > PreparedCap() && pf.results.size() > 1) {
         auto oldest = pf.results.begin();
-        for (auto it = pf.results.begin(); it != pf.results.end(); ++it)
-            if (it->second.done < oldest->second.done) oldest = it;
+        for (auto it = pf.results.begin(); it != pf.results.end(); ++it) {
+            const Prepared &candidate = it->second, &current = oldest->second;
+            if (candidate.warm != current.warm ? candidate.warm : candidate.done < current.done) oldest = it;
+        }
         pf.resultBytes -= oldest->second.data.size();
         pf.results.erase(oldest);
     }
@@ -199,10 +246,8 @@ void PrefetchWorker()
     Prefetch& pf = Prefetching();
     std::unique_lock lock(pf.mutex);
     for (;;) {
-        pf.wake.wait(lock, [&] { return !pf.queue.empty(); });
-        const Job job = std::move(pf.queue.front());
-        pf.queue.pop_front();
-        pf.decoding = job.index;
+        Job job;
+        pf.wake.wait(lock, [&] { return NextJob(pf, job); });
         lock.unlock();
         Prepared prepared = Decode(job);
         lock.lock();
@@ -220,55 +265,122 @@ bool Complete(const Anim* a)
     return true;
 }
 
-// Queues `a` for the worker unless it is loaded whole, prepared or queued already.
-void Request(const Anim* a)
+// Where a request goes: Drawn jobs to the front of the queue, so the one drawn last starts first and the workers meet the game's
+// thread, which draws from the other end, in the middle.
+enum class Lane { Drawn, Near, Warm };
+
+// Files `job` in `lane`. The caller holds pf.mutex.
+void Enqueue(Prefetch& pf, Job&& job, Lane lane)
 {
-    if (!g_prefetch || a->m_dataOffset >= g_anims.size()) return;
-    const PackAnim& p = *g_anims[a->m_dataOffset];
-    if (p.metadataOnly || Complete(a)) return;
-    Prefetch& pf = Prefetching();
-    {
-        std::lock_guard lock(pf.mutex);
-        if (pf.pending.count(a->m_dataOffset) || pf.results.count(a->m_dataOffset)) return;
-        pf.pending.insert(a->m_dataOffset);
-        pf.queue.push_back({a->m_dataOffset, p.anim, g_spritesDirectory});
+    job.warm = lane == Lane::Warm;
+    if (lane == Lane::Warm) {
+        pf.warm.push_back(std::move(job));
+        g_warmJobs.fetch_add(1, std::memory_order_relaxed);
+    } else if (lane == Lane::Drawn) {
+        pf.queue.push_front(std::move(job));
+    } else {
+        pf.queue.push_back(std::move(job));
     }
-    pf.wake.notify_one();
 }
 
-// The prepared frames of `a`, waiting while the worker decodes them; false when they are not prepared (queued only, or never asked).
+// Takes the queued job of `index` out of `queue`; false when it is not there.
+bool Dequeue(std::deque<Job>& queue, uint32_t index, Job& job)
+{
+    const auto it = std::find_if(queue.begin(), queue.end(), [&](const Job& queued) { return queued.index == index; });
+    if (it == queue.end()) return false;
+    job = std::move(*it);
+    queue.erase(it);
+    return true;
+}
+
+// Whether `a` has frames left to decode and no worker holds or decodes them. The caller holds pf.mutex.
+bool Wanted(const Prefetch& pf, const Anim* a)
+{
+    if (a->m_dataOffset >= g_anims.size() || g_anims[a->m_dataOffset]->metadataOnly || Complete(a)) return false;
+    return !pf.results.count(a->m_dataOffset) && !pf.decoding.count(a->m_dataOffset);
+}
+
+// Queues `a` in `lane` unless it is loaded whole, prepared or being decoded; a nearer request moves a queued job up. Returns
+// whether a worker may have a new job. The caller holds pf.mutex.
+bool Request(Prefetch& pf, const Anim* a, Lane lane)
+{
+    if (!Wanted(pf, a)) return false;
+    const uint32_t index = a->m_dataOffset;
+    if (pf.pending.insert(index).second) {
+        Enqueue(pf, {index, g_anims[index]->anim, g_spritesDirectory}, lane);
+        return true;
+    }
+    Job job;
+    if (lane == Lane::Warm) return false;
+    if (!Dequeue(pf.warm, index, job) && !(lane == Lane::Drawn && Dequeue(pf.queue, index, job))) return false;
+    Enqueue(pf, std::move(job), lane);
+    return true;
+}
+
+// Wakes a worker only for a new job: the map's objects ask every frame, and a futile wake-up makes the worker take the mutex
+// from the game's thread (on Linux each one is a futex hand-over).
+void Request(const Anim* a, Lane lane)
+{
+    if (!g_prefetch) return;
+    if (a->m_dataOffset < g_anims.size() && Complete(a)) return; // the common case, without the lock
+    Prefetch& pf = Prefetching();
+    bool queued;
+    {
+        std::lock_guard lock(pf.mutex);
+        queued = Request(pf, a, lane);
+    }
+    if (queued) pf.wake.notify_one();
+}
+
+// Whether the room left by frames that went away lets warm jobs start again. The caller holds pf.mutex.
+bool WarmMayStart(const Prefetch& pf, size_t before)
+{
+    return !pf.warm.empty() && before >= WarmCap() && pf.resultBytes < WarmCap();
+}
+
+// The prepared frames of `a`, waiting while a worker decodes them; false when they are not prepared (queued only, or never asked).
 bool TakePrepared(const Anim* a, Prepared& out)
 {
     if (!g_prefetch) return false;
     Prefetch& pf = Prefetching();
     std::unique_lock lock(pf.mutex);
-    if (pf.decoding == a->m_dataOffset) {
+    if (pf.decoding.count(a->m_dataOffset)) {
         OBL_PROFILE_SCOPE("sprite.prefetch_wait");
-        pf.decoded.wait(lock, [&] { return pf.decoding != a->m_dataOffset; });
+        pf.decoded.wait(lock, [&] { return !pf.decoding.count(a->m_dataOffset); });
     }
     const auto it = pf.results.find(a->m_dataOffset);
     if (it == pf.results.end()) return false;
     out = std::move(it->second);
+    const size_t before = pf.resultBytes;
     pf.resultBytes -= out.data.size();
     pf.results.erase(it);
+    const bool wake = WarmMayStart(pf, before);
+    lock.unlock();
+    if (wake) pf.wake.notify_all();
     return true;
 }
 
-// Drops what the worker holds for `a` once the game's thread loaded it whole: a queued job would decode the sheet a second time,
+// Drops what the workers hold for `a` once the game's thread loaded it whole: a queued job would decode the sheet a second time,
 // and its frames would then wait for nothing until the cap pushed them out. A job being decoded runs on: its result serves the
 // next load of `a` after an unload, or the cap pushes it out.
 void Forget(const Anim* a)
 {
     if (!g_prefetch) return;
     Prefetch& pf = Prefetching();
-    std::lock_guard lock(pf.mutex);
+    std::unique_lock lock(pf.mutex);
     const uint32_t index = a->m_dataOffset;
-    if (pf.decoding != index && pf.pending.erase(index))
-        pf.queue.erase(
-                std::remove_if(pf.queue.begin(), pf.queue.end(), [&](const Job& job) { return job.index == index; }), pf.queue.end());
+    if (!pf.decoding.count(index) && pf.pending.erase(index)) {
+        Job job;
+        if (!Dequeue(pf.queue, index, job)) Dequeue(pf.warm, index, job);
+    }
     if (const auto it = pf.results.find(index); it != pf.results.end()) {
+        const size_t before = pf.resultBytes;
         pf.resultBytes -= it->second.data.size();
         pf.results.erase(it);
+        if (WarmMayStart(pf, before)) {
+            lock.unlock();
+            pf.wake.notify_all();
+        }
     }
 }
 
@@ -316,7 +428,7 @@ uint8_t* GetFrame(Anim* a, int frame, int d)
         if (Complete(a))
             Forget(a);
         else
-            Request(a);
+            Request(a, Lane::Near);
     }
     uint32_t offset = a->m_frameOffsets[a->m_frameIndices[d * a->m_frames + frame]];
     return a->m_allLoaded ? a->m_allData + offset : a->m_directionData[d] + (offset - a->m_directionOffsets[d]);
@@ -535,7 +647,10 @@ void EnableSpritePrefetch(PrefetchMode mode)
         g_idleMode = true;
         return;
     }
-    std::thread(PrefetchWorker).detach(); // runs for the rest of the process
+    // A camera jump reveals dozens of cold sheets at once, and one sheet decodes on one core.
+    const unsigned cores = std::thread::hardware_concurrency();
+    const size_t workers = std::clamp<size_t>(cores > 1 ? cores - 1 : 1, 1, kMaxWorkers);
+    for (size_t i = 0; i < workers; ++i) std::thread(PrefetchWorker).detach(); // they run for the rest of the process
 }
 
 void PumpSpritePrefetch(std::chrono::microseconds budget)
@@ -548,9 +663,7 @@ void PumpSpritePrefetch(std::chrono::microseconds budget)
         Job job;
         {
             std::lock_guard lock(pf.mutex);
-            if (pf.queue.empty()) return;
-            job = std::move(pf.queue.front());
-            pf.queue.pop_front();
+            if (!NextJob(pf, job)) return;
         }
         Prepared prepared = Decode(job);
         std::lock_guard lock(pf.mutex);
@@ -563,9 +676,64 @@ bool SpritePrefetchEnabled()
     return g_prefetch;
 }
 
-void PrefetchSpriteAnim(const ui::SpriteAnim* anim)
+bool SpritePrefetchNearDone()
 {
-    Request(anim);
+    if (!g_prefetch) return false;
+    Prefetch& pf = Prefetching();
+    std::lock_guard lock(pf.mutex);
+    return pf.queue.empty();
+}
+
+SpritePrefetchCounts GetSpritePrefetchCounts()
+{
+    return {g_drawnJobs.load(std::memory_order_relaxed), g_warmJobs.load(std::memory_order_relaxed)};
+}
+
+void PrefetchSpriteAnim(const ui::SpriteAnim* anim, PrefetchPriority priority)
+{
+    Request(anim, priority == PrefetchPriority::Warm ? Lane::Warm : Lane::Near);
+}
+
+void PrefetchVisibleSpriteAnims(std::span<const ui::SpriteAnim* const> anims)
+{
+    if (!g_prefetch) return;
+    std::vector<const Anim*>& cold = Cold();
+    cold.clear();
+    for (const Anim* a : anims)
+        // Many guests share an animation; the draw order stays.
+        if (a->m_dataOffset < g_anims.size() && !Complete(a) && std::find(cold.begin(), cold.end(), a) == cold.end()) cold.push_back(a);
+    if (cold.empty()) return;
+    Prefetch& pf = Prefetching();
+    size_t queued = 0;
+    bool wake = false;
+    {
+        std::lock_guard lock(pf.mutex);
+        if (g_idleMode) {
+            // Without workers, the planes this frame does not draw still decode after it.
+            for (const Anim* a : cold) wake |= Request(pf, a, Lane::Near);
+        } else {
+            // The largest sheet stays with the game's thread, which decodes it sooner than a worker (a worker decodes every
+            // direction) and would only wait for it; the others go to the workers. One cold animation alone stays inline.
+            const Anim* largest = nullptr;
+            uint64_t largestPixels = 0;
+            for (const Anim* a : cold) {
+                if (!Wanted(pf, a)) continue;
+                const sprite_pack::Anim& anim = g_anims[a->m_dataOffset]->anim;
+                const uint64_t pixels = static_cast<uint64_t>(anim.width) * anim.height * anim.uniqueFrames;
+                if (!largest || pixels > largestPixels) {
+                    largest = a;
+                    largestPixels = pixels;
+                }
+                ++queued;
+            }
+            if (queued < 2) return;
+            --queued;
+            for (const Anim* a : cold)
+                if (a != largest) wake |= Request(pf, a, Lane::Drawn);
+        }
+    }
+    g_drawnJobs.fetch_add(queued, std::memory_order_relaxed);
+    if (wake) pf.wake.notify_all();
 }
 
 bool ConfigureSpriteAnimations(const std::filesystem::path& gameDirectory)

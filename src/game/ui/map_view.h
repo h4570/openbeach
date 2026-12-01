@@ -10,7 +10,8 @@
 
 namespace obl::object {
 struct Base;
-}
+struct Manager;
+} // namespace obl::object
 namespace obl::map_restore {
 struct PixelRect;
 }
@@ -45,6 +46,8 @@ struct MapView {
     void SetDepthSlantOffset(int value);
     uint32_t LoadWaterAnim(const char* path);
     bool ClipObjectRect(const object::Base* object);
+    // Queues the sprite animations the coming frames will draw for background decoding (sprite_anim.h); once per world draw.
+    void PrefetchSprites(const object::Manager& objects);
     void DrawObjects(object::Base** list, int count, int unused);
     void RenderVisibleObjects(object::Base** list, int count);
     double GetVisibleTileRange();

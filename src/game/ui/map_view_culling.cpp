@@ -3,6 +3,7 @@
 #include "game/ui/map_view.h"
 #include "game/objects/object_base.h"
 #include "game/objects/object_building.h"
+#include "game/objects/object_manager_state.h"
 #include "game/ui/sprite_instance_geometry.h"
 
 #include "game/map/grid_state.h"
@@ -16,7 +17,11 @@
 #include "game/ui/renderer_ops.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
+#include <cstdlib>
+#include <span>
+#include <vector>
 
 namespace obl::ui {
 namespace {
@@ -71,18 +76,66 @@ bool CullQuery(MapView* view, const object::Base* object)
     return IsRectVisible(view->m_renderer, QueryOf(view, object));
 }
 
-// Whether `object` lies within half a view of the view: scrolling may bring it in next (sprite prefetch, sprite_anim.h).
-bool IsNearView(MapView* view, const object::Base* object)
+// ---- sprite prefetch (sprite_anim.h) -------------------------------------------------------------------------------------------------
+// Presentation state only: the camera's recent motion and the warm-up cadence. Nothing here reaches the simulation.
+struct CameraTrack {
+    bool valid = false;
+    int x = 0, y = 0, zoomLevel = 0;
+    std::chrono::steady_clock::time_point time;
+    float vx = 0, vy = 0; // map pixels per second, smoothed
+    int warmCountdown = 0;
+};
+CameraTrack g_cameraTrack;
+std::vector<const SpriteAnim*> g_drawnAnims; // kept between frames for its capacity
+
+// How far ahead of its travel the near window reaches (at most one view more), and draws between two map-wide warm-up passes.
+constexpr float kLookAheadSeconds = 0.5f;
+constexpr int kWarmInterval = 30;
+
+void TrackCamera(const MapView* view, const renderer_ops::VisibleView& visible)
 {
-    renderer_ops::VisibleView around = ViewOf(*view->m_renderer);
+    CameraTrack& track = g_cameraTrack;
+    const auto now = std::chrono::steady_clock::now();
+    const float seconds = std::chrono::duration<float>(now - track.time).count();
+    const int dx = view->m_cameraX - track.x, dy = view->m_cameraY - track.y;
+    // A jump (a minimap click, a script, a zoom re-centring) gives no direction of travel.
+    const bool jump = !track.valid || track.zoomLevel != visible.zoomLevel || std::abs(dx) > visible.width || std::abs(dy) > visible.height;
+    if (jump || !(seconds > 0)) {
+        track.vx = track.vy = 0;
+    } else {
+        track.vx = track.vx * 0.6f + static_cast<float>(dx) / seconds * 0.4f;
+        track.vy = track.vy * 0.6f + static_cast<float>(dy) / seconds * 0.4f;
+    }
+    track.x = view->m_cameraX;
+    track.y = view->m_cameraY;
+    track.zoomLevel = visible.zoomLevel;
+    track.time = now;
+    track.valid = true;
+}
+
+// The view widened by half a view on every side (scrolling may bring that in next, and it covers the view one zoom level out),
+// and further ahead in the direction the camera travels.
+renderer_ops::VisibleView NearWindow(const renderer_ops::VisibleView& visible)
+{
+    renderer_ops::VisibleView around = visible;
     const int marginX = around.width / 2, marginY = around.height / 2;
-    around.x -= marginX;
-    around.y -= marginY;
-    around.width += 2 * marginX;
-    around.height += 2 * marginY;
-    const RectQuery query = QueryOf(view, object);
+    // The test reaches width * 2 map pixels at zoom level 2 and width / 2 at level 0 (renderer_ops::IsRectVisible).
+    const float perMapPixel = visible.zoomLevel == 2 ? 0.5f : visible.zoomLevel == 0 ? 2.0f : 1.0f;
+    const auto ahead = [&](float velocity, int size) {
+        return static_cast<int>(std::clamp(velocity * kLookAheadSeconds, -static_cast<float>(size), static_cast<float>(size)));
+    };
+    const int aheadX = ahead(g_cameraTrack.vx, around.width), aheadY = ahead(g_cameraTrack.vy, around.height);
+    around.x -= marginX + std::max(-aheadX, 0);
+    around.y -= marginY + std::max(-aheadY, 0);
+    around.width += 2 * marginX + static_cast<int>(static_cast<float>(std::abs(aheadX)) * perMapPixel);
+    around.height += 2 * marginY + static_cast<int>(static_cast<float>(std::abs(aheadY)) * perMapPixel);
+    return around;
+}
+
+bool InWindow(const renderer_ops::VisibleView& window, const RectQuery& query)
+{
     int stray = query.x;
-    return renderer_ops::IsRectVisible(around, query.x, query.y, query.srcX, query.srcY, query.width, query.height,
+    return renderer_ops::IsRectVisible(window, query.x, query.y, query.srcX, query.srcY, query.width, query.height,
             static_cast<int>(reinterpret_cast<uintptr_t>(&stray)));
 }
 
@@ -117,26 +170,65 @@ bool HasCurrentAnimation(const SpriteInstance* instance)
     return instance && instance->m_sprite && instance->m_animIndex >= 0 && instance->m_animIndex < instance->m_sprite->m_animCount;
 }
 
-void PrefetchNearView(MapView* view, const object::Base* object)
+// Calls `use` with each animation `object` may draw.
+template<class Use> void ForEachObjectAnim(const object::Base* object, const SpriteInstance* instance, Use use)
 {
-    const auto* instance = static_cast<const SpriteInstance*>(object->m_sprite);
-    if (!SpritePrefetchEnabled() || !HasCurrentAnimation(instance) || !IsNearView(view, object)) return;
     const auto* sprite = instance->m_sprite;
     // A small sprite may draw several planes together. Actors with large banks only need the animation they are playing.
     if (sprite->m_animCount <= 8)
-        for (int i = 0; i < sprite->m_animCount; ++i) PrefetchSpriteAnim(sprite->m_anims[i]);
+        for (int i = 0; i < sprite->m_animCount; ++i) use(sprite->m_anims[i]);
     else
-        PrefetchSpriteAnim(sprite->m_anims[instance->m_animIndex]);
+        use(sprite->m_anims[instance->m_animIndex]);
 
     if (object->m_type == object::ObjectType::Building) {
         // Moving and zooming can reveal these parts even when the main building sprite is already loaded.
         const auto& building = *static_cast<const object::Building*>(object);
         for (const auto* part : building.m_animSprites)
-            if (HasCurrentAnimation(part)) PrefetchSpriteAnim(part->m_sprite->m_anims[part->m_animIndex]);
+            if (HasCurrentAnimation(part)) use(part->m_sprite->m_anims[part->m_animIndex]);
+    }
+}
+
+// Queues the animations of the objects in `list` near the view or ahead of the camera, and on a warm pass those of the rest of
+// the map; collects in `drawn` those of the objects in view.
+void PrefetchObjects(MapView* view, std::span<object::Base* const> list, const renderer_ops::VisibleView& visible,
+        const renderer_ops::VisibleView& near, bool warm, std::vector<const SpriteAnim*>& drawn)
+{
+    for (const object::Base* object : list) {
+        const auto* instance = static_cast<const SpriteInstance*>(object->m_sprite);
+        if (!object->m_visible || !HasCurrentAnimation(instance)) continue;
+        const RectQuery query = QueryOf(view, object);
+        if (!InWindow(near, query)) {
+            if (warm) ForEachObjectAnim(object, instance, [](const SpriteAnim* anim) { PrefetchSpriteAnim(anim, PrefetchPriority::Warm); });
+        } else if (InWindow(visible, query)) {
+            ForEachObjectAnim(object, instance, [&](const SpriteAnim* anim) { drawn.push_back(anim); });
+        } else {
+            ForEachObjectAnim(object, instance, [](const SpriteAnim* anim) { PrefetchSpriteAnim(anim, PrefetchPriority::Near); });
+        }
     }
 }
 
 } // namespace
+
+void MapView::PrefetchSprites(const object::Manager& objects)
+{
+    if (!SpritePrefetchEnabled()) return;
+    OBL_PROFILE_SCOPE("objects.prefetch");
+    const renderer_ops::VisibleView visible = ViewOf(*m_renderer);
+    TrackCamera(this, visible);
+    const renderer_ops::VisibleView near = NearWindow(visible);
+    bool warm = false;
+    if (g_cameraTrack.warmCountdown > 0)
+        --g_cameraTrack.warmCountdown;
+    else if (SpritePrefetchNearDone()) {
+        warm = true;
+        g_cameraTrack.warmCountdown = kWarmInterval;
+    }
+    std::vector<const SpriteAnim*>& drawn = g_drawnAnims;
+    drawn.clear();
+    for (const auto* list : {&objects.m_buildings, &objects.m_others, &objects.m_guests})
+        PrefetchObjects(this, *list, visible, near, warm, drawn);
+    PrefetchVisibleSpriteAnims(drawn);
+}
 
 bool MapView::ClipObjectRect(const object::Base* object)
 {
@@ -154,16 +246,10 @@ void MapView::DrawObjects(object::Base** list, int count, int)
         if (!object->m_visible) continue;
         const uint8_t type = static_cast<uint8_t>(object->m_type);
         const bool culls = map_culling::DrawObjectsCulls(type);
+        // Buildings and scenery are always drawn and clip themselves: their planes load when they first come into view.
         if (culls) {
             OBL_PROFILE_FINE_SCOPE("objects.cull");
-            if (!CullQuery(this, object)) {
-                PrefetchNearView(this, object);
-                continue;
-            }
-        } else {
-            // Buildings and scenery are always drawn and clip themselves: their planes load when they first come into view.
-            OBL_PROFILE_FINE_SCOPE("objects.cull");
-            PrefetchNearView(this, object);
+            if (!CullQuery(this, object)) continue;
         }
         if (map_culling::IsGuestType(type)) ++m_guestObjectsDrawn;
         // Moving objects and static ones apart: the first look at an area costs differently in each.

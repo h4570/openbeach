@@ -1,0 +1,54 @@
+# Sprite warming must not change what the game does: the map-wide warm lane, the look-ahead along the camera's travel and the
+# shared decoding of a frame's cold animations (sprite_anim.h) run while the camera jumps and scrolls, and the world hashes stay
+# those of the L0 fixture (@golden names its trace). The zoom level is part of the hashed view state, so the zoom changes come
+# after the hashes. Animations far from the view must have reached the warm lane by then.
+# @golden golden_hash_l0_s1
+# @env OBL_PACK=l0
+# @env OBL_SPRITE_PREFETCH=1
+# @timeout 90
+# @gameini Language.Language=5
+# @gameini Video.ResWidth=800
+# @gameini Video.ResHeight=600
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+await frames 60
+speed 8
+# Initialize scenario-created fields before taking the first snapshot.
+step 200
+world-hash every 200
+camera 90% 10%
+step 100
+camera 10% 90%
+step 100
+weather-insert 0 0.75
+camera 20% 20%
+step 10
+camera 25% 22%
+step 10
+camera 30% 24%
+step 10
+camera 35% 26%
+step 10
+camera 40% 28%
+step 160
+set-cash 12345.5
+camera 90% 90%
+step 100
+camera 60% 40%
+step 100
+world-hash expect-same
+world-hash off
+expect-last checkpoint 4
+expect-last steps 600
+expect-last-range fields 1000 1000000
+await frames 60
+zoom 0
+await frames 60
+camera 50% 50%
+await frames 30
+zoom 1
+await frames 30
+expect-range sprite-prefetch-warm 1 1000000
+quit
