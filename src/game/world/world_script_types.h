@@ -93,6 +93,9 @@ constexpr int kScriptValueSharedModVar = 0xf3;
 constexpr int kScriptValueModOption = 0xf4;
 // `SetVar.<name>`: a scenario-set variable carried across scenarios of a set via progress.json and saves.
 constexpr int kScriptValueSetVar = 0xf5;
+// Arrival steering values: `ArrivalWeight<TYPE>` (per-guest-type weight override) and `ArrivalBonus` (percent guest count bonus).
+constexpr int kScriptValueArrivalWeight = 0xf6;
+constexpr int kScriptValueArrivalBonus = 0xf7;
 
 // World events that mod world scripts can handle with `OnEvent <Name> [Filter] ... End` inside a state.
 // Each fires at a fixed point of the simulation tick in mod load order.
@@ -120,7 +123,8 @@ enum class WorldEvent : uint8_t {
     ShowStarted = 20,
     BeerChanged = 21,
     ModAction = 22, // a player's `mod-action` command; reaches only the mod that owns the action
-    Count = 23,
+    VehicleLoading = 23, // a due ferry or bus is about to load its guests
+    Count = 24,
 };
 constexpr size_t kWorldEventCount = static_cast<size_t>(WorldEvent::Count);
 

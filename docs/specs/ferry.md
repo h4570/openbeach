@@ -32,20 +32,25 @@ depends on the rating and on how happy the previous visitors were.
    flag-3 boat found at the cursor is removed too and the cursor moves on
    (`ferry.flag_three_boat_at_the_cursor_moves_the_cursor_on`).
 7. Random-count boats (guest info 0) bring `random % count` guests, at least 1; a count of 0 brings 1 guest and draws
-   nothing for it (`ferry_arrivals.random_count_uses_rand_modulo`, `ferry_arrivals.random_count_never_below_one`). Each guest
-   then draws its own type as `random % number of guest types`. Fixed-count boats (1) draw only the types
-   (`ferry.order_cursor_and_pending_guard`: 4 guests, types sum to 4).
+   nothing for it (`ferry_arrivals.random_count_uses_rand_modulo`, `ferry_arrivals.random_count_never_below_one`). Fixed-count
+   boats (1) use `count` directly (`ferry.order_cursor_and_pending_guard`: 4 guests, types sum to 4). When all guest types
+   share the same positive arrival weight (the unmodded default of `100`), each guest draws its type as
+   `random % number of guest types` with the same draw sequence as before arrival weights existed (`ferry_arrivals.equal_weights_match_uniform_draws`).
+   When weights differ, each guest draws `pick = random % totalWeight` and picks the first type whose cumulative weight
+   exceeds `pick`; if all weights are 0, 0 guests arrive without drawing types (`ferry_arrivals.weighted_type_selection`,
+   `ferry_arrivals.zero_total_weight_brings_no_guests`).
 8. Keyword boats (guest info 2) go through the keyword slots, skip empty slots, and add per guest type either the stated
    number (kind 0) or `random % number` (other kinds). The guest total is the sum, replacing any earlier value in the output
    (`ferry_arrivals.keyword_list_fixed_and_random_numbers`, `ferry_arrivals.keyword_list_skips_empty_entries`). Slots
    beyond the number of guest types are never read.
-9. Performance boats (guest info 3) size the crowd as the rating percentage times the boat's count, truncated. The male
-   share is the male intensity's part of the crowd, truncated, and the rest is female; inside a gender the crowd is split by
-   the recent leavers' happiness averages, each type's number truncated (so the total can fall short of the crowd). When a
-   gender has a crowd but all its averages are zero, a random weight is drawn per type of that gender; no draw happens for
-   a gender with no crowd. The weights are cleared afterwards
-   (`ferry_arrivals.performance_with_zero_happiness_draws_weights`,
-   `ferry_arrivals.performance_leavers_total_is_recorded`). Float rounding can cost one guest: a rating of 50 on a boat
+9. Performance boats (guest info 3) size the crowd as the rating percentage times the boat's count,
+   truncated. A result of zero becomes 2.
+   The male share is the male intensity's part of the crowd, truncated, and the rest is female; inside a gender the crowd is
+   split by the recent leavers' happiness averages, each type's number truncated (so the total can fall short of the crowd).
+   When a gender has a crowd but all its averages are zero, a random weight is drawn per type of that gender; no draw happens
+   for a gender with no crowd. When arrival weights are non-uniform, each type's share is scaled by its arrival weight inside
+   its gender using fixed-point happiness (`ferry_arrivals.performance_weighted_split`,
+   `ferry_arrivals.performance_with_zero_happiness_draws_weights`). Float rounding can cost one guest: a rating of 50 on a boat
    of count 4 brings 1 guest (`ferry.one_shot_removal_and_performance_rounding`).
 10. A performance boat stores how many guests left since the last performance (happy plus unhappy) and how many arrive
     (`ferry.one_shot_removal_and_performance_rounding`: 4 and 1, `ferry_arrivals.performance_leavers_total_is_recorded`:
@@ -58,6 +63,28 @@ depends on the rating and on how happy the previous visitors were.
 13. The "boat time today" query lists, in schedule order, the boats that run on a day (once-boats of that day, daily
     boats, from-day boats started by then) and returns the hour of the one at the given index, -1 past the last; the
     maximum day value lists every boat (`ferry.time_queries_exact_hour_and_future_day`).
+14. **Vehicle type choice and guest loading**: when a due boat is popped, the arrival spawns a `BOAT` if the map has at least
+    one `WHARF` object and a `BUS` otherwise (`tests/l0_mod_arrival_steering.txt`). The vehicle follows the map's boat route.
+    For each of the `numGuests` slots, the game draws `random % number of guest types` until it hits a type with remaining
+    guests in the arrival, decrements that bucket, spawns the guest object at the route start, posts a delayed unload message,
+    and fires `GuestArrived`. After all guests are loaded, the vehicle departs, a feedback line is posted, and `FerryArrived`
+    or `BusArrived` fires.
+15. **Mod arrival steering** (experimental):
+    - Each guest type in `guests/<set>.json` (`obl.guest_set`) may set `"arrival_weight"` (integer `0`..`1000`, default `100`;
+      `guest_set_load.arrival_weight`).
+    - Mod world scripts may read and write `ArrivalWeight<TYPE>` (clamped to `0`..`1000`; writing the guest type's default clears
+      the override) and `ArrivalBonus` (percent on the vehicle's guest count, clamped to `-100`..`500`, default `0`). Non-zero
+      `ArrivalBonus` scales counts with integer truncation `count * (100 + bonus) / 100`, clamped to `0`..`300` (the vehicle
+      capacity; `ferry_arrivals.arrival_bonus_scales_counts_and_caps`). Keyword boats apply the bonus to the running total in
+      slot order, carrying fractional guests into the next slot. Performance boats scale the crowd before splitting it.
+      Both settings stay in effect until a script writes a new value.
+    - Right after a boat is confirmed due and before its guest count and types are chosen, `OnEvent VehicleLoading` fires with
+      `EventKey` `"FERRY"` or `"BUS"`, `EventObjectId` `-1`, and `EventValue` the boat's base `NumGuests` (`0` for keyword boats),
+      so a script can adjust `ArrivalWeight<TYPE>` or `ArrivalBonus` for that vehicle (`ferry_arrivals.before_arrival_adjusts_next_boat`,
+      `tests/l0_mod_arrival_steering.txt`).
+    - Overrides are sparse in saves (`world.arrival_weights`, `world.arrival_bonus`) and in the world hash (`ArrivalSteering`),
+      omitted whenever unset so unmodded saves, replays and hashes stay unchanged (`world_script_host.arrival_steering_is_sparse`,
+      `world_snapshot_model.arrival_steering_is_sparse`).
 
 ## Edge cases
 - An hour that is not a number delivers nothing, writes nothing to the output and draws no random number; a boat whose
@@ -76,4 +103,6 @@ depends on the rating and on how happy the previous visitors were.
 - `tests/ferry.txt` only checks that the schedule calls are made in a running game; it pins no rule.
 
 ## Tests
-`tests/unit/ferry_test.cpp`, `tests/unit/ferry_lifecycle_test.cpp`, game script `tests/ferry.txt`.
+The [ferry unit tests](../../tests/unit/ferry_test.cpp) pin the schedule, guest count and type rules. The
+[L0 arrival steering test](../../tests/l0_mod_arrival_steering.txt) checks the changed guest mix and count, the loading
+event, and restoration from a save.

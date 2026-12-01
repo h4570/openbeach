@@ -51,7 +51,8 @@ Vocabulary ModVocabulary()
     return {{{1, "MT_ONE"}}, {{0, "PauseGame"}, {6, "UnlockNextScenario"}},
             {{0xee, "PlayerCash"}, {0xc2, "Var"}, {obl::world_script::kScriptValueEventKey, "EventKey"},
                     {obl::world_script::kScriptValueEventObjectId, "EventObjectId"},
-                    {obl::world_script::kScriptValueEventValue, "EventValue"}},
+                    {obl::world_script::kScriptValueEventValue, "EventValue"},
+                    {obl::world_script::kScriptValueArrivalBonus, "ArrivalBonus"}},
             {}, {}};
 }
 
@@ -311,4 +312,28 @@ OBL_TEST_CASE("world_script_mod.the_reference_page_lists_the_effect_functions")
     OBL_REQUIRE(!page.empty());
     for (const NamedId& function : ModFunctions()) OBL_CHECK(page.find("| `" + function.name + "` |") != std::string::npos);
     for (const NamedId& value : ModValues()) OBL_CHECK(page.find("`" + value.name + "`") != std::string::npos);
+}
+
+OBL_TEST_CASE("world_script_mod.arrival_steering_values_and_event_parse")
+{
+    Script script;
+    std::string error;
+    OBL_REQUIRE(script.Load("State STATE_WORLD_STARTUP\n"
+                            "  OnEvent VehicleLoading FERRY\n"
+                            "    Multiply ArrivalWeightvip 2;\n"
+                            "    Set ArrivalBonus 50;\n"
+                            "    If ( ArrivalWeightvip == 200 )\n"
+                            "      Set ModVar.ok 1;\n"
+                            "    End\n"
+                            "  End\n"
+                            "End\n",
+            &error));
+    OBL_REQUIRE(script.script.m_onEvent[0].size() == 1u);
+    OBL_CHECK(script.script.m_onEvent[0][0].event == WorldEvent::VehicleLoading);
+    OBL_CHECK_EQ(script.script.m_onEvent[0][0].filter, "FERRY");
+    OBL_CHECK(ValidateModWorldScript(script.script, error));
+
+    Script missing;
+    OBL_CHECK(!missing.Load("State STATE_WORLD_STARTUP OnEntry Set ArrivalWeight 200; End End\n", &error));
+    OBL_CHECK(error.find("ArrivalWeight") != std::string::npos);
 }

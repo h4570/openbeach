@@ -433,6 +433,13 @@ bool WriteDocument(
                 params.push_back(nlohmann::ordered_json{{"object", object}, {"mod", name.first}, {"key", name.second}, {"value", value}});
         document["world"]["object_params"] = std::move(params);
     }
+    if (live.m_worldScriptHost && !live.m_worldScriptHost->ArrivalWeights().empty()) {
+        nlohmann::ordered_json weights = nlohmann::ordered_json::object();
+        for (const auto& [key, weight] : live.m_worldScriptHost->ArrivalWeights()) weights[key] = weight;
+        document["world"]["arrival_weights"] = std::move(weights);
+    }
+    if (live.m_worldScriptHost && live.m_worldScriptHost->ArrivalBonus() != 0)
+        document["world"]["arrival_bonus"] = live.m_worldScriptHost->ArrivalBonus();
     world_save::WritePlayerJson(*live.m_player, document["player"]);
     if (!world_save::WriteMapJson(*live.m_grid, document["map"], error)) return false;
     // The objects in the object manager's save's order (buildings, guests, others).
@@ -735,6 +742,16 @@ uint32_t ReadWorld(obl::world::World& world)
                         entry.value("key", std::string()), entry.at("value").get<int32_t>());
             }
         }
+        world.m_worldScriptHost->ClearArrivalWeights();
+        if (const auto it = worldJson.find("arrival_weights"); it != worldJson.end() && it->is_object()) {
+            for (const auto& [key, value] : it->items())
+                if (value.is_number_integer())
+                    world.m_worldScriptHost->RestoreArrivalWeight(key, std::clamp(value.get<int32_t>(), 0, ferry::kMaxArrivalWeight));
+        }
+        int32_t arrivalBonus = 0;
+        if (const auto it = worldJson.find("arrival_bonus"); it != worldJson.end() && it->is_number_integer())
+            arrivalBonus = std::clamp(it->get<int32_t>(), ferry::kMinArrivalBonus, ferry::kMaxArrivalBonus);
+        world.m_worldScriptHost->SetArrivalBonus(arrivalBonus);
     }
     return scriptState;
 }

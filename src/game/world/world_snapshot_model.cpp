@@ -77,6 +77,15 @@ void EmitWorldFields(WorldSnapshot& s, const world::World& w, uint32_t scriptSta
             }
         }
     }
+    if (w.m_worldScriptHost && (!w.m_worldScriptHost->ArrivalWeights().empty() || w.m_worldScriptHost->ArrivalBonus() != 0)) {
+        // Only a world with active arrival weight or bonus overrides emits the class, so other worlds hash as before.
+        s.Class("ArrivalSteering");
+        if (w.m_worldScriptHost->ArrivalBonus() != 0) s.Int("bonus", w.m_worldScriptHost->ArrivalBonus());
+        for (const auto& [key, weight] : w.m_worldScriptHost->ArrivalWeights()) {
+            s.String("key", key.c_str());
+            s.Int("weight", weight);
+        }
+    }
     if (w.m_worldScriptHost && w.m_worldScriptHost->ModWorldScriptCount() > 0) {
         s.Class("ModWorldScripts");
         for (size_t i = 0; i < w.m_worldScriptHost->ModWorldScriptCount(); ++i) {

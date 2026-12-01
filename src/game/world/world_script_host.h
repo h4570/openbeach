@@ -174,6 +174,29 @@ public:
     void ForgetObjectParams(uint32_t object) { m_objectParams.erase(object); }
     void ClearObjectParams() { m_objectParams.clear(); }
 
+    // Arrival steering overrides (docs/specs/ferry.md): per-guest-type weight overrides keyed by canonical guest type key,
+    // and the arrival guest count bonus percent. Sparse: only non-default overrides are kept, so unmodded worlds hold nothing
+    // and save and hash as before.
+    using ArrivalWeightMap = std::map<std::string, int32_t>;
+    const ArrivalWeightMap& ArrivalWeights() const { return m_arrivalWeights; }
+    int32_t ArrivalWeight(const std::string& guestKey, int32_t defaultWeight) const
+    {
+        const auto it = m_arrivalWeights.find(guestKey);
+        return it == m_arrivalWeights.end() ? defaultWeight : it->second;
+    }
+    void SetArrivalWeight(const std::string& guestKey, int32_t weight, int32_t defaultWeight)
+    {
+        if (weight != defaultWeight)
+            m_arrivalWeights[guestKey] = weight;
+        else
+            m_arrivalWeights.erase(guestKey);
+    }
+    void RestoreArrivalWeight(const std::string& guestKey, int32_t weight) { m_arrivalWeights[guestKey] = weight; }
+    void ClearArrivalWeights() { m_arrivalWeights.clear(); }
+
+    int32_t ArrivalBonus() const { return m_arrivalBonus; }
+    void SetArrivalBonus(int32_t bonus) { m_arrivalBonus = bonus; }
+
     size_t ScriptProgramCount() const { return m_objectScripts.size(); }
     const std::string& ScriptProgramName(size_t i) const { return m_objectScripts[i].name; }
     script::ScriptProgram& ScriptProgramAt(size_t i) const { return *m_objectScripts[i].script; }
@@ -196,6 +219,8 @@ private:
             if (entry.script) env.DestroyWorld(*entry.script);
         m_modWorldScripts.clear();
         m_sharedModVars.clear();
+        m_arrivalWeights.clear();
+        m_arrivalBonus = 0;
     }
 
     std::vector<Entry> m_objectScripts;
@@ -206,6 +231,8 @@ private:
     SetVarMap m_setVars;
     ModOptionMap m_modOptions;
     ObjectParamMap m_objectParams;
+    ArrivalWeightMap m_arrivalWeights;
+    int32_t m_arrivalBonus = 0;
 };
 
 } // namespace obl::world_script_host
