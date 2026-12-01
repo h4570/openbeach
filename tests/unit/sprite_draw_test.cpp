@@ -23,7 +23,7 @@ OBL_TEST_CASE("sprite_draw.simple_types_ignore_zoom")
 {
     for (int zoom = 0; zoom <= 3; ++zoom) {
         OBL_CHECK_EQ(Pick(1, zoom), Blitter::Ui32);
-        OBL_CHECK_EQ(Pick(2, zoom), Blitter::Type2);
+        OBL_CHECK_EQ(Pick(2, zoom), zoom == 2 ? Blitter::Type2ZoomOut : Blitter::Type2);
         OBL_CHECK_EQ(Pick(3, zoom), Blitter::Actor);
         OBL_CHECK_EQ(Pick(4, zoom), Blitter::Shadow);
         OBL_CHECK_EQ(Pick(6, zoom), Blitter::Translucent);
@@ -98,6 +98,7 @@ OBL_TEST_CASE("sprite_draw.destination_halving")
 {
     OBL_CHECK(HalvesDestination(Blitter::ShadowZoomOut, 2));
     OBL_CHECK(HalvesDestination(Blitter::Type12ZoomOut, 2));
+    OBL_CHECK(HalvesDestination(Blitter::Type2ZoomOut, 2));
     OBL_CHECK(HalvesDestination(Blitter::Actor, 2));
     OBL_CHECK(!HalvesDestination(Blitter::Actor, 1));
     OBL_CHECK(!HalvesDestination(Blitter::Actor, 0));

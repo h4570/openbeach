@@ -12,7 +12,7 @@ Blitter Choose(const Inputs& in)
 {
     switch (in.spriteType) {
     case kTypeUi: return in.directMode ? Blitter::Ui16Direct : Blitter::Ui32;
-    case kTypeType2: return Blitter::Type2;
+    case kTypeType2: return in.zoomLevel == kZoomOut ? Blitter::Type2ZoomOut : Blitter::Type2;
     case kTypeActor: return Blitter::Actor;
     case kTypeShadow: return Blitter::Shadow;
     case kTypeBuilding:
@@ -29,6 +29,7 @@ bool HalvesDestination(Blitter blitter, int zoomLevel)
 {
     switch (blitter) {
     case Blitter::ShadowZoomOut:
+    case Blitter::Type2ZoomOut:
     case Blitter::Type12ZoomOut: return true;
     case Blitter::Actor: return zoomLevel == kZoomOut;
     default: return false;
