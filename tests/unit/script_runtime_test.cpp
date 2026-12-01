@@ -122,6 +122,22 @@ struct FakeHost : mods::ScriptHost {
         return request.name != "missing";
     }
     void Draw(const mods::OverlayOp& op) override { overlay.push_back(op); }
+    // The projection: a tile (x, y) is at (10 x, 20 y); a screen point maps back by division; object 7 is on screen, others are not.
+    std::optional<mods::ScreenPoint> TileToScreen(int x, int y) const override
+    {
+        if (!camera || x < 0 || y < 0) return std::nullopt;
+        return mods::ScreenPoint{10 * x, 20 * y};
+    }
+    std::optional<mods::ScreenPoint> ScreenToTile(int x, int y) const override
+    {
+        if (!camera || x < 0 || y < 0) return std::nullopt;
+        return mods::ScreenPoint{x / 10, y / 20};
+    }
+    std::optional<mods::ScreenPoint> ObjectToScreen(uint32_t id) const override
+    {
+        if (!camera || id != 7) return std::nullopt;
+        return mods::ScreenPoint{300, 200};
+    }
     std::optional<std::pair<int, int>> MeasureText(const std::string& text, const std::string& font) override
     {
         if (font != "guifont8") return std::nullopt;
@@ -769,6 +785,52 @@ OBL_TEST_CASE("script_runtime.input_camera_gui_and_overlay_calls_reach_the_host"
     OBL_CHECK(host.overlay[4].kind == mods::OverlayOp::Kind::View && host.overlay[4].sw == 10 && host.overlay[4].w == 40);
 }
 
+OBL_TEST_CASE("script_runtime.world_projection_calls_and_the_overlay_layer_reach_the_host")
+{
+    test::TempPath game("scripts-world-calls");
+    const std::string script = R"(
+        local function pair(x, y)
+          return tostring(x) .. "," .. tostring(y)
+        end
+        function on_frame(dt)
+          print("tile " .. tostring(obl.camera.tile_to_screen(3, 4)))
+          print("tile2 " .. pair(obl.camera.tile_to_screen(3, 4)))
+          print("back " .. pair(obl.camera.screen_to_tile(35, 85)))
+          print("off " .. tostring(obl.camera.tile_to_screen(-1, 0)))
+          print("object " .. pair(obl.camera.object_to_screen(7)))
+          print("gone " .. tostring(obl.camera.object_to_screen(8)))
+          obl.overlay.rect(0, 0, 1, 1, 0xFF000000)
+          obl.overlay.layer("world")
+          obl.overlay.tile(3, 4, 0x80FF00FF)
+          obl.overlay.rect(1, 1, 2, 2, 0xFF000000)
+          obl.overlay.layer("screen")
+          obl.overlay.rect(2, 2, 3, 3, 0xFF000000)
+        end)";
+    const std::vector<mods::ScriptMod> list = {Mod(game.path, "world", script)};
+    FakeHost host;
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(list);
+    runtime.Frame(0.02f);
+    OBL_CHECK(runtime.Failures().empty());
+    OBL_CHECK(host.Logged("mod world: tile nil")); // outside a world
+    OBL_CHECK(host.Logged("mod world: gone nil"));
+    host.lines.clear();
+    host.overlay.clear();
+    host.camera = mods::CameraView{0, 0, 1};
+    runtime.Frame(0.02f);
+    OBL_CHECK(host.Logged("mod world: tile2 30,80"));
+    OBL_CHECK(host.Logged("mod world: back 3,4"));
+    OBL_CHECK(host.Logged("mod world: off nil"));
+    OBL_CHECK(host.Logged("mod world: object 300,200"));
+    OBL_CHECK(host.Logged("mod world: gone nil"));
+    OBL_REQUIRE(host.overlay.size() == 4);
+    OBL_CHECK(!host.overlay[0].world); // the screen layer is the default each frame
+    OBL_CHECK(host.overlay[1].kind == mods::OverlayOp::Kind::Tile && host.overlay[1].world && host.overlay[1].x == 3 &&
+            host.overlay[1].y == 4);
+    OBL_CHECK(host.overlay[2].world);
+    OBL_CHECK(!host.overlay[3].world);
+}
+
 OBL_TEST_CASE("script_runtime.bad_overlay_input_and_gui_arguments_are_errors")
 {
     test::TempPath game("scripts-bad-calls");
@@ -789,6 +851,8 @@ OBL_TEST_CASE("script_runtime.bad_overlay_input_and_gui_arguments_are_errors")
     fails("obl.overlay.rect(0, 0, 1, 1, -1)", "0xAARRGGBB");
     fails("for i = 1, 5000 do obl.overlay.rect(0, 0, 1, 1, 0) end", "more than 4096 drawing calls");
     fails("obl.camera.set_zoom(0)", "above 0");
+    fails("obl.overlay.layer('gui')", "\"screen\" or \"world\"");
+    fails("obl.camera.object_to_screen(-1)", "not an object id");
 }
 
 OBL_TEST_CASE("script_runtime.scripts_read_the_game_state_and_frame_statistics")

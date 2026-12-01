@@ -189,6 +189,18 @@ void DrawFrame(Pixels& pixels, const OverlayOp& op)
     if (op.w > 1) FillRect(pixels, op.x + op.w - 1, op.y + 1, 1, op.h - 2, op.color);
 }
 
+// A diamond with its top corner at (x, y), `w` wide and `h` high.
+void DrawTile(Pixels& pixels, const OverlayOp& op)
+{
+    if (op.w <= 0 || op.h <= 0) return;
+    const int half = (op.h + 1) / 2;
+    for (int row = 0; row < op.h; ++row) {
+        const int reach = row < half ? row : op.h - 1 - row;
+        const int span = (op.w * (2 * reach + 1)) / (2 * half); // from a point at the corners to the full width
+        FillRect(pixels, op.x - span / 2, op.y + row, std::max(span, 1), 1, op.color);
+    }
+}
+
 void DrawImage(Pixels& pixels, const OverlayOp& op)
 {
     const OverlayImage* image = FindImage(op.image);
@@ -268,6 +280,7 @@ void DrawOverlayOps(ui::Renderer& renderer, std::span<const OverlayOp> ops)
         switch (op.kind) {
         case OverlayOp::Kind::Rect: FillRect(pixels, op.x, op.y, op.w, op.h, op.color); break;
         case OverlayOp::Kind::Frame: DrawFrame(pixels, op); break;
+        case OverlayOp::Kind::Tile: DrawTile(pixels, op); break;
         case OverlayOp::Kind::Image: DrawImage(pixels, op); break;
         case OverlayOp::Kind::View: DrawView(pixels, op, frame); break;
         case OverlayOp::Kind::Text: break;

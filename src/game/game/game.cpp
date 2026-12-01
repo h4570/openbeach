@@ -682,6 +682,8 @@ void Render(Game* game)
         ui::renderer::PresentWorld(renderer);
     ui::renderer::RecoverUnavailableSurfaces(renderer);
     game->m_currentState->PostRender();
+    // The mods' world layer: over the world, under the dialogs and the cursor.
+    mods::DrawPresentationWorldOverlay();
     if (!g_staleGameplayGui) {
         OBL_PROFILE_SCOPE("draw.gui");
         DrawOverlay(game->m_guiManager.get());

@@ -12,6 +12,7 @@
 #include "game/game/game_context.h"
 #include "game/game/game_host.h"
 #include "game/game/start_settings.h"
+#include "game/map/grid_state.h"
 #include "game/mods/game_queries.h"
 #include "game/mods/game_snapshot.h"
 #include "game/mods/dev_mode.h"
@@ -37,6 +38,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <map>
 #include <memory>
 #include <utility>
@@ -58,7 +60,8 @@ std::unique_ptr<ScriptRuntime> g_runtime;
 bool g_started = false;
 InputEvents g_events;
 std::vector<SyntheticInput> g_synthetic; // applied after the next input update, when the game reads them
-std::vector<OverlayOp> g_overlay; // the drawing of the last frame
+std::vector<OverlayOp> g_overlay; // the drawing of the last frame, over everything
+std::vector<OverlayOp> g_worldOverlay; // the same, for the layer between the world and the GUI
 bool g_overlayShown = true;
 std::optional<GameSnapshot> g_snapshot;
 bool g_snapshotTaken = false;
@@ -131,6 +134,43 @@ bool SelectObject(uint32_t id)
     return true;
 }
 
+// The map view's projection (obl.camera). The view draws a map pixel p at (p - camera) * zoomScale, with the scale 2, 1 or 0.5 by
+// zoom level; the camera it draws with is m_cameraX/Y, which follows a script's move in the next update.
+struct Projection {
+    const ui::MapView* view = nullptr;
+    const ui::Renderer* renderer = nullptr;
+    double scale = 1.0;
+};
+
+std::optional<Projection> CurrentProjection()
+{
+    Projection p;
+    p.view = game::GetWorld() && game::GetGrid() ? ui::GetMapView() : nullptr;
+    p.renderer = game::GetRenderer();
+    if (!p.view || !p.renderer) return std::nullopt;
+    p.scale = p.renderer->m_zoomScale;
+    return p;
+}
+
+ScreenPoint MapToScreenPoint(const Projection& p, int mapX, int mapY)
+{
+    return {static_cast<int>(std::lround((mapX - p.view->m_cameraX) * p.scale)),
+            static_cast<int>(std::lround((mapY - p.view->m_cameraY) * p.scale))};
+}
+
+// The top corner of the tile's diamond in map pixels, at the terrain height; false off the grid.
+bool TileTop(const Projection& p, int x, int y, int& mapX, int& mapY)
+{
+    const map::Grid* grid = game::GetGrid();
+    if (x < 0 || y < 0 || x >= static_cast<int>(grid->m_width) || y >= static_cast<int>(grid->m_height)) return false;
+    const uint32_t tile[2]{static_cast<uint32_t>(x), static_cast<uint32_t>(y)};
+    int top[2];
+    p.view->TileToScreen(top, tile);
+    mapX = top[0];
+    mapY = top[1];
+    return true;
+}
+
 class GameScriptHost : public ScriptHost {
 public:
     void Log(const std::string& line) override { OBL_LOG("%s", line.c_str()); }
@@ -193,7 +233,65 @@ public:
         return false;
     }
 
-    void Draw(const OverlayOp& op) override { g_overlay.push_back(op); }
+    void Draw(const OverlayOp& op) override
+    {
+        OverlayOp placed = op;
+        if (op.kind == OverlayOp::Kind::Tile && !PlaceTile(placed)) return;
+        (op.world ? g_worldOverlay : g_overlay).push_back(placed);
+    }
+
+    std::optional<ScreenPoint> TileToScreen(int x, int y) const override
+    {
+        const auto p = CurrentProjection();
+        int mapX, mapY;
+        if (!p || !TileTop(*p, x, y, mapX, mapY)) return std::nullopt;
+        // The diamond is a tile wide and half a tile high: its centre is a quarter tile below the top corner.
+        return MapToScreenPoint(*p, mapX, mapY + game::GetGrid()->m_tileSize / 4);
+    }
+
+    std::optional<ScreenPoint> ScreenToTile(int x, int y) const override
+    {
+        const auto p = CurrentProjection();
+        if (!p) return std::nullopt;
+        const int map[2]{static_cast<int>(std::floor(x / p->scale)) + p->view->m_cameraX,
+                static_cast<int>(std::floor(y / p->scale)) + p->view->m_cameraY};
+        if (map[0] < 0 || map[1] < 0 || map[0] >= p->view->m_mapWidth || map[1] >= p->view->m_mapHeight) return std::nullopt;
+        float world[3];
+        p->view->ScreenToWorldPoint(world, map);
+        const grid_math::TileXY tile = game::GetGrid()->WorldPointToTile(world[0], world[1]);
+        return ScreenPoint{static_cast<int>(tile.x), static_cast<int>(tile.y)};
+    }
+
+    std::optional<ScreenPoint> ObjectToScreen(uint32_t id) const override
+    {
+        const auto p = CurrentProjection();
+        object::Manager* manager = game::GetObjectManager();
+        if (!p || !manager) return std::nullopt;
+        const object::Base* object = object::object_manager::ObjectById(manager, id);
+        if (!object) return std::nullopt;
+        int at[2];
+        p->view->WorldToScreen(object->m_WorldXYZ.begin(), at);
+        // WorldToScreen already subtracts the camera; only the zoom is left.
+        const ScreenPoint point{static_cast<int>(std::lround(at[0] * p->scale)), static_cast<int>(std::lround(at[1] * p->scale))};
+        if (point.x < 0 || point.y < 0 || point.x >= p->renderer->m_width || point.y >= p->renderer->m_height) return std::nullopt;
+        return point;
+    }
+
+    // Turns a Tile op's tile into the diamond's top corner and size on screen.
+    static bool PlaceTile(OverlayOp& op)
+    {
+        const auto p = CurrentProjection();
+        int mapX, mapY;
+        if (!p || !TileTop(*p, op.x, op.y, mapX, mapY)) return false;
+        const int size = game::GetGrid()->m_tileSize;
+        const ScreenPoint top = MapToScreenPoint(*p, mapX, mapY);
+        const ScreenPoint bottom = MapToScreenPoint(*p, mapX, mapY + size / 2);
+        op.x = top.x;
+        op.y = top.y;
+        op.w = static_cast<int>(std::lround(size * p->scale));
+        op.h = bottom.y - top.y;
+        return true;
+    }
 
     std::optional<std::pair<int, int>> MeasureText(const std::string& text, const std::string& font) override
     {
@@ -415,8 +513,15 @@ void PresentationFrame(float dt)
     if (!g_runtime) return;
     g_snapshotTaken = false; // the tick ran since the input
     g_overlay.clear();
+    g_worldOverlay.clear();
     g_runtime->Frame(dt);
     SyncAreas();
+}
+
+void DrawPresentationWorldOverlay()
+{
+    ui::Renderer* renderer = game::GetRenderer();
+    if (renderer && g_overlayShown && !g_worldOverlay.empty()) DrawOverlayOps(*renderer, g_worldOverlay);
 }
 
 void DrawPresentationOverlay()

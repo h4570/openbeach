@@ -145,6 +145,12 @@ also holds the pointer where it happened, so the game reads the release there.
 | `obl.camera.pan(dx, dy)` | moves the camera by `(dx, dy)` map pixels |
 | `obl.camera.zoom()` | the zoom as a scale: `2` (in), `1`, `0.5` (out) |
 | `obl.camera.set_zoom(scale)` | the nearest of the game's three zoom levels; it applies in the next frame, keeping the view's centre |
+| `obl.camera.tile_to_screen(x, y)` | where the centre of the tile `(x, y)` is in the game's image, `x, y` in pixels, at the tile's terrain height and the camera's zoom; `nil` outside a world or off the map. The point may be off the screen |
+| `obl.camera.screen_to_tile(x, y)` | the tile under the point `(x, y)` of the image, `x, y`; `nil` outside a world or off the map. It ignores the GUI: a dialog over the point does not matter |
+| `obl.camera.object_to_screen(id)` | where the object with that id stands in the image (a building: the origin of its footprint), `x, y`; `nil` when it is gone, off the screen or outside a world |
+
+The three projection calls are **experimental** like the rest of the API. They use the camera the game draws with, which follows
+`obl.camera.set_position` and `obl.camera.set_zoom` in the next frame, and they hold at every zoom level and aspect.
 
 ### GUI
 GUI state that is not a game command: nothing here reaches the simulation or a replay.
@@ -174,7 +180,13 @@ per frame.
 | `obl.overlay.measure(text, font)` | the text's width and height in pixels |
 | `obl.overlay.image(x, y, name, w, h)` | a PNG (8-bit RGB or RGBA, at most 1024 pixels a side) from the mod's `overlay/`, at its size or scaled to `w` x `h` |
 | `obl.overlay.view(sx, sy, sw, sh, x, y, w, h)` | the frame's region `(sx, sy, sw, sh)`, as it was before the overlay, scaled into `(x, y, w, h)`: a magnifier |
+| `obl.overlay.tile(x, y, color)` | the tile `(x, y)` (a map tile, not a pixel) filled with the color: a diamond at the tile's terrain height and the camera's zoom; nothing off the map. **Experimental** |
+| `obl.overlay.layer(name)` | the layer the following drawing calls of this frame go to: `"screen"` (the default at the start of every frame) or `"world"`. **Experimental** |
 
+The world layer is drawn after the world and before the GUI, so a marker in it lies under the HUD, the dialogs and the cursor,
+while the screen layer stays over everything. Within a layer calls draw in order. With `obl.camera.tile_to_screen` and
+`obl.camera.object_to_screen` a script places a heatmap, a label over a building or a marker on a picked tile exactly; the
+layer does not move with the camera by itself, so a script draws it again every frame.
 The overlay is off in test runs (golden images do not depend on mods) unless the test says `mod-overlay on`.
 
 ### Screen and frame
@@ -284,6 +296,8 @@ scope check, `packs`, the API version, `takes_over`. Game tests on L0 with the t
 - `tests/l0_mod_script_consume.txt` (`l0_consume`): consumed clicks place nothing;
 - `tests/l0_mod_script_camera.txt` (`l0_camera`): a script pans and zooms the camera;
 - `tests/l0_mod_script_overlay.txt` (`l0_overlay`): the overlay's pixels, and an `expect-shot`;
+- `tests/l0_mod_script_overlay_world.txt` (`l0_overlay_world`): a tile marker and a building label in the world layer under the
+  HUD, the camera projection calls, at the three zoom levels and on a wide screen, with `expect-shot`s;
 - `tests/l0_mod_script_state.txt` (`l0_state`): a mod reading the game state every frame keeps the world hash of the run
   without it;
 - `tests/l0_mod_script_world_state.txt` (`l0_state_world`): a mod reading every [world query](#world-queries) every frame keeps

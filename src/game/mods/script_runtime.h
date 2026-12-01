@@ -55,14 +55,22 @@ struct GuiRequest {
 
 // One drawing call of the overlay, in game pixels. Colors are 0xAARRGGBB.
 struct OverlayOp {
-    enum class Kind { Rect, Frame, Text, Image, View };
+    // Tile: a filled tile. The script gives the tile in x, y; the host turns it into the diamond's top corner (x, y) and size (w, h).
+    enum class Kind { Rect, Frame, Text, Image, View, Tile };
     Kind kind = Kind::Rect;
+    bool world = false; // drawn after the world and before the GUI instead of over everything
     int x = 0, y = 0, w = 0, h = 0; // the destination
     int sx = 0, sy = 0, sw = 0, sh = 0; // View: the source region of the frame
     uint32_t color = 0;
     std::string text; // Text: UTF-8
     std::string font; // Text: the pack font
     std::filesystem::path image; // Image: a PNG under the mod's overlay/
+};
+
+// A point of the game's image, in pixels.
+struct ScreenPoint {
+    int x = 0;
+    int y = 0;
 };
 
 struct ScreenInfo {
@@ -212,6 +220,11 @@ public:
     virtual bool SetZoomLevel(int) { return false; }
     virtual bool Gui(const GuiRequest&) { return false; }
     virtual void Draw(const OverlayOp&) {}
+    // The projection of the map view (obl.camera): the centre of a tile at its terrain height, the tile under a screen point, and
+    // an object's position; nullopt outside a world, off the map or (objects) off the screen.
+    virtual std::optional<ScreenPoint> TileToScreen(int /*x*/, int /*y*/) const { return std::nullopt; }
+    virtual std::optional<ScreenPoint> ScreenToTile(int /*x*/, int /*y*/) const { return std::nullopt; }
+    virtual std::optional<ScreenPoint> ObjectToScreen(uint32_t /*id*/) const { return std::nullopt; }
     // The size of `text` in the pack font `font`; nullopt when the pack has no such font.
     virtual std::optional<std::pair<int, int>> MeasureText(const std::string&, const std::string&) { return std::nullopt; }
     virtual ScreenInfo Screen() const { return {}; }
