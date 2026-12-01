@@ -419,6 +419,15 @@ bool WriteDocument(
             if (!shared.empty()) document["world"]["mod_variables"] = std::move(shared);
         }
     }
+    if (live.m_worldScriptHost && !live.m_worldScriptHost->ObjectParams().empty()) {
+        // Mod parameters of objects (docs/modding/reference/object-scripts.md#object-parameters); only non-default values, so a world
+        // without them writes no key.
+        nlohmann::ordered_json params = nlohmann::ordered_json::array();
+        for (const auto& [object, values] : live.m_worldScriptHost->ObjectParams())
+            for (const auto& [name, value] : values)
+                params.push_back(nlohmann::ordered_json{{"object", object}, {"mod", name.first}, {"key", name.second}, {"value", value}});
+        document["world"]["object_params"] = std::move(params);
+    }
     world_save::WritePlayerJson(*live.m_player, document["player"]);
     if (!world_save::WriteMapJson(*live.m_grid, document["map"], error)) return false;
     // The objects in the object manager's save's order (buildings, guests, others).
@@ -701,6 +710,18 @@ uint32_t ReadWorld(obl::world::World& world)
                 if (!varsObj.is_object()) continue;
                 for (const auto& [name, value] : varsObj.items())
                     if (value.is_number_integer()) world.m_worldScriptHost->SetSharedModVar(modId, name, value.get<int32_t>());
+            }
+        }
+    }
+    if (world.m_worldScriptHost) {
+        world.m_worldScriptHost->ClearObjectParams();
+        if (const auto it = worldJson.find("object_params"); it != worldJson.end() && it->is_array()) {
+            for (const nlohmann::json& entry : *it) {
+                if (!entry.is_object() || !entry.contains("object") || !entry.at("object").is_number_integer() ||
+                        !entry.contains("value") || !entry.at("value").is_number_integer())
+                    continue;
+                world.m_worldScriptHost->RestoreObjectParam(entry.at("object").get<uint32_t>(), entry.value("mod", std::string()),
+                        entry.value("key", std::string()), entry.at("value").get<int32_t>());
             }
         }
     }

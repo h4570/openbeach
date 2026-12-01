@@ -1,0 +1,94 @@
+# Mod parameters of objects (docs/modding/reference/object-scripts.md#object-parameters), mods l0_object_params and l0_object_params_ui:
+# 1. A presentation script reads the booth's "mode" with obl.game.object_param and sets it to 2 through set-object-param; the booth's .obs
+#    script reads it with GetObjectParam and pays 10 a second per step of the mode. A command on the script-only "rounds" is refused.
+# 2. A mechanic's script raises its own script-only "experience" on every job and pays one plus the experience, so the effect grows; a
+#    command cannot touch it. The values survive a save and reload with the same world hash, and a save is refused without the mod.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_object_params,l0_object_params_ui
+# @expect-log mod l0_object_params_ui: object param mode is now 2
+# @timeout 240
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+spawn-building param_booth 60 60
+object-find building PARAM_BOOTH
+expect-last count 1
+log booth booth=$id
+# The declared default, before any command or frame has run.
+object-param-report $booth l0_object_params mode
+expect-last declared 1
+expect-last value 0
+expect-last stored 0
+# Undeclared keys, other mods and the wrong object type have no parameter.
+object-param-report $booth l0_object_params experience
+expect-last declared 0
+object-param-report $booth other_mod mode
+expect-last declared 0
+set-hour 12
+step 10
+command-report
+expect-last applied 1
+expect-last rejected 1
+object-param-report $booth l0_object_params mode
+expect-last value 2
+object-param-report $booth l0_object_params rounds
+expect-last value 0
+# The booth now earns from its mode: about 20 a second.
+step 300
+expect-range income-today 80 400
+object-param-report $booth l0_object_params rounds
+expect-last-range value 4 10
+# Direct commands: in range and refused ones (out of range, script-only, undeclared key, unknown mod, not an object).
+command set-object-param object=$booth mod=l0_object_params key=mode value=1
+command set-object-param object=$booth mod=l0_object_params key=mode value=3
+command set-object-param object=$booth mod=l0_object_params key=mode value=-1
+command set-object-param object=$booth mod=l0_object_params key=rounds value=1
+command set-object-param object=$booth mod=l0_object_params key=nothing value=1
+command set-object-param object=$booth mod=l0_busker key=mode value=1
+command set-object-param object=99999 mod=l0_object_params key=mode value=1
+step 5
+command-report
+expect-last applied 2
+expect-last rejected 7
+object-param-report $booth l0_object_params mode
+expect-last value 1
+# 2. The mechanic.
+spawn-staff Mechanic
+object-find staff Mechanic
+expect-last count 1
+log worker worker=$id
+object-param-report $worker l0_object_params experience
+expect-last declared 1
+expect-last value 0
+step 400
+object-param-report $worker l0_object_params experience
+expect-last-range value 5 10
+command set-object-param object=$worker mod=l0_object_params key=experience value=40
+step 2
+object-param-report $worker l0_object_params experience
+expect-last-range value 5 12
+# Save and reload: both parameters keep their values and the world goes on to the same hash from the same save.
+save-obl testlogs/l0_mod_object_params.obl.save
+seed 1
+load-obl-save testlogs/l0_mod_object_params.obl.save
+await world-loaded
+object-param-report $worker l0_object_params experience
+expect-last-range value 5 12
+expect-last stored 3
+object-param-report $booth l0_object_params mode
+expect-last value 1
+step 500
+object-param-report $worker l0_object_params experience
+expect-last-range value 15 30
+world-hash
+seed 1
+load-obl-save testlogs/l0_mod_object_params.obl.save
+await world-loaded
+step 500
+world-hash expect-same
+claim-mods none
+expect-obl-save-refused testlogs/l0_mod_object_params.obl.save l0_object_params
+claim-mods l0_object_params,l0_object_params_ui
+quit

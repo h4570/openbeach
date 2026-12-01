@@ -18,6 +18,10 @@
 #include "game/objects/object_building.h"
 #include "game/objects/object_scenery.h"
 #include "core/ascii_case.h"
+#include "game/game/game_accessors.h"
+#include "game/world/object_params.h"
+#include "game/world/world_script_host.h"
+#include "game/world/world_state.h"
 #include "core/log.h"
 #include "test_util.h"
 
@@ -28,6 +32,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <optional>
 
 namespace obl::test {
 namespace {
@@ -140,6 +145,24 @@ void FindPlace(const std::vector<std::string>& args)
         }
     }
     OBL_LOG("autotest: place-find found=0 x=-1 y=-1");
+}
+
+// object-param-report <id> <mod> <key>: `declared=` and the `value=` the object holds for a mod parameter (object_params in mod.json), and
+// `stored=`, the number of non-default parameter values the world holds in all.
+void ReportObjectParam(const std::vector<std::string>& args)
+{
+    if (args.size() != 3) {
+        OBL_LOG("autotest: FAILED object-param-report <id> <mod> <key>");
+        return;
+    }
+    const object::Base* object = ObjectById(static_cast<uint32_t>(std::strtoul(args[0].c_str(), nullptr, 10)));
+    const auto value = object ? object_params::Get(*object, args[1], args[2]) : std::nullopt;
+    const world::World* world = game::GetWorld();
+    size_t stored = 0;
+    if (world && world->m_worldScriptHost)
+        for (const auto& [id, params] : world->m_worldScriptHost->ObjectParams()) stored += params.size();
+    OBL_LOG("autotest: object-param-report exists=%d declared=%d value=%d stored=%zu", object ? 1 : 0, value ? 1 : 0, value.value_or(0),
+            stored);
 }
 
 void ReportObject(const std::vector<std::string>& args)
@@ -283,6 +306,8 @@ bool ExecuteCommandLayerCommand(const std::string& name, const std::vector<std::
         FindPlace(args);
     } else if (name == "object-report") {
         ReportObject(args);
+    } else if (name == "object-param-report") {
+        ReportObjectParam(args);
     } else if (name == "tile-report") {
         ReportTile(args);
     } else {

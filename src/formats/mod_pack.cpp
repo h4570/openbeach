@@ -294,6 +294,83 @@ bool ReadWorldActions(const nlohmann::json& doc, std::vector<WorldAction>& actio
     return true;
 }
 
+bool IsLowerKey(const std::string& text)
+{
+    return !text.empty() && text.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") == std::string::npos;
+}
+
+bool ReadInt32(const nlohmann::json& item, const char* name, int32_t& out)
+{
+    const auto field = item.find(name);
+    if (field == item.end() || !field->is_number_integer() || field->get<int64_t>() < INT32_MIN || field->get<int64_t>() > INT32_MAX)
+        return false;
+    out = field->get<int32_t>();
+    return true;
+}
+
+bool ReadObjectParams(const nlohmann::json& doc, std::vector<ObjectParam>& params, std::string& error)
+{
+    const auto it = doc.find("object_params");
+    if (it == doc.end()) return true;
+    if (!it->is_array() || it->size() > kMaxObjectParams) {
+        error = "object_params is not a list of at most " + std::to_string(kMaxObjectParams) + " parameters";
+        return false;
+    }
+    for (const auto& item : *it) {
+        ObjectParam param;
+        if (!item.is_object()) {
+            error = "an object parameter is not an object";
+            return false;
+        }
+        std::string target;
+        if (!ReadString(item, "object", target, error) || !ReadString(item, "key", param.key, error)) return false;
+        const std::string where = "object parameter \"" + target + "\" \"" + param.key + "\": ";
+        const size_t colon = target.find(':');
+        param.kind = target.substr(0, colon);
+        param.type = colon == std::string::npos ? std::string() : target.substr(colon + 1);
+        if ((param.kind != "building" && param.kind != "staff" && param.kind != "guest") || param.type.empty() ||
+                param.type.find_first_of(" \t:/\\") != std::string::npos) {
+            error = where + "\"object\" must be building:<key>, staff:<key> or guest:<key>";
+            return false;
+        }
+        if (!IsLowerKey(param.key)) {
+            error = where + "the key may hold only lowercase letters, digits and _";
+            return false;
+        }
+        for (const auto& other : params)
+            if (other.key == param.key && other.kind == param.kind && other.type == param.type) {
+                error = where + "listed twice";
+                return false;
+            }
+        if (!ReadInt32(item, "min", param.min) || !ReadInt32(item, "max", param.max)) {
+            error = where + "\"min\" and \"max\" must be 32-bit integers";
+            return false;
+        }
+        if (param.min > param.max) {
+            error = where + "\"min\" is above \"max\"";
+            return false;
+        }
+        param.initial = std::clamp<int32_t>(0, param.min, param.max);
+        if (item.contains("default") && !ReadInt32(item, "default", param.initial)) {
+            error = where + "\"default\" is not a 32-bit integer";
+            return false;
+        }
+        if (param.initial < param.min || param.initial > param.max) {
+            error = where + "\"default\" is outside min..max";
+            return false;
+        }
+        if (const auto player = item.find("player"); player != item.end()) {
+            if (!player->is_boolean()) {
+                error = where + "\"player\" is not true or false";
+                return false;
+            }
+            param.player = player->get<bool>();
+        }
+        params.push_back(std::move(param));
+    }
+    return true;
+}
+
 bool ReadBindings(const nlohmann::json& doc, std::vector<key_actions::Binding>& bindings, std::string& error)
 {
     const auto it = doc.find("bindings");
@@ -427,6 +504,13 @@ bool AreIncompatible(const Manifest& a, const Manifest& b)
     return names(a, b.id) || names(b, a.id);
 }
 
+const char* CheckObjectParamValue(const ObjectParam& param, int64_t value, bool fromPlayer)
+{
+    if (fromPlayer && !param.player) return "the parameter is script-only";
+    if (value < param.min || value > param.max) return "value outside the parameter's range";
+    return nullptr;
+}
+
 bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error)
 {
     nlohmann::json doc = nlohmann::json::parse(text.begin(), text.end(), nullptr, false);
@@ -516,6 +600,11 @@ bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error
     if (!ReadWorldActions(doc, m.worldActions, error)) return false;
     if (!m.worldActions.empty() && m.scope != Scope::World) {
         error = "world_actions need a world mod (a presentation mod's simulation never hears them)";
+        return false;
+    }
+    if (!ReadObjectParams(doc, m.objectParams, error)) return false;
+    if (!m.objectParams.empty() && m.scope != Scope::World) {
+        error = "object_params need a world mod (a presentation mod's simulation never reads them)";
         return false;
     }
     if (const auto it = doc.find("takes_over"); it != doc.end()) {

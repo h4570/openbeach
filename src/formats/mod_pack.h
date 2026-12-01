@@ -34,6 +34,8 @@ inline constexpr size_t kMaxWorldOptions = 32;
 inline constexpr size_t kMaxActions = 64;
 // Player actions a world mod may declare in mod.json (`world_actions`, docs/modding/reference/world-scripts.md#player-actions).
 inline constexpr size_t kMaxWorldActions = 64;
+// Object parameters a world mod may declare in mod.json (`object_params`, docs/modding/reference/object-scripts.md#object-parameters).
+inline constexpr size_t kMaxObjectParams = 64;
 // `description` in mod.json and in a catalog entry: a few lines the mods screen shows, in UTF-8 bytes.
 inline constexpr size_t kMaxDescriptionBytes = 500;
 // takes_over names for the engine's actions: "action." and the action's name from formats/key_actions.h.
@@ -54,6 +56,21 @@ struct WorldAction {
     int32_t max = 0;
 };
 
+// A named integer parameter a world mod adds to the objects of one catalog type (`object_params`). `kind` is "building", "staff" or "guest",
+// `type` the catalog key of the type. A parameter with `player` false can be changed by scripts only, never by the `set-object-param` command.
+struct ObjectParam {
+    std::string kind;
+    std::string type;
+    std::string key;
+    int32_t min = 0;
+    int32_t max = 0;
+    int32_t initial = 0; // `default`: the value of an object that was never given one
+    bool player = true;
+};
+
+// The reason `value` is not a value of `param` (a literal), or null. `fromPlayer` is true for the command and false for a script.
+const char* CheckObjectParamValue(const ObjectParam& param, int64_t value, bool fromPlayer);
+
 struct Manifest {
     std::string id;
     std::string title;
@@ -72,6 +89,7 @@ struct Manifest {
     std::vector<key_actions::ModAction> actions; // `actions`: named, bindable; a press calls on_action(id)
     std::vector<key_actions::Binding> bindings; // `bindings`: moves any action to other keys
     std::vector<WorldAction> worldActions; // `world_actions`: what the player may send to the mod's world scripts (world mods only)
+    std::vector<ObjectParam> objectParams; // `object_params`: integer parameters of building, staff and guest types (world mods only)
 };
 
 // What the start-up check learned about an active mod.

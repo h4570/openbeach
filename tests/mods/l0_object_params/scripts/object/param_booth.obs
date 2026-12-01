@@ -1,0 +1,39 @@
+#obl-script 1 object
+// A booth whose income follows its player parameter "mode" (set from a UI control through set-object-param). It also counts its own rounds in
+// the script-only parameter "rounds", which keeps the count in saves.
+
+State STATE_NULL
+	OnUpdate
+		ChangeState STATE_PARAM_BOOTH_RUN;
+	End
+End
+
+State STATE_PARAM_BOOTH_RUN
+	OnEntry
+		Message MT_PARAM_BOOTH_TICK Me 0 0 Time 1;
+	End
+	Message MT_PARAM_BOOTH_TICK
+		OnReceipt
+			Set Arg1 -1;
+			Set Arg2 "l0_object_params";
+			Set Arg3 "mode";
+			Function GetObjectParam;
+			If (Result > 0)
+				Multiply Result 10;
+				Set Arg1 Result;
+				Function PayMoney;
+			End
+			Set Arg1 -1;
+			Set Arg2 "l0_object_params";
+			Set Arg3 "rounds";
+			Function GetObjectParam;
+			Set Arg4 Result;
+			Add Arg4 1;
+			Set Arg1 -1;
+			Set Arg2 "l0_object_params";
+			Set Arg3 "rounds";
+			Function SetObjectParam;
+			Message MT_PARAM_BOOTH_TICK Me 0 0 Time 1;
+		End
+	End
+End

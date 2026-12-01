@@ -43,6 +43,7 @@ the same fields and executor checks. Replays record them like any other command.
 | `set-repair-interval` | `object value` | Experimental |
 | `set-beach-open-policy` | `object value` | Experimental |
 | `mod-action` | `mod action value` | Experimental: a world mod's declared player action ([world-scripts.md](world-scripts.md#player-actions-mod-action)) |
+| `set-object-param` | `object mod key value` | Experimental: a mod's declared integer parameter of one building, staff member or guest ([object-scripts.md](object-scripts.md#object-parameters)) |
 
 Object fields (`building`, `object`, `staff`, `target`, `home`) take object IDs. For a command that requires the building's own
 dialog state, the executor checks that the target exists, has a building dialog, has no construction or demolition job and

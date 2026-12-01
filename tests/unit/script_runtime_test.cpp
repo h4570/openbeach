@@ -98,6 +98,11 @@ struct FakeHost : mods::ScriptHost {
         queries.push_back("mod_var " + mod + "." + name);
         return world && mod == "wm" && name == "score" ? mods::ScriptData::Number(41) : mods::ScriptData{};
     }
+    mods::ScriptData QueryObjectParam(uint32_t object, const std::string& mod, const std::string& key) override
+    {
+        queries.push_back("object_param " + std::to_string(object) + " " + mod + "." + key);
+        return world && object == 7 && mod == "wm" && key == "mode" ? mods::ScriptData::Number(2) : mods::ScriptData{};
+    }
     void Log(const std::string& line) override { lines.push_back(line); }
     void SubmitCommand(command::Command command) override { commands.push_back(command::Format(command)); }
     bool InWorld() const override { return inWorld; }
@@ -905,6 +910,8 @@ OBL_TEST_CASE("script_runtime.scripts_read_the_world_queries")
           print("guest " .. obl.game.guest(3).what .. " " .. tostring(obl.game.guest(4)))
           print("staff " .. obl.game.staff()[1].what)
           print("mod_var " .. tostring(obl.game.mod_var("wm", "score")) .. " " .. tostring(obl.game.mod_var("wm", "other")))
+          print("object_param " .. tostring(obl.game.object_param(7, "wm", "mode")) .. " " .. tostring(obl.game.object_param(7, "wm", "other")) ..
+            " " .. tostring(obl.game.object_param(-1, "wm", "mode")))
         end)";
     const std::vector<mods::ScriptMod> list = {Mod(game.path, "reader", script)};
     FakeHost host;
@@ -923,6 +930,7 @@ OBL_TEST_CASE("script_runtime.scripts_read_the_world_queries")
     OBL_CHECK(host.Logged("mod reader: guest guest nil"));
     OBL_CHECK(host.Logged("mod reader: staff staff"));
     OBL_CHECK(host.Logged("mod reader: mod_var 41 nil"));
+    OBL_CHECK(host.Logged("mod reader: object_param 2 nil nil"));
     OBL_CHECK(runtime.RunningMods().size() == 1);
 }
 
@@ -941,6 +949,8 @@ OBL_TEST_CASE("script_runtime.bad_world_query_arguments_are_errors")
     fails("obl.game.building('x')", "number expected");
     fails("obl.game.guest()", "number expected");
     fails("obl.game.mod_var('wm')", "string expected");
+    fails("obl.game.object_param('x', 'wm', 'mode')", "number expected");
+    fails("obl.game.object_param(7, 'wm')", "string expected");
     fails("obl.game.guests(5)", "table expected");
     fails("obl.game.guests({ limit = 'many' })", "'limit' must be an integer");
 }

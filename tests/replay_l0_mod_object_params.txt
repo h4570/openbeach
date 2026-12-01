@@ -1,0 +1,9 @@
+# The replay of l0_object_params.replay (docs/modding/reference/object-scripts.md#object-parameters), recorded with the world mod
+# l0_object_params: its set-object-param commands (applied and refused) and the parameters the object scripts change are part of the
+# checkpoints, and played back with the mod every one matches.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_object_params
+# @timeout 240
+replay replays/l0_object_params.replay
+expect-last mismatches 0
+quit

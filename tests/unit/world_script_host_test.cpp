@@ -116,3 +116,40 @@ OBL_TEST_CASE("world_script_host.destroy_frees_script_programs_then_the_world_sc
     host.Destroy(env);
     OBL_CHECK(env.calls == std::vector<std::string>({"global"}));
 }
+
+OBL_TEST_CASE("world_script_host.object_params_store_only_non_default_values_and_restore_cleanly")
+{
+    Env env;
+    WorldScriptHost host(env);
+    OBL_CHECK(host.ObjectParams().empty());
+    OBL_CHECK_EQ(host.ObjectParam(10, "m", "mode", 3), 3);
+
+    // Setting the default leaves the map empty.
+    host.SetObjectParam(10, "m", "mode", 3, 3);
+    OBL_CHECK(host.ObjectParams().empty());
+
+    host.SetObjectParam(10, "m", "mode", 2, 3);
+    host.SetObjectParam(10, "m", "exp", 5, 0);
+    host.SetObjectParam(12, "m", "mode", 1, 0);
+    OBL_CHECK_EQ(host.ObjectParam(10, "m", "mode", 3), 2);
+    OBL_CHECK_EQ(host.ObjectParam(10, "m", "exp", 0), 5);
+    OBL_CHECK_EQ(host.ObjectParams().size(), 2u);
+
+    // Resetting one key back to default removes only that key; removing the last key drops the object entry.
+    host.SetObjectParam(10, "m", "mode", 3, 3);
+    OBL_CHECK_EQ(host.ObjectParam(10, "m", "mode", 3), 3);
+    OBL_CHECK_EQ(host.ObjectParams().at(10).size(), 1u);
+    host.SetObjectParam(10, "m", "exp", 0, 0);
+    OBL_CHECK_EQ(host.ObjectParams().size(), 1u);
+
+    // ForgetObjectParams removes a deleted object's entries.
+    host.ForgetObjectParams(12);
+    OBL_CHECK(host.ObjectParams().empty());
+
+    // RestoreObjectParam repopulates saved entries, and ClearObjectParams wipes them before load.
+    host.RestoreObjectParam(7, "m", "exp", 9);
+    OBL_CHECK_EQ(host.ObjectParam(7, "m", "exp", 0), 9);
+    host.ClearObjectParams();
+    OBL_CHECK(host.ObjectParams().empty());
+    host.Destroy(env);
+}

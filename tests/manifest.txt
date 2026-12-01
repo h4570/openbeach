@@ -97,6 +97,7 @@ l0_mod_world_options_default.txt @l0
 l0_mod_world_script_refused.txt @l0
 l0_mod_loan.txt @l0
 l0_mod_loan_gui.txt @l0
+l0_mod_object_params.txt @l0
 l0_mod_crlf.txt @l0
 l0_mod_screen.txt @hidden @l0
 l0_mod_screen_switch.txt @hidden @l0
@@ -123,6 +124,8 @@ replay_l0_mod_world_script.txt @l0
 replay_l0_mod_world_script_refused.txt @l0
 replay_l0_mod_loan.txt @l0
 replay_l0_mod_loan_refused.txt @l0
+replay_l0_mod_object_params.txt @l0
+replay_l0_mod_object_params_refused.txt @l0
 l0_mod_world_options_replay.txt @l0
 replay_l0_mod_world_effects.txt @l0
 replay_l0_mod_world_effects_refused.txt @l0

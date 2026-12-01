@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
@@ -54,7 +55,7 @@ constexpr std::string_view kCommands[] = {"set-paused", "resume-game", "set-game
         "send-staff-to", "set-cleaner-toilets", "set-cleaner-bins", "set-cleaner-litter", "set-mechanic-repair", "set-mechanic-vandals",
         "set-mechanic-water", "set-rep-guest-time", "set-security-harshness", "set-building-open", "call-repair", "call-cleaner",
         "set-price", "set-event-price", "set-beer", "set-beer-strength", "set-beer-price", "set-show", "set-repair-interval",
-        "set-beach-open-policy", "mod-action"};
+        "set-beach-open-policy", "mod-action", "set-object-param"};
 
 } // namespace
 
@@ -1005,6 +1006,19 @@ int ApiGameModVar(lua_State* L)
     return 1;
 }
 
+int ApiGameObjectParam(lua_State* L)
+{
+    const lua_Integer object = luaL_checkinteger(L, 1);
+    const std::string mod = luaL_checkstring(L, 2);
+    const std::string key = luaL_checkstring(L, 3);
+    if (object < 0 || object > UINT32_MAX) {
+        lua_pushnil(L);
+        return 1;
+    }
+    PushData(L, Of(L).host->QueryObjectParam(static_cast<uint32_t>(object), mod, key));
+    return 1;
+}
+
 void SetFunctions(lua_State* L, std::initializer_list<std::pair<const char*, lua_CFunction>> functions)
 {
     for (const auto& [name, function] : functions) {
@@ -1030,7 +1044,8 @@ void RegisterApi(lua_State* L)
     SetTable(L, "game",
             {{"in_world", ApiInWorld}, {"state", ApiGameState}, {"buildings", ApiGameBuildings}, {"selected", ApiGameSelected},
                     {"hovered", ApiGameHovered}, {"finances", ApiGameFinances}, {"resort", ApiGameResort}, {"building", ApiGameBuilding},
-                    {"guests", ApiGameGuests}, {"guest", ApiGameGuest}, {"staff", ApiGameStaff}, {"mod_var", ApiGameModVar}});
+                    {"guests", ApiGameGuests}, {"guest", ApiGameGuest}, {"staff", ApiGameStaff}, {"mod_var", ApiGameModVar},
+                    {"object_param", ApiGameObjectParam}});
     SetTable(L, "store", {{"get", ApiStoreGet}, {"set", ApiStoreSet}});
     SetTable(L, "settings", {{"get", ApiSettingsGet}});
     SetTable(L, "actions", {{"list", ApiActionsList}, {"bind", ApiActionsBind}});

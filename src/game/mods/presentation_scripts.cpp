@@ -320,6 +320,10 @@ public:
     ScriptData QueryGuest(uint32_t id) override { return mods::QueryGuest(id); }
     ScriptData QueryStaff() override { return mods::QueryStaff(); }
     ScriptData QueryModVar(const std::string& mod, const std::string& name) override { return mods::QueryModVar(mod, name); }
+    ScriptData QueryObjectParam(uint32_t object, const std::string& mod, const std::string& key) override
+    {
+        return mods::QueryObjectParam(object, mod, key);
+    }
 };
 
 GameScriptHost g_host;

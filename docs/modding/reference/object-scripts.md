@@ -71,7 +71,7 @@ The engine's fixed list of `Function <name>;` targets (matched ignoring ASCII ca
 - **Cleaner:** `FindLitter`, `FindBinToClean`, `FindToiletToClean`, `FindUrgentClean`, `RemoveLitter`, `GoToBinFront`, `FaceBin`, `CleanBin`, `CleanToilet`, `ResetIdle`, `FaceLitter`, `FindWanderPos`, `DidNotClean`, `StartedCleaning`, `IdleThought`, `DirectedThought`, `StrollThought`, `CleanToiletTime`, `FindBestScoredJob`
 - **Security:** `FindMisdemeanour`, `IncNumSeriousFines`, `IncNumMinorFines`, `IncNumJailed`, `IncNumCautioned`, `GoToFineOffsetAtHut`, `SetFacingDir`, `ChooseAction`, `SendDetainTickerMsg`, `Move2Hotel`
 - **Lifeguard:** `Move2Tower`, `FindBeachPoint`, `FnMove2SeaEntry`, `Move2SeaEntryPoint`, `SearchForGuests`, `PullGuest`, `FaceLadder`, `FindBeach`, `GuestDrowned`, `GuestSaved`, `IsInMyArea`, `OffsetAfterRescue`, `SetGuestInvisible`, `SetGuestVisible`, `CheckGuestStillAlive`
-- **Mod characters (mod scripts only):** `FindNearestBuilding`, `FindNearestCommodity`, `WalkToObject`, `ChangeGuestsHappiness`, `ChangeGuestsDesire`, `PayMoney`, `ChargeMoney`, `CreateObject`, `RemoveObject`, `SendToNearby`, `GetGuestDesire`, `EndBuildingUse`, `EndGuestTakeover` (details in the sections below)
+- **Mod characters (mod scripts only):** `FindNearestBuilding`, `FindNearestCommodity`, `WalkToObject`, `ChangeGuestsHappiness`, `ChangeGuestsDesire`, `PayMoney`, `ChargeMoney`, `CreateObject`, `RemoveObject`, `SendToNearby`, `GetGuestDesire`, `EndBuildingUse`, `EndGuestTakeover`, `GetObjectParam`, `SetObjectParam` (details in the sections below)
 - **Mechanic & rep & shared staff:** `FindJob`, `LookForBetterJob`, `LookWatering`, `DidNotRepair`, `FinishedRepairs`, `Repairing`, `GetWateringPos`, `FacePlant`, `MoveToNextBuilding`, `LookForGuests`, `ArrivedAtGuest`, `AddToBoostTotal`, `PatrollingThought`, `AddOpinionData`, `DecIdleTime`, `ResetDirectingStaff`, `SendToJob`, `StartShift`, `EndShift`, `DrawAttention`, `GotAttention`, `ForgetAttention`
 
 ## Values
@@ -93,7 +93,7 @@ The engine's fixed list of script variables and constants (matched ignoring ASCI
 
 > **Experimental:** The generic functions for mod characters, their argument registers (`Arg1`..`Arg4`, `Result`) and their limits are experimental and may change before stabilizing, until a real mod (official or ported) uses them.
 
-A mod script (never a pack script: the parser refuses these names there) can use eleven generic functions to make a character that does something, such as a busker or a vendor. A function reads its arguments from the registers Arg1 to Arg4 and leaves its answer in Result. Set the arguments with `Set`, read the answer with `If` or `Set`:
+A mod script (never a pack script: the parser refuses these names there) can use thirteen generic functions to make a character that does something, such as a busker or a vendor. A function reads its arguments from the registers Arg1 to Arg4 and leaves its answer in Result. Set the arguments with `Set`, read the answer with `If` or `Set`:
 
 ```text
 Set Arg1 "kiosk";
@@ -124,6 +124,8 @@ End
 | GetGuestDesire | Arg1: guest id, Arg2: desire or need key (text) | float value (0 for unnamed needs) | Experimental: reads one pack desire or mod [guest need](guest-needs.md) of the given guest. |
 | EndBuildingUse | none | none | Experimental: ends the active `guest_use_script` on a guest and finishes the visit as usual (payment, opinions, desire satisfaction, exiting the building). |
 | EndGuestTakeover | none | none | Experimental: returns a guest from an active `extend_script` takeover (`arrival`, `idle`, `missed_desire`, `before_leaving`) back to the default `GuestLogic`. |
+| GetObjectParam | Arg1: object id (-1 for the caller), Arg2: mod id (text), Arg3: parameter key (text) | the integer value | Experimental: reads a mod [object parameter](#object-parameters) of the caller or of any other object. |
+| SetObjectParam | Arg1: object id (-1 for the caller), Arg2: mod id (text), Arg3: parameter key (text), Arg4: whole number | none | Experimental: sets a mod [object parameter](#object-parameters) of the caller; a staff member may also set one of its home building. |
 
 Waiting is not a function: send a message to yourself with `Time`, or use `ChangeState ... Time`. Walking to a fixed point stays `Message MT_MOVE2POINT Me <tile x> <tile y>`.
 
@@ -139,6 +141,43 @@ Waiting is not a function: send a message to yourself with `Time`, or use `Chang
 | Building use script / guest takeover time limit | 60 seconds of game time |
 
 A mod that needs another function asks for it in an issue; the function comes with a test. The worked example is the busker show in [first-busker.md](../guides/first-busker.md).
+
+## Object parameters
+
+> **Experimental:** `object_params`, `set-object-param`, `GetObjectParam`, `SetObjectParam` and `obl.game.object_param` may change before stabilizing, until a real mod (official or ported) uses them.
+
+A world mod can give the objects of its building, staff and guest types named integer parameters: a work mode the player picks, or a counter that
+a script keeps for each object and that survives saves. They are declared in `mod.json`:
+
+```json
+"object_params": [
+  { "object": "building:param_booth", "key": "mode", "min": 0, "max": 2, "default": 0 },
+  { "object": "staff:param_worker", "key": "experience", "min": 0, "max": 50, "player": false }
+]
+```
+
+- `object` is `building:<key>`, `staff:<key>` or `guest:<key>`, the catalog key of the type; `key` uses lowercase letters, digits and `_`
+  and is unique for the type. `min` and `max` are 32-bit integers with `min` at most `max`; `default` (the value of an object that was never
+  given one; 0, or the nearest value in range, when left out) lies between them. At most 64 entries.
+- `"player": false` makes the parameter script-only: the `set-object-param` command refuses it and only object scripts set it. That gives a
+  script the per-object variable it lacks otherwise, since the `Arg` and `Result` registers start at zero in every handler.
+- A parameter belongs to the mod that declares it; every access names the mod id and the key.
+
+Ways to change and read a parameter:
+
+- The command `set-object-param object=<id> mod=<mod> key=<key> value=<n>` ([commands.md](../../architecture/commands.md)) is how a UI control
+  edits a player parameter. The executor refuses an object that does not exist, a mod that is not an active world mod, an undeclared key
+  (or one declared for another type), a script-only parameter and a value outside `min`..`max`; a refused command is recorded in replays like
+  any other. A presentation script submits it with `obl.command("set-object-param", {...})` and reads the value with
+  `obl.game.object_param(object_id, mod_id, key)` ([scripting.md](scripting.md#world-queries)).
+- `GetObjectParam` and `SetObjectParam` ([functions](#generic-functions-for-mod-characters)) read and set a parameter from an object script.
+  A script reads any object's value; it sets its own (Arg1 -1) or, for staff, the home building's. A value outside the range stops the game
+  naming the script line.
+
+The values are integers only, so replays stay exact. The world keeps only the values that differ from the default: a world with no such
+parameter saves, replays and hashes exactly as before, and the saved `world.object_params` list (object, mod, key, value) and the world hash
+include an entry only while it is not the default. A parameter goes away with its object. The test mod `l0_object_params`
+(`tests/l0_mod_object_params.txt`) has a booth whose income follows a player parameter and a mechanic that raises its script-only `experience`.
 
 ## Building use scripts (`guest_use_script`)
 

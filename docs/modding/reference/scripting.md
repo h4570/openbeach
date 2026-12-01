@@ -215,6 +215,7 @@ A copy taken after the simulation's tick: reading it cannot change the simulatio
 | `obl.game.guest(id)` | one guest, or `nil` |
 | `obl.game.staff()` | every staff member |
 | `obl.game.mod_var(mod, name)` | a world mod's shared variable `ModVar.<mod>.<name>`, or `nil` |
+| `obl.game.object_param(object_id, mod_id, key)` | a mod's integer parameter of one object, or `nil` |
 
 `script_runtime_test` compares the tables of this section and the linked command reference with what the engine registers.
 
@@ -253,6 +254,11 @@ Outside a world every call answers `nil`. Whole numbers (ids, counts, hours) are
   for none. The engine has no field for what a member is doing beyond `state`.
 - `obl.game.mod_var(mod, name)` gives the number of `ModVar.<mod>.<name>` that world scripts of the mod `mod` have set, or `nil`
   while none has (a world script reads an unset one as 0). Presentation scripts only read: they cannot set one.
+- `obl.game.object_param(object_id, mod_id, key)` (experimental) gives the integer a world mod's `object_params` entry holds for one building,
+  staff member or guest: the value last set, or the declared default. It is `nil` when the object does not exist or the mod declares no
+  such parameter for the object's type. A custom dialog or overlay shows it, and changes it with
+  `obl.command("set-object-param", { object = id, mod = "my_mod", key = "mode", value = 2 })` (the executor refuses a value outside the
+  declared range and a script-only parameter). See [object-scripts.md](object-scripts.md#object-parameters).
 
 ### Store
 A small key-value store per mod, `<game dir>/mod-data/<id>.json`, kept outside saves and outside the mod's directory, so
@@ -303,3 +309,4 @@ scope check, `packs`, the API version, `takes_over`. Game tests on L0 with the t
 - `tests/l0_mod_script_world_state.txt` (`l0_state_world`): a mod reading every [world query](#world-queries) every frame keeps
   the world hashes of a replay recorded without it;
 - `tests/l0_mod_script_mod_var.txt`: `obl.game.mod_var` reads a variable the world scripts of `l0_world_vars_a` set.
+- `tests/l0_mod_object_params.txt` (`l0_object_params`): `obl.game.object_param` and the `set-object-param` command ([object parameters](object-scripts.md#object-parameters)).

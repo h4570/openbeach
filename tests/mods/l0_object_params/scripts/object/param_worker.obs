@@ -1,0 +1,42 @@
+#obl-script 1 object
+// A mechanic that gains experience on every job. "experience" is a script-only parameter: no command can change it, and it keeps its value in
+// saves. Each job pays the resort one plus the experience, so the effect of the work grows with it.
+
+State STATE_NULL
+	OnEntry
+		PlayAnimation "D_STAND_NORMAL";
+		ChangeState STATE_STARTUP;
+	End
+End
+
+State STATE_STARTUP
+	OnUpdate
+		ChangeState STATE_PARAM_WORK;
+	End
+End
+
+State STATE_PARAM_WORK
+	OnEntry
+		Message MT_PARAM_JOB Me 0 0 Time 1;
+	End
+	Message MT_PARAM_JOB
+		OnReceipt
+			Set Arg1 -1;
+			Set Arg2 "l0_object_params";
+			Set Arg3 "experience";
+			Function GetObjectParam;
+			Set Arg4 Result;
+			Set Arg1 Result;
+			Add Arg1 1;
+			Function PayMoney;
+			If (Arg4 < 50)
+				Add Arg4 1;
+				Set Arg1 -1;
+				Set Arg2 "l0_object_params";
+				Set Arg3 "experience";
+				Function SetObjectParam;
+			End
+			Message MT_PARAM_JOB Me 0 0 Time 1;
+		End
+	End
+End

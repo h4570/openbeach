@@ -475,6 +475,25 @@ struct ModAction {
     bool operator==(const ModAction&) const = default;
 };
 
+// A player change of a mod parameter of one object (`object_params` in mod.json, docs/modding/reference/object-scripts.md#object-parameters): the
+// executor checks that `mod` is an active world mod that declares `key` for the object's type, that the parameter is not script-only and that
+// `value` lies in its range.
+struct SetObjectParam {
+    static constexpr std::string_view kName = "set-object-param";
+    ObjectId object = 0;
+    std::string mod; // mod id
+    std::string key; // ObjectParam::key
+    int32_t value = 0;
+    template<class Self, class F> static void Fields(Self& command, F&& f)
+    {
+        f("object", command.object);
+        f("mod", command.mod);
+        f("key", command.key);
+        f("value", command.value);
+    }
+    bool operator==(const SetObjectParam&) const = default;
+};
+
 using ObjectControl = std::variant<SetRepairInterval, SetBeerStrength, SetBeerPrice, SetBuildingOpenPolicy, SetBeachOpenPolicy,
         SetCleanerToilets, SetCleanerBins, SetCleanerLitter, SetMechanicRepair, SetMechanicVandals, SetMechanicWater, SetRepGuestTime,
         SetSecurityHarshness>;
@@ -486,7 +505,7 @@ using Command = std::variant<PlaceBuilding, PlaceScenery, PaintSurface, Dozer, D
         CopyStaffWage, SetStaffShift, SendStaff, SendStaffTo, SetBuildingOpen, CallRepair, CallCleaner, SetPrice, SetEventPrice, SetBeer,
         SetShow, ResumeGame, BreakObject, SetGameSpeed, SetPaused, SetRepairInterval, SetBeerStrength, SetBeerPrice, SetBuildingOpenPolicy,
         SetBeachOpenPolicy, SetCleanerToilets, SetCleanerBins, SetCleanerLitter, SetMechanicRepair, SetMechanicVandals, SetMechanicWater,
-        SetRepGuestTime, SetSecurityHarshness, ModAction>;
+        SetRepGuestTime, SetSecurityHarshness, ModAction, SetObjectParam>;
 
 std::string_view Name(const Command& command);
 

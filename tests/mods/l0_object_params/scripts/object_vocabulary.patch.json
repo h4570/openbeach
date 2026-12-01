@@ -1,0 +1,12 @@
+{
+  "format": "obl.object_script_vocabulary_patch",
+  "version": 1,
+  "states": [
+    "STATE_PARAM_BOOTH_RUN",
+    "STATE_PARAM_WORK"
+  ],
+  "messages": [
+    "MT_PARAM_BOOTH_TICK",
+    "MT_PARAM_JOB"
+  ]
+}

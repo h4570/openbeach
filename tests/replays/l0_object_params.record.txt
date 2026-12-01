@@ -1,0 +1,32 @@
+# Records l0_object_params.replay: scenario 1 with the world mod l0_object_params. A booth is placed and a mechanic hired, and both run their
+# object scripts; set-object-param changes the booth's "mode" twice and five more commands are refused (script-only, out of range, undeclared,
+# unknown mod). The mechanic's script raises its script-only "experience", and the checkpoints cover the parameters.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_object_params
+# @timeout 300
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+record replays/l0_object_params.replay every 100
+await gameplay
+step 50
+place-find building PARAM_BOOTH
+command place-building key=PARAM_BOOTH x=$x y=$y dir=0
+step 10
+object-find building PARAM_BOOTH
+log booth booth=$id
+command hire-staff profession=Mechanic
+step 20
+command set-object-param object=$booth mod=l0_object_params key=mode value=2
+step 150
+command set-object-param object=$booth mod=l0_object_params key=rounds value=3
+command set-object-param object=$booth mod=l0_object_params key=mode value=3
+command set-object-param object=$booth mod=l0_object_params key=nothing value=1
+command set-object-param object=$booth mod=l0_object_params key=experience value=1
+command set-object-param object=$booth mod=l0_busker key=mode value=1
+step 100
+command set-object-param object=$booth mod=l0_object_params key=mode value=1
+step 400
+command-report
+record end
+quit

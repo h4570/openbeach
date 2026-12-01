@@ -1,0 +1,20 @@
+{
+  "format": "obl.staff",
+  "version": 2,
+  "key": "param_worker",
+  "name": "PARAM_WORKER",
+  "gender": "f",
+  "sprite": "dummy",
+  "script": "MECHANIC",
+  "object_script": "param_worker",
+  "menu": "CleanerInfo",
+  "wage": 12,
+  "recommended_wage": 12,
+  "scale": 0.0002,
+  "expectation_growth": 1.0,
+  "initial_happiness": 0.85,
+  "hours": [
+    8,
+    20
+  ]
+}
