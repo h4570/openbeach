@@ -1,23 +1,12 @@
 #include "core/png_read.h"
 
+#include <zlib.h>
+
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
-#include <memory>
 #include <string_view>
 #include <utility>
-
-// stb_image's zlib inflater is the only part used; the PNG chunks are read here, because stb expands palette images to RGB and the
-// converter's indices must come back as they were written. Static, so this translation unit owns the copy.
-#ifdef _MSC_VER
-#pragma warning(push, 0)
-#endif
-#define STB_IMAGE_STATIC
-#define STB_IMAGE_IMPLEMENTATION
-#define STBI_ONLY_PNG
-#include "../../third_party/stb/stb_image.h"
-#ifdef _MSC_VER
-#pragma warning(pop)
-#endif
 
 namespace obl::png_read {
 namespace {
@@ -29,6 +18,7 @@ constexpr uint8_t kColorRgb = 2;
 constexpr uint8_t kColorIndexed = 3;
 constexpr uint8_t kColorGrayAlpha = 4;
 constexpr uint8_t kColorRgba = 6;
+constexpr size_t kInflateChunkBytes = 512u << 10;
 
 uint32_t BigEndian32(const uint8_t* at)
 {
@@ -78,12 +68,33 @@ bool DecodeRow(uint8_t filter, const uint8_t* line, uint8_t* out, const uint8_t*
 
 } // namespace
 
-bool Decode(std::span<const uint8_t> bytes, Image& image, std::string& error)
+struct StreamDecoder::Impl {
+    std::vector<uint8_t> compressed;
+    std::vector<uint8_t> scratch;
+    std::vector<uint8_t> firstAbove;
+    z_stream stream{};
+    bool streamInit = false;
+    bool streamEnd = false;
+    size_t bpp = 0;
+    size_t stride = 0;
+    int height = 0;
+    int row = 0;
+
+    ~Impl()
+    {
+        if (streamInit) inflateEnd(&stream);
+    }
+};
+
+StreamDecoder::StreamDecoder() = default;
+StreamDecoder::~StreamDecoder() = default;
+StreamDecoder::StreamDecoder(StreamDecoder&&) noexcept = default;
+StreamDecoder& StreamDecoder::operator=(StreamDecoder&&) noexcept = default;
+
+bool StreamDecoder::Start(std::span<const uint8_t> bytes, Image& image, std::string& error)
 {
+    m_impl.reset();
     image = {};
-    int& width = image.width;
-    int& height = image.height;
-    std::vector<uint8_t>& samples = image.bytes;
     if (bytes.size() < sizeof(kSignature) || std::memcmp(bytes.data(), kSignature, sizeof(kSignature)) != 0)
         return Fail(error, "not a PNG file");
 
@@ -119,8 +130,8 @@ bool Decode(std::span<const uint8_t> bytes, Image& image, std::string& error)
                 return Fail(error, "unsupported PNG bit depth or colour type");
             if (data[10] != 0 || data[11] != 0 || data[12] != 0)
                 return Fail(error, "unsupported PNG compression, filter method or interlace");
-            width = static_cast<int>(w);
-            height = static_cast<int>(h);
+            image.width = static_cast<int>(w);
+            image.height = static_cast<int>(h);
             image.channels = channels;
             image.bitDepth = bitDepth;
             image.indexed = colourType == kColorIndexed;
@@ -137,32 +148,92 @@ bool Decode(std::span<const uint8_t> bytes, Image& image, std::string& error)
         }
     }
     if (!haveHeader || compressed.empty()) return Fail(error, "PNG without image data");
-
-    // One filter byte, then one row of `bpp` bytes per pixel. The filters refer to the byte `bpp` back, the pixel to the left, so for
-    // 16-bit or RGB samples the neighbour is not the previous byte.
-    const size_t bpp = static_cast<size_t>(channels) * static_cast<size_t>(bitDepth) / 8;
-    const size_t stride = static_cast<size_t>(width) * bpp;
-    const size_t expected = static_cast<size_t>(height) * (stride + 1);
     if (compressed.size() > 0x7fffffff) return Fail(error, "PNG image data too large");
-    int inflated = 0;
-    std::unique_ptr<char, void (*)(void*)> raw(
-            stbi_zlib_decode_malloc_guesssize_headerflag(reinterpret_cast<const char*>(compressed.data()),
-                    static_cast<int>(compressed.size()), static_cast<int>(expected), &inflated, 1),
-            std::free);
-    if (!raw || static_cast<size_t>(inflated) != expected) return Fail(error, "PNG image data does not inflate to the image size");
 
-    const auto* in = reinterpret_cast<const uint8_t*>(raw.get());
-    samples.assign(stride * static_cast<size_t>(height), 0);
-    // A row above the image is all zeroes, just like the left neighbours of the first pixel.
-    const std::vector<uint8_t> firstAbove(stride, 0);
-    const uint8_t* up = firstAbove.data();
-    for (int y = 0; y < height; ++y) {
-        const uint8_t* row = in + static_cast<size_t>(y) * (stride + 1);
-        uint8_t* out = samples.data() + static_cast<size_t>(y) * stride;
-        if (!DecodeRow(*row, row + 1, out, up, stride, bpp)) return Fail(error, "unrecognized PNG filter");
-        up = out;
-    }
+    auto impl = std::make_unique<Impl>();
+    impl->bpp = static_cast<size_t>(channels) * static_cast<size_t>(bitDepth) / 8;
+    impl->stride = static_cast<size_t>(image.width) * impl->bpp;
+    impl->height = image.height;
+    impl->compressed = std::move(compressed);
+    impl->firstAbove.assign(impl->stride, 0);
+    impl->stream.next_in = impl->compressed.data();
+    impl->stream.avail_in = static_cast<uInt>(impl->compressed.size());
+    if (inflateInit(&impl->stream) != Z_OK) return Fail(error, "PNG image data does not inflate to the image size");
+    impl->streamInit = true;
+
+    image.bytes.resize(impl->stride * static_cast<size_t>(image.height));
+    m_impl = std::move(impl);
     return true;
+}
+
+StepResult StreamDecoder::Step(size_t maxRows, Image& image, std::string& error)
+{
+    if (!m_impl) {
+        Fail(error, "PNG decoder not started");
+        return StepResult::Error;
+    }
+    Impl& d = *m_impl;
+    const size_t rowBytes = d.stride + 1;
+    const size_t maxChunkRows = std::max<size_t>(1, kInflateChunkBytes / rowBytes);
+    size_t remaining = maxRows > 0 ? std::min(maxRows, static_cast<size_t>(d.height - d.row)) : static_cast<size_t>(d.height - d.row);
+
+    while (remaining > 0) {
+        const size_t chunkRows = std::min(remaining, maxChunkRows);
+        const size_t need = chunkRows * rowBytes;
+        if (d.scratch.size() < need) d.scratch.resize(need);
+
+        d.stream.next_out = d.scratch.data();
+        d.stream.avail_out = static_cast<uInt>(need);
+        while (d.stream.avail_out > 0) {
+            const int ret = inflate(&d.stream, Z_NO_FLUSH);
+            if (ret == Z_STREAM_END) {
+                d.streamEnd = true;
+                if (d.stream.avail_out > 0) {
+                    Fail(error, "PNG image data does not inflate to the image size");
+                    return StepResult::Error;
+                }
+                break;
+            }
+            if (ret != Z_OK || (d.stream.avail_in == 0 && d.stream.avail_out > 0)) {
+                Fail(error, "PNG image data does not inflate to the image size");
+                return StepResult::Error;
+            }
+        }
+
+        for (size_t r = 0; r < chunkRows; ++r) {
+            const uint8_t* line = d.scratch.data() + r * rowBytes;
+            uint8_t* out = image.bytes.data() + static_cast<size_t>(d.row) * d.stride;
+            const uint8_t* up = d.row == 0 ? d.firstAbove.data() : out - d.stride;
+            if (!DecodeRow(*line, line + 1, out, up, d.stride, d.bpp)) {
+                Fail(error, "unrecognized PNG filter");
+                return StepResult::Error;
+            }
+            ++d.row;
+        }
+        remaining -= chunkRows;
+    }
+
+    if (d.row < d.height) return StepResult::More;
+
+    if (!d.streamEnd) {
+        uint8_t extra = 0;
+        d.stream.next_out = &extra;
+        d.stream.avail_out = 1;
+        const int ret = inflate(&d.stream, Z_NO_FLUSH);
+        if (ret != Z_STREAM_END || d.stream.avail_out != 1) {
+            Fail(error, "PNG image data does not inflate to the image size");
+            return StepResult::Error;
+        }
+        d.streamEnd = true;
+    }
+    return StepResult::Done;
+}
+
+bool Decode(std::span<const uint8_t> bytes, Image& image, std::string& error)
+{
+    StreamDecoder decoder;
+    if (!decoder.Start(bytes, image, error)) return false;
+    return decoder.Step(static_cast<size_t>(image.height), image, error) == StepResult::Done;
 }
 
 bool DecodeSamples(std::span<const uint8_t> bytes, int& width, int& height, std::vector<uint8_t>& samples, std::string& error)

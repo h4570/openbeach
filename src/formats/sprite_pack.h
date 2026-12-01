@@ -5,9 +5,11 @@
 // draw. Pure logic: no Windows APIs, no game layouts.
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -29,6 +31,8 @@ inline constexpr int kDefaultRunLength = 127;
 // Run-length encodes one frame: `pixels` are width * height gray + alpha pairs (alpha 0 transparent, else opaque). Each row
 // is a sequence of signed bytes: -n skips n transparent pixels, +n is followed by n pixel bytes (none for a mask). Runs are
 void EncodeFrame(std::span<const uint8_t> pixels, int width, int height, bool mask, int runLength, std::vector<uint8_t>& out);
+// Same encoding directly from a strided image (`rowStrideBytes` between consecutive rows), avoiding a per-frame copy.
+void EncodeFrame(const uint8_t* pixels, int width, int height, size_t rowStrideBytes, bool mask, int runLength, std::vector<uint8_t>& out);
 
 struct Anim {
     std::string name;
@@ -83,6 +87,28 @@ bool ReadSprite(const pack_path::DirectoryResolver& directory, std::string_view 
 // the range are decoded.
 bool EncodeFrames(const std::filesystem::path& spritesDir, const Anim& anim, int first, int end, uint32_t base, std::vector<uint8_t>& data,
         std::vector<uint32_t>& offsets, std::string& error);
+
+enum class EncodeStep { More, Done, Error };
+
+// Incremental counterpart to EncodeFrames for single-threaded prefetch: decodes each sheet page in row slices and encodes frames
+// directly from the page, yielding once `deadline` is reached. Produces the exact same bytes and offsets as EncodeFrames.
+class FrameEncoder {
+public:
+    FrameEncoder(std::filesystem::path spritesDir, Anim anim, int first, int end, uint32_t base);
+    ~FrameEncoder();
+    FrameEncoder(FrameEncoder&&) noexcept;
+    FrameEncoder& operator=(FrameEncoder&&) noexcept;
+    FrameEncoder(const FrameEncoder&) = delete;
+    FrameEncoder& operator=(const FrameEncoder&) = delete;
+
+    EncodeStep Step(
+            std::chrono::steady_clock::time_point deadline, std::vector<uint8_t>& data, std::vector<uint32_t>& offsets, std::string& error);
+    bool Finish(std::vector<uint8_t>& data, std::vector<uint32_t>& offsets, std::string& error);
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> m_impl;
+};
 
 // The frames [first, end) out of `data` and `offsets` (EncodeFrames of frames [0, offsets.size()) with base 0): the bytes and the
 // offsets EncodeFrames(first, end, base) would have produced, so that one decode of a sheet can serve several ranges. `outOffsets`

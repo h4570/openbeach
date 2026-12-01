@@ -224,6 +224,20 @@ OBL_TEST_CASE("png_read.decodes_rgb_and_gray16_rows_by_bytes_per_pixel")
     OBL_CHECK_EQ(image.channels, 1);
     OBL_CHECK_EQ(image.bitDepth, 16);
     OBL_CHECK(image.bytes == grayRaw);
+
+    // Streaming row by row must match Decode byte for byte across every filter type.
+    obl::png_read::Image streamed;
+    obl::png_read::StreamDecoder decoder;
+    OBL_REQUIRE(decoder.Start(rgbFile, streamed, error));
+    int steps = 0;
+    obl::png_read::StepResult res = obl::png_read::StepResult::More;
+    while (res == obl::png_read::StepResult::More) {
+        res = decoder.Step(2, streamed, error);
+        ++steps;
+    }
+    OBL_REQUIRE(res == obl::png_read::StepResult::Done);
+    OBL_CHECK(steps > 1);
+    OBL_CHECK(streamed.bytes == rgbRaw);
 }
 
 OBL_TEST_CASE("png_read.samples_reject_rgb_and_16_bit_images")
