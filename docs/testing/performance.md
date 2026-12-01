@@ -16,11 +16,19 @@ scenery, and `sprite.blit` and `sprite.blit.scaled` the blit of one sprite plane
 These zones are entered once per object, so their totals count every entry, but the trace lists only entries of 0.5 ms or
 more.
 
+Within `sprite.load`, `sprite.decode` measures synchronous sheet reads, decoding and frame encoding. `sprite.install`
+measures allocating and copying decoded frame data into the animation cache, and `sprite.prefetch_wait` measures
+how long the game thread waits for a worker already decoding that animation. The worker's `sprite.decode` time
+overlaps the wait, so use the game thread's zones to calculate the frame cost.
+
 Set `[Debug] ProfileTraceFrames` to a value from 1 to 600 to capture the first game frames after startup.
 The game writes `openbeach-profile.json` next to its log when the span completes, or at normal exit for a shorter
-run. Open it in [Perfetto](https://ui.perfetto.dev/) and zoom in on a frame to see the nested work. On handheld
-builds the sprite prefetch worker appears on its own track. The trace is bounded to 1,024 zone events per frame
-and the most recent 4,096 completed worker events.
+run. Open it in [Perfetto](https://ui.perfetto.dev/) and zoom in on a frame to see the nested work. Sprite prefetch
+decoding appears on a separate track. In the browser, that work runs on the game thread after present. The trace
+is bounded to 1,024 zone events per frame and the most recent 4,096 completed prefetch events.
+
+For a scripted frame trace, use the windowed host and `await frames <count>` after camera and zoom commands.
+The `step` command advances the scripted benchmark frames and bypasses the profiler's real-time loop.
 
 On the web, set `Module.profileFrames = 300` in the developer console before clicking **Start**, then call
 `Module.downloadProfile()` after the requested frames have run. The trace timestamps also show the gaps
