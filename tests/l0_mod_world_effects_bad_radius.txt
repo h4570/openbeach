@@ -1,0 +1,14 @@
+# A wrong argument of a world script function stops the game and names the script, the line and the function (radius over the limit).
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_world_effects
+# @timeout 120
+# @expect-exit 1
+# @expect-log FatalError: A mod world script failed at line 107: l0_world_effects scripts/world/effects.wsc: Function SelectGuestsAround: Arg3: the radius must be between 0 and 16 tiles
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 20
+command mod-action mod=l0_world_effects action=bad_radius value=1
+step 20
+quit

@@ -1,0 +1,126 @@
+#obl-script 1 world
+// The effect functions of the mod world scripts (docs/modding/reference/world-scripts.md#effects-on-the-resort), one player action each.
+// Negative numbers cannot be written, so a negative change is a Minus from zero.
+State STATE_WORLD_STARTUP
+	OnEntry
+		ChangeState STATE_EFFECTS;
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End
+
+State STATE_EFFECTS
+	OnEntry
+	End
+	OnUpdate
+	End
+	OnEvent ModAction create
+		Set Arg1 "fx_visitor";
+		Set Arg2 60;
+		Set Arg3 60;
+		Function CreateObject;
+		Set ModVar.created Result;
+	End
+	OnEvent ModAction arrive
+		Set Arg1 "fx_visitor";
+		Function CreateObject;
+		Set ModVar.arrived Result;
+	End
+	OnEvent ModAction lower
+		Function SelectGuests;
+		Set Arg1 0;
+		Minus Arg1 1;
+		Function ChangeGuestsHappiness;
+		Set ModVar.lowered Result;
+	End
+	OnEvent ModAction raise_near
+		Set Arg1 60;
+		Set Arg2 60;
+		Set Arg3 2;
+		Set Arg4 "fx_visitor";
+		Function SelectGuestsAround;
+		Set Arg1 1;
+		Function ChangeGuestsHappiness;
+		Set ModVar.raised Result;
+	End
+	OnEvent ModAction desire
+		Set Arg1 "fx_visitor";
+		Function SelectGuests;
+		Set Arg1 "SNACKS";
+		Set Arg2 0.5;
+		Function ChangeGuestsDesire;
+		Set ModVar.desired Result;
+	End
+	OnEvent ModAction count
+		Function CountGuests;
+		Set ModVar.count_all Result;
+		Set Arg1 "fx_visitor";
+		Function CountGuests;
+		Set ModVar.count_fx Result;
+	End
+	OnEvent ModAction break
+		Set Arg1 EventValue;
+		Function BreakBuilding;
+		Set ModVar.broke Result;
+	End
+	OnEvent ModAction damage_none
+		Set Arg1 64;
+		Set Arg2 64;
+		Set Arg3 16;
+		Set Arg4 0;
+		Function DamageBuildings;
+		Set ModVar.damaged_none Result;
+	End
+	OnEvent ModAction damage_all
+		Set Arg1 64;
+		Set Arg2 64;
+		Set Arg3 16;
+		Set Arg4 1;
+		Function DamageBuildings;
+		Set ModVar.damaged_all Result;
+	End
+	OnEvent ModAction pay
+		Set Arg1 100;
+		Set Arg2 "FX_LINE_BONUS";
+		Function PayMoney;
+	End
+	OnEvent ModAction charge
+		Set Arg1 40;
+		Set Arg2 "FX_LINE_TAX";
+		Function ChargeMoney;
+	End
+	OnEvent ModAction notify
+		Set Arg1 "FX_NOTE";
+		Function NotifyPlayer;
+	End
+	OnEvent ModAction notify_at
+		Set Arg1 "FX_NOTE";
+		Set Arg2 EventValue;
+		Function NotifyPlayer;
+	End
+	OnEvent ModAction bad_radius
+		Set Arg1 60;
+		Set Arg2 60;
+		Set Arg3 99;
+		Function SelectGuestsAround;
+	End
+	OnEvent ModAction bad_key
+		Set Arg1 5;
+		Set Arg2 "NO_SUCH_TEXT_KEY";
+		Function PayMoney;
+	End
+	OnEvent ModAction bad_chance
+		Set Arg1 64;
+		Set Arg2 64;
+		Set Arg3 4;
+		Set Arg4 2;
+		Function DamageBuildings;
+	End
+	OnEvent BuildingBroken
+		Add ModVar.broken_events 1;
+	End
+	OnExit
+	End
+End

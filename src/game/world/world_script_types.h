@@ -19,6 +19,7 @@ using script::ScriptCommand;
 // `Function <name>;` (opcode 0): the function number world::CallScriptFunction takes (0 PauseGame ... 8 NoLitter, 7 Debug is skipped).
 struct ScriptFunctionData {
     int m_function;
+    int m_line = 0; // the 1-based line of the call in the script text (0 when unknown); errors of the mod functions name it
 };
 
 // `Add`/`Minus`/`Divide`/`Multiply`/`Set <variable> <value>;` (opcodes 6-9, 10): the parsed tokens of both sides, each a

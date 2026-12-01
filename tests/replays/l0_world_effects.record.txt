@@ -1,0 +1,27 @@
+# Records l0_world_effects.replay: scenario 1 with the world mod l0_world_effects. Every effect function runs through a mod-action
+# (guests created, changed and counted, a building broken, the rest damaged, labelled money, two messages); the checkpoints cover them.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_world_effects
+# @timeout 300
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+record replays/l0_world_effects.replay every 100
+await gameplay
+step 50
+step 100
+command mod-action mod=l0_world_effects action=create value=1
+command mod-action mod=l0_world_effects action=arrive value=1
+step 10
+command mod-action mod=l0_world_effects action=lower value=1
+command mod-action mod=l0_world_effects action=raise_near value=1
+command mod-action mod=l0_world_effects action=desire value=1
+step 10
+command mod-action mod=l0_world_effects action=notify value=1
+command mod-action mod=l0_world_effects action=pay value=1
+command mod-action mod=l0_world_effects action=charge value=1
+step 10
+command mod-action mod=l0_world_effects action=damage_all value=1
+step 300
+record end
+quit

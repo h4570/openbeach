@@ -1,0 +1,22 @@
+OBL-replay 1
+start scenario 1
+seed 1
+fixed-dt 0.02
+hash-schema 3
+mods l0_world_effects@aa78c494ff7167dcc8b23db79340461d64bc2490c26bf7113381bfa8517f45ee
+@0 hash 94852a412a4fb19b world=347c70b4/55 economy=789a9828/18 map=d35709af/32772 objects=3f3f5aaa/7 buildings=36b3a59b/195 staff=292a594a/84 ferry=09f31930/40 repair=216add6a/7 feedback=ffb7c4d6/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=511f88fc/2 other=160d2728/5
+@100 hash 4f4d070fc010d6dc world=21a498e8/55 economy=789a9828/18 map=d35709af/32772 objects=3f3f5aaa/7 buildings=36b3a59b/195 staff=7746a282/84 ferry=09f31930/40 repair=216add6a/7 feedback=ffb7c4d6/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=6b863263/2 other=160d2728/5
+@150 mod-action mod=l0_world_effects action=create value=1
+@150 mod-action mod=l0_world_effects action=arrive value=1
+@160 mod-action mod=l0_world_effects action=lower value=1
+@160 mod-action mod=l0_world_effects action=raise_near value=1
+@160 mod-action mod=l0_world_effects action=desire value=1
+@170 mod-action mod=l0_world_effects action=notify value=1
+@170 mod-action mod=l0_world_effects action=pay value=1
+@170 mod-action mod=l0_world_effects action=charge value=1
+@180 mod-action mod=l0_world_effects action=damage_all value=1
+@200 hash eec5f6b76f612446 world=01d0b90a/55 economy=663d2a9e/18 map=d35709af/32772 objects=cdf2e5a9/7 buildings=4546b3ba/195 guests=975cbf3c/106 staff=f693cb92/84 ferry=09f31930/40 repair=22d97b03/22 feedback=632bd104/29 messages=61aa0ae2/8 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=3fa7a19b/2 other=fc10e2a2/25
+@300 hash 8f7a306129a856c4 world=d0063b9a/55 economy=663d2a9e/18 map=d35709af/32772 objects=cdf2e5a9/7 buildings=4546b3ba/195 guests=975cbf3c/106 staff=4b0bd006/84 ferry=09f31930/40 repair=22d97b03/22 feedback=632bd104/29 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=bdd03051/2 other=fc10e2a2/25
+@400 hash b7ea7fadd0e96f51 world=3ad8e72a/55 economy=663d2a9e/18 map=d35709af/32772 objects=cdf2e5a9/7 buildings=4546b3ba/195 guests=975cbf3c/106 staff=1aa4f856/84 ferry=09f31930/40 repair=22d97b03/22 feedback=632bd104/29 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=c9af6c9c/2 other=fc10e2a2/25
+@480 hash c63897262255d8a4 world=0504a7c2/55 economy=663d2a9e/18 map=d35709af/32772 objects=cdf2e5a9/7 buildings=4546b3ba/195 guests=975cbf3c/106 staff=6f2fa56e/84 ferry=09f31930/40 repair=22d97b03/22 feedback=632bd104/29 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=4d272bb5/2 other=fc10e2a2/25
+end 480

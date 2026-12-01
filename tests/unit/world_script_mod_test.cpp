@@ -280,3 +280,35 @@ OBL_TEST_CASE("world_script_mod.the_reference_page_lists_the_engine_vocabulary")
     const auto values = page.substr(start, page.find("\n## ", start) - start);
     for (const NamedId& value : EngineValues()) OBL_CHECK(values.find("`" + value.name + "`") != std::string::npos);
 }
+
+OBL_TEST_CASE("world_script_mod.effect_functions_and_registers_parse_with_their_line")
+{
+    Script script;
+    std::string error;
+    // Line 1 is the header the reader strips, so the first line of the text is line 2 of the file.
+    OBL_REQUIRE(script.Load("State STATE_WORLD_STARTUP OnEntry\nSet Arg1 \"SNACKS\";\nSet Arg2 0.5;\nFunction ChangeGuestsDesire;\n"
+                            "Set Var0 Result;\nEnd OnUpdate End OnExit End End\n",
+            &error));
+    const auto* call = script.script.m_states[0].m_onEntry->m_next->m_next;
+    OBL_REQUIRE(call && call->m_opcode == obl::world_script::kScriptOpFunction);
+    const auto& data = *static_cast<const obl::world_script::ScriptFunctionData*>(call->m_data);
+    OBL_CHECK_EQ(data.m_function, kChangeGuestsDesire);
+    OBL_CHECK_EQ(data.m_line, 5);
+    OBL_CHECK(IsModFunction(data.m_function));
+    OBL_CHECK(ValidateModWorldScript(script.script, error));
+    // A mod scenario's script may not call them.
+    OBL_CHECK(!ValidateModScenarioScript(script.script, error));
+    OBL_CHECK(error.find("line 5") != std::string::npos);
+    // An unknown function names its line.
+    Script unknown;
+    OBL_CHECK(!unknown.Load("State STATE_WORLD_STARTUP OnEntry\nFunction NoSuchFunction;\nEnd End\n", &error));
+    OBL_CHECK(error.find("line 3") != std::string::npos);
+}
+
+OBL_TEST_CASE("world_script_mod.the_reference_page_lists_the_effect_functions")
+{
+    const std::string page = ReadText(std::filesystem::path(OBL_REPO_DIR) / "docs/modding/reference/world-scripts.md");
+    OBL_REQUIRE(!page.empty());
+    for (const NamedId& function : ModFunctions()) OBL_CHECK(page.find("| `" + function.name + "` |") != std::string::npos);
+    for (const NamedId& value : ModValues()) OBL_CHECK(page.find("`" + value.name + "`") != std::string::npos);
+}

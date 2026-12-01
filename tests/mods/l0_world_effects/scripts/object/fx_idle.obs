@@ -1,0 +1,24 @@
+#obl-script 1 object
+// The guest of the type fx_visitor stands where a world script created it.
+
+State STATE_NULL
+	OnUpdate
+	End
+	OnEntry
+		Set WalkAnimation "D_WALK_NORMAL";
+		Set StandAnimation "D_STAND_NORMAL";
+		Set WalkSpeed 60;
+		ChangeState STATE_STARTUP;
+	End
+End
+
+State STATE_STARTUP
+	OnUpdate
+	End
+	OnEntry
+		PlayAnimation StandAnimation;
+	End
+	OnExit
+		PlayAnimation WalkAnimation;
+	End
+End

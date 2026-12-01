@@ -12,7 +12,8 @@
 
 namespace obl::object {
 struct Base;
-}
+struct Guest;
+} // namespace obl::object
 
 namespace obl::mod_script {
 
@@ -53,6 +54,16 @@ std::string CheckMoney(double amount);
 std::string CheckUnitDelta(double delta);
 // A happiness or desire after a change, kept in 0..1.
 float AddClamped(float value, float delta);
+
+// The desire or need a key names: a desire slot (0..25), a need a mod added (tables::kFirstGuestNeed + its index) or -1. Shared with the world
+// scripts' guest effects (world/world_script_effects.cpp).
+int DesireNumber(const char* key);
+// The guest's field for a desire number; null for a need its type does not name (such a guest never wants it).
+float* DesireField(object::Guest& guest, int number);
+constexpr const char* kDesireKeyError = "must be the key of a desire (for example \"SNACKS\") or of a guest need";
+// Creates a guest of the mod guest type `key` (a type with its own `script`) at the world point, under the limits above. Returns "" and the new
+// id in `id`, or the text of the error (naming Arg1, the type, like the object function).
+std::string CreateModGuest(const char* key, const float* point, int32_t& id);
 
 // Runs function `id` for `self`; the answer goes to registers.result. Returns "" or the error text.
 std::string Call(object::Base& self, int32_t id, Registers& registers);

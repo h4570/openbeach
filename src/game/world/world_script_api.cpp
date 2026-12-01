@@ -67,6 +67,28 @@ const NamedRow kValues[] = {
         {world_script::kScriptValueEventValue, "EventValue"},
 };
 
+const NamedRow kModFunctions[] = {
+        {kSelectGuests, "SelectGuests"},
+        {kSelectGuestsAround, "SelectGuestsAround"},
+        {kChangeGuestsHappiness, "ChangeGuestsHappiness"},
+        {kChangeGuestsDesire, "ChangeGuestsDesire"},
+        {kBreakBuilding, "BreakBuilding"},
+        {kDamageBuildings, "DamageBuildings"},
+        {kPayMoney, "PayMoney"},
+        {kChargeMoney, "ChargeMoney"},
+        {kNotifyPlayer, "NotifyPlayer"},
+        {kCreateObject, "CreateObject"},
+        {kCountGuests, "CountGuests"},
+};
+
+const NamedRow kModValues[] = {
+        {kScriptValueArg1, "Arg1"},
+        {kScriptValueArg1 + 1, "Arg2"},
+        {kScriptValueArg1 + 2, "Arg3"},
+        {kScriptValueArg4, "Arg4"},
+        {kScriptValueResult, "Result"},
+};
+
 const WorldEventInfo kWorldEvents[] = {
         {world_script::WorldEvent::DayStarted, "DayStarted"},
         {world_script::WorldEvent::HourStarted, "HourStarted"},
@@ -118,6 +140,18 @@ const std::vector<NamedId>& EngineFunctions()
 const std::vector<NamedId>& EngineValues()
 {
     static const std::vector<NamedId> kTable = Table(kValues);
+    return kTable;
+}
+
+const std::vector<NamedId>& ModFunctions()
+{
+    static const std::vector<NamedId> kTable = Table(kModFunctions);
+    return kTable;
+}
+
+const std::vector<NamedId>& ModValues()
+{
+    static const std::vector<NamedId> kTable = Table(kModValues);
     return kTable;
 }
 

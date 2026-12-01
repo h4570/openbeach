@@ -1,0 +1,125 @@
+# The effect functions of mod world scripts (tests/mods/l0_world_effects, docs/modding/reference/world-scripts.md#effects-on-the-resort),
+# each started by a mod-action: guest effects (the whole resort, a tile and radius, a type), BreakBuilding and DamageBuildings with the
+# BuildingBroken event, labelled PayMoney and ChargeMoney, NotifyPlayer and CreateObject / CountGuests; a save in the middle reloads the same.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_world_effects
+# @timeout 300
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+spawn-guests 2
+step 100
+expect guests 2
+# CreateObject at a tile and at the arrival point (the unload point of the boat route), CountGuests with and without a type.
+command mod-action mod=l0_world_effects action=create value=1
+step 5
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last created 7
+log created id=$created
+command mod-action mod=l0_world_effects action=arrive value=1
+step 5
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last arrived 8
+command mod-action mod=l0_world_effects action=count value=1
+step 5
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last count_all 4
+expect-last count_fx 2
+# SelectGuests (all) + ChangeGuestsHappiness: every guest drops to 0; SelectGuestsAround + type: only the one at tile 60,60 rises.
+command mod-action mod=l0_world_effects action=lower value=1
+step 5
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last lowered 4
+command mod-action mod=l0_world_effects action=raise_near value=1
+step 5
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last raised 1
+object-report 7
+expect-last happiness 1
+object-report 8
+expect-last happiness 0
+command mod-action mod=l0_world_effects action=desire value=1
+step 5
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last desired 2
+# NotifyPlayer: one more line in the message list, with and without an object to jump to.
+feedback-report before
+expect-last history 0
+command mod-action mod=l0_world_effects action=notify value=1
+step 5
+feedback-report after
+expect-last history 1
+object-find building KIOSK
+expect-last count 1
+log kiosk id=$id
+command mod-action mod=l0_world_effects action=notify_at value=$id
+step 5
+feedback-report after2
+# The balloon still shows the first line, so the second waits.
+expect-last pending 1
+# BreakBuilding: the kiosk breaks through the normal breakdown (BuildingBroken follows); a second call finds it broken.
+command mod-action mod=l0_world_effects action=break value=$id
+step 5
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last broke 1
+expect-last broken_events 1
+command mod-action mod=l0_world_effects action=break value=$id
+step 5
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last broke 0
+expect-last broken_events 1
+# DamageBuildings: chance 0 breaks nothing, chance 1 breaks every working building in range, and each break raises the event.
+command mod-action mod=l0_world_effects action=damage_none value=1
+step 5
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last damaged_none 0
+expect-last broken_events 1
+command mod-action mod=l0_world_effects action=damage_all value=1
+step 5
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last damaged_all 2
+expect-last broken_events 3
+# PayMoney and ChargeMoney: the cash, the day's income and costs, and the labelled lines of the day (in cents).
+set-cash 0
+command mod-action mod=l0_world_effects action=pay value=1
+step 5
+command mod-action mod=l0_world_effects action=charge value=1
+step 5
+expect cash 60
+expect income-today 100
+expect costs-today 40
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last fin.i.FX_LINE_BONUS 10000
+expect-last fin.c.FX_LINE_TAX 4000
+expect-last fin.day 0
+# A save reloads the same: the mod script's variables and labelled lines, the cash and the guests' happiness.
+save-obl testlogs/l0_mod_world_effects.obl.save
+load-obl-save testlogs/l0_mod_world_effects.obl.save
+await world-loaded
+step 5
+expect cash 60
+expect guests 4
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last created 7
+expect-last arrived 8
+expect-last lowered 4
+expect-last raised 1
+expect-last desired 2
+expect-last broke 0
+expect-last broken_events 3
+expect-last damaged_all 2
+expect-last fin.i.FX_LINE_BONUS 10000
+expect-last fin.c.FX_LINE_TAX 4000
+object-report 7
+expect-last happiness 1
+object-report 8
+expect-last happiness 0
+# The reloaded world goes on: another payment adds to the same line.
+command mod-action mod=l0_world_effects action=pay value=1
+step 5
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last fin.i.FX_LINE_BONUS 20000
+expect cash 160
+quit
