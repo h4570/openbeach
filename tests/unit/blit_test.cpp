@@ -25,6 +25,26 @@ OBL_TEST_CASE("blit.type2_width_markers_retain_depth")
     OBL_CHECK_EQ(dst[14], 0x1234abcdu);
 }
 
+OBL_TEST_CASE("blit.type2_zoom_out_writes_the_half_size_scene")
+{
+    // One row of four literals at zoomed-out destination (4, 6): it lands at (2, 3) of the half-size scene, even columns
+    // only, and the width marker stays on the first literal. Nothing is written outside a 6x5 buffer.
+    const uint8_t rle[]{4, 1, 2, 3, 4};
+    std::array<uint16_t, 256> palette{};
+    palette[3] = 103;
+    palette[4] = 104;
+    std::array<uint32_t, 30> dst;
+    dst.fill(0x1234abcd);
+    Type2ZoomOut(dst.data(), rle, palette.data(), {6, 4, 6, 4, 1, 0, 0, 4, 1}, 1.0);
+    OBL_CHECK_EQ(dst[3 * 6 + 2], 0x12340004u);
+    OBL_CHECK_EQ(dst[3 * 6 + 3], 0x12340067u);
+    OBL_CHECK_EQ(dst[3 * 6 + 4], 0x1234abcdu);
+    // An odd destination row is skipped.
+    dst.fill(0x1234abcd);
+    Type2ZoomOut(dst.data(), rle, palette.data(), {6, 4, 7, 4, 1, 0, 0, 4, 1}, 1.0);
+    for (uint32_t v : dst) OBL_CHECK_EQ(v, 0x1234abcdu);
+}
+
 OBL_TEST_CASE("blit.byte_rle_signed_bias_and_destination_parity")
 {
     const uint8_t rle[]{4, 0, 24, 255, 100, 4, 255, 255, 255, 255};

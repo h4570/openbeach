@@ -22,6 +22,9 @@ void UiScaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRec
 // Type2 retains depth and marks the first literal after each gap with the source width.
 void Type2(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect);
 void Type2Scaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, double scale);
+// Type2 at zoom level 2: the destination is the half-size scene (even rows and columns only, origin halved), so a sprite
+// placed in zoomed-out coordinates stays inside it. scale 1 for unscaled sprites.
+void Type2ZoomOut(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, double scale);
 // Byte RLE takes max(dst, int(sample)-24), without wrapping negative samples.
 void RleToBytes(uint8_t* dst, const uint8_t* rle, RleRect rect, bool zoom);
 void RleToBytesScaled(uint8_t* dst, const uint8_t* rle, RleRect rect, bool zoom, double scale);

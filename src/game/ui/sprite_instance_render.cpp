@@ -87,6 +87,9 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
         else
             ui::pixel_primitives::Type2(dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right, bottom);
         break;
+    case Blitter::Type2ZoomOut:
+        blit::Type2ZoomOut(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom}, scaled ? scale : 1.0);
+        break;
     case Blitter::Actor:
         if (scaled) {
             const bool zoom = renderer->m_zoomLevel == sprite_draw::kZoomOut;

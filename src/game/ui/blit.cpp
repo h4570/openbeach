@@ -206,6 +206,39 @@ void Type2(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r
     }
 }
 
+void Type2ZoomOut(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, double scale)
+{
+    if (!dst || !rle || !palette || r.width <= 0 || r.height <= 0 || scale <= 0.0) return;
+    const int logicalW = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.width) / scale)));
+    const int logicalH = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.height) / scale)));
+    const int clipL = std::max(0, r.left);
+    const int clipT = std::max(0, r.top);
+    const int clipR = std::min(logicalW, r.right);
+    const int clipB = std::min(logicalH, r.bottom);
+    if (clipL >= clipR || clipT >= clipB) return;
+
+    const auto tex = DecodeRle(rle, r.width, r.height);
+    for (int ly = clipT; ly < clipB; ++ly) {
+        const int local = ly - clipT;
+        // The destination is the half-size scene: only the rows and columns of even destination parity are sampled.
+        if (((r.y + local) & 1) != 0) continue;
+        const int sy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * scale), 0, r.height - 1);
+        const uint16_t* srcRow = tex.data() + static_cast<size_t>(sy) * static_cast<size_t>(r.width);
+        uint32_t* dstRow = dst + (r.y / 2 + local / 2) * r.pitch + r.x / 2;
+        for (int lx = clipL; lx < clipR; ++lx) {
+            if (((r.x + (lx - clipL)) & 1) != 0) continue;
+            const int sx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * scale), 0, r.width - 1);
+            const uint16_t cell = srcRow[sx];
+            if (!cell) continue;
+            // Unscaled sprites keep Type2's width marker on the first literal after a gap.
+            const bool marker = scale == 1.0 && (sx == 0 || !srcRow[sx - 1]);
+            const uint16_t color = marker ? static_cast<uint16_t>(r.width) : palette[cell & 0xffu];
+            uint32_t& out = dstRow[(lx - clipL) / 2];
+            out = (out & 0xffff0000u) | color;
+        }
+    }
+}
+
 void RleToBytes(uint8_t* dst, const uint8_t* rle, RleRect r, bool zoom)
 {
     const bool full = r.left <= 0 && r.top <= 0 && r.width <= r.right && r.height <= r.bottom;

@@ -9,6 +9,7 @@ enum class Blitter : uint8_t {
     Ui32,
     Ui16Direct,
     Type2,
+    Type2ZoomOut,
     Actor,
     Shadow,
     ShadowZoomOut,
