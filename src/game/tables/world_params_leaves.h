@@ -127,6 +127,7 @@ struct GuestDef {
     float m_SwimDist{};
     float m_Attractive{};
     int m_DefSprite{};
+    int32_t m_ArrivalWeight = 100; // relative weight for ferry/bus arrival type selection (0..1000, default 100)
     uint8_t m_DrunkType{}; // TIRED/HORNY/FIGHT/VANDALISE = 1..4
     float m_AttractivePref{};
     uint8_t m_Colour{};

@@ -94,8 +94,9 @@ save written without mods is byte for byte what it was before mods existed.
 - Mod world scripts ([world-scripts.md](../../modding/reference/world-scripts.md)) store their state in `world.mod_scripts`: one
   entry per script with `mod`, `script` (the file name), `state` (the state's name), `flags`, the 32 `variables` and optional
   `named_variables` (`ModVar.<name>` map, omitted when empty). Shared cross-mod variables (`ModVar.<modId>.<name>`) live in
-  optional `world.mod_variables` (omitted when empty). Those keys are written only while a mod script is active, so other saves
-  stay as they were; older saves without `named_variables` or `mod_variables` load cleanly. On load an entry is matched by mod
+  optional `world.mod_variables` (omitted when empty). Arrival steering overrides (`ArrivalWeight<TYPE>`, `ArrivalBonus`;
+  [ferry.md](../../specs/ferry.md)) live in optional `world.arrival_weights` and `world.arrival_bonus` (omitted when unset).
+  Those keys are written only when used, so other saves stay as they were; older saves without them load cleanly. On load an entry is matched by mod
   and file name, and a script without an entry (or a state name it no longer has) starts in `STATE_WORLD_STARTUP`.
 - Scenario-set variables (`SetVar.<name>`) live in optional `world.set_variables` (`{"<name>": <int>}`, omitted when empty),
   so saves of scenarios without set variables stay byte-for-byte identical.

@@ -66,6 +66,12 @@
             "type": "integer",
             "minimum": 0
           },
+          "arrival_weight": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "description": "Experimental: relative integer weight for ferry/bus arrival type selection (default 100; 0 excludes the type from weighted arrivals)."
+          },
           "colour": {
             "$ref": "obl.common#/$defs/byte"
           },

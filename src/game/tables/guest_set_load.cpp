@@ -158,6 +158,7 @@ void Guest(GuestDef& d, int index, const json& type, const std::vector<tables::G
     }
     d.m_Gender = type["gender"] == "f" ? 1 : 0;
     d.m_DefSprite = type.value("default_sprite", 0);
+    if (type.contains("arrival_weight")) d.m_ArrivalWeight = type["arrival_weight"].get<int32_t>();
     d.m_Colour = static_cast<uint8_t>(type.value("colour", 0));
     const std::string drunk = type.value("drunk_type", std::string("none"));
     for (uint8_t code = 0; code < std::size(kDrunkTypeNames); ++code)

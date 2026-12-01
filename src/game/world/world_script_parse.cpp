@@ -28,12 +28,12 @@ bool OwnsData(int kind)
 {
     return kind == 0x36 || kind == 0xe3 || kind == 0xe4 || kind == 0xe8 || kind == 0xbc || kind == 0xc2 || kind == 0xc6 ||
             (kind >= 0xd2 && kind <= 0xd5) || kind == kScriptValueModVar || kind == kScriptValueSharedModVar ||
-            kind == kScriptValueModOption || kind == kScriptValueSetVar;
+            kind == kScriptValueModOption || kind == kScriptValueSetVar || kind == kScriptValueArrivalWeight;
 }
 bool TextData(int kind)
 {
     return kind == 0x36 || (kind >= 0xd2 && kind <= 0xd5) || kind == kScriptValueModVar || kind == kScriptValueSharedModVar ||
-            kind == kScriptValueModOption || kind == kScriptValueSetVar;
+            kind == kScriptValueModOption || kind == kScriptValueSetVar || kind == kScriptValueArrivalWeight;
 }
 bool IsModVarSegment(std::string_view segment)
 {
@@ -202,6 +202,11 @@ private:
             if (!IsModVarSegment(modId) || !IsModVarSegment(varName))
                 Fail("invalid shared mod variable name in the world script: " + token);
             return {kScriptValueSharedModVar, String(suffix)};
+        }
+        if (token.compare(0, 13, "ArrivalWeight") == 0) {
+            const std::string suffix = token.substr(13);
+            if (suffix.empty()) Fail("missing guest type in the world script: " + token);
+            return {kScriptValueArrivalWeight, String(suffix)};
         }
         constexpr const char* prefixes[] = {
                 "RandDWORD", "Random", "Flag", "Var", "ScenarioObj", "BeerActive", "DefaultBeer", "BuildingCount", "EventActive"};

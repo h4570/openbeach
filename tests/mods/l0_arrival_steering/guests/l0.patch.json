@@ -1,0 +1,32 @@
+{
+  "format": "obl.json_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "append",
+      "path": "/types",
+      "items": [
+        {
+          "key": "vip",
+          "name": "L0_VIP",
+          "gender": "f",
+          "sprite": "dummy",
+          "arrival_weight": 100,
+          "money": 300,
+          "nights": [
+            1,
+            2
+          ],
+          "sleep_time": [
+            22,
+            24
+          ],
+          "wake_time": [
+            7,
+            9
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -65,6 +65,7 @@ const NamedRow kValues[] = {
         {world_script::kScriptValueEventKey, "EventKey"},
         {world_script::kScriptValueEventObjectId, "EventObjectId"},
         {world_script::kScriptValueEventValue, "EventValue"},
+        {world_script::kScriptValueArrivalBonus, "ArrivalBonus"},
 };
 
 const NamedRow kModFunctions[] = {
@@ -113,6 +114,7 @@ const WorldEventInfo kWorldEvents[] = {
         {world_script::WorldEvent::ShowStarted, "ShowStarted"},
         {world_script::WorldEvent::BeerChanged, "BeerChanged"},
         {world_script::WorldEvent::ModAction, "ModAction"},
+        {world_script::WorldEvent::VehicleLoading, "VehicleLoading"},
 };
 
 constexpr const char* kWeatherKindNames[] = {"HeatWave", "Normal", "Overcast", "LightRain", "HeavyRain", "ThunderStorm"};

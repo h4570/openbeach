@@ -428,6 +428,21 @@
             ],
             "additionalProperties": false
           }
+        },
+        "arrival_weights": {
+          "description": "Per-guest-type arrival weight overrides set by world scripts (canonical guest type key to integer weight 0..1000). Absent when none are set.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          }
+        },
+        "arrival_bonus": {
+          "description": "Percent bonus on the number of guests brought by each arriving vehicle (-100..500). Absent when 0.",
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 500
         }
       },
       "required": [

@@ -88,6 +88,7 @@ l0_mod_world_script.txt @l0
 l0_mod_world_events.txt @l0
 l0_mod_world_events_ext.txt @l0
 l0_mod_world_effects.txt @l0
+l0_mod_arrival_steering.txt @l0
 l0_mod_world_effects_bad_chance.txt @l0
 l0_mod_world_effects_bad_key.txt @l0
 l0_mod_world_effects_bad_radius.txt @l0

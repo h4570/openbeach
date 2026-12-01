@@ -92,6 +92,7 @@ Inside an `OnEvent` block, three read-only values carry the event's arguments (o
 | `ShowStarted` | A scheduled stage show starts. | Show key | Building id | Show id |
 | `BeerChanged` | A building's beer type changes after start-up. | Beer key | Building id | Beer id |
 | `ModAction` | The player's `mod-action` command for this mod executes ([below](#player-actions-mod-action)). Only the owning mod's scripts hear it. | Action id | `-1` | The value sent |
+| `VehicleLoading` | A due ferry or bus is about to load its guests (before guest count and types are chosen), so a script can adjust `ArrivalWeight<TYPE>` or `ArrivalBonus` for that vehicle. | `"FERRY"` or `"BUS"` | `-1` | Base guest count (`0` for keyword boats) |
 
 ## Player actions (`mod-action`)
 > **Experimental:** `world_actions`, the `mod-action` command, `OnEvent ModAction` and the `ModWorld:` button action may change before stabilizing, until a real mod (official or ported) uses them.
@@ -231,7 +232,8 @@ or has no `STATE_WORLD_STARTUP`, more than 10 states, or a syntax error. Every o
   `ResortRating`, `BuildingCount<KEY>`, `ScenarioObj<n>`, ... as listed in the pack's `scripts/world_vocabulary.json`).
 - Written: `Flag<n>`, `Var<n>`, `ModVar.<name>`, `ModVar.<modId>.<name>`, `PlayerCash`, `GameTime` (only in
   `STATE_WORLD_STARTUP`), `DemoTime`, `ScenarioObj<n>` (the objective marks the player sees; they do not win),
-  `BeerActive<BEER>`, `DefaultBeer<BUILDING>`, `EventActive<SHOW>`, `WeatherDayOffset`, `DisasterDayOffset`.
+  `BeerActive<BEER>`, `DefaultBeer<BUILDING>`, `EventActive<SHOW>`, `WeatherDayOffset`, `DisasterDayOffset`,
+  `ArrivalWeight<TYPE>` (0..1000, experimental), `ArrivalBonus` (-100..500 percent, experimental).
 - Commands: the scenario's DSL (`If`/`Else`/`End`, `Set`, `Add`, `Minus`, `Divide`, `Multiply`, `ChangeState <state> [Time t];`,
   `Function`, `ShowMenu`, `PlaySound`, `MoveCamera`, `Message`, `Create`, `Path`, `Grass`, `Area`, `BoatPoint`, `BoatEntry`,
   `BoatExit`, `BoatEvent`, `CircuitPoint`, `Disaster`, `Weather`).
@@ -243,21 +245,22 @@ or has no `STATE_WORLD_STARTUP`, more than 10 states, or a syntax error. Every o
 `AllBuildingsOperating`, `GuestPartyCount`, `GuestTottyLevel`, `GuestBeautyLevel`, `DiffConstructCount`, `BuildTreeExist`,
 `GuestsEaten`, `GuestsDrowned`, `FinesCollected`, `GuestShagCount`, `GuestPissedCount`, `WeatherDayOffset`, `IncomeToday`,
 `GuestSafetyLevel`, `BarsBuilt`, `DisasterDayOffset`, `Me`, `GameTime`, `ResortRating`, `GameDay`, `PlayerCash`, `EventKey`,
-`EventObjectId`, `EventValue`.
+`EventObjectId`, `EventValue`, `ArrivalBonus`.
 
 ## Saves and replays
 Mod scripts are simulation, so their mod is recorded in saves and replays ([mods.md](mods.md#saves-and-replays)). A save stores
-each mod script's state name, flags, variables and optional `named_variables` in `world.mod_scripts`, and shared variables in
-optional `world.mod_variables` ([saves](../../architecture/data-formats/saves.md#mods)); with no mod world scripts those keys are
-not written, and saves, replays, world hashes and goldens stay as they were. Older saves without `named_variables` or
-`mod_variables` continue to load. The world hash has a `ModWorldScripts` class (and `ModSharedVariables` when shared variables
-are set) only when a mod script is active.
+each mod script's state name, flags, variables and optional `named_variables` in `world.mod_scripts`, shared variables in
+optional `world.mod_variables`, and arrival steering overrides in optional `world.arrival_weights` and `world.arrival_bonus`
+([saves](../../architecture/data-formats/saves.md#mods)); when unset those keys are not written, and saves, replays, world
+hashes and goldens stay as they were. Older saves without those keys continue to load. The world hash has a `ModWorldScripts`
+class (and `ModSharedVariables` when shared variables are set, `ArrivalSteering` when arrival weights or bonus are set) only
+when active.
 
 ## Tests
 - Unit: `world_script_mod_test` (the scenario's script and two mod scripts in order on one tick, a state budget per script,
   refused calls, `OnEvent` blocks, this page against the code) and `world_receive_test` (a mod script's `ChangeState` stays in
   that mod; messages reach the scenario, then the mods).
-- Game, L0: `tests/l0_mod_world_effects.txt` (every effect function, a save reloaded), `tests/l0_mod_world_effects_bad_*.txt` (wrong arguments stop the game naming the line), `tests/replay_l0_mod_world_effects.txt` and its `_refused` twin, `tests/l0_mod_world_script.txt` (the mod `tests/mods/l0_world_script` pays 5000 each day: checked after two days
+- Game, L0: `tests/l0_mod_arrival_steering.txt` (`tests/mods/l0_arrival_steering`: `arrival_weight`, `ArrivalWeight<TYPE>`, `ArrivalBonus`, `OnEvent VehicleLoading` and save/load), `tests/l0_mod_world_effects.txt` (every effect function, a save reloaded), `tests/l0_mod_world_effects_bad_*.txt` (wrong arguments stop the game naming the line), `tests/replay_l0_mod_world_effects.txt` and its `_refused` twin, `tests/l0_mod_world_script.txt` (the mod `tests/mods/l0_world_script` pays 5000 each day: checked after two days
   and after a save written before midnight), `tests/replay_l0_mod_world_script.txt` and
   `tests/replay_l0_mod_world_script_refused.txt` (the replay recorded with the mod matches with it and is refused without it),
   `tests/l0_mod_world_events.txt` (`tests/mods/l0_world_events` counts each event), `tests/l0_mod_world_events_ext.txt`

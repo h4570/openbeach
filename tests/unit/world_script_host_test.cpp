@@ -153,3 +153,32 @@ OBL_TEST_CASE("world_script_host.object_params_store_only_non_default_values_and
     OBL_CHECK(host.ObjectParams().empty());
     host.Destroy(env);
 }
+
+OBL_TEST_CASE("world_script_host.arrival_steering_is_sparse")
+{
+    Env env;
+    WorldScriptHost host(env);
+    OBL_CHECK(host.ArrivalWeights().empty());
+    OBL_CHECK_EQ(host.ArrivalWeight("visitor", 100), 100);
+    OBL_CHECK_EQ(host.ArrivalBonus(), 0);
+
+    // Writing the default weight stores nothing.
+    host.SetArrivalWeight("visitor", 100, 100);
+    OBL_CHECK(host.ArrivalWeights().empty());
+
+    host.SetArrivalWeight("vip", 200, 100);
+    host.SetArrivalBonus(50);
+    OBL_CHECK_EQ(host.ArrivalWeight("vip", 100), 200);
+    OBL_CHECK_EQ(host.ArrivalWeights().size(), 1u);
+    OBL_CHECK_EQ(host.ArrivalBonus(), 50);
+
+    // Writing the default back removes the override.
+    host.SetArrivalWeight("vip", 100, 100);
+    OBL_CHECK(host.ArrivalWeights().empty());
+
+    host.RestoreArrivalWeight("vip", 300);
+    OBL_CHECK_EQ(host.ArrivalWeight("vip", 100), 300);
+    host.ClearArrivalWeights();
+    OBL_CHECK(host.ArrivalWeights().empty());
+    host.Destroy(env);
+}

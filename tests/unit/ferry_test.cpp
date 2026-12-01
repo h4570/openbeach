@@ -295,3 +295,190 @@ OBL_TEST_CASE("ferry.record_guest_leaving_halves_the_running_sum")
     OBL_CHECK_EQ(m.guests.iHappyLeavers, 1u);
     OBL_CHECK_EQ(m.guests.iUnhappyLeavers, 1u);
 }
+
+namespace {
+struct WeightedEnv : Env {
+    int guestCount = 2;
+    int32_t weights[obl::ferry::kGuestTypes] = {100, 100, 100};
+    int32_t bonus = 0;
+    int beforeCalls = 0;
+    int beforeNumGuests = -1;
+    bool adjustOnBefore = false;
+    int GuestCount() { return guestCount; }
+    int Gender(int i) { return i < 2 ? 0 : 1; }
+    int32_t ArrivalWeight(int i) const { return weights[i]; }
+    int32_t ArrivalBonus() const { return bonus; }
+    void BeforeArrival(const obl::ferry::Boat& boat)
+    {
+        ++beforeCalls;
+        beforeNumGuests = boat.NumGuests;
+        if (adjustOnBefore) {
+            weights[0] = 0;
+            weights[1] = 200;
+            bonus = 50;
+        }
+    }
+};
+} // namespace
+
+OBL_TEST_CASE("ferry_arrivals.equal_weights_match_uniform_draws")
+{
+    Fixture plain;
+    plain.Add(Boat(1, 10));
+    plain.env.draws = 5;
+    obl::ferry::Arrival plainOut{};
+    OBL_REQUIRE(obl::ferry::PopDueBoat(plain.m, plain.env, plainOut));
+
+    obl::ferry::Manager weighted;
+    weighted.cursor = weighted.schedule.end();
+    WeightedEnv wenv;
+    wenv.draws = 5;
+    wenv.weights[0] = 100;
+    wenv.weights[1] = 100;
+    obl::ferry::AddBoatEvent(weighted, wenv, Boat(1, 10));
+    obl::ferry::Arrival weightedOut{};
+    OBL_REQUIRE(obl::ferry::PopDueBoat(weighted, wenv, weightedOut));
+
+    OBL_CHECK_EQ(weightedOut.numGuests, plainOut.numGuests);
+    OBL_CHECK_EQ(weightedOut.guestTypes[0], plainOut.guestTypes[0]);
+    OBL_CHECK_EQ(weightedOut.guestTypes[1], plainOut.guestTypes[1]);
+    OBL_CHECK_EQ(wenv.draws, plain.env.draws);
+}
+
+OBL_TEST_CASE("ferry_arrivals.weighted_type_selection")
+{
+    obl::ferry::Manager m;
+    m.cursor = m.schedule.end();
+    WeightedEnv env;
+    env.weights[0] = 100;
+    env.weights[1] = 200;
+    // 300 sequential draws cover each residue once.
+    obl::ferry::AddBoatEvent(m, env, Boat(1, 300));
+    obl::ferry::Arrival out{};
+    OBL_REQUIRE(obl::ferry::PopDueBoat(m, env, out));
+    OBL_CHECK_EQ(out.numGuests, 300);
+    OBL_CHECK_EQ(out.guestTypes[0], 100);
+    OBL_CHECK_EQ(out.guestTypes[1], 200);
+    OBL_CHECK_EQ(env.draws, 300);
+}
+
+OBL_TEST_CASE("ferry_arrivals.zero_total_weight_brings_no_guests")
+{
+    obl::ferry::Manager m;
+    m.cursor = m.schedule.end();
+    WeightedEnv env;
+    env.weights[0] = 0;
+    env.weights[1] = 0;
+    obl::ferry::AddBoatEvent(m, env, Boat(1, 6));
+    obl::ferry::Arrival out{};
+    OBL_REQUIRE(obl::ferry::PopDueBoat(m, env, out));
+    OBL_CHECK_EQ(out.numGuests, 0);
+    OBL_CHECK_EQ(out.guestTypes[0], 0);
+    OBL_CHECK_EQ(out.guestTypes[1], 0);
+    OBL_CHECK_EQ(env.draws, 0);
+}
+
+OBL_TEST_CASE("ferry_arrivals.arrival_bonus_scales_counts_and_caps")
+{
+    // Fixed boat with +50% bonus: 6 -> 9.
+    {
+        obl::ferry::Manager m;
+        m.cursor = m.schedule.end();
+        WeightedEnv env;
+        env.bonus = 50;
+        obl::ferry::AddBoatEvent(m, env, Boat(1, 6));
+        obl::ferry::Arrival out{};
+        OBL_REQUIRE(obl::ferry::PopDueBoat(m, env, out));
+        OBL_CHECK_EQ(out.numGuests, 9);
+        OBL_CHECK_EQ(out.guestTypes[0] + out.guestTypes[1], 9);
+    }
+    // Negative bonus -50%: 6 -> 3; -100%: 6 -> 0.
+    {
+        obl::ferry::Manager m;
+        m.cursor = m.schedule.end();
+        WeightedEnv env;
+        env.bonus = -50;
+        obl::ferry::AddBoatEvent(m, env, Boat(1, 6));
+        obl::ferry::Arrival out{};
+        OBL_REQUIRE(obl::ferry::PopDueBoat(m, env, out));
+        OBL_CHECK_EQ(out.numGuests, 3);
+    }
+    {
+        obl::ferry::Manager m;
+        m.cursor = m.schedule.end();
+        WeightedEnv env;
+        env.bonus = -100;
+        obl::ferry::AddBoatEvent(m, env, Boat(1, 6));
+        obl::ferry::Arrival out{};
+        OBL_REQUIRE(obl::ferry::PopDueBoat(m, env, out));
+        OBL_CHECK_EQ(out.numGuests, 0);
+        OBL_CHECK_EQ(env.draws, 0);
+    }
+    // Cap at kMaxArrivalGuests (300): 200 with +200% = 600 -> capped to 300.
+    {
+        obl::ferry::Manager m;
+        m.cursor = m.schedule.end();
+        WeightedEnv env;
+        env.bonus = 200;
+        obl::ferry::AddBoatEvent(m, env, Boat(1, 200));
+        obl::ferry::Arrival out{};
+        OBL_REQUIRE(obl::ferry::PopDueBoat(m, env, out));
+        OBL_CHECK_EQ(out.numGuests, obl::ferry::kMaxArrivalGuests);
+    }
+    // Fractional guests from earlier keyword slots carry forward.
+    {
+        obl::ferry::Manager m;
+        m.cursor = m.schedule.end();
+        WeightedEnv env;
+        env.bonus = 50;
+        obl::ferry::Boat b = Boat(2, 0);
+        std::strcpy(b.GuestKeyword[0], "Male");
+        std::strcpy(b.GuestKeyword[1], "Female");
+        b.GuestKeywordNumbers[0] = 1;
+        b.GuestKeywordNumbers[1] = 1;
+        obl::ferry::AddBoatEvent(m, env, b);
+        obl::ferry::Arrival out{};
+        OBL_REQUIRE(obl::ferry::PopDueBoat(m, env, out));
+        OBL_CHECK_EQ(out.guestTypes[0], 1);
+        OBL_CHECK_EQ(out.guestTypes[1], 2);
+        OBL_CHECK_EQ(out.numGuests, 3);
+    }
+}
+
+OBL_TEST_CASE("ferry_arrivals.before_arrival_adjusts_next_boat")
+{
+    obl::ferry::Manager m;
+    m.cursor = m.schedule.end();
+    WeightedEnv env;
+    env.adjustOnBefore = true;
+    obl::ferry::AddBoatEvent(m, env, Boat(1, 6));
+    obl::ferry::Arrival out{};
+    OBL_REQUIRE(obl::ferry::PopDueBoat(m, env, out));
+    OBL_CHECK_EQ(env.beforeCalls, 1);
+    OBL_CHECK_EQ(env.beforeNumGuests, 6);
+    // BeforeArrival set weights {0, 200} and bonus +50% -> 9 guests, all type 1.
+    OBL_CHECK_EQ(out.numGuests, 9);
+    OBL_CHECK_EQ(out.guestTypes[0], 0);
+    OBL_CHECK_EQ(out.guestTypes[1], 9);
+}
+
+OBL_TEST_CASE("ferry_arrivals.performance_weighted_split")
+{
+    obl::ferry::Manager m;
+    m.cursor = m.schedule.end();
+    WeightedEnv env;
+    env.guestCount = 3; // types 0 & 1 are male, type 2 is female
+    env.weights[0] = 100;
+    env.weights[1] = 200;
+    env.weights[2] = 100;
+    m.guests.fAvgHapp[0] = 1.0f;
+    m.guests.fAvgHapp[1] = 1.0f;
+    m.guests.fAvgHapp[2] = 1.0f;
+    obl::ferry::AddBoatEvent(m, env, Boat(3, 80)); // rating 50 -> 40 guests, 3:1 male/female -> 30 male, 10 female
+    obl::ferry::Arrival out{};
+    OBL_REQUIRE(obl::ferry::PopDueBoat(m, env, out));
+    // Rating 50 * 0.01f * 80 truncates to 39 (29 male, 10 female); male 1:2 split truncates to 9 and 19.
+    OBL_CHECK_EQ(out.guestTypes[0], 9);
+    OBL_CHECK_EQ(out.guestTypes[1], 19);
+    OBL_CHECK_EQ(out.guestTypes[2], 10);
+}

@@ -196,6 +196,35 @@ OBL_TEST_CASE("world_snapshot_model.set_variables_enter_the_hash_only_when_prese
     world->m_worldScriptHost.release();
 }
 
+OBL_TEST_CASE("world_snapshot_model.arrival_steering_is_sparse")
+{
+    auto world = std::make_unique<world_data::World>();
+    HostEnv env;
+    obl::world_script_host::WorldScriptHost host(env);
+    world->m_worldScriptHost.reset(&host);
+    WorldSnapshot without;
+    ws::EmitWorldFields(without, *world, 2);
+    OBL_CHECK(without.Text().find("ArrivalSteering") == std::string::npos);
+
+    host.SetArrivalWeight("vip", 200, 100);
+    WorldSnapshot withWeight;
+    ws::EmitWorldFields(withWeight, *world, 2);
+    OBL_CHECK(withWeight.Text().find("ArrivalSteering") != std::string::npos);
+    OBL_CHECK(withWeight.Text() != without.Text());
+
+    host.SetArrivalBonus(50);
+    WorldSnapshot withBoth;
+    ws::EmitWorldFields(withBoth, *world, 2);
+    OBL_CHECK(withBoth.Text() != withWeight.Text());
+
+    host.SetArrivalWeight("vip", 100, 100);
+    host.SetArrivalBonus(0);
+    WorldSnapshot cleared;
+    ws::EmitWorldFields(cleared, *world, 2);
+    OBL_CHECK_EQ(cleared.Text(), without.Text());
+    world->m_worldScriptHost.release();
+}
+
 OBL_TEST_CASE("world_snapshot_model.first_difference")
 {
     OBL_CHECK_EQ(WorldSnapshot::FirstDifference("h\na\n", "h\na\n", "model", "save"), std::string());

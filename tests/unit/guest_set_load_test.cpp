@@ -329,6 +329,26 @@ OBL_TEST_CASE("guest_set.mod_guest_needs_and_refusals")
     OBL_CHECK(error.find("preference or desire of the pack") != std::string::npos);
 }
 
+OBL_TEST_CASE("guest_set_load.arrival_weight")
+{
+    const obl::test::TempPath tmp("obl-guest-set-arrival-weight");
+    std::string error;
+    ordered_json doc = DocumentOfTypes(2);
+    doc["types"][1]["arrival_weight"] = 250;
+    WriteSet(tmp.path, "weights", doc);
+    auto loaded = Zeroed();
+    OBL_REQUIRE(guest_set::LoadPack(tmp.path, "weights", *loaded, error));
+    OBL_REQUIRE(loaded->m_numGuests == 2);
+    OBL_CHECK_EQ(loaded->m_guests[0].m_ArrivalWeight, 100);
+    OBL_CHECK_EQ(loaded->m_guests[1].m_ArrivalWeight, 250);
+
+    // Out-of-range arrival_weight is refused by the schema.
+    ordered_json bad = DocumentOfTypes(1);
+    bad["types"][0]["arrival_weight"] = 1001;
+    WriteSet(tmp.path, "bad_weight", bad);
+    OBL_CHECK(!guest_set::LoadPack(tmp.path, "bad_weight", *loaded, error));
+}
+
 OBL_TEST_CASE("data.guest_set_load_matches_engine")
 {
     // Every installed guest file, converted and loaded by the loader, must hold the same guest records and name pools as the

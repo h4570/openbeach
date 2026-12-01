@@ -365,6 +365,19 @@ ScriptValue GetScriptValue(World& world, int key, const int32_t* data)
     case world_script::kScriptValueSetVar:
         if (!data || !world.m_worldScriptHost) return {kInt, 0};
         return {kInt, world.m_worldScriptHost->GetSetVar(reinterpret_cast<const char*>(data))};
+    case world_script::kScriptValueArrivalWeight: {
+        if (!data) return {kInt, 0};
+        const char* name = reinterpret_cast<const char*>(data);
+        const tables::WorldParams* params = game::GetWorldParams();
+        for (const tables::GuestDef& guest : params->m_guests) {
+            if (!ascii::EqualsNoCase(guest.m_key, name)) continue;
+            const int32_t weight = world.m_worldScriptHost ? world.m_worldScriptHost->ArrivalWeight(guest.m_key, guest.m_ArrivalWeight)
+                                                           : guest.m_ArrivalWeight;
+            return {kInt, weight};
+        }
+        return {kInt, 0};
+    }
+    case world_script::kScriptValueArrivalBonus: return {kInt, world.m_worldScriptHost ? world.m_worldScriptHost->ArrivalBonus() : 0};
     default: return {key, static_cast<int32_t>(reinterpret_cast<uintptr_t>(data))};
     }
 }
@@ -508,6 +521,23 @@ void SetScriptValue(World& world, int key, const void* index, int type, int32_t 
         if (index && world.m_worldScriptHost && !world.m_worldScriptHost->ScenarioSetId().empty())
             world.m_worldScriptHost->SetSetVar(static_cast<const char*>(index), ToInt(type, bits));
         break;
+    case world_script::kScriptValueArrivalWeight: {
+        if (!world.m_worldScriptHost || !index) break;
+        const char* name = static_cast<const char*>(index);
+        for (const tables::GuestDef& guest : params->m_guests) {
+            if (!ascii::EqualsNoCase(guest.m_key, name)) continue;
+            const int32_t clamped = std::clamp(ToInt(type, bits), 0, ferry::kMaxArrivalWeight);
+            world.m_worldScriptHost->SetArrivalWeight(guest.m_key, clamped, guest.m_ArrivalWeight);
+            break;
+        }
+        break;
+    }
+    case world_script::kScriptValueArrivalBonus: {
+        if (!world.m_worldScriptHost) break;
+        const int32_t clamped = std::clamp(ToInt(type, bits), ferry::kMinArrivalBonus, ferry::kMaxArrivalBonus);
+        world.m_worldScriptHost->SetArrivalBonus(clamped);
+        break;
+    }
     default: break;
     }
 }

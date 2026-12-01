@@ -5,6 +5,8 @@
 #include "game/objects/object_registry_api.h"
 #include "game/world/world_queries_api.h"
 #include "game/world/world_params.h"
+#include "game/world/world_script.h"
+#include "game/world/world_script_host.h"
 #include "game/game/game_accessors.h"
 #include "game/game/rng.h"
 #include "game/objects/object_moving.h"
@@ -31,6 +33,25 @@ struct GameEnv {
     int GuestId(const char* key) const { return world::world_params::GetGuestId(game::GetWorldParams(), key); }
     int Rating() const { return game::GetWorld()->ResortRating(); }
     int Rand() const { return game::Rand(); }
+    int32_t ArrivalWeight(int type) const
+    {
+        const auto& def = game::GetWorldParams()->m_guests[type];
+        const auto* host = game::GetWorld()->m_worldScriptHost.get();
+        return host ? host->ArrivalWeight(def.m_key, def.m_ArrivalWeight) : def.m_ArrivalWeight;
+    }
+    int32_t ArrivalBonus() const
+    {
+        const auto* host = game::GetWorld()->m_worldScriptHost.get();
+        return host ? host->ArrivalBonus() : 0;
+    }
+    void BeforeArrival(const Boat& boat) const
+    {
+        auto* world = game::GetWorld();
+        if (!world || !world->m_worldScriptHost || world->m_worldScriptHost->ModWorldScriptCount() == 0) return;
+        const bool ferry = !object::object_manager::FindObjectsByName(game::GetObjectManager(), "WHARF").empty();
+        world::DispatchModWorldEvent(
+                *world, world_script::WorldEvent::VehicleLoading, {ferry ? "FERRY" : "BUS", -1, boat.GuestInfo == 2 ? 0 : boat.NumGuests});
+    }
     void Intensities(float& male, float& female) const
     {
         const auto buildings = object::object_manager::GetListByClass(game::GetObjectManager(), 2);
