@@ -1,0 +1,30 @@
+{
+  "format": "obl.sprite",
+  "version": 1,
+  "name": "l0_island_radar",
+  "kind": "ui",
+  "pixels": "indexed",
+  "palettes": "l0_island_radar.palettes.png",
+  "palette_colors": 256,
+  "palette_count": 1,
+  "animations": [
+    {
+      "name": "radar",
+      "directions": 1,
+      "frames": 1,
+      "size": [
+        32,
+        32
+      ],
+      "hotspot": [
+        0,
+        0
+      ],
+      "sheets": [
+        "l0_island_radar/radar.png"
+      ],
+      "columns": 1,
+      "unique_frames": 1
+    }
+  ]
+}

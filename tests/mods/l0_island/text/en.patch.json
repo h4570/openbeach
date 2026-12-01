@@ -1,0 +1,11 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "L0_ISLAND_SET_TITLE": "Coral Atoll",
+    "L0_ISLAND_SET_DESC": "A custom mod island with its own terrain, heightmap and radar.",
+    "L0_ISLAND_COVE_TITLE": "Atoll Cove",
+    "L0_ISLAND_COVE_DESC": "Build up the atoll resort on a custom island.",
+    "L0_ISLAND_COVE_WON": "Atoll Cove complete!"
+  }
+}

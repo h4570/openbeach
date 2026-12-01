@@ -129,4 +129,5 @@ replay_l0_mod_world_effects_refused.txt @l0
 l0_mod_scenario_sets.txt @l0
 l0_mod_scenarios_menu.txt @hidden @l0
 l0_mod_scenario_template.txt @hidden @l0
+l0_mod_island.txt @l0
 l0_benchmark.txt @hidden @l0
