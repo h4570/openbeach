@@ -14,8 +14,9 @@
   30 frames (a large converted park warms about 50 MB). `GetFrame` also queues the other directions of an animation that just loaded.
   On Windows, Linux and the handheld up to three worker threads decode (one core fewer than the machine has). In the browser,
   `PumpSpritePrefetch` (called after presentation in `renderer_display.cpp`) decodes on the game's thread in incremental slices
-  (`png_read::StreamDecoder` and `sprite_pack::FrameEncoder`) within the frame's remaining time (up to 16 ms toward a 24 ms frame
-  ceiling, 2 ms when called outside a timed frame), near work before warm work, so a large sheet never blocks a single frame.
+  (`png_read::StreamDecoder` and `sprite_pack::FrameEncoder`) in spare time only (at most 0.8 ms a frame, none once the frame
+  has passed 10 ms or for a few frames after the camera moved or zoomed), near work before warm work, so an idle frame stays
+  short and a large sheet never blocks a single frame.
   `GetFrame` takes the prepared frames, finishes an in-progress slice or waits for a worker decoding that animation, and otherwise
   loads as before. Frames cut from one decode (`sprite_pack::SliceFrames`) equal
   those of a per-direction load byte for byte, so only the moment of decoding changes; `l0_sprite_prefetch` and

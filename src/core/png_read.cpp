@@ -93,8 +93,16 @@ StreamDecoder& StreamDecoder::operator=(StreamDecoder&&) noexcept = default;
 
 bool StreamDecoder::Start(std::span<const uint8_t> bytes, Image& image, std::string& error)
 {
-    m_impl.reset();
+    // The decoder and the image keep their buffers between images: a sheet is megabytes, and a fresh allocation of that size is
+    // mapped and zero-faulted every time, which costs about as much as a tenth of the inflate itself.
+    if (m_impl && m_impl->streamInit) {
+        inflateEnd(&m_impl->stream);
+        m_impl->streamInit = false;
+    }
+    std::vector<uint8_t> samples = std::move(image.bytes);
+    samples.clear();
     image = {};
+    image.bytes = std::move(samples);
     if (bytes.size() < sizeof(kSignature) || std::memcmp(bytes.data(), kSignature, sizeof(kSignature)) != 0)
         return Fail(error, "not a PNG file");
 
@@ -150,15 +158,22 @@ bool StreamDecoder::Start(std::span<const uint8_t> bytes, Image& image, std::str
     if (!haveHeader || compressed.empty()) return Fail(error, "PNG without image data");
     if (compressed.size() > 0x7fffffff) return Fail(error, "PNG image data too large");
 
-    auto impl = std::make_unique<Impl>();
+    std::unique_ptr<Impl> impl = m_impl ? std::move(m_impl) : std::make_unique<Impl>();
+    impl->stream = {};
+    impl->streamEnd = false;
+    impl->row = 0;
     impl->bpp = static_cast<size_t>(channels) * static_cast<size_t>(bitDepth) / 8;
     impl->stride = static_cast<size_t>(image.width) * impl->bpp;
     impl->height = image.height;
     impl->compressed = std::move(compressed);
     impl->firstAbove.assign(impl->stride, 0);
+    if (impl->scratch.size() < kInflateChunkBytes) impl->scratch.resize(kInflateChunkBytes);
     impl->stream.next_in = impl->compressed.data();
     impl->stream.avail_in = static_cast<uInt>(impl->compressed.size());
-    if (inflateInit(&impl->stream) != Z_OK) return Fail(error, "PNG image data does not inflate to the image size");
+    if (inflateInit(&impl->stream) != Z_OK) {
+        m_impl = std::move(impl);
+        return Fail(error, "PNG image data does not inflate to the image size");
+    }
     impl->streamInit = true;
 
     image.bytes.resize(impl->stride * static_cast<size_t>(image.height));
@@ -168,7 +183,7 @@ bool StreamDecoder::Start(std::span<const uint8_t> bytes, Image& image, std::str
 
 StepResult StreamDecoder::Step(size_t maxRows, Image& image, std::string& error)
 {
-    if (!m_impl) {
+    if (!m_impl || !m_impl->streamInit) {
         Fail(error, "PNG decoder not started");
         return StepResult::Error;
     }

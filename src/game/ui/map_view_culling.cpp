@@ -106,6 +106,7 @@ void TrackCamera(const MapView* view, const renderer_ops::VisibleView& visible)
         track.vx = track.vx * 0.6f + static_cast<float>(dx) / seconds * 0.4f;
         track.vy = track.vy * 0.6f + static_cast<float>(dy) / seconds * 0.4f;
     }
+    if (track.valid && (dx != 0 || dy != 0 || track.zoomLevel != visible.zoomLevel)) NoteSpritePrefetchCameraMotion();
     track.x = view->m_cameraX;
     track.y = view->m_cameraY;
     track.zoomLevel = visible.zoomLevel;
