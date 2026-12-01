@@ -1,0 +1,42 @@
+#obl-script 1 world
+State STATE_WORLD_STARTUP
+	OnEntry
+		LoadScript GuestLogic data/script/object/guest.lgc;
+		LoadScript BuilderLogic data/script/object/builder.lgc;
+		Area Beach 1 56 56 52 52 76 52 52 76 76 76;
+		Create Building REP 62 62 0;
+		Create Building KIOSK 68 62 0;
+		Create Building BUILDERYARD 58 68 0;
+		Set PlayerCash 20000;
+		MoveCamera 2048 2048 0;
+		ChangeState STATE_WORLD_RUNGAME;
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End
+
+State STATE_WORLD_RUNGAME
+	OnEntry
+	End
+	OnUpdate
+		If ( PlayerCash >= 25000 )
+			ShowMenu ScenarioWon L0_ISLAND_COVE_WON;
+			Function UnlockNextScenario;
+			ChangeState STATE_WORLD_AFTERGAME;
+			Function PauseGame;
+		End
+	End
+	OnExit
+	End
+End
+
+State STATE_WORLD_AFTERGAME
+	OnEntry
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End

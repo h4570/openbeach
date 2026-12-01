@@ -179,7 +179,10 @@ void BootNewGame(game::Game& game, bool sandbox, int island)
 void BootNewGame(game::Game& game, scenario_load::ScenarioRef scenario)
 {
     const auto& entry = game.m_scenarioRegistry.Get(scenario);
-    BootNewGame(game, entry.IsSandbox(), entry.menuSlot + 1);
+    NotifyWorldReloading();
+    game::game_api::SetSandboxMode(entry.IsSandbox());
+    game.m_selectedScenario = scenario;
+    game::game_api::SetNextState(static_cast<int>(game::GameStateId::LoadGame));
 }
 
 int LastScenarioBoot()
@@ -212,6 +215,14 @@ bool ExecuteFlowCommand(const std::string& name, const std::vector<std::string>&
             return true;
         }
         bool sandbox = args.empty() || args[0] == "sandbox";
+        // A named mod scenario boots by its start name; a number keeps the menu-slot boot (and its replay recording).
+        if (args.size() >= 2 && args[1].find_first_not_of("0123456789") != std::string::npos) {
+            if (const auto ref = game->m_scenarioRegistry.FindByStartName(args[1])) {
+                BootNewGame(*game, *ref);
+                OBL_LOG("autotest: boot-gameplay %s id=%s", sandbox ? "sandbox" : "scenario", args[1].c_str());
+                return true;
+            }
+        }
         int island = static_cast<int>(ArgNumber(args, 1, 1));
         if (!sandbox) g_lastScenarioBoot = island;
         BootNewGame(*game, sandbox, island);

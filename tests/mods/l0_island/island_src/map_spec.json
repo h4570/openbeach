@@ -1,0 +1,13 @@
+{
+  "name": "l0_island_atoll",
+  "terrain": "terrain.png",
+  "height": "height.png",
+  "height_scale": 0.25,
+  "tileset": "tiles",
+  "water_anim": "water/1",
+  "depth_plane_offset": 0,
+  "depth_slant_offset": 16,
+  "event_area": [0, 0, 4096, 4096],
+  "radar_size": [32, 32],
+  "radar_sprite": "l0_island_radar"
+}

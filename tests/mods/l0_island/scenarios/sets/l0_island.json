@@ -1,0 +1,11 @@
+{
+  "format": "obl.scenario_set",
+  "version": 1,
+  "id": "l0_island",
+  "title": "L0_ISLAND_SET_TITLE",
+  "description": "L0_ISLAND_SET_DESC",
+  "scenarios": [
+    { "scenario": "l0_island_cove" }
+  ],
+  "unlock": "all"
+}

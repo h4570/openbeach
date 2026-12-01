@@ -1,0 +1,23 @@
+# Custom mod island (l0_island): boots a scenario on its own map (l0_island_atoll), places a building,
+# spawns guests, checks the world hash, and survives a save/load round trip.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_island
+# @timeout 180
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario l0_island_cove
+await gameplay
+expect cash 20000
+expect buildings 3
+place-find building LOO
+command place-building key=LOO x=$x y=$y dir=0
+step 100
+spawn-guests 3
+step 500
+world-hash expect ec33cdd9c3eb1768
+save-obl testlogs/l0_mod_island.obl.save
+load-obl-save testlogs/l0_mod_island.obl.save
+await world-loaded
+step 10
+expect buildings 4
+quit

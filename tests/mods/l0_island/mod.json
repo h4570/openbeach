@@ -1,0 +1,10 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_island",
+  "title": "L0 custom island",
+  "mod_version": "1.0.0",
+  "scope": "world",
+  "api": 1,
+  "pack": "l0"
+}
