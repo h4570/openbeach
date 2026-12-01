@@ -1,0 +1,16 @@
+# Without a choice (a test script, the command line) a new game takes the defaults of the options: start cash 10000, "rich" off, tier
+# "mid" (index 1).
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_world_options
+# @timeout 240
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+expect cash 10000
+mod-option-report l0_world_options
+expect-last count 3
+expect-last cash 10000
+expect-last rich 0
+expect-last tier 1
+quit

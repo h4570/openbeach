@@ -82,6 +82,8 @@ l0_mod_world_script.txt @l0
 l0_mod_world_events.txt @l0
 l0_mod_world_events_ext.txt @l0
 l0_mod_world_vars.txt @l0
+l0_mod_world_options.txt @l0
+l0_mod_world_options_default.txt @l0
 l0_mod_world_script_refused.txt @l0
 l0_mod_loan.txt @l0
 l0_mod_loan_gui.txt @l0
@@ -111,6 +113,7 @@ replay_l0_mod_world_script.txt @l0
 replay_l0_mod_world_script_refused.txt @l0
 replay_l0_mod_loan.txt @l0
 replay_l0_mod_loan_refused.txt @l0
+l0_mod_world_options_replay.txt @l0
 l0_mod_scenario_sets.txt @l0
 l0_mod_scenarios_menu.txt @hidden @l0
 l0_mod_scenario_template.txt @hidden @l0

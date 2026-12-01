@@ -88,6 +88,8 @@ constexpr int kScriptValueEventObjectId = 0xf0;
 constexpr int kScriptValueEventValue = 0xf1;
 constexpr int kScriptValueModVar = 0xf2;
 constexpr int kScriptValueSharedModVar = 0xf3;
+// `ModOption.<id>`: a world option of the script's own mod, chosen at the new game (read-only).
+constexpr int kScriptValueModOption = 0xf4;
 
 // World events that mod world scripts can handle with `OnEvent <Name> [Filter] ... End` inside a state.
 // Each fires at a fixed point of the simulation tick in mod load order.

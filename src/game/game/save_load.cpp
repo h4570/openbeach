@@ -343,6 +343,16 @@ bool WriteDocument(
     if (!WriteHeaderJson(origin, context, timestamp, document["header"], error) ||
             !world_save::WriteWorldJson(live, live.m_worldScript->m_currentState, context, document["world"], error))
         return false;
+    if (live.m_worldScriptHost && !live.m_worldScriptHost->ModOptions().empty()) {
+        // Fixed at the new game; only a world with a mod that declares options writes the key (docs/modding/reference/world-options.md).
+        nlohmann::ordered_json options = nlohmann::ordered_json::object();
+        for (const auto& [modId, values] : live.m_worldScriptHost->ModOptions()) {
+            nlohmann::ordered_json own = nlohmann::ordered_json::object();
+            for (const auto& [id, value] : values) own[id] = value;
+            options[modId] = std::move(own);
+        }
+        document["header"]["mod_options"] = std::move(options);
+    }
     if (live.m_worldScriptHost && live.m_worldScriptHost->ModWorldScriptCount() > 0) {
         nlohmann::ordered_json modScripts = nlohmann::ordered_json::array();
         for (size_t i = 0; i < live.m_worldScriptHost->ModWorldScriptCount(); ++i) {
@@ -844,9 +854,21 @@ bool QueueOblSave(const std::filesystem::path& file, std::string& error)
     }
     ui::PendingLoad pending;
     pending.scenario = *ref;
-    pending.beforeLoad = [load] { g_activeLoad = load; };
+    // The save's world options stand for the choice while its world is built; a save without them gets the defaults.
+    mod_pack::OptionValues options;
+    if (const auto it = header.find("mod_options"); it != header.end() && it->is_object()) {
+        for (const auto& [modId, values] : it->items())
+            if (values.is_object())
+                for (const auto& [id, value] : values.items())
+                    if (value.is_number_integer()) options[modId][id] = value.get<int32_t>();
+    }
+    pending.beforeLoad = [load, options = std::move(options)] {
+        g_activeLoad = load;
+        mod_pack::BeginLoadWorldOptions(options);
+    };
     pending.afterLoad = [load, fields = ReadDroppedFields(load->document)] {
         g_activeLoad = nullptr;
+        mod_pack::EndLoadWorldOptions();
         ApplyDroppedFields(fields);
     };
     ui::QueueSaveLoad(std::move(pending));

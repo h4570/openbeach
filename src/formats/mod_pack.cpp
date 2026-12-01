@@ -22,6 +22,8 @@ namespace {
 
 std::vector<ActiveMod> g_active;
 std::optional<std::vector<ActiveMod>> g_override; // test support: what saves and replays see instead of g_active
+OptionValues g_chosenOptions; // the next new game's choice
+std::optional<OptionValues> g_loadOptions; // while a save loads: what it recorded
 
 bool ReadString(const nlohmann::json& doc, const char* key, std::string& out, std::string& error)
 {
@@ -334,6 +336,37 @@ bool ReadSettings(const nlohmann::json& doc, std::vector<settings_schema::Field>
     return true;
 }
 
+// `world_options`: the entries of `settings`, every value a whole number because scripts read integers.
+bool ReadWorldOptions(const nlohmann::json& doc, std::vector<settings_schema::Field>& options, std::string& error)
+{
+    const auto it = doc.find("world_options");
+    if (it == doc.end()) return true;
+    if (!it->is_array() || it->size() > kMaxWorldOptions) {
+        error = "world_options is not a list of at most " + std::to_string(kMaxWorldOptions) + " options";
+        return false;
+    }
+    for (const auto& item : *it) {
+        settings_schema::Field field;
+        if (!ReadSetting(item, field, error)) {
+            error = "world_options: " + error;
+            return false;
+        }
+        for (const auto& other : options)
+            if (other.id == field.id) {
+                error = "world_options: option \"" + field.id + "\" is listed twice";
+                return false;
+            }
+        if (field.kind == settings_schema::Kind::Number &&
+                (!settings_schema::IsWhole(field) || std::fabs(field.min) > 2147483647.0 || std::fabs(field.max) > 2147483647.0)) {
+            error = "world_options: option \"" + field.id +
+                    "\": min, max, step and default must be whole numbers a script can hold (32 bits)";
+            return false;
+        }
+        options.push_back(std::move(field));
+    }
+    return true;
+}
+
 bool IsFile(const std::filesystem::path& path)
 {
     std::error_code ec;
@@ -478,6 +511,7 @@ bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error
             return false;
         }
     if (!ReadSettings(doc, m.settings, error)) return false;
+    if (!ReadWorldOptions(doc, m.worldOptions, error)) return false;
     if (!ReadActions(doc, m.actions, error) || !ReadBindings(doc, m.bindings, error)) return false;
     if (!ReadWorldActions(doc, m.worldActions, error)) return false;
     if (!m.worldActions.empty() && m.scope != Scope::World) {
@@ -558,6 +592,8 @@ bool CheckManifestContent(
     // Nothing in a world mod can read a setting, and world scripts must never see one: the simulation takes no setting.
     if (manifest.scope == Scope::World && !manifest.settings.empty())
         return fail("a world mod may not declare \"settings\" (no setting reaches the simulation; make it a presentation mod)");
+    if (manifest.scope == Scope::Presentation && !manifest.worldOptions.empty())
+        return fail("a presentation mod may not declare \"world_options\" (only a world mod is recorded in saves and replays)");
     if (!refusedFile.empty())
         return fail("a presentation mod may not ship \"" + std::string(refusedFile) +
                 "\" (only scripts/presentation/, overlay/<name>.png, text/<lang>.patch.json, gui/<name>.patch.json and recipes of "
@@ -613,6 +649,9 @@ static bool CheckActive(const std::filesystem::path& gameDirectory, std::string_
             // The simulation takes no setting.
             if (mod.manifest.scope == Scope::World && !mod.manifest.settings.empty() &&
                     refuse("a world mod may not declare \"settings\" (no setting reaches the simulation; make it a presentation mod)"))
+                return false;
+            if (mod.manifest.scope == Scope::Presentation && !mod.manifest.worldOptions.empty() &&
+                    refuse("a presentation mod may not declare \"world_options\" (only a world mod is recorded in saves and replays)"))
                 return false;
             if (mod.manifest.scope == Scope::Presentation)
                 for (const std::string& file : RefusedFiles(*directory))
@@ -738,6 +777,129 @@ void OverrideActive(std::vector<ActiveMod> mods)
 void RestoreActive()
 {
     g_override.reset();
+}
+
+std::optional<int32_t> WorldOptionValue(const settings_schema::Field& option, std::string_view text)
+{
+    const auto canonical = settings_schema::Canonical(option, text);
+    if (!canonical) return std::nullopt;
+    switch (option.kind) {
+    case settings_schema::Kind::Toggle: return *canonical == "1" ? 1 : 0;
+    case settings_schema::Kind::Choice:
+        for (size_t i = 0; i < option.options.size(); ++i)
+            if (option.options[i].value == *canonical) return static_cast<int32_t>(i);
+        return std::nullopt;
+    case settings_schema::Kind::Number: return static_cast<int32_t>(std::stoll(*canonical));
+    }
+    return std::nullopt;
+}
+
+int32_t WorldOptionDefault(const settings_schema::Field& option)
+{
+    return WorldOptionValue(option, option.defaultValue).value_or(0);
+}
+
+namespace {
+
+// A value in the form a script reads it, if it is one the option takes: a toggle 0/1, a choice an index, a number within range.
+bool ScriptValueFits(const settings_schema::Field& option, int32_t value)
+{
+    switch (option.kind) {
+    case settings_schema::Kind::Toggle: return value == 0 || value == 1;
+    case settings_schema::Kind::Choice: return value >= 0 && static_cast<size_t>(value) < option.options.size();
+    case settings_schema::Kind::Number: return value >= option.min && value <= option.max;
+    }
+    return false;
+}
+
+const ActiveMod* FindWorldOptionMod(std::string_view id)
+{
+    for (const ActiveMod& mod : Active())
+        if (mod.manifest.id == id && Recorded(mod)) return &mod;
+    return nullptr;
+}
+
+} // namespace
+
+OptionValues StartWorldOptions()
+{
+    const OptionValues& source = g_loadOptions ? *g_loadOptions : g_chosenOptions;
+    OptionValues values;
+    for (const ActiveMod& mod : Active()) {
+        if (!Recorded(mod) || mod.manifest.worldOptions.empty()) continue;
+        const auto modIt = source.find(mod.manifest.id);
+        auto& own = values[mod.manifest.id];
+        for (const settings_schema::Field& option : mod.manifest.worldOptions) {
+            int32_t value = WorldOptionDefault(option);
+            if (modIt != source.end())
+                if (const auto it = modIt->second.find(option.id); it != modIt->second.end() && ScriptValueFits(option, it->second))
+                    value = it->second;
+            own[option.id] = value;
+        }
+    }
+    return values;
+}
+
+bool ChooseWorldOption(std::string_view mod, std::string_view id, std::string_view text, std::string& error)
+{
+    const ActiveMod* found = FindWorldOptionMod(mod);
+    if (!found) {
+        error = "no active world mod \"" + std::string(mod) + "\"";
+        return false;
+    }
+    for (const settings_schema::Field& option : found->manifest.worldOptions) {
+        if (option.id != id) continue;
+        const auto value = WorldOptionValue(option, text);
+        if (!value) {
+            error = "\"" + std::string(text) + "\" is not a value of the option";
+            return false;
+        }
+        g_chosenOptions[std::string(mod)][std::string(id)] = *value;
+        return true;
+    }
+    error = "the mod \"" + std::string(mod) + "\" declares no world option \"" + std::string(id) + "\"";
+    return false;
+}
+
+void SetChosenWorldOptions(OptionValues values)
+{
+    g_chosenOptions = std::move(values);
+}
+
+void ClearChosenWorldOptions()
+{
+    g_chosenOptions.clear();
+}
+
+const OptionValues& ChosenWorldOptions()
+{
+    return g_chosenOptions;
+}
+
+std::string CheckWorldOptions(const OptionValues& values)
+{
+    for (const auto& [modId, options] : values) {
+        const ActiveMod* mod = FindWorldOptionMod(modId);
+        if (!mod) return "world options of mod " + modId + ", which is not active";
+        for (const auto& [id, value] : options) {
+            const auto it = std::find_if(mod->manifest.worldOptions.begin(), mod->manifest.worldOptions.end(),
+                    [&](const settings_schema::Field& f) { return f.id == id; });
+            if (it == mod->manifest.worldOptions.end()) return "mod " + modId + " declares no world option " + id;
+            if (!ScriptValueFits(*it, value))
+                return "world option " + modId + "." + id + " has the value " + std::to_string(value) + ", which it does not take";
+        }
+    }
+    return {};
+}
+
+void BeginLoadWorldOptions(OptionValues values)
+{
+    g_loadOptions = std::move(values);
+}
+
+void EndLoadWorldOptions()
+{
+    g_loadOptions.reset();
 }
 
 bool Activate(const std::filesystem::path& gameDirectory, std::string_view packId, std::string_view configured, std::string& error,

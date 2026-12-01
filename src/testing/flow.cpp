@@ -263,6 +263,19 @@ bool ExecuteFlowCommand(const std::string& name, const std::vector<std::string>&
             for (const auto& [varName, value] : it->second) extra += " " + varName + "=" + std::to_string(value);
         OBL_LOG("autotest: mod-var-report %s count=%zu%s", args[0].c_str(), shared.count(args[0]) ? shared.at(args[0]).size() : size_t{0},
                 extra.c_str());
+    } else if (name == "mod-option-report") {
+        // The world options this world runs with (`ModOption.<id>`), for one mod: `<id>=<value>` for each.
+        world_data::World* world = World();
+        if (!world || !world->m_worldScriptHost || args.size() != 1) {
+            OBL_LOG("autotest: FAILED mod-option-report (needs a world and one mod id)");
+            return true;
+        }
+        std::string extra;
+        const auto& options = world->m_worldScriptHost->ModOptions();
+        if (const auto it = options.find(args[0]); it != options.end())
+            for (const auto& [optionId, value] : it->second) extra += " " + optionId + "=" + std::to_string(value);
+        OBL_LOG("autotest: mod-option-report %s count=%zu%s", args[0].c_str(),
+                options.count(args[0]) ? options.at(args[0]).size() : size_t{0}, extra.c_str());
     } else if (name == "mod-world-event") {
         world_data::World* world = World();
         const auto event = args.empty() ? std::nullopt : world_script_parse::FindWorldEvent(args[0]);

@@ -328,6 +328,9 @@ ScriptValue GetScriptValue(World& world, int key, const int32_t* data)
         const auto it = g_activeMod.mod->namedVars.find(reinterpret_cast<const char*>(data));
         return {kInt, it != g_activeMod.mod->namedVars.end() ? it->second : 0};
     }
+    case world_script::kScriptValueModOption: // a scenario's own script has no mod and reads 0
+        if (!g_activeMod.mod || !data || !world.m_worldScriptHost) return {kInt, 0};
+        return {kInt, world.m_worldScriptHost->ModOption(g_activeMod.mod->modId, reinterpret_cast<const char*>(data))};
     case world_script::kScriptValueSharedModVar: {
         std::string modId, varName;
         if (!world.m_worldScriptHost || !SplitSharedModVar(reinterpret_cast<const char*>(data), modId, varName)) return {kInt, 0};

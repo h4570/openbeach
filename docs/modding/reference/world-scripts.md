@@ -146,6 +146,12 @@ Besides `Var0`..`Var31`, mod world scripts may use any number of named 32-bit in
 Segment names (`<name>` and `<modId>`) use ASCII letters, digits, `_` and `-`. Named and shared variables work in `Set`, `Add`,
 `Minus`, `Divide`, `Multiply` and `If`.
 
+## World options
+> **Experimental:** `ModOption.<id>` is experimental, see [world-options.md](world-options.md).
+
+A world mod that declares `world_options` in `mod.json` reads the value chosen for the new game as `ModOption.<id>` (a toggle `0`/`1`,
+a choice its index, a number as it is). It is read-only and fixed for the life of the world.
+
 ## Refused calls
 The scenario keeps the last word on winning and losing. Before the game starts, every active mod's `scripts/world/*.wsc` is
 parsed and checked, and the game stops with a message naming the mod, the file and the reason when a script contains:

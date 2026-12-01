@@ -27,11 +27,13 @@ int Find(const std::vector<NamedId>& table, const std::string& token, bool noCas
 bool OwnsData(int kind)
 {
     return kind == 0x36 || kind == 0xe3 || kind == 0xe4 || kind == 0xe8 || kind == 0xbc || kind == 0xc2 || kind == 0xc6 ||
-            (kind >= 0xd2 && kind <= 0xd5) || kind == kScriptValueModVar || kind == kScriptValueSharedModVar;
+            (kind >= 0xd2 && kind <= 0xd5) || kind == kScriptValueModVar || kind == kScriptValueSharedModVar ||
+            kind == kScriptValueModOption;
 }
 bool TextData(int kind)
 {
-    return kind == 0x36 || (kind >= 0xd2 && kind <= 0xd5) || kind == kScriptValueModVar || kind == kScriptValueSharedModVar;
+    return kind == 0x36 || (kind >= 0xd2 && kind <= 0xd5) || kind == kScriptValueModVar || kind == kScriptValueSharedModVar ||
+            kind == kScriptValueModOption;
 }
 bool IsModVarSegment(std::string_view segment)
 {
@@ -172,6 +174,11 @@ private:
         int id = Find(m_vocabulary.values, token, true);
         if (id >= 0) return {id, nullptr}; // the data word is unset for named values
         if (!token.empty() && token[0] == '"') return {0x36, String(token.size() >= 2 ? token.substr(1, token.size() - 2) : "")};
+        if (token.compare(0, 10, "ModOption.") == 0) {
+            const std::string id = token.substr(10);
+            if (!IsModVarSegment(id)) Fail("invalid mod option name in the world script: " + token);
+            return {kScriptValueModOption, String(id)};
+        }
         if (token.compare(0, 7, "ModVar.") == 0) {
             const std::string suffix = token.substr(7);
             const size_t dot = suffix.find('.');

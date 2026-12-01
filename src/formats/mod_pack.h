@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -27,6 +28,8 @@ inline constexpr const char* kOverlayImages = "overlay";
 
 // Settings a mod may declare in mod.json (docs/modding/reference/mods.md#settings).
 inline constexpr size_t kMaxSettings = 32;
+// World options a world mod may declare in mod.json (docs/modding/reference/world-options.md).
+inline constexpr size_t kMaxWorldOptions = 32;
 // Actions a mod may declare in mod.json (docs/modding/reference/actions.md).
 inline constexpr size_t kMaxActions = 64;
 // Player actions a world mod may declare in mod.json (`world_actions`, docs/modding/reference/world-scripts.md#player-actions).
@@ -61,6 +64,8 @@ struct Manifest {
     std::vector<std::string> conflictingMods; // `conflicts`: mod ids this mod does not work with; never active together
     Scope scope = Scope::World;
     std::vector<settings_schema::Field> settings; // `settings`: kept in openbeach.ini under [Mod.<id>], never read by the simulation
+    std::vector<settings_schema::Field>
+            worldOptions; // `world_options`: chosen at a new game, then fixed for the world and recorded in saves and replays
     std::optional<SemVer> engineMin; // `engine_min`: the oldest game version the mod works on; there is no engine_max (see mods.md)
     int api = 0; // the presentation API version the scripts were written for; 0 when the manifest names none
     std::vector<std::string> takesOver; // names from kTakeOverAreas, or "action.<engine action>"
@@ -129,6 +134,33 @@ struct InstalledMod {
 
 // Every directory of `<game dir>/mods/` whose name is a mod id, sorted by id. Reads only the manifests.
 std::vector<InstalledMod> ListInstalled(const std::filesystem::path& gameDirectory);
+
+// World options (docs/modding/reference/world-options.md): the integer a world script reads as `ModOption.<id>` (a toggle 0/1, a choice
+// the option's index, a number as it is), by mod id then option id. Only mods that declare options appear.
+using OptionValues = std::map<std::string, std::map<std::string, int32_t>>;
+
+// The script value of `text` for the option: a toggle takes what a setting does, a choice an option's value, a number a whole
+// number within its range. Nullopt when it is not a value of the option.
+std::optional<int32_t> WorldOptionValue(const settings_schema::Field& option, std::string_view text);
+// The option's default as a script value.
+int32_t WorldOptionDefault(const settings_schema::Field& option);
+
+// What a new game starts with: for every active world mod that declares options, the chosen values (`ChooseWorldOption`, `world-option`
+// in a test script, the new-game picker) with defaults for the rest. While a save loads, its recorded values stand in for the choice
+// (BeginLoadWorldOptions). Empty when no active mod declares options.
+OptionValues StartWorldOptions();
+// Chooses `text` for option `id` of the active world mod `mod` for the next new game. False with `error` for an unknown mod or option
+// or a value it does not take.
+bool ChooseWorldOption(std::string_view mod, std::string_view id, std::string_view text, std::string& error);
+// Replaces the choice with `values` (a replay's header), after CheckWorldOptions accepted them.
+void SetChosenWorldOptions(OptionValues values);
+void ClearChosenWorldOptions();
+const OptionValues& ChosenWorldOptions();
+// Why `values` do not fit the active mods (naming the mod and option), or empty.
+std::string CheckWorldOptions(const OptionValues& values);
+// A save's recorded values stand for the choice until EndLoadWorldOptions.
+void BeginLoadWorldOptions(OptionValues values);
+void EndLoadWorldOptions();
 
 // The result of the last successful start-up check (SetActive), in load order.
 const std::vector<ActiveMod>& Active();

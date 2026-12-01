@@ -1,0 +1,33 @@
+# A world mod's options (tests/mods/l0_world_options, `world_options` in mod.json) are chosen before the new game: the world starts with
+# the chosen cash, the values stay fixed for its life, a save records them (header.mod_options) and a load restores them even when
+# another choice is pending.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_world_options
+# @timeout 240
+seed 1
+fixed-dt 0.02
+world-option l0_world_options cash 40000
+world-option l0_world_options tier high
+world-option l0_world_options rich on
+boot-gameplay scenario 1
+await gameplay
+expect cash 40000
+mod-option-report l0_world_options
+expect-last count 3
+expect-last cash 40000
+expect-last rich 1
+expect-last tier 2
+set-cash 777
+save-obl testlogs/l0_mod_world_options.obl.save
+# A choice made now belongs to the next new game, not to the loaded world.
+world-option l0_world_options cash 5000
+world-option l0_world_options tier low
+world-option l0_world_options rich off
+load-obl-save testlogs/l0_mod_world_options.obl.save
+await world-loaded
+expect cash 777
+mod-option-report l0_world_options
+expect-last cash 40000
+expect-last rich 1
+expect-last tier 2
+quit

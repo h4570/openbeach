@@ -1,0 +1,28 @@
+#obl-script 1 world
+// Starts the world with the chosen cash and pays a daily bonus of 1000 times the tier index when "rich" is on. The options are fixed
+// at the new game, so a world loaded from a save reads the values that save recorded.
+State STATE_WORLD_STARTUP
+	OnEntry
+		Set PlayerCash ModOption.cash;
+		ChangeState STATE_RUNNING;
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End
+
+State STATE_RUNNING
+	OnEntry
+	End
+	OnUpdate
+	End
+	OnEvent DayStarted
+		If ( ModOption.rich == 1 )
+			Add PlayerCash 1000;
+			Add PlayerCash ModOption.tier;
+		End
+	End
+	OnExit
+	End
+End
