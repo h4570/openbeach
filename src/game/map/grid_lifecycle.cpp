@@ -66,7 +66,11 @@ public:
     void ScreenToWorld(const int32_t screen[2], float world[3]) { ui::GetMapView()->ScreenToWorldPoint(world, screen); }
     void WorldToTile(const float world[3], int32_t tile[2]) { ui::MapView::WorldToTile(tile, world); }
     uint32_t FogStride() { return static_cast<uint32_t>(ui::GetMapView()->m_blocksPerColumn); }
-    void MarkFog(uint32_t index) { ui::GetMapView()->m_blocks[index].m_usesWaterMask = 1; }
+    void MarkFog(uint32_t index)
+    {
+        ui::GetMapView()->m_blocks[index].m_usesWaterMask = 1;
+        ui::InvalidateTerrainCache();
+    }
 };
 
 } // namespace

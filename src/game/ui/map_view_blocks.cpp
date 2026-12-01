@@ -67,6 +67,7 @@ bool MapView::BuildTempMap(int blocksPerRow, int blocksPerColumn, int blockSize,
     m_blockSize = blockSize;
     m_visibleBlocks = {0, 0, -1, -1};
     m_blockFrame = 1;
+    InvalidateTerrainCache();
 
     const size_t count = static_cast<size_t>(blocksPerRow) * static_cast<size_t>(blocksPerColumn);
     const size_t blockPixels = static_cast<size_t>(blockSize) * static_cast<size_t>(blockSize);
@@ -96,6 +97,7 @@ void MapView::LoadBlockPair(uint32_t x, uint32_t y)
 {
     MapBlock& block = m_blocks[map_blocks::BlockIndex(m_blocksPerRow, static_cast<int>(x), static_cast<int>(y))];
     block.m_lastWriteFrame = m_blockFrame;
+    InvalidateTerrainCache();
     const auto* depth = static_cast<MapCache*>(m_mapCache)->GetDepthBlock(x, y);
     const auto* colour = static_cast<MapCache*>(m_mapCache)->GetColourBlock(x, y);
     const int pixels = m_blockSize * m_blockSize;
@@ -114,6 +116,7 @@ void MapView::ClearBlocks()
     m_velocityX = 0;
     m_velocityY = 0;
     m_blocks.reset();
+    InvalidateTerrainCache();
 }
 
 void MapView::UpdateVisibleBlocks()
