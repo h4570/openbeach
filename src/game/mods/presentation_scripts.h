@@ -24,6 +24,9 @@ void PresentationInput(ui::Input* input);
 // Called at the end of every game update, after the state's update: the scripts' frame.
 void PresentationFrame(float dt);
 
+// Draws the part of the scripts' overlay that asked for the world layer (obl.overlay.layer): after the world, under the GUI and the
+// cursor.
+void DrawPresentationWorldOverlay();
 // Draws the scripts' overlay onto the frame, after the GUI and before the present.
 void DrawPresentationOverlay();
 // Whether the overlay is drawn. On by default; test runs switch it off (golden images must not depend on mods) unless the test

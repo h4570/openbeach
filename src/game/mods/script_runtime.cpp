@@ -77,6 +77,7 @@ struct ScriptRuntime::Mod {
     std::vector<std::string> takesOver;
     bool consumed = false; // the event of the current on_input call was consumed
     int overlayOps = 0; // drawing calls since the frame began
+    bool worldLayer = false; // obl.overlay.layer: the layer the next drawing calls go to
     const std::vector<float>* frameTimes = nullptr;
 };
 
@@ -456,6 +457,39 @@ int ApiCameraSetZoom(lua_State* L)
     return 1;
 }
 
+int PushPoint(lua_State* L, const std::optional<ScreenPoint>& point)
+{
+    if (!point) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_pushinteger(L, point->x);
+    lua_pushinteger(L, point->y);
+    return 2;
+}
+
+// obl.camera.tile_to_screen(x, y): where the centre of the tile is in the game's image, at its terrain height and the camera's zoom.
+int ApiCameraTileToScreen(lua_State* L)
+{
+    const int x = CheckCoordinate(L, 1), y = CheckCoordinate(L, 2);
+    return PushPoint(L, Of(L).host->TileToScreen(x, y));
+}
+
+// obl.camera.screen_to_tile(x, y): the tile under that point of the image; nil off the map.
+int ApiCameraScreenToTile(lua_State* L)
+{
+    const int x = CheckCoordinate(L, 1), y = CheckCoordinate(L, 2);
+    return PushPoint(L, Of(L).host->ScreenToTile(x, y));
+}
+
+// obl.camera.object_to_screen(id): where the object stands in the image; nil when it is off the screen or gone.
+int ApiCameraObjectToScreen(lua_State* L)
+{
+    const lua_Integer id = luaL_checkinteger(L, 1);
+    if (id < 0 || id > 0xFFFFFFFFll) return luaL_argerror(L, 1, "not an object id");
+    return PushPoint(L, Of(L).host->ObjectToScreen(static_cast<uint32_t>(id)));
+}
+
 // ---- GUI -----------------------------------------------------------------------------------------------------------------------
 
 int RunGui(lua_State* L, GuiRequest& request)
@@ -546,7 +580,9 @@ void Draw(lua_State* L, const OverlayOp& op)
 {
     Mod& mod = Of(L);
     if (++mod.overlayOps > kMaxOverlayOps) luaL_error(L, "obl.overlay: more than %d drawing calls in one frame", kMaxOverlayOps);
-    mod.host->Draw(op);
+    OverlayOp placed = op;
+    placed.world = mod.worldLayer;
+    mod.host->Draw(placed);
 }
 
 int Box(lua_State* L, OverlayOp::Kind kind)
@@ -629,6 +665,27 @@ int ApiOverlayImage(lua_State* L)
         op.image = shipped;
     }
     Draw(L, op);
+    return 0;
+}
+
+// obl.overlay.tile(x, y, color): the tile (a map tile, not a pixel) filled with the color, in the world layer's projection.
+int ApiOverlayTile(lua_State* L)
+{
+    OverlayOp op;
+    op.kind = OverlayOp::Kind::Tile;
+    op.x = CheckCoordinate(L, 1);
+    op.y = CheckCoordinate(L, 2);
+    op.color = CheckColor(L, 3);
+    Draw(L, op);
+    return 0;
+}
+
+// obl.overlay.layer(name): "screen" (over everything, the default each frame) or "world" (after the world, under the GUI and cursor).
+int ApiOverlayLayer(lua_State* L)
+{
+    const std::string name = luaL_checkstring(L, 1);
+    if (name != "screen" && name != "world") return luaL_argerror(L, 1, "a layer is \"screen\" or \"world\"");
+    Of(L).worldLayer = name == "world";
     return 0;
 }
 
@@ -985,13 +1042,14 @@ void RegisterApi(lua_State* L)
                     {"last_pointer", ApiInputLastPointer}});
     SetTable(L, "camera",
             {{"position", ApiCameraPosition}, {"set_position", ApiCameraSetPosition}, {"pan", ApiCameraPan}, {"zoom", ApiCameraZoom},
-                    {"set_zoom", ApiCameraSetZoom}});
+                    {"set_zoom", ApiCameraSetZoom}, {"tile_to_screen", ApiCameraTileToScreen}, {"screen_to_tile", ApiCameraScreenToTile},
+                    {"object_to_screen", ApiCameraObjectToScreen}});
     SetTable(L, "gui",
             {{"show", ApiGuiShow}, {"hide", ApiGuiHide}, {"move", ApiGuiMove}, {"open", ApiGuiOpen}, {"close", ApiGuiClose},
                     {"move_dialog", ApiGuiMoveDialog}, {"select", ApiGuiSelect}, {"place", ApiGuiPlace}, {"cancel", ApiGuiCancel}});
     SetTable(L, "overlay",
             {{"rect", ApiOverlayRect}, {"frame", ApiOverlayFrame}, {"text", ApiOverlayText}, {"measure", ApiOverlayMeasure},
-                    {"image", ApiOverlayImage}, {"view", ApiOverlayView}});
+                    {"image", ApiOverlayImage}, {"view", ApiOverlayView}, {"tile", ApiOverlayTile}, {"layer", ApiOverlayLayer}});
     SetTable(L, "screen", {{"size", ApiScreenSize}, {"aspect", ApiScreenAspect}, {"safe_area", ApiScreenSafeArea}});
     SetTable(L, "stats", {{"frame_ms", ApiStatsFrameMs}, {"fps", ApiStatsFps}});
     lua_setglobal(L, "obl");
@@ -1309,7 +1367,10 @@ void ScriptRuntime::Frame(float dt)
 {
     m_frameTimes.push_back(dt);
     if (m_frameTimes.size() > kFpsFrames) m_frameTimes.erase(m_frameTimes.begin());
-    for (auto& mod : m_mods) mod->overlayOps = 0;
+    for (auto& mod : m_mods) {
+        mod->overlayOps = 0;
+        mod->worldLayer = false;
+    }
     DispatchRequest request{"on_frame"};
     request.dt = dt;
     CallAll(false, request);
