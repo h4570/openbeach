@@ -1,0 +1,17 @@
+# A presentation mod that reads finances, resort, buildings, guests, staff and mod variables every frame (docs/modding/reference/scripting.md)
+# changes nothing: the replay of l0_mod_script_commands.replay, recorded without it (a broken building, a hired cleaner), plays back with
+# the test mod tests/mods/l0_state_world and keeps its world hashes. Without a world mod the shared variable reads nil.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_state_world
+# @gameini Sound.PlayListCount=0
+# @timeout 180
+# @expect-log mod l0_state_world: world frame 1: .* staff [1-9] tax_rate nil
+# @expect-log replay ticks=.* commands=3 .* applied=2 rejected=1 ignored=0 mismatches=0
+seed 1
+fixed-dt 0.02
+boot-gameplay sandbox 2
+await gameplay
+fail-lightning-all 3
+save-obl testlogs/l0_mod_script_commands.obl.save
+replay replays/l0_mod_script_commands.replay
+quit

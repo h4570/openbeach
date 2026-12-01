@@ -1,0 +1,14 @@
+# A presentation mod reads the shared variable of a world mod (obl.game.mod_var, docs/modding/reference/scripting.md): the test mod
+# tests/mods/l0_state_world reads ModVar.l0_world_vars_a.tax_rate, which the world scripts of l0_world_vars_a set.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_world_vars_a,l0_world_vars_b,l0_state_world
+# @timeout 180
+# @expect-log mod l0_state_world: world frame 101: .* tax_rate 15
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+world-script-change STATE_WORLD_AFTERGAME
+command set-game-speed level=2
+step 300
+quit

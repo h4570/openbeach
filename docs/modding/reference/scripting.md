@@ -196,8 +196,51 @@ A copy taken after the simulation's tick: reading it cannot change the simulatio
 | `obl.game.buildings()` | a list of `{id, kind, key, x, y, state}`: the buildings with their catalog key, tile and state number |
 | `obl.game.selected()` | the selected object as `{id, kind, key, x, y, state}` (`kind`: `"building"`, `"guest"`, `"staff"`, `"scenery"`, `"vehicle"`, `"other"`), or `nil` |
 | `obl.game.hovered()` | the object under the cursor, the same way |
+| `obl.game.finances()` | today's and yesterday's money, see [World queries](#world-queries) |
+| `obl.game.resort()` | the resort's rating, opinions, litter, unhappy leavers, disasters and objectives |
+| `obl.game.building(id)` | the state of one building, or `nil` |
+| `obl.game.guests(filter)` | a page of guests, see below |
+| `obl.game.guest(id)` | one guest, or `nil` |
+| `obl.game.staff()` | every staff member |
+| `obl.game.mod_var(mod, name)` | a world mod's shared variable `ModVar.<mod>.<name>`, or `nil` |
 
 `script_runtime_test` compares the tables of this section and the linked command reference with what the engine registers.
+
+### World queries
+**Experimental**, like the rest of the API. Each call is a copy taken when it is called, after the last tick, from the game's
+records without calling into any object: reading cannot change the simulation, so world hashes, saves and replays are the same
+with or without a mod that reads. A call builds its answer only when a script asks, so a mod that does not read costs nothing.
+Outside a world every call answers `nil`. Whole numbers (ids, counts, hours) are Lua integers, the rest floats; ids are the ids of `obl.game.buildings()`, `selected()` and
+`hovered()`.
+
+- `obl.game.finances()` gives `{money, today, yesterday, average_income, average_costs, average_profit, total_fines}`. `today` and
+  `yesterday` hold `income`, `costs` and `profit`; `today` also holds `income_by` (`demolition`, `fines`, `accommodation`,
+  `attractions`, `retail`) and `costs_by` (`construction`, `scenery`, `wages`, `stock`). The engine keeps the categories only for
+  the running day and the totals of the finished one, and its day-by-day history repeats yesterday's value, so there is no history
+  beyond `yesterday` and the averages.
+- `obl.game.resort()` gives `{rating, guests, opinions, litter, unhappy_leavers, disasters, objectives}`. `rating` is 0 to 100;
+  `opinions` is the guests' mean of each opinion (0 to 1: `beauty`, `crowding` (queues and crowds), `totty`, `price`, `variety`,
+  `cleanliness`, `safety`); `unhappy_leavers` holds `today` and `total`; `disasters` lists the running ones (`"sharks"`,
+  `"water_contamination"`, `"beer_shortage"`, `"lightning"`, `"strike"`); `objectives` is the four objective marks the player sees
+  (`true` when done).
+- `obl.game.building(id)` gives `{id, key, x, y, state, open, closed_by_player, closed_for_power, construction, repair_state, broken,
+  queue, guests_inside, prices, income_today, costs_today, profit_today, power, staff}`, or `nil` for an id that is no building.
+  `construction` is 0 to 1 (1 once built); `repair_state` is 0 to 3 and `broken` means 3; `queue` is the number of guests waiting;
+  `prices` lists the price of each of the building's commodities in the catalog's order; `power` is the catalog's figure, negative
+  for a generator; `staff` lists the ids of the staff that serve and look after the building.
+- `obl.game.guests(filter)` gives a list of guests, never more than 500 a call. `filter` is an optional table: `offset` (guests to
+  skip), `limit` (default 100), and `ill`, `drunk`, `leaving`, each of which keeps only the guests with that flag. Guests come in
+  the object list's order, so a mod that needs all of them reads pages (`offset = 100`, ...) over several frames.
+- `obl.game.guest(id)` gives one guest, or `nil`. A guest is `{id, type, x, y, happiness, desire, desire_value, opinions, drunk, ill,
+  leaving, cash}`: `type` the catalog key, `desire` the strongest of the guest's desires (the engine's name, such as `"SNACKS"`; absent
+  while none is above zero), `opinions` the seven opinions as in `resort()`, `leaving` set for a guest who goes early.
+- `obl.game.staff()` gives a list of `{id, profession, key, name, x, y, home, shift_start, shift_end, wage, happiness, state,
+  directed_to}`: `profession` is `"service"`, `"lifeguard"`, `"mechanic"`, `"rep"`, `"builder"`, `"cleaner"` or `"security"`;
+  `home` the id of the building the member belongs to (-1 for none); the shift hours are whole hours (a shift past midnight has
+  `shift_start` above `shift_end`); `state` the engine's state number; `directed_to` the object the player sent the member to, 0
+  for none. The engine has no field for what a member is doing beyond `state`.
+- `obl.game.mod_var(mod, name)` gives the number of `ModVar.<mod>.<name>` that world scripts of the mod `mod` have set, or `nil`
+  while none has (a world script reads an unset one as 0). Presentation scripts only read: they cannot set one.
 
 ### Store
 A small key-value store per mod, `<game dir>/mod-data/<id>.json`, kept outside saves and outside the mod's directory, so
@@ -228,7 +271,7 @@ script error unwinds the engine's frames as an exception, also in the WebAssembl
 ## Tests
 `script_runtime_test` (unit): load order, an error switches off only its mod, the budget stops endless loops, the memory cap,
 sandbox escapes (`io`, `os`, `require`, `load`, ...), the command list, the store, the settings (typed values, a bad value, `on_setting`, the `[Mod.<id>]` section), consume and observe, taking over and the safety
-net, GUI actions, the calls of each block against a fake host, and this page's lists. `input_events_test`: events from the input
+net, GUI actions, the calls of each block against a fake host (the world queries too, with their argument errors), and this page's lists. `input_events_test`: events from the input
 update, consumed keys and buttons hidden from the game, made-up clicks, the script's pointer, finger events. `mod_pack_test`: the
 scope check, `packs`, the API version, `takes_over`. Game tests on L0 with the test mods of `tests/mods/`:
 - `tests/l0_mod_script.txt` (`l0_script`): the script sets the game speed; `tests/replay_l0_mod_script.txt` plays back, without
@@ -242,4 +285,7 @@ scope check, `packs`, the API version, `takes_over`. Game tests on L0 with the t
 - `tests/l0_mod_script_camera.txt` (`l0_camera`): a script pans and zooms the camera;
 - `tests/l0_mod_script_overlay.txt` (`l0_overlay`): the overlay's pixels, and an `expect-shot`;
 - `tests/l0_mod_script_state.txt` (`l0_state`): a mod reading the game state every frame keeps the world hash of the run
-  without it.
+  without it;
+- `tests/l0_mod_script_world_state.txt` (`l0_state_world`): a mod reading every [world query](#world-queries) every frame keeps
+  the world hashes of a replay recorded without it;
+- `tests/l0_mod_script_mod_var.txt`: `obl.game.mod_var` reads a variable the world scripts of `l0_world_vars_a` set.

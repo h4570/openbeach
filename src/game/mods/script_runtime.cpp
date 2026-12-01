@@ -835,6 +835,119 @@ int ApiGameHovered(lua_State* L)
     return PushOptionalObject(L, &GameSnapshot::hovered);
 }
 
+// A host answer as a Lua value: nil, boolean, number, string, list (1-based) or table.
+void PushData(lua_State* L, const ScriptData& data)
+{
+    switch (data.kind) {
+    case ScriptData::Kind::Nil: lua_pushnil(L); break;
+    case ScriptData::Kind::Bool: lua_pushboolean(L, data.flag); break;
+    case ScriptData::Kind::Number:
+        // A whole number is a Lua integer (ids, counts, hours), so it prints as `7` and not `7.0`.
+        if (std::floor(data.number) == data.number && std::fabs(data.number) < 9e15)
+            lua_pushinteger(L, static_cast<lua_Integer>(data.number));
+        else
+            lua_pushnumber(L, data.number);
+        break;
+    case ScriptData::Kind::Text: lua_pushlstring(L, data.text.data(), data.text.size()); break;
+    case ScriptData::Kind::List:
+        lua_createtable(L, static_cast<int>(data.items.size()), 0);
+        for (size_t i = 0; i < data.items.size(); ++i) {
+            PushData(L, data.items[i]);
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        break;
+    case ScriptData::Kind::Map:
+        lua_createtable(L, 0, static_cast<int>(data.fields.size()));
+        for (const auto& [name, value] : data.fields) {
+            PushData(L, value);
+            lua_setfield(L, -2, name.c_str());
+        }
+        break;
+    }
+}
+
+int ApiGameFinances(lua_State* L)
+{
+    PushData(L, Of(L).host->QueryFinances());
+    return 1;
+}
+
+int ApiGameResort(lua_State* L)
+{
+    PushData(L, Of(L).host->QueryResort());
+    return 1;
+}
+
+int ApiGameBuilding(lua_State* L)
+{
+    const lua_Integer id = luaL_checkinteger(L, 1);
+    if (id < 0 || id > UINT32_MAX)
+        lua_pushnil(L);
+    else
+        PushData(L, Of(L).host->QueryBuilding(static_cast<uint32_t>(id)));
+    return 1;
+}
+
+int ApiGameGuest(lua_State* L)
+{
+    const lua_Integer id = luaL_checkinteger(L, 1);
+    if (id < 0 || id > UINT32_MAX)
+        lua_pushnil(L);
+    else
+        PushData(L, Of(L).host->QueryGuest(static_cast<uint32_t>(id)));
+    return 1;
+}
+
+bool OptionalFlag(lua_State* L, int table, const char* field)
+{
+    lua_getfield(L, table, field);
+    const bool value = lua_toboolean(L, -1) != 0;
+    lua_pop(L, 1);
+    return value;
+}
+
+int OptionalCount(lua_State* L, int table, const char* field, int fallback, int most)
+{
+    lua_getfield(L, table, field);
+    int value = fallback;
+    if (!lua_isnil(L, -1)) {
+        if (!lua_isinteger(L, -1)) luaL_error(L, "obl.game.guests: '%s' must be an integer", field);
+        value = static_cast<int>(std::clamp<lua_Integer>(lua_tointeger(L, -1), 0, most));
+    }
+    lua_pop(L, 1);
+    return value;
+}
+
+// obl.game.guests{offset, limit, ill, drunk, leaving}: a page, never the whole list, so a frame's cost stays bounded.
+int ApiGameGuests(lua_State* L)
+{
+    GuestQuery query;
+    if (!lua_isnoneornil(L, 1)) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        query.offset = OptionalCount(L, 1, "offset", 0, INT32_MAX);
+        query.limit = OptionalCount(L, 1, "limit", query.limit, kMaxGuestPage);
+        query.ill = OptionalFlag(L, 1, "ill");
+        query.drunk = OptionalFlag(L, 1, "drunk");
+        query.leaving = OptionalFlag(L, 1, "leaving");
+    }
+    PushData(L, Of(L).host->QueryGuests(query));
+    return 1;
+}
+
+int ApiGameStaff(lua_State* L)
+{
+    PushData(L, Of(L).host->QueryStaff());
+    return 1;
+}
+
+int ApiGameModVar(lua_State* L)
+{
+    const std::string mod = luaL_checkstring(L, 1);
+    const std::string name = luaL_checkstring(L, 2);
+    PushData(L, Of(L).host->QueryModVar(mod, name));
+    return 1;
+}
+
 void SetFunctions(lua_State* L, std::initializer_list<std::pair<const char*, lua_CFunction>> functions)
 {
     for (const auto& [name, function] : functions) {
@@ -859,7 +972,8 @@ void RegisterApi(lua_State* L)
     SetFunctions(L, {{"log", ApiLog}, {"command", ApiCommand}});
     SetTable(L, "game",
             {{"in_world", ApiInWorld}, {"state", ApiGameState}, {"buildings", ApiGameBuildings}, {"selected", ApiGameSelected},
-                    {"hovered", ApiGameHovered}});
+                    {"hovered", ApiGameHovered}, {"finances", ApiGameFinances}, {"resort", ApiGameResort}, {"building", ApiGameBuilding},
+                    {"guests", ApiGameGuests}, {"guest", ApiGameGuest}, {"staff", ApiGameStaff}, {"mod_var", ApiGameModVar}});
     SetTable(L, "store", {{"get", ApiStoreGet}, {"set", ApiStoreSet}});
     SetTable(L, "settings", {{"get", ApiSettingsGet}});
     SetTable(L, "actions", {{"list", ApiActionsList}, {"bind", ApiActionsBind}});

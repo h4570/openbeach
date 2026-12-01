@@ -12,6 +12,7 @@
 #include "game/game/game_context.h"
 #include "game/game/game_host.h"
 #include "game/game/start_settings.h"
+#include "game/mods/game_queries.h"
 #include "game/mods/game_snapshot.h"
 #include "game/mods/dev_mode.h"
 #include "game/mods/input_events.h"
@@ -213,6 +214,14 @@ public:
         }
         return g_snapshot ? &*g_snapshot : nullptr;
     }
+
+    ScriptData QueryFinances() override { return mods::QueryFinances(); }
+    ScriptData QueryResort() override { return mods::QueryResort(); }
+    ScriptData QueryBuilding(uint32_t id) override { return mods::QueryBuilding(id); }
+    ScriptData QueryGuests(const GuestQuery& query) override { return mods::QueryGuests(query); }
+    ScriptData QueryGuest(uint32_t id) override { return mods::QueryGuest(id); }
+    ScriptData QueryStaff() override { return mods::QueryStaff(); }
+    ScriptData QueryModVar(const std::string& mod, const std::string& name) override { return mods::QueryModVar(mod, name); }
 };
 
 GameScriptHost g_host;
