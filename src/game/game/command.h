@@ -97,7 +97,12 @@ struct HireStaff {
     static constexpr std::string_view kName = "hire-staff";
     // The staff browser's hire type by name: Cleaner, Builder, Mechanic, Rep, Lifeguard, SecurityGuard (docs/architecture/commands.md).
     std::string profession;
-    template<class Self, class F> static void Fields(Self& command, F&& f) { f("profession", command.profession); }
+    std::optional<ObjectId> home = std::nullopt;
+    template<class Self, class F> static void Fields(Self& command, F&& f)
+    {
+        f("profession", command.profession);
+        f("home", command.home);
+    }
     bool operator==(const HireStaff&) const = default;
 };
 
@@ -471,8 +476,8 @@ std::string_view Name(const Command& command);
 // "name field=value ..." in declared field order (docs/architecture/commands.md, "Text form").
 std::string Format(const Command& command);
 
-// Parses the text form. Fields may come in any order; each must appear exactly once. On failure returns nothing and, if `error` is
-// given, says why.
+// Parses the text form. Fields may come in any order. Required fields must appear once and optional fields at most once.
+// On failure returns nothing and, if `error` is given, says why.
 std::optional<Command> Parse(std::string_view text, std::string* error = nullptr);
 
 // Value encodings shared with the replay file.

@@ -1,0 +1,13 @@
+OBL-replay 1
+start save testlogs/l0_mod_script_commands.obl.save
+seed 1
+fixed-dt 0.02
+hash-schema 3
+@0 hash d54b1cb3d3b7a5e4 world=a997a45b/55 economy=789a9828/18 map=127b6893/32772 objects=7c9a0111/7 buildings=bcb6624a/260 staff=dd4ebccc/125 ferry=09f31930/40 repair=915e7700/27 feedback=a4c81296/29 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=fab56529/2
+@2 call-repair building=1
+@2 hire-staff profession=Cleaner home=1
+@2 hire-staff profession=Cleaner home=5
+@10 hash 0f967f3df9cbaa31 world=379a177a/55 economy=789a9828/18 map=127b6893/32772 objects=53ba531d/7 buildings=b8584f7b/260 staff=1e7d5222/166 ferry=09f31930/40 repair=5683d900/27 feedback=8ca7ad3d/31 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=c96cba5d/2
+@20 hash ad41a6dee18b1569 world=396f701d/55 economy=789a9828/18 map=127b6893/32772 objects=53ba531d/7 buildings=b8584f7b/260 staff=f244dc98/166 ferry=09f31930/40 repair=5683d900/27 feedback=8ca7ad3d/31 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=32c9909a/2
+@26 hash d5685b8c52d8fad6 world=edeae4ef/55 economy=789a9828/18 map=127b6893/32772 objects=53ba531d/7 buildings=b8584f7b/260 staff=ea652ca7/166 ferry=09f31930/40 repair=5683d900/27 feedback=8ca7ad3d/31 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=6de6d582/2
+end 26

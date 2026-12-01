@@ -194,7 +194,9 @@ class Runner:
         return code, out, lines, seconds
 
     def keep_log(self, name: str, lines: list[str]) -> None:
-        (self.logs / f"{name}.log").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        log = self.logs / f"{name}.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        log.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     def oracles(self, entry: Entry) -> str:
         for program, args in entry.oracles:
@@ -379,12 +381,19 @@ def fixed_entries() -> list[Entry]:
 
 def replay_entries() -> list[Entry]:
     """Every reference replay (tests/replays/*.replay except the headless_* and mismatch fixtures above)."""
-    # The l0_* replays were recorded on the own L0 pack.
-    return [Entry(f"replay_{p.stem}", TESTS / f"replay_{p.stem}.txt", script_passes, 300)
-            if "start save " in p.read_text(encoding="utf-8") else
-            Entry(f"replay_{p.stem}", p, replay_passes, env={"OBL_PACK": "l0"} if p.stem.startswith("l0_") else {})
-            for p in sorted(REPLAYS.glob("*.replay"))
-            if not p.stem.startswith("headless_") and "mismatch" not in p.stem and not records_mods(p)]
+    entries = []
+    for path in sorted(REPLAYS.glob("*.replay")):
+        if path.stem.startswith("headless_") or "mismatch" in path.stem or records_mods(path):
+            continue
+        name = f"replay_{path.stem}"
+        if "start save " in path.read_text(encoding="utf-8"):
+            script = TESTS / f"{name}.txt"
+            timeout, gameini, env, oracles, _ = script_header(script)
+            entries.append(Entry(name, script, script_passes, timeout, gameini, env, oracles))
+        else:
+            env = {"OBL_PACK": "l0"} if path.stem.startswith("l0_") else {}
+            entries.append(Entry(name, path, replay_passes, env=env))
+    return entries
 
 
 def records_mods(replay: Path) -> bool:

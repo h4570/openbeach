@@ -1,0 +1,10 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_script_commands",
+  "title": "L0 management commands test mod",
+  "mod_version": "1.0.0",
+  "packs": ["l0"],
+  "scope": "presentation",
+  "api": 1
+}

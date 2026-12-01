@@ -1,0 +1,43 @@
+# Re-record with ./tools/replay.ps1 -Record tests/replays/l0_mod_script_commands.record.txt
+# The scenario fixture is duplicated in replay_l0_mod_script_commands.txt so playback can build its own starting save.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_script_commands
+# @gameini Sound.PlayListCount=0
+# @timeout 180
+# @expect-log name=kiosk .*wear=3
+seed 1
+fixed-dt 0.02
+boot-gameplay sandbox 2
+await gameplay
+fail-lightning-all 3
+save-obl testlogs/l0_mod_script_commands.obl.save
+
+seed 1
+fixed-dt 0.02
+record replays/l0_mod_script_commands.replay save testlogs/l0_mod_script_commands.obl.save every 10
+await world-loaded
+building-list KIOSK
+object-find building KIOSK
+log kiosk kiosk=$id
+object-find building CLEANERSHACK
+log home home=$id
+object-report $home
+expect-last staff 1
+object-report $kiosk
+expect-last called-repair 0
+
+# F9 asks the Lua mod to issue its commands without opening a building or staff dialog.
+sdl-key 66 1
+step 2
+sdl-key 66 0
+step 2
+command-report
+expect-last applied 2
+expect-last rejected 1
+object-report $kiosk
+expect-last called-repair 1
+object-report $home
+expect-last staff 2
+step 20
+record end
+quit

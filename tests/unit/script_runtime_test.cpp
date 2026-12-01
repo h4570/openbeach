@@ -304,7 +304,7 @@ OBL_TEST_CASE("script_runtime.commands_off_the_list_are_refused")
             Mod(game.path, "pause", "function on_start() obl.command('set-paused', { paused = true }) obl.command('resume-game') end"),
             Mod(game.path, "place",
                     "function on_start() obl.command('place-building', { key = 'Beach Bar', x = 40, y = 52, dir = 2 }) end"),
-            Mod(game.path, "hire", "function on_start() obl.command('hire-staff', { profession = 'Cleaner' }) end"),
+            Mod(game.path, "debug", "function on_start() obl.command('break-object', { object = 1 }) end"),
             Mod(game.path, "missing", "function on_start() obl.command('set-game-speed', {}) end"),
             Mod(game.path, "unknown", "function on_start() obl.command('set-game-speed', { level = 1, speed = 2 }) end")};
     FakeHost host;
@@ -320,9 +320,27 @@ OBL_TEST_CASE("script_runtime.commands_off_the_list_are_refused")
     const std::vector<std::string> left = {"speed", "pause", "place"};
     OBL_CHECK(runtime.RunningMods() == left);
     OBL_REQUIRE(runtime.Failures().size() == 3u);
-    OBL_CHECK(Contains(runtime.Failures()[0], "\"hire-staff\" is not a command open to scripts"));
+    OBL_CHECK(Contains(runtime.Failures()[0], "\"break-object\" is not a command open to scripts"));
     OBL_CHECK(Contains(runtime.Failures()[1], "\"missing\""));
     OBL_CHECK(Contains(runtime.Failures()[2], "speed"));
+}
+
+OBL_TEST_CASE("script_runtime.hire_staff_preserves_the_optional_home_in_command_text")
+{
+    test::TempPath game("scripts-hire");
+    const auto mod = Mod(game.path, "hire", R"(
+        function on_start()
+          obl.command("hire-staff", { profession = "Cleaner" })
+          obl.command("hire-staff", { profession = "Cleaner", home = 42 })
+        end)");
+    FakeHost host;
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(std::vector<mods::ScriptMod>{mod});
+    const std::vector<std::string> sent = {"hire-staff profession=Cleaner", "hire-staff profession=Cleaner home=42"};
+    OBL_CHECK(host.commands == sent);
+    OBL_CHECK(!command::Parse("hire-staff home=42"));
+    OBL_CHECK(!command::Parse("hire-staff profession=Cleaner home=-1"));
+    OBL_CHECK(!command::Parse("hire-staff profession=Cleaner home=42 home=43"));
 }
 
 OBL_TEST_CASE("script_runtime.the_store_outlives_a_run_and_has_a_cap")
@@ -506,9 +524,10 @@ OBL_TEST_CASE("script_runtime.a_failing_on_setting_switches_off_only_its_mod")
     OBL_CHECK(host.Logged("mod good: ok wide"));
 }
 
-OBL_TEST_CASE("script_runtime.the_reference_page_lists_the_registered_api_and_commands")
+OBL_TEST_CASE("script_runtime.the_reference_lists_the_registered_api_and_commands")
 {
-    const std::string page = ReadText(std::filesystem::path(OBL_REPO_DIR) / "docs/modding/reference/scripting.md");
+    const auto reference = std::filesystem::path(OBL_REPO_DIR) / "docs/modding/reference";
+    const std::string page = ReadText(reference / "scripting.md");
     OBL_REQUIRE(!page.empty());
     const std::vector<std::string> registered = mods::RegisteredApi();
     OBL_CHECK(!registered.empty());
@@ -516,7 +535,12 @@ OBL_TEST_CASE("script_runtime.the_reference_page_lists_the_registered_api_and_co
     OBL_CHECK(listed == registered);
     std::vector<std::string> commands(mods::ScriptCommands().begin(), mods::ScriptCommands().end());
     std::sort(commands.begin(), commands.end());
-    OBL_CHECK(ListedNames(page, "## Commands", std::regex(R"(^\| `([a-z-]+)`)")) == commands);
+    const std::string commandPage = ReadText(reference / "script-commands.md");
+    OBL_CHECK(ListedNames(commandPage, "## Commands", std::regex(R"(^\| `([a-z-]+)`)")) == commands);
+    const auto engineCommands = []<size_t... I>(std::index_sequence<I...>) {
+        return std::vector<std::string>{std::string(std::variant_alternative_t<I, command::Command>::kName)...};
+    }(std::make_index_sequence<std::variant_size_v<command::Command>>{});
+    for (const std::string& name : commands) OBL_CHECK(std::ranges::find(engineCommands, name) != engineCommands.end());
 }
 
 OBL_TEST_CASE("script_runtime.every_key_code_has_its_name")
