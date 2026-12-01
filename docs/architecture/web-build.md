@@ -48,7 +48,7 @@ talk only by `postMessage` (the page is not cross-origin isolated, so no `Shared
 --workers <n>` runs the same protocol under Node with `worker_threads`, requires the files of a single worker, and prints both
 timings; its synthetic run (CI) checks `shard.js` and a sharded import of a fake copy that must end like a single worker's.
 
-The browser game creates no thread: the sprite prefetch worker is not started there, `PumpSpritePrefetch` decodes on the main thread
+The browser game creates no thread: the sprite prefetch workers are not started there, `PumpSpritePrefetch` decodes on the main thread
 instead ([sprites.md](sprites.md)). The `std::mutex`es (`core/log.cpp`,
 `game/ui/sound_bank.cpp`) and `std::atomic`s compile to no-ops without `-pthread`, so no `SharedArrayBuffer` is needed.
 

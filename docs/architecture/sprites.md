@@ -6,13 +6,20 @@
 - `sprite_anim.cpp` loads converted frames, either together or by direction. `ConfigureSpriteAnimations` selects the
   pack directory and registers the cache driver.
 - Background decoding (`EnableSpritePrefetch`, switched on by `sdl_present.cpp` in every windowed host; `OBL_SPRITE_PREFETCH=0` turns it
-  off): whole animations are decoded ahead of time for objects near the view, including separately drawn building parts
-  (`map_view_culling.cpp`), and for the other directions of an animation that just loaded. On Windows, Linux and the handheld a worker
-  thread decodes. In the browser, `PumpSpritePrefetch` (called after presentation in `renderer_display.cpp`) decodes on the game's thread for
-  2 ms per frame (a sheet that started runs to its end, so a frame can overrun by one job). `GetFrame` takes the prepared frames, waits
-  for an animation being decoded, and otherwise loads as before. Frames cut from one decode (`sprite_pack::SliceFrames`) equal those of
-  a per-direction load byte for byte, so only the moment of decoding changes; `l0_sprite_prefetch` and `l0_sprite_prefetch_off`
-  keep the L0 world hashes with it on and off. Prepared frames that nothing drew yet are capped at 64 MB (32 MB in the browser).
+  off): whole animations are decoded ahead of time. `MapView::PrefetchSprites` (`map_view_culling.cpp`) runs once per world draw,
+  before the object lists. It queues the current animations of objects within half a view of the view, which also covers the view one
+  zoom level out, and further ahead in the camera's direction of travel; separately drawn building parts count. It hands the
+  animations of the frame itself to the workers when two or more are cold (a camera jump, the first frame of a save), so they decode
+  alongside the game's thread. While nothing nearer waits, it puts the current animations of the rest of the map in a warm lane, every
+  30 frames (a large converted park warms about 50 MB). `GetFrame` also queues the other directions of an animation that just loaded.
+  On Windows, Linux and the handheld up to three worker threads decode (one core fewer than the machine has). In the browser,
+  `PumpSpritePrefetch` (called after presentation in `renderer_display.cpp`) decodes on the game's thread for 2 ms per frame, near work
+  before warm work (a sheet that started runs to its end, so a frame can overrun by one job). `GetFrame` takes the prepared frames,
+  waits for an animation being decoded, and otherwise loads as before. Frames cut from one decode (`sprite_pack::SliceFrames`) equal
+  those of a per-direction load byte for byte, so only the moment of decoding changes; `l0_sprite_prefetch` and
+  `l0_sprite_prefetch_off` keep the L0 world hashes with it on and off. Prepared frames that nothing drew yet are capped at 64 MB
+  (32 MB in the browser); warm frames go first, and warm jobs start only while an eighth of the cap is free. An actor that switches
+  to an animation nobody drew yet still decodes it in that frame.
 - `sprite_bank.cpp` loads resources, creates and releases instances, and sweeps idle animation caches.
   `ConfigureSpriteBank` selects the directory and registers the bank driver. `GetSpriteBank` and `SetSpriteBank`
   access the active world's bank.

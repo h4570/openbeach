@@ -101,6 +101,7 @@ public:
     void ResetViewport() { (m_world.m_mapView)->ResetViewport(); }
     void DrawSea() { (m_world.m_mapView)->DrawSea(); }
     void DarkenByDepth() { (m_world.m_mapView)->DarkenByDepth(); }
+    void PrefetchSprites(const object::Manager& objects) { (m_world.m_mapView)->PrefetchSprites(objects); }
     void DrawObjects(void** list, int count, uint32_t arg)
     {
         (m_world.m_mapView)->DrawObjects(reinterpret_cast<object::Base**>(list), count, static_cast<int>(arg));

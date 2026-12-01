@@ -26,6 +26,7 @@
 #include "platform/test_tools/presenter.h"
 #include "core/log.h"
 #include "game/ui/map_blocks.h"
+#include "game/ui/sprite_anim.h"
 #include "test_util.h"
 #include "world_hash.h"
 #include "world_state.h"
@@ -230,6 +231,17 @@ const std::map<std::string, Probe>& Probes()
                         if (!game || !game->m_settings) return false;
                         const game::Settings& s = *game->m_settings;
                         out = s.m_nudgeScroll | s.m_seaEffects << 1 | s.m_lightEffects << 2 | s.m_keyline << 3;
+                        return true;
+                    }},
+            // Background sprite decoding (sprite_anim.h): presentation only, so a run with it keeps the world hashes.
+            {"sprite-prefetch-drawn",
+                    [](double& out) {
+                        out = static_cast<double>(ui::GetSpritePrefetchCounts().drawn);
+                        return true;
+                    }},
+            {"sprite-prefetch-warm",
+                    [](double& out) {
+                        out = static_cast<double>(ui::GetSpritePrefetchCounts().warm);
                         return true;
                     }},
             {"camera-x", ObjectProbe(&ui::GetMapView, [](const ui::MapView& v) { return v.m_cameraX; })},

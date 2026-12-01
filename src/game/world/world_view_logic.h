@@ -196,6 +196,7 @@ template<class Env> void UpdateHotkeys(const world::World& world, ui::ViewState&
 
 // ---- world::Draw and world::DrawObjectOverlays ---------------------------------------------------------------------------
 //   void ResetViewport() / DrawSea() / DarkenByDepth()      MapView::ResetViewport / MapView::DrawSea / MapView::DarkenByDepth
+//   void PrefetchSprites(const object::Manager&)            MapView::PrefetchSprites
 //   void DrawObjects(void** list, int count, uint32_t arg)  MapView::DrawObjects
 //   void DrawRain()                                         weather::runtime::DrawRain
 //   void SetActiveSurface(int)                              ui::renderer::SetActiveSurface
@@ -208,6 +209,7 @@ template<class Env> void Draw(world::World& world, const ui::ViewState& view, En
     object::Manager& objects = *world.m_objectManager;
     env.ResetViewport();
     env.DrawSea();
+    env.PrefetchSprites(objects);
     const uint32_t arg = view.m_drawObjectsArg;
     env.DrawObjects(reinterpret_cast<void**>(objects.m_buildings.data()), static_cast<int>(objects.m_buildings.size()), arg);
     env.DrawObjects(reinterpret_cast<void**>(objects.m_others.data()), static_cast<int>(objects.m_others.size()), arg);
