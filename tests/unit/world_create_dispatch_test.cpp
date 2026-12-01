@@ -62,9 +62,9 @@ obl::messages::Message Request(int kind, int sender = 9)
 
 } // namespace
 
-OBL_TEST_CASE("world_create_dispatch.every_class_one_to_twenty_but_nineteen_calls_its_factory")
+OBL_TEST_CASE("world_create_dispatch.every_class_one_to_twenty_one_but_nineteen_calls_its_factory")
 {
-    for (int kind = 1; kind <= 20; ++kind) {
+    for (int kind = 1; kind <= 21; ++kind) {
         if (kind == 19) continue;
         FakeEnv env;
         OBL_CHECK(CreateObjectFromMessage(env, Request(kind), nullptr));
@@ -101,7 +101,7 @@ OBL_TEST_CASE("world_create_dispatch.snooty_staff_is_built_inline_without_lookup
 
 OBL_TEST_CASE("world_create_dispatch.unrecognized_classes_do_nothing_and_leave_the_pause_flag_cleared")
 {
-    for (int kind : {0, 21, -1, 1000}) {
+    for (int kind : {0, 22, -1, 1000}) {
         FakeEnv env;
         env.paused = 1;
         OBL_CHECK(!CreateObjectFromMessage(env, Request(kind), nullptr));

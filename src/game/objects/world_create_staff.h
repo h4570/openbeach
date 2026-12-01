@@ -33,6 +33,7 @@ constexpr StaffKind kMechanic{object::ObjectType::Mechanic, 0};
 constexpr StaffKind kCleaner{object::ObjectType::Cleaner, 0};
 constexpr StaffKind kSecurityGuard{object::ObjectType::SecurityGuard, 0};
 constexpr StaffKind kRep{object::ObjectType::Rep, 0};
+constexpr StaffKind kCustomStaff{object::ObjectType::CustomStaff, 0};
 
 // The state every new staff member is sent to: the script's first working state.
 constexpr int kStartedState = 1;

@@ -128,4 +128,9 @@ void SecurityGuard::GetVariableText(const char* key, Char16* out)
     GameEnv env{*this};
     staff::SecurityGuardVariableText(*this, key, out, env);
 }
+void CustomStaff::GetVariableText(const char* key, Char16* out)
+{
+    GameEnv env{*this};
+    staff::CustomStaffVariableText(*this, key, out, env);
+}
 } // namespace obl::object

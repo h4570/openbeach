@@ -1271,12 +1271,6 @@ StaffSite StaffSiteOf(const Building& building)
     return site;
 }
 
-bool HireStaffOf(Building& building)
-{
-    SpawnEnv env(building);
-    return HireStaff(env, StaffSiteOf(building));
-}
-
 bool SpawnInitialStaffOf(Building& building)
 {
     SpawnEnv env(building);
@@ -1300,10 +1294,11 @@ void BuildingSpawnTables(Building* building)
     g_spawnTables.Count();
     SpawnTablesOf(*building);
 }
-bool BuildingHireStaff(Building* building)
+bool BuildingHireStaff(Building* building, std::optional<int> customStaffId)
 {
     g_hire.Count();
-    const bool hired = HireStaffOf(*building);
+    SpawnEnv env(*building);
+    const bool hired = HireStaff(env, StaffSiteOf(*building), customStaffId);
     if (hired && game::GetWorld()) {
         world::DispatchModWorldEvent(*game::GetWorld(), world_script::WorldEvent::StaffHired,
                 {building->m_definition->m_key, static_cast<int32_t>(building->m_id), 0});

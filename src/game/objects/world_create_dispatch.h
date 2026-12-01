@@ -9,7 +9,7 @@
 #include <cstdint>
 
 // The world's CreateObjectFromMessage: `bool (World*, Message* request, const void* record)`.
-// `request->data` is the object class (1..20, the `ObjectType` number): the dispatcher calls the world's matching Create factory with the
+// `request->data` is the object class (1..21, the `ObjectType` number): the dispatcher calls the world's matching Create factory with the
 // record, except for class 19 (SnootyStaff), which has no factory and is built inline. A world that is paused (m_paused) is unpaused for the
 // call, so the new object's first script step runs, and re-paused afterwards. If the object exists, the world answers the requester with
 // MT_OBJECTCREATED (data = the new id) through the *global* message handler.
@@ -47,7 +47,7 @@ template<class Env> bool CreateObjectFromMessage(Env& env, const messages::Messa
     if (wasPaused) env.Paused() = 0;
     const uint32_t kind = static_cast<uint32_t>(request.data) - 1;
     // An unknown class returns false straight away, without putting the pause flag back (this exit skips the restore; tests pin it).
-    if (kind > 19) return false;
+    if (kind >= static_cast<uint32_t>(object::ObjectType::CustomStaff)) return false;
     const auto type = static_cast<object::ObjectType>(kind + 1);
     object::Base* object = type == object::ObjectType::SnootyStaff
             ? CreateSnootyStaff(env, *static_cast<const object::StaffCreateParams*>(record))

@@ -1,0 +1,122 @@
+# First-class custom staff professions ("script": "CUSTOM" in obl.staff v2), mod l0_custom_staff:
+# 1. Spawns spa_hut (with an initial attendant and guide) and cleanershack (with a built-in Cleaner).
+# 2. Hires a second attendant by catalog key from a mod GUI button.
+# 3. Verifies built-in Cleaner counts do not include CustomStaff.
+# 4. Applies wage and shift to all on spa_attendant and verifies the built-in Cleaner is untouched;
+#    then applies wage to all on Cleaner and verifies spa_attendants are untouched.
+# 5. Saves, reloads, and checks deterministic world hashes.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_custom_staff
+# @timeout 120
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 2
+record testlogs/l0_mod_custom_staff.obl.replay every 500
+await gameplay
+step 50
+place-find building SPA_HUT
+command place-building key=SPA_HUT x=$x y=$y dir=0
+step 3500
+object-find building SPA_HUT
+expect-last count 1
+log hut hut=$id
+object-report $hut
+expect-last build-job 0
+expect-last staff 2
+object-find staff CustomStaff
+expect-last count 2
+log guide guide=$id
+object-find staff CustomStaff 1
+log spa1 spa1=$id
+object-find staff Cleaner
+expect-last count 1
+log cleaner cleaner=$id
+# The attendant is the second staff entry in the hut's catalog definition.
+gui-open HireSpaStaff
+await gui-animating == 0
+gui-click HireSpaStaff id hire_attendant_btn
+step 10
+command-report
+expect-last applied 2
+expect-last rejected 0
+object-find staff CustomStaff
+expect-last count 3
+object-find staff CustomStaff 2
+log spa2 spa2=$id
+object-find staff Cleaner
+expect-last count 1
+# Record initial wages and shifts.
+object-report $spa1
+expect-last wage 15
+expect-last start 9
+expect-last end 17
+object-report $spa2
+expect-last exists 1
+expect-last wage 15
+object-report $cleaner
+expect-last wage 12
+# Raise spa1's wage to 42 and apply to all in its profession; cleaner must stay at 12.
+command set-staff-wage staff=$spa1 wage=42
+step 2
+call-drive GuiActionSetStaffWages $spa1
+step 2
+object-report $spa1
+expect-last wage 42
+object-report $spa2
+expect-last wage 42
+object-report $cleaner
+expect-last wage 12
+# Raise cleaner's wage to 25 and apply to all Cleaners; spa attendants must stay at 42.
+command set-staff-wage staff=$cleaner wage=25
+step 2
+call-drive GuiActionSetStaffWages $cleaner
+step 2
+object-report $cleaner
+expect-last wage 25
+object-report $spa1
+expect-last wage 42
+object-report $spa2
+expect-last wage 42
+# Change spa1's shift to 10..18 and apply to all; cleaner's shift must be unaffected.
+command set-staff-shift staff=$spa1 start=10 end=18
+step 2
+call-drive GuiActionSetStaffShift $spa1
+step 2
+object-report $spa1
+expect-last start 10
+expect-last end 18
+object-report $spa2
+expect-last start 10
+expect-last end 18
+object-report $cleaner
+expect-last start 8
+expect-last end 20
+object-report $guide
+expect-last exists 1
+expect-last wage 21
+expect-last start 8
+expect-last end 16
+# Let custom object scripts run, save, reload, and confirm deterministic world hash.
+step 120
+expect-range income-today 10 10000
+record end
+save-obl testlogs/l0_mod_custom_staff.obl.save
+seed 1
+load-obl-save testlogs/l0_mod_custom_staff.obl.save
+await world-loaded
+object-find staff CustomStaff
+expect-last count 3
+object-report $spa1
+expect-last wage 42
+expect-last start 10
+expect-last end 18
+object-report $spa2
+expect-last wage 42
+step 200
+world-hash
+seed 1
+load-obl-save testlogs/l0_mod_custom_staff.obl.save
+await world-loaded
+step 200
+world-hash expect-same
+quit

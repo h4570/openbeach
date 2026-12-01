@@ -435,3 +435,26 @@ OBL_TEST_CASE("building_spawn.initial_staff_count_is_capped")
     SpawnInitialStaff(none, site);
     OBL_CHECK(none.placed.empty());
 }
+
+OBL_TEST_CASE("building_spawn.custom_staff_spawns_and_hires_the_requested_catalog_key")
+{
+    FakeEnv env;
+    env.definitions.push_back({"CUSTOM", "spa_attendant"});
+    const int customId = static_cast<int>(env.definitions.size()) - 1;
+    StaffSite site = StaffSiteAt();
+    site.numInitial = 2;
+    site.initial[0] = 4;
+    site.initial[1] = customId;
+    site.maxStaff = 3;
+
+    SpawnInitialStaff(env, site);
+    OBL_REQUIRE(env.placed.size() == 2u);
+    OBL_CHECK_EQ(env.placed[1].kind, kPlaceCustomStaff);
+    OBL_CHECK(std::string(env.placed[1].key) == "spa_attendant");
+
+    env.placed.clear();
+    OBL_CHECK(HireStaff(env, site, customId));
+    OBL_REQUIRE(env.placed.size() == 1u);
+    OBL_CHECK_EQ(env.placed[0].kind, kPlaceCustomStaff);
+    OBL_CHECK(std::string(env.placed[0].key) == "spa_attendant");
+}

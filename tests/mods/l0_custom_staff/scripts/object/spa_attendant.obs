@@ -1,0 +1,28 @@
+#obl-script 1 object
+// Custom staff profession script: enters a mod-defined working state and earns a small fee on each tick.
+
+State STATE_NULL
+	OnEntry
+		PlayAnimation "D_STAND_NORMAL";
+		ChangeState STATE_STARTUP;
+	End
+End
+
+State STATE_STARTUP
+	OnUpdate
+		ChangeState STATE_SPA_WORK;
+	End
+End
+
+State STATE_SPA_WORK
+	OnEntry
+		Message MT_SPA_TICK Me 0 0 Time 1;
+	End
+	Message MT_SPA_TICK
+		OnReceipt
+			Set Arg1 5;
+			Function PayMoney;
+			Message MT_SPA_TICK Me 0 0 Time 1;
+		End
+	End
+End

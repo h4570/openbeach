@@ -48,8 +48,8 @@ complete (below); object dialog controls use typed commands (`command_controls.h
 | `paint-surface` | `key x y` | grass and paving modes' `PlaceTile` (one per newly painted tile of a drag) | known key of category 1, tile on the map and free for the surface (`m_PathFlag` != 0 grass, else path), cash covers |
 | `dozer` | `x y` | `GuiModeDozer_OnMouse` -> `GuiModeDozer_RemoveAt` (scenery, bare path or surface, with the removal income) | tile on the map, `GuiModeDozer_CanRemove` |
 | `demolish` | `object` | `ConfirmSell` -> `BuildingObject_BeginDemolish` | building in its own dialog state (below) |
-| `hire-staff` | `profession`, optional `home` | `HireNewStaff` | Cleaner, Builder, Mechanic, Rep, Lifeguard or SecurityGuard. Uses the first home with a free place and no build or demolish job by default. An explicit home ID must resolve to an available building of that profession's home type with a free place |
-| `dismiss-staff` | `staff` | `DismissConfirm` -> home's `BuildingObject_DismissStaff` | staff member (types 7..12) with a home |
+| `hire-staff` | `profession`, optional `home` | `HireNewStaff`, `HireStaff:<staff_key>` | Cleaner, Builder, Mechanic, Rep, Lifeguard, SecurityGuard, or a `"script": "CUSTOM"` staff catalog key. Uses the first home with a free place and no build or demolish job by default. An explicit home ID must resolve to an available building that hires that profession with a free place |
+| `dismiss-staff` | `staff` | `DismissConfirm` -> home's `BuildingObject_DismissStaff` | hireable staff member with a home |
 | `set-staff-wage` | `staff wage` | wage number adjuster: the member's `SetVariable("STAFF_WAGES")` | staff member; 0..999, setter clamps below 5 |
 | `copy-staff-wage` | `staff wage` | one member of "apply wage to all" (`CopyWageToClass`), then `StaffObject_RecalculateHappinessTarget` | staff member; 5..999 |
 | `set-staff-shift` | `staff start end` | `StaffObject_SetShift` (+/- buttons, "apply to all" submit the hours) | staff member, hours 0..23 |

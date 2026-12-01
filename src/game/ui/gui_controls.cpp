@@ -24,6 +24,8 @@
 #include "game/ui/font.h"
 #include "game/ui/gui_types.h"
 #include "game/objects/object_base.h"
+#include "game/objects/object_building.h"
+#include "game/world/world_params_queries.h"
 #include "game/ui/gui_manager_types.h"
 #include "game/ui/gui_widgets.h"
 #include "game/ui/gui_widgets_image_bar.h"
@@ -326,6 +328,8 @@ void ButtonDestruct(Button* w)
     if (w->m_rightModAction) Delete(w->m_rightModAction);
     if (w->m_leftWorldAction) Delete(w->m_leftWorldAction);
     if (w->m_rightWorldAction) Delete(w->m_rightWorldAction);
+    if (w->m_leftHireAction) Delete(w->m_leftHireAction);
+    if (w->m_rightHireAction) Delete(w->m_rightHireAction);
 }
 void ButtonVisible(Button* w, uint32_t visible)
 {
@@ -370,6 +374,26 @@ void SubmitModWorldAction(const char* text)
     }
     game::SubmitCommand(command::ModAction{std::move(mod), std::move(action), value});
 }
+void SubmitHireStaffAction(const char* text)
+{
+    std::string staffKey, error;
+    if (!gui_patch::ParseHireStaffAction(text, staffKey, error)) {
+        OBL_LOG("gui hire staff action refused: %s", error.c_str());
+        return;
+    }
+    std::optional<command::ObjectId> home;
+    if (auto* gui = game::GetGuiManager(); gui && gui->m_variableProvider) {
+        const auto* provider = static_cast<const object::Base*>(gui->m_variableProvider);
+        if (provider->m_type == object::ObjectType::Building) {
+            const auto* building = static_cast<const object::Building*>(provider);
+            if (const auto* params = game::GetWorldParams(); params && building->m_definition) {
+                const int staffId = world_params_queries::FindStaffId(*params, staffKey.c_str());
+                if (world_params_queries::BuildingOffersStaff(*building->m_definition, *params, staffId)) home = provider->m_id;
+            }
+        }
+    }
+    game::SubmitCommand(command::HireStaff{std::move(staffKey), home});
+}
 // The button's virtual calls, actions and clock as the gui_controls state machines see them.
 struct ButtonHost {
     Button* w;
@@ -379,6 +403,10 @@ struct ButtonHost {
     float Now() { return gui::Now(); }
     void Fire(bool right)
     {
+        if (const char* hireAction = right ? w->m_rightHireAction : w->m_leftHireAction) {
+            SubmitHireStaffAction(hireAction);
+            return;
+        }
         if (const char* worldAction = right ? w->m_rightWorldAction : w->m_leftWorldAction) {
             // Counted and logged like a Mod: action; the command is validated by the executor (active world mod, declared action, range),
             // and the layout patch already refused a mod that is not active.

@@ -438,4 +438,22 @@ template<class Env> object::ServiceStaff* InitializeService(object::ServiceStaff
     return &employee;
 }
 
+// ---- CustomStaff ("script": "CUSTOM" in obl.staff v2, driven by its own object_script) ---------------------------------------
+
+template<class Env> object::CustomStaff* InitializeCustom(object::CustomStaff& employee, const char* name, Env& env)
+{
+    SetScript(employee, env.ScriptLookup(StaffScriptName(employee, "")));
+    employee.m_maxVel = 50.0f;
+    employee.m_maxForce = 30.0f;
+    AttachSprite(employee, env, true);
+    const tables::StaffDef* def = env.StaffDefinition(name);
+    BuildName(employee, def && def->m_female != 0, "ID_REP_", 21, env);
+    return &employee;
+}
+
+template<class Env> void ReleaseCustom(object::CustomStaff& employee, Env& env)
+{
+    env.Delete(NameBuffer(employee));
+}
+
 } // namespace obl::staff::construct

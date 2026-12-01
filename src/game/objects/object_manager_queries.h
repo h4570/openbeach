@@ -194,14 +194,14 @@ inline ObjectList ListByClass(const object::Manager& m, char objectClass)
     return FilterObjects(m, [&](const object::Base* o) { return IsClass(*o, objectClass); });
 }
 
-// CollectNonServiceStaff: the lifeguards, mechanics, reps, builders, cleaners and security
-// guards among the "others"; the service staff (type 6) is left out.
+// CollectNonServiceStaff: the lifeguards, mechanics, reps, builders, cleaners, security
+// guards, and custom staff among the "others"; the service staff (type 6) is left out.
 inline ObjectList CollectNonServiceStaff(const object::Manager& m)
 {
     ObjectList result;
     for (object::Base* object : m.m_others) {
         const auto type = static_cast<uint8_t>(object->m_type);
-        if (type >= 7 && type <= 12) result.push_back(object);
+        if ((type >= 7 && type <= 12) || type == static_cast<uint8_t>(ObjectType::CustomStaff)) result.push_back(object);
     }
     return result;
 }
@@ -237,7 +237,7 @@ template<class ForEachOnTile> ObjectList ObjectsNearTile(int32_t tileX, int32_t 
             if (x >= 0x80 || add(columnMinusRow, y) >= 0x80) continue;
             forEachOnTile(static_cast<uint32_t>(x), static_cast<uint32_t>(y), [&](object::Base* object) {
                 const auto type = static_cast<uint8_t>(object->m_type);
-                const bool wanted = type == 3 || (type > 5 && type <= 12);
+                const bool wanted = type == 3 || (type > 5 && type <= 12) || type == static_cast<uint8_t>(ObjectType::CustomStaff);
                 if (wanted) result.push_back(object);
             });
         }
@@ -300,17 +300,17 @@ template<class Notify> void ForEachObject(object::Manager& m, Notify&& notify)
     for (uint32_t i = 0; i < m.m_others.size(); ++i) notify(m.m_others[i]);
 }
 
-inline bool IsStaffType7To12(const object::Base& o)
+inline bool IsNonServiceStaff(const object::Base& o)
 {
     const auto type = static_cast<uint8_t>(o.m_type);
-    return type >= 7 && type <= 12;
+    return (type >= 7 && type <= 12) || type == static_cast<uint8_t>(ObjectType::CustomStaff);
 }
 
-// ClearStaffSelection: the "others" of type 7..12 only (no service staff, guests or buildings).
+// ClearStaffSelection: the staff selection for hireable professions.
 template<class Notify> void ForEachStaff(object::Manager& m, Notify&& notify)
 {
     for (uint32_t i = 0; i < m.m_others.size(); ++i)
-        if (IsStaffType7To12(*m.m_others[i])) notify(m.m_others[i]);
+        if (IsNonServiceStaff(*m.m_others[i])) notify(m.m_others[i]);
 }
 
 // SetKeyline: guests, then staff 7..12, get the sprite's keyline byte; the manager keeps the value for later sprites.

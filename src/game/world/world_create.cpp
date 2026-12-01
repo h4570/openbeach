@@ -47,7 +47,7 @@ using messages::Message;
 using object::StaffCreateParams;
 using world_data::World;
 
-constexpr size_t kStaffFactories = 6;
+constexpr size_t kStaffFactories = 7;
 
 const world_create::StaffKind kStaffKinds[kStaffFactories] = {
         world_create::kServiceStaff,
@@ -56,6 +56,7 @@ const world_create::StaffKind kStaffKinds[kStaffFactories] = {
         world_create::kCleaner,
         world_create::kSecurityGuard,
         world_create::kRep,
+        world_create::kCustomStaff,
 };
 
 // Call counters (`call-report <name>`).
@@ -66,6 +67,7 @@ test::CallCounter g_calls[kStaffFactories] = {
         test::CallCounter("world.create-cleaner"),
         test::CallCounter("world.create-security-guard"),
         test::CallCounter("world.create-rep"),
+        test::CallCounter("world.create-custom-staff"),
 };
 
 // The game side of the Env contracts in src/game/objects/world_create_staff.h and world_create_actors.h.
@@ -370,6 +372,7 @@ object::Base* CreateByType(World& world, object::ObjectType type, const void* re
     case 17: return CreatePerformer(world, *performer, 4);
     case 18: return CreatePerformer(world, *performer, 5);
     case 20: return CreatePerformer(world, *performer, 2);
+    case 21: return CreateStaff(world, *staff, 6);
     default: return nullptr;
     }
 }

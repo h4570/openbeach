@@ -50,7 +50,8 @@ struct StaffClass {
 };
 constexpr StaffClass kStaffClasses[] = {{"Lifeguard", object::ObjectType::Lifeguard}, {"Mechanic", object::ObjectType::Mechanic},
         {"Rep", object::ObjectType::Rep}, {"Builder", object::ObjectType::Builder}, {"Cleaner", object::ObjectType::Cleaner},
-        {"SecurityGuard", object::ObjectType::SecurityGuard}, {"SnootyStaff", object::ObjectType::SnootyStaff}};
+        {"SecurityGuard", object::ObjectType::SecurityGuard}, {"SnootyStaff", object::ObjectType::SnootyStaff},
+        {"CustomStaff", object::ObjectType::CustomStaff}};
 
 void FindObject(const std::vector<std::string>& args)
 {
@@ -213,7 +214,8 @@ void ReportObject(const std::vector<std::string>& args)
         const auto* scenery = reinterpret_cast<const object::Scenery*>(object);
         std::snprintf(line + used, sizeof(line) - used, " called-repair=%d called-clean=%d vandalised=%d", scenery->m_urgentRepairCalled,
                 scenery->m_urgentCleaningCalled, scenery->m_vandalised);
-    } else if (type >= object::ObjectType::Lifeguard && type <= object::ObjectType::SecurityGuard) {
+    } else if ((type >= object::ObjectType::Lifeguard && type <= object::ObjectType::SecurityGuard) ||
+            type == object::ObjectType::CustomStaff) {
         const auto* member = reinterpret_cast<const object::Staff*>(object);
         used += std::snprintf(line + used, sizeof(line) - used,
                 " wage=%d start=%d end=%d home=%d direct=%d direct-x=%g direct-y=%g direct-object=%d goto=%d", member->m_Wage,

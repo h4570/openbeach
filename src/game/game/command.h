@@ -95,7 +95,7 @@ struct Demolish {
 
 struct HireStaff {
     static constexpr std::string_view kName = "hire-staff";
-    // The staff browser's hire type by name: Cleaner, Builder, Mechanic, Rep, Lifeguard, SecurityGuard (docs/architecture/commands.md).
+    // The staff browser's hire type by name: Cleaner, Builder, Mechanic, Rep, Lifeguard, SecurityGuard, or a CUSTOM staff catalog key.
     std::string profession;
     std::optional<ObjectId> home = std::nullopt;
     template<class Self, class F> static void Fields(Self& command, F&& f)

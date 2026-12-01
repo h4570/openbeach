@@ -73,6 +73,7 @@ constexpr CreateFunc kClasses[] = {
         &Create<object::WetTShirt>, // 18
         &Create<object::SnootyStaff>, // 19
         &Create<object::Aerobic>, // 20
+        &Create<object::CustomStaff>, // 21
 };
 static_assert(sizeof(kClasses) / sizeof(kClasses[0]) == om::kLastObjectType);
 

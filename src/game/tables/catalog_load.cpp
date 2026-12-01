@@ -327,6 +327,9 @@ void Reader::Populate()
                     throw std::runtime_error(
                             "staff object_script \"" + r.m_ObjectScript + "\": must be a script name without path separators");
         }
+        if (d.contains("profession_group")) String(r.m_ProfessionGroup, d, "/profession_group");
+        if (ascii::EqualsNoCase(r.m_ObjectType, "CUSTOM") && r.m_ObjectScript.empty())
+            throw std::runtime_error("staff \"" + r.m_key + "\": script \"CUSTOM\" requires \"object_script\"");
         String(r.m_Menu, d, "/menu");
         r.m_female = d.at("gender") == "f";
         Number(r.m_Wage, d.at("wage"));

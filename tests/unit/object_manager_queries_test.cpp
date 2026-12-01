@@ -196,6 +196,13 @@ OBL_TEST_CASE("object_manager.staff_without_service_staff_takes_types_7_to_12_fr
     const auto staff = om::CollectNonServiceStaff(m);
     OBL_REQUIRE(staff.size() == 6u);
     for (uint32_t i = 0; i < 6; ++i) OBL_CHECK_EQ(static_cast<int>(staff[i]->m_type), 7 + static_cast<int>(i));
+
+    w.AddOther(ObjectType::CustomStaff, 121, "spa");
+    const auto withCustom = om::CollectNonServiceStaff(m);
+    OBL_REQUIRE(withCustom.size() == 7u);
+    OBL_CHECK_EQ(static_cast<int>(withCustom.back()->m_type), static_cast<int>(ObjectType::CustomStaff));
+    for (int builtIn = 7; builtIn <= 12; ++builtIn) OBL_CHECK_EQ(om::CountByClass(m, static_cast<char>(builtIn)), 1u);
+    OBL_CHECK_EQ(om::CountByClass(m, static_cast<char>(ObjectType::CustomStaff)), 1u);
 }
 
 OBL_TEST_CASE("object_manager.near_tile_window_clips_at_zero_and_keeps_the_y_test_quirk")

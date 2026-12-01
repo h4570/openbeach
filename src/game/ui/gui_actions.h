@@ -1,6 +1,10 @@
 #pragma once
 
+#include "core/ascii_case.h"
+#include "game/objects/object_base.h"
+
 #include <cstdint>
+#include <string_view>
 
 namespace obl::gui_actions {
 
@@ -422,11 +426,20 @@ template<class Env> void HireNewStaff(Env& env)
 }
 
 // SetStaffWages / SetStaffShift (provider) and StaffSetAllWages / StaffSetAllShift (the browsed member): the source's wage or shift goes to
-// every staff member of its class, the source included.
+// every staff member of its profession, the source included. For CUSTOM staff (ObjectType::CustomStaff), grouping is by catalog staff key
+// (or explicit profession_group) so different custom professions stay isolated from one another and from built-in classes.
+template<class Env> bool SameStaffProfession(Env& env, void* source, void* member)
+{
+    const int cls = env.StaffClass(source);
+    if (cls != env.StaffClass(member)) return false;
+    if (cls != static_cast<int>(object::ObjectType::CustomStaff)) return true;
+    return ascii::EqualsNoCase(env.StaffGroupKey(source), env.StaffGroupKey(member));
+}
 template<class Env> void CopyWageToClass(Env& env, void* source)
 {
     const int wage = env.Wage(source);
     for (void* member : env.ObjectsOfClass(env.StaffClass(source))) {
+        if (!SameStaffProfession(env, source, member)) continue;
         env.WriteWage(member, wage);
         env.RecalculateHappiness(member);
     }
@@ -434,7 +447,10 @@ template<class Env> void CopyWageToClass(Env& env, void* source)
 template<class Env> void CopyShiftToClass(Env& env, void* source)
 {
     const int start = env.ShiftStart(source), end = env.ShiftEnd(source);
-    for (void* member : env.ObjectsOfClass(env.StaffClass(source))) env.SetShift(member, start, end);
+    for (void* member : env.ObjectsOfClass(env.StaffClass(source))) {
+        if (!SameStaffProfession(env, source, member)) continue;
+        env.SetShift(member, start, end);
+    }
 }
 
 template<class Env> void Run(Env& env, Action action, int arg = 0)

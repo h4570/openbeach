@@ -30,7 +30,8 @@ const char* KindName(object::ObjectType type)
     case ObjectType::Rep:
     case ObjectType::Builder:
     case ObjectType::Cleaner:
-    case ObjectType::SecurityGuard: return "staff";
+    case ObjectType::SecurityGuard:
+    case ObjectType::CustomStaff: return "staff";
     default: return "other";
     }
 }

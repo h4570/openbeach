@@ -137,6 +137,7 @@ OBL_STAFF_TRAITS(Lifeguard, cons::InitializeLifeguard, cons::ReleaseLifeguard)
 OBL_STAFF_TRAITS(Rep, cons::InitializeRep, cons::ReleaseRep)
 OBL_STAFF_TRAITS(SecurityGuard, cons::InitializeSecurity, cons::ReleaseSecurity)
 OBL_STAFF_TRAITS(Builder, cons::InitializeBuilder, cons::ReleaseBuilder)
+OBL_STAFF_TRAITS(CustomStaff, cons::InitializeCustom, cons::ReleaseCustom)
 #undef OBL_STAFF_TRAITS
 template<> struct Traits<ServiceStaff> {
     template<class Env> static void Initialize(ServiceStaff& employee, const char* name, Env& env)
@@ -161,6 +162,7 @@ OBL_STAFF_COUNTERS(Rep, "rep")
 OBL_STAFF_COUNTERS(SecurityGuard, "security-guard")
 OBL_STAFF_COUNTERS(Builder, "builder")
 OBL_STAFF_COUNTERS(ServiceStaff, "service-staff")
+OBL_STAFF_COUNTERS(CustomStaff, "custom-staff")
 #undef OBL_STAFF_COUNTERS
 
 template<class T> void RunConstruct(T& employee, const char* name)
@@ -211,6 +213,10 @@ SecurityGuard::SecurityGuard(const char* name) : Staff(name)
 {
     RunConstruct(*this, name);
 }
+CustomStaff::CustomStaff(const char* name) : Staff(name)
+{
+    RunConstruct(*this, name);
+}
 ServiceStaff::~ServiceStaff()
 {
     Counters<ServiceStaff>::Destroy().Count();
@@ -236,6 +242,10 @@ Rep::~Rep()
     RunDestroy(*this);
 }
 SecurityGuard::~SecurityGuard()
+{
+    RunDestroy(*this);
+}
+CustomStaff::~CustomStaff()
 {
     RunDestroy(*this);
 }

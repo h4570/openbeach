@@ -563,6 +563,7 @@ bool CheckObjects(const nlohmann::json& objects, const world_save::ReadContext& 
         case obl::object::ObjectType::SecurityGuard:
             read = CheckObject<obl::object::SecurityGuard>(objects[i], context, type, error);
             break;
+        case obl::object::ObjectType::CustomStaff: read = CheckObject<obl::object::CustomStaff>(objects[i], context, type, error); break;
         case obl::object::ObjectType::Guest: read = CheckObject<obl::object::Guest>(objects[i], context, type, error); break;
         default:
             error = "objects[" + std::to_string(i) + "]: no reader for object type " + std::to_string(type);

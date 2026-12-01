@@ -23,6 +23,7 @@ bool IsStaff(const object::Base& object)
     case ObjectType::Builder:
     case ObjectType::Cleaner:
     case ObjectType::SecurityGuard:
+    case ObjectType::CustomStaff:
     case ObjectType::SnootyStaff: return true;
     default: return false;
     }

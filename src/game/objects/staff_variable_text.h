@@ -455,4 +455,16 @@ template<class Env> void SecurityGuardVariableText(const object::SecurityGuard& 
         BaseVariableText(member, key, out, env);
 }
 
+// CustomStaff GetVariableText: display name, job title from the catalog staff record, then Staff's base fields.
+template<class Env> void CustomStaffVariableText(const object::CustomStaff& member, const char* key, Char16* out, Env& env)
+{
+    using namespace variable_text;
+    if (Is(key, kName))
+        env.Print(out, NameFormat(member));
+    else if (Is(key, kJobTitle))
+        env.Print(out, env.Lookup(member.m_staffDefinition ? member.m_staffDefinition->m_Name.c_str() : member.m_Name));
+    else
+        BaseVariableText(member, key, out, env);
+}
+
 } // namespace obl::staff

@@ -80,6 +80,15 @@ inline int FindStaffId(const WorldParams& p, const char* key)
 {
     return FindIdByKey(p.m_staff, p.m_numStaff, key);
 }
+inline bool BuildingOffersStaff(const tables::BuildingDef& building, const WorldParams& params, int staffId)
+{
+    if (staffId < 0 || staffId >= params.m_numStaff || building.m_MaxStaff <= 0) return false;
+    for (int i = 0; i < building.m_NumStaff; ++i)
+        if (building.m_Staff[i] == staffId) return true;
+    const auto& key = params.m_staff[staffId].m_key;
+    return ascii::EqualsNoCase(building.m_MaleFileName, key) || ascii::EqualsNoCase(building.m_FemaleFileName, key);
+}
+
 inline int FindGuestId(const WorldParams& p, const char* key)
 {
     return FindIdByKey(p.m_guests, p.m_numGuests, key);

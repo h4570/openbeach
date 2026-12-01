@@ -94,11 +94,12 @@ OBL_TEST_CASE("world_post_message.humans_walk_personnel_six_to_twelve_then_guest
 {
     FakeEnv env;
     for (int cls = 2; cls <= 12; ++cls) env.Add(cls, 100 + cls);
+    env.Add(21, 121);
     obl::messages::Message message = Make(7);
     PostToHumans(env, message);
     const std::vector<std::string> expected = {"list6", "post to 106 type 7", "list7", "post to 107 type 7", "list8", "post to 108 type 7",
             "list9", "post to 109 type 7", "list10", "post to 110 type 7", "list11", "post to 111 type 7", "list12", "post to 112 type 7",
-            "list3", "post to 103 type 7"};
+            "list21", "post to 121 type 7", "list3", "post to 103 type 7"};
     OBL_CHECK(env.calls == expected);
 }
 

@@ -31,6 +31,8 @@ struct GuiButtonData : GuiWidget {
     char* m_rightModAction = nullptr;
     char* m_leftWorldAction = nullptr; // `ModWorld:<mod>.<action>=<value>`: submits the mod-action command
     char* m_rightWorldAction = nullptr;
+    char* m_leftHireAction = nullptr; // `HireStaff:<staff_key>`: submits the hire-staff command
+    char* m_rightHireAction = nullptr;
 };
 
 // gui_controls.cpp

@@ -42,6 +42,7 @@ enum class ObjectType : uint8_t {
     WetTShirt = 18,
     SnootyStaff = 19,
     Aerobic = 20,
+    CustomStaff = 21,
 };
 
 constexpr int kNameSize = 32; // name buffer, terminator included
