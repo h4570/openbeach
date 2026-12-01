@@ -89,6 +89,7 @@ void LoadAll(Anim* a)
     const PackAnim& p = Pack(*a);
     std::vector<uint32_t> offsets(a->m_uniqueFrames);
     const std::vector<uint8_t> data = Encode(p, 0, a->m_uniqueFrames, 0, offsets);
+    OBL_PROFILE_SCOPE("sprite.install");
     a->m_frameIndices = Copy(p.anim.frameMap.data(), p.anim.frameMap.size());
     a->m_frameOffsets = Copy(offsets.data(), offsets.size());
     a->m_allLoaded = 1;
@@ -115,6 +116,7 @@ void LoadDirection(Anim* a, int d)
     EnsureDirectionIndex(a, p);
     std::vector<uint32_t> offsets(a->m_uniqueFrames);
     const std::vector<uint8_t> data = Encode(p, p.first[d], p.first[d + 1], p.base[d], offsets);
+    OBL_PROFILE_SCOPE("sprite.install");
     std::copy(offsets.begin() + p.first[d], offsets.begin() + p.first[d + 1], a->m_frameOffsets + p.first[d]);
     a->m_directionData[d] = Copy(data.data(), data.size());
     a->m_loaded = 1;
@@ -240,7 +242,10 @@ bool TakePrepared(const Anim* a, Prepared& out)
     if (!g_prefetch) return false;
     Prefetch& pf = Prefetching();
     std::unique_lock lock(pf.mutex);
-    if (pf.decoding == a->m_dataOffset) pf.decoded.wait(lock, [&] { return pf.decoding != a->m_dataOffset; });
+    if (pf.decoding == a->m_dataOffset) {
+        OBL_PROFILE_SCOPE("sprite.prefetch_wait");
+        pf.decoded.wait(lock, [&] { return pf.decoding != a->m_dataOffset; });
+    }
     const auto it = pf.results.find(a->m_dataOffset);
     if (it == pf.results.end()) return false;
     out = std::move(it->second);
@@ -270,6 +275,7 @@ void Forget(const Anim* a)
 // Prepared frames into `a`, as LoadAll or LoadDirection load them; directions already loaded stay as they are.
 void Install(Anim* a, const PackAnim& p, const Prepared& r)
 {
+    OBL_PROFILE_SCOPE("sprite.install");
     if (!r.error.empty()) Failure(r.error.c_str());
     if (a->m_dataSize < kDirectionalSize) {
         if (a->m_loaded) return;
