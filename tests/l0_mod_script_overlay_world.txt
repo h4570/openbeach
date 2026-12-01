@@ -1,6 +1,6 @@
 # A presentation mod draws in the world (docs/modding/reference/scripting.md): the test mod tests/mods/l0_overlay_world centres the
-# camera on the kiosk (zoomed out, on a tile of open land: no building in view), fills that tile and labels the kiosk in the world
-# layer, and logs what obl.camera answers. The camera calls and the layer are checked at the three zoom levels and on a wide screen.
+# camera on the kiosk (at every zoom level, so the building is in view when zoomed out: it once crashed the zoom-out sprite draw),
+# fills that tile and labels the kiosk in the world layer, and logs what obl.camera answers. The camera calls and the layer are checked at the three zoom levels and on a wide screen.
 # Hidden-only: it reads the presented frame.
 # @env OBL_PACK=l0
 # @env OBL_MODS=l0_overlay_world
@@ -11,7 +11,7 @@
 # @gameini Video.SeaEffects=1
 # @gameini Video.LightEffects=1
 # @gameini Video.Keyline=0
-# @expect-log mod l0_overlay_world: zoom 0.5 tile 90,90 at 400,300 object nil,nil back 90,90 far nil
+# @expect-log mod l0_overlay_world: zoom 0.5 tile 66,60 at 400,300 object 400,308 back 66,60 far nil
 # @expect-log mod l0_overlay_world: zoom 1 tile 66,60 at 400,300 object 400,315 back 66,60 far nil
 # @expect-log mod l0_overlay_world: zoom 2 tile 66,60 at 400,300 object 400,330 back 66,60 far nil
 # @expect-log mod l0_overlay_world: zoom 1 tile 66,60 at 1280,540 object 1280,555 back 66,60 far nil
