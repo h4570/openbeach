@@ -300,6 +300,34 @@ OBL_TEST_CASE("gui_patch.anchors_at_4_3_and_16_9")
     OBL_CHECK(!gp::ParseAnchor("diagonal", parsed));
 }
 
+OBL_TEST_CASE("gui_patch.mod_world_actions_are_split_and_the_mod_must_be_active")
+{
+    std::string mod, action, error;
+    int32_t value = 0;
+    OBL_CHECK(gp::IsModWorldAction("ModWorld:a.b=1"));
+    OBL_CHECK(!gp::IsModWorldAction("Mod:a.b"));
+    OBL_REQUIRE(gp::ParseModWorldAction("ModWorld:my_mod.loan=-3", mod, action, value, error));
+    OBL_CHECK(mod == "my_mod" && action == "loan" && value == -3);
+    for (const char* bad : {"ModWorld:my_mod.loan", "ModWorld:my_mod=1", "ModWorld:.loan=1", "ModWorld:my_mod.=1",
+                 "ModWorld:my_mod.loan=", "ModWorld:my_mod.loan=x", "ModWorld:my_mod.loan=1.5", "ModWorld:my_mod.loan=2147483648",
+                 "ModWorld:My Mod.loan=1", "ModWorld:my_mod.Loan=1"})
+        OBL_CHECK(!gp::ParseModWorldAction(bad, mod, action, value, error));
+
+    const std::vector<std::string> active = {"my_mod"};
+    OBL_CHECK(gp::ValidateModWorldAction("ModWorld:my_mod.loan=1", active, mod, action, value, error));
+    OBL_CHECK(!gp::ValidateModWorldAction("ModWorld:other.loan=1", active, mod, action, value, error) && Contains(error, "not active"));
+
+    // A patch button with the action loads when its mod is active and is refused when it is not.
+    const std::string patch = R"json({"format":"obl.gui_patch","version":1,"ops":[{"op":"add_control","dialog":"MainMenu",
+        "control":"Button(0,0,10,10,b,None,ModWorld:my_mod.loan=2,None)"}]})json";
+    const gp::PatchSource source{"my_mod", "mods/my_mod/gui/main_menu.patch.json", patch};
+    gp::ApplyResult out;
+    OBL_CHECK(gp::ApplyPatches(kSampleMenu, std::span(&source, 1), active, 800, 600, out, error));
+    OBL_CHECK(Contains(out.scriptText, "ModWorld:my_mod.loan=2"));
+    const std::vector<std::string> none;
+    OBL_CHECK(!gp::ApplyPatches(kSampleMenu, std::span(&source, 1), none, 800, 600, out, error) && Contains(error, "not active"));
+}
+
 OBL_TEST_CASE("gui_patch.errors_name_mod_file_and_operation")
 {
     const std::vector<std::string> active = {"good_mod"};

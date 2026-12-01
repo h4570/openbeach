@@ -4,6 +4,7 @@
 #include "core/engine_version.h"
 #include "core/settings_schema.h"
 
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <span>
@@ -28,6 +29,8 @@ inline constexpr const char* kOverlayImages = "overlay";
 inline constexpr size_t kMaxSettings = 32;
 // Actions a mod may declare in mod.json (docs/modding/reference/actions.md).
 inline constexpr size_t kMaxActions = 64;
+// Player actions a world mod may declare in mod.json (`world_actions`, docs/modding/reference/world-scripts.md#player-actions).
+inline constexpr size_t kMaxWorldActions = 64;
 // `description` in mod.json and in a catalog entry: a few lines the mods screen shows, in UTF-8 bytes.
 inline constexpr size_t kMaxDescriptionBytes = 500;
 // takes_over names for the engine's actions: "action." and the action's name from formats/key_actions.h.
@@ -40,6 +43,13 @@ enum class Scope { World, Presentation };
 // The default behaviors a mod's scripts may take over (`takes_over` in mod.json, docs/modding/reference/scripting.md): while the
 // mod runs, the engine skips that default and the mod handles it. The order is game/mods/input_routing.h's `Area`.
 inline constexpr std::string_view kTakeOverAreas[] = {"input.touch", "input.mouse_drag", "camera.edge_scroll"};
+
+// A player action of a world mod (`world_actions`): the `mod-action` command names it and carries a value in min..max.
+struct WorldAction {
+    std::string id;
+    int32_t min = 0;
+    int32_t max = 0;
+};
 
 struct Manifest {
     std::string id;
@@ -56,6 +66,7 @@ struct Manifest {
     std::vector<std::string> takesOver; // names from kTakeOverAreas, or "action.<engine action>"
     std::vector<key_actions::ModAction> actions; // `actions`: named, bindable; a press calls on_action(id)
     std::vector<key_actions::Binding> bindings; // `bindings`: moves any action to other keys
+    std::vector<WorldAction> worldActions; // `world_actions`: what the player may send to the mod's world scripts (world mods only)
 };
 
 // What the start-up check learned about an active mod.

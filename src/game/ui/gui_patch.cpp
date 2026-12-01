@@ -8,6 +8,9 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cerrno>
+#include <cstdint>
+#include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <optional>
@@ -781,6 +784,10 @@ bool ValidateButtonActionsRecursive(const ControlNode& ctrl, std::span<const std
             if (idx < ctrl.tailArgs.size() && IsModAction(ctrl.tailArgs[idx])) {
                 std::string modId, event;
                 if (!ValidateModAction(ctrl.tailArgs[idx], activeMods, modId, event, error)) return false;
+            } else if (idx < ctrl.tailArgs.size() && IsModWorldAction(ctrl.tailArgs[idx])) {
+                std::string modId, worldAction;
+                int32_t value = 0;
+                if (!ValidateModWorldAction(ctrl.tailArgs[idx], activeMods, modId, worldAction, value, error)) return false;
             }
         }
     }
@@ -1487,6 +1494,60 @@ bool ValidateModAction(
     }
     modId.assign(id);
     event.assign(ev);
+    return true;
+}
+
+bool IsModWorldAction(std::string_view action)
+{
+    return action.starts_with("ModWorld:");
+}
+
+bool ParseModWorldAction(std::string_view action, std::string& modId, std::string& worldAction, int32_t& value, std::string& error)
+{
+    const std::string text(action);
+    if (!IsModWorldAction(action)) {
+        error = "action \"" + text + "\" is not a ModWorld:<id>.<action>=<value> action";
+        return false;
+    }
+    const std::string_view rest = action.substr(9);
+    const size_t dot = rest.find('.');
+    const size_t equals = rest.find('=');
+    if (dot == std::string_view::npos || equals == std::string_view::npos || dot == 0 || dot + 1 >= equals || equals + 1 >= rest.size()) {
+        error = "invalid mod world action \"" + text + "\" (expected ModWorld:<id>.<action>=<value>)";
+        return false;
+    }
+    const std::string_view id = rest.substr(0, dot);
+    const std::string_view name = rest.substr(dot + 1, equals - dot - 1);
+    const std::string number(rest.substr(equals + 1));
+    if (!pack_path::PackDirectory(id)) {
+        error = "mod world action \"" + text + "\": \"" + std::string(id) + "\" is not a valid mod id";
+        return false;
+    }
+    if (name.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") != std::string_view::npos) {
+        error = "mod world action \"" + text + "\": invalid action name \"" + std::string(name) + "\"";
+        return false;
+    }
+    char* end = nullptr;
+    errno = 0;
+    const long long parsed = std::strtoll(number.c_str(), &end, 10);
+    if (end == number.c_str() || *end != '\0' || errno == ERANGE || parsed < INT32_MIN || parsed > INT32_MAX) {
+        error = "mod world action \"" + text + "\": \"" + number + "\" is not a 32-bit integer";
+        return false;
+    }
+    modId.assign(id);
+    worldAction.assign(name);
+    value = static_cast<int32_t>(parsed);
+    return true;
+}
+
+bool ValidateModWorldAction(std::string_view action, std::span<const std::string> activeMods, std::string& modId, std::string& worldAction,
+        int32_t& value, std::string& error)
+{
+    if (!ParseModWorldAction(action, modId, worldAction, value, error)) return false;
+    if (std::none_of(activeMods.begin(), activeMods.end(), [&](const std::string& m) { return m == modId; })) {
+        error = "action \"" + std::string(action) + "\" references mod \"" + modId + "\", which is not active";
+        return false;
+    }
     return true;
 }
 

@@ -324,6 +324,8 @@ void ButtonDestruct(Button* w)
     if (w->m_graphic) Delete(w->m_graphic);
     if (w->m_leftModAction) Delete(w->m_leftModAction);
     if (w->m_rightModAction) Delete(w->m_rightModAction);
+    if (w->m_leftWorldAction) Delete(w->m_leftWorldAction);
+    if (w->m_rightWorldAction) Delete(w->m_rightWorldAction);
 }
 void ButtonVisible(Button* w, uint32_t visible)
 {
@@ -357,6 +359,17 @@ bool ButtonHit(Button* w, int x, int y)
     w->m_hovered = hit;
     return hit;
 }
+// `ModWorld:<mod>.<action>=<value>` as the mod-action command; a malformed one was refused when the patch loaded.
+void SubmitModWorldAction(const char* text)
+{
+    std::string mod, action, error;
+    int32_t value = 0;
+    if (!gui_patch::ParseModWorldAction(text, mod, action, value, error)) {
+        OBL_LOG("gui mod world action refused: %s", error.c_str());
+        return;
+    }
+    game::SubmitCommand(command::ModAction{std::move(mod), std::move(action), value});
+}
 // The button's virtual calls, actions and clock as the gui_controls state machines see them.
 struct ButtonHost {
     Button* w;
@@ -366,6 +379,13 @@ struct ButtonHost {
     float Now() { return gui::Now(); }
     void Fire(bool right)
     {
+        if (const char* worldAction = right ? w->m_rightWorldAction : w->m_leftWorldAction) {
+            // Counted and logged like a Mod: action; the command is validated by the executor (active world mod, declared action, range),
+            // and the layout patch already refused a mod that is not active.
+            gui_patch_runtime::DispatchModAction(worldAction);
+            SubmitModWorldAction(worldAction);
+            return;
+        }
         if (const char* modAction = right ? w->m_rightModAction : w->m_leftModAction) {
             gui_patch_runtime::DispatchModAction(modAction);
             return;

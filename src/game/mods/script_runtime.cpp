@@ -54,7 +54,7 @@ constexpr std::string_view kCommands[] = {"set-paused", "resume-game", "set-game
         "send-staff-to", "set-cleaner-toilets", "set-cleaner-bins", "set-cleaner-litter", "set-mechanic-repair", "set-mechanic-vandals",
         "set-mechanic-water", "set-rep-guest-time", "set-security-harshness", "set-building-open", "call-repair", "call-cleaner",
         "set-price", "set-event-price", "set-beer", "set-beer-strength", "set-beer-price", "set-show", "set-repair-interval",
-        "set-beach-open-policy"};
+        "set-beach-open-policy", "mod-action"};
 
 } // namespace
 

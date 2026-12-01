@@ -90,6 +90,7 @@ const WorldEventInfo kWorldEvents[] = {
         {world_script::WorldEvent::BusArrived, "BusArrived"},
         {world_script::WorldEvent::ShowStarted, "ShowStarted"},
         {world_script::WorldEvent::BeerChanged, "BeerChanged"},
+        {world_script::WorldEvent::ModAction, "ModAction"},
 };
 
 constexpr const char* kWeatherKindNames[] = {"HeatWave", "Normal", "Overcast", "LightRain", "HeavyRain", "ThunderStorm"};

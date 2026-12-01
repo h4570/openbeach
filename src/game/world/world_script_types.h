@@ -114,7 +114,8 @@ enum class WorldEvent : uint8_t {
     BusArrived = 19,
     ShowStarted = 20,
     BeerChanged = 21,
-    Count = 22,
+    ModAction = 22, // a player's `mod-action` command; reaches only the mod that owns the action
+    Count = 23,
 };
 constexpr size_t kWorldEventCount = static_cast<size_t>(WorldEvent::Count);
 

@@ -1,4 +1,6 @@
 #include "game/ui/gui_action_entries.h"
+#include "formats/mod_pack.h"
+#include "game/world/world_script.h"
 #include "core/ascii_case.h"
 #include "game/objects/building_events_state.h"
 #include "game/world/world_control.h"
@@ -482,6 +484,28 @@ CommandResult Apply(const SetGameSpeed& c)
 CommandResult Apply(const SetPaused& c)
 {
     GetWorld()->m_paused = c.paused ? 1 : 0;
+    return kApplied;
+}
+
+// A player's action for a world mod (`world_actions`): the mod must be active, a world mod, and declare the action; the value must lie in the
+// declared range. The `OnEvent ModAction <action>` blocks of that mod's world scripts then run at this tick, `EventKey` the action id and
+// `EventValue` the value.
+CommandResult Apply(const ModAction& c)
+{
+    const mod_pack::ActiveMod* mod = nullptr;
+    for (const mod_pack::ActiveMod& active : mod_pack::Active())
+        if (active.manifest.id == c.mod) mod = &active;
+    if (!mod || !mod_pack::Recorded(*mod)) return Reject("no such active world mod");
+    const mod_pack::WorldAction* action = nullptr;
+    for (const mod_pack::WorldAction& declared : mod->manifest.worldActions)
+        if (declared.id == c.action) action = &declared;
+    if (!action) return Reject("the mod declares no such world action");
+    if (c.value < action->min || c.value > action->max) return Reject("value outside the action's range");
+    world_script::WorldEventContext context;
+    context.key = c.action;
+    context.value = c.value;
+    if (!world::DispatchModWorldEventTo(*GetWorld(), c.mod, world_script::WorldEvent::ModAction, context))
+        return Reject("the mod has no world script");
     return kApplied;
 }
 

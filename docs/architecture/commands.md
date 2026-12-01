@@ -64,6 +64,7 @@ complete (below); object dialog controls use typed commands (`command_controls.h
 | `resume-game` | | pause box "resume" (`ExitDialogResume`) | none; clears `World::m_forcedPaused` and `m_bPaused` at one tick (the pause key and `set-paused` leave a forced pause alone) |
 | `break-object` | `object` | `BreakObject` (sets `Entity::m_bDebugBreak`) | object exists |
 | `set-game-speed` | `level` | speed buttons: `GAME_GAME_SPEED` -> `World_SetGameSpeedLevel` | level 0..2 |
+| `mod-action` | `mod action value` | a button with `ModWorld:<mod>.<action>=<value>` (GUI patch), Lua `obl.command`, a test script | `mod` an active world mod, `action` declared in its `world_actions`, `value` within the declared `min`..`max`, the mod has a world script; then its `OnEvent ModAction <action>` blocks run (experimental, [world-scripts.md](../modding/reference/world-scripts.md#player-actions-mod-action)) |
 | `set-paused` | `paused` | pause key, `ClosePause` (`World::m_bPaused`) | none |
 | `set-repair-interval` | `object value` | `BUILDING_REPAIRINTERVAL` | building in its own dialog state; integer 0..999 (0 becomes 1 in the setter) |
 | `set-beer-strength` / `set-beer-price` | `object value` | `BEER_STRENGTH` / `BUILDING_BEERPRICE` | building in its own dialog state; strength 0..1, price 0..999.99 |

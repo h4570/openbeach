@@ -458,6 +458,23 @@ struct SetSecurityHarshness {
     bool operator==(const SetSecurityHarshness&) const = default;
 };
 
+// A player action of a world mod (`world_actions` in mod.json, docs/modding/reference/world-scripts.md#player-actions): the executor checks that
+// `mod` is an active world mod that declares `action` and that `value` lies in the declared range, then runs the `OnEvent ModAction` blocks of
+// that mod's world scripts. The GUI patch button `ModWorld:<mod>.<action>=<value>` and Lua's obl.command submit it.
+struct ModAction {
+    static constexpr std::string_view kName = "mod-action";
+    std::string mod; // mod id
+    std::string action; // WorldAction::id
+    int32_t value = 0;
+    template<class Self, class F> static void Fields(Self& command, F&& f)
+    {
+        f("mod", command.mod);
+        f("action", command.action);
+        f("value", command.value);
+    }
+    bool operator==(const ModAction&) const = default;
+};
+
 using ObjectControl = std::variant<SetRepairInterval, SetBeerStrength, SetBeerPrice, SetBuildingOpenPolicy, SetBeachOpenPolicy,
         SetCleanerToilets, SetCleanerBins, SetCleanerLitter, SetMechanicRepair, SetMechanicVandals, SetMechanicWater, SetRepGuestTime,
         SetSecurityHarshness>;
@@ -469,7 +486,7 @@ using Command = std::variant<PlaceBuilding, PlaceScenery, PaintSurface, Dozer, D
         CopyStaffWage, SetStaffShift, SendStaff, SendStaffTo, SetBuildingOpen, CallRepair, CallCleaner, SetPrice, SetEventPrice, SetBeer,
         SetShow, ResumeGame, BreakObject, SetGameSpeed, SetPaused, SetRepairInterval, SetBeerStrength, SetBeerPrice, SetBuildingOpenPolicy,
         SetBeachOpenPolicy, SetCleanerToilets, SetCleanerBins, SetCleanerLitter, SetMechanicRepair, SetMechanicVandals, SetMechanicWater,
-        SetRepGuestTime, SetSecurityHarshness>;
+        SetRepGuestTime, SetSecurityHarshness, ModAction>;
 
 std::string_view Name(const Command& command);
 

@@ -29,6 +29,8 @@ struct GuiButtonData : GuiWidget {
     uint8_t m_flashing = 0, m_rightClick = 0;
     char* m_leftModAction = nullptr;
     char* m_rightModAction = nullptr;
+    char* m_leftWorldAction = nullptr; // `ModWorld:<mod>.<action>=<value>`: submits the mod-action command
+    char* m_rightWorldAction = nullptr;
 };
 
 // gui_controls.cpp

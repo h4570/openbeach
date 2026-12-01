@@ -46,6 +46,10 @@ Players install it from the [Mods screen](../players/mods-screen.md#installing-a
   `scripts/presentation/*.lua` must name it ([scripting.md](scripting.md)).
 - `settings` (optional): what the player can set for the mod, see [Settings](#settings); presentation mods only.
 - `actions`, `bindings` (optional): named actions the mod adds and keys it moves, see [actions.md](actions.md).
+- `world_actions` (optional, world mods only; **experimental**): what the player may send to the mod's world scripts, a list of
+  `{ "id": "loan", "min": 1, "max": 3 }` (id: lowercase letters, digits, `_`; `min` and `max` are 32-bit integers, `min` at most
+  `max`; at most 64, none listed twice). The `mod-action` command names one, and a GUI patch button can submit it, see
+  [world-scripts.md](world-scripts.md#player-actions-mod-action).
 
 ## Settings
 A mod lists the choices it offers the player in `settings`, at most 32. Every entry has an `id` (lowercase letters, digits, `_`
@@ -147,7 +151,7 @@ building that the mod `tests/mods/l0_catalog` adds, and `tests/l0_mod_building.t
 saves and replays; `tests/l0_mod_save.txt` saves with the test mod, reloads with it, and is refused with another mod list (`claim-mods`,
 `expect-obl-save-refused`). The presentation scripts' tests are in [scripting.md](scripting.md#tests); `tests/l0_mods_mixed.txt`
 runs a world mod and a presentation mod at once and checks that the save records only the world mod. The world scripts' tests
-are in [world-scripts.md](world-scripts.md#tests).
+are in [world-scripts.md](world-scripts.md#tests); `mod_pack_test` also covers `world_actions`.
 
 ## Compatibility
 The mod formats and script APIs are a public interface. A game version that stops existing mods from working raises the major

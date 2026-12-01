@@ -455,6 +455,36 @@ OBL_TEST_CASE("mod_pack.a_mod_takes_over_known_defaults_with_its_scripts")
     OBL_CHECK_EQ(conflicts[0], std::string("\"input.touch\" is taken over by \"touch\", \"later\"; \"later\" wins (later in load order)"));
 }
 
+OBL_TEST_CASE("mod_pack.a_world_mod_declares_world_actions_with_integer_ranges")
+{
+    test::TempPath game("mod-world-actions");
+    const std::string fields = "\"pack\":\"l0\",";
+    WriteManifest(game.path, "loan",
+            fields + "\"world_actions\":[{\"id\":\"ask\",\"min\":0,\"max\":0},{\"id\":\"loan_2\",\"min\":-3,\"max\":3}]");
+    std::vector<mod_pack::ActiveMod> mods;
+    std::string error;
+    std::vector<std::string> list = {"loan"};
+    OBL_REQUIRE(mod_pack::CheckActive(game.path, "l0", list, mods, error));
+    const auto& actions = mods[0].manifest.worldActions;
+    OBL_REQUIRE(actions.size() == 2);
+    OBL_CHECK(actions[0].id == "ask" && actions[0].min == 0 && actions[0].max == 0);
+    OBL_CHECK(actions[1].id == "loan_2" && actions[1].min == -3 && actions[1].max == 3);
+
+    const auto refused = [&](const std::string& id, const std::string& extra, const std::string& part) {
+        WriteManifest(game.path, id, fields + extra);
+        OBL_CHECK(!Accepted(game.path, "l0", id, error) && error.find(part) != std::string::npos);
+    };
+    refused("w_twice", "\"world_actions\":[{\"id\":\"a\",\"min\":0,\"max\":1},{\"id\":\"a\",\"min\":0,\"max\":1}]", "listed twice");
+    refused("w_id", "\"world_actions\":[{\"id\":\"A b\",\"min\":0,\"max\":1}]", "lowercase");
+    refused("w_order", "\"world_actions\":[{\"id\":\"a\",\"min\":2,\"max\":1}]", "above");
+    refused("w_float", "\"world_actions\":[{\"id\":\"a\",\"min\":0,\"max\":1.5}]", "32-bit integer");
+    refused("w_missing", "\"world_actions\":[{\"id\":\"a\",\"min\":0}]", "\"max\"");
+    refused("w_big", "\"world_actions\":[{\"id\":\"a\",\"min\":0,\"max\":4294967296}]", "32-bit integer");
+    refused("w_list", "\"world_actions\":{}", "world_actions");
+    // The simulation of a presentation mod never hears them.
+    refused("w_presentation", "\"scope\":\"presentation\",\"world_actions\":[{\"id\":\"a\",\"min\":0,\"max\":1}]", "world mod");
+}
+
 OBL_TEST_CASE("mod_pack.a_mod_declares_actions_and_bindings_and_may_take_over_an_engine_action")
 {
     test::TempPath game("mod-actions");

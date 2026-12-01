@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <fstream>
 #include <iterator>
 #include <optional>
@@ -248,6 +249,49 @@ bool ReadActions(const nlohmann::json& doc, std::vector<key_actions::ModAction>&
     return true;
 }
 
+bool ReadWorldActions(const nlohmann::json& doc, std::vector<WorldAction>& actions, std::string& error)
+{
+    const auto it = doc.find("world_actions");
+    if (it == doc.end()) return true;
+    if (!it->is_array() || it->size() > kMaxWorldActions) {
+        error = "world_actions is not a list of at most " + std::to_string(kMaxWorldActions) + " actions";
+        return false;
+    }
+    for (const auto& item : *it) {
+        WorldAction action;
+        if (!item.is_object()) {
+            error = "a world action is not an object";
+            return false;
+        }
+        if (!ReadString(item, "id", action.id, error)) return false;
+        const std::string where = "world action \"" + action.id + "\": ";
+        if (action.id.empty() || action.id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") != std::string::npos) {
+            error = where + "the id may hold only lowercase letters, digits and _";
+            return false;
+        }
+        for (const auto& other : actions)
+            if (other.id == action.id) {
+                error = where + "listed twice";
+                return false;
+            }
+        for (const char* key : {"min", "max"}) {
+            const auto bound = item.find(key);
+            if (bound == item.end() || !bound->is_number_integer() || bound->get<int64_t>() < INT32_MIN ||
+                    bound->get<int64_t>() > INT32_MAX) {
+                error = where + "\"" + key + "\" is not a 32-bit integer";
+                return false;
+            }
+            (key[1] == 'i' ? action.min : action.max) = bound->get<int32_t>();
+        }
+        if (action.min > action.max) {
+            error = where + "\"min\" is above \"max\"";
+            return false;
+        }
+        actions.push_back(std::move(action));
+    }
+    return true;
+}
+
 bool ReadBindings(const nlohmann::json& doc, std::vector<key_actions::Binding>& bindings, std::string& error)
 {
     const auto it = doc.find("bindings");
@@ -435,6 +479,11 @@ bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error
         }
     if (!ReadSettings(doc, m.settings, error)) return false;
     if (!ReadActions(doc, m.actions, error) || !ReadBindings(doc, m.bindings, error)) return false;
+    if (!ReadWorldActions(doc, m.worldActions, error)) return false;
+    if (!m.worldActions.empty() && m.scope != Scope::World) {
+        error = "world_actions need a world mod (a presentation mod's simulation never hears them)";
+        return false;
+    }
     if (const auto it = doc.find("takes_over"); it != doc.end()) {
         if (!it->is_array()) {
             error = "takes_over is not an array";
