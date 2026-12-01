@@ -4,7 +4,9 @@
 // bits), 2 (RGB, 8 bits), 3 (palette index, 8 bits) 4 (gray + alpha, 8 bits) or 6 (RGBA, 8 bits), the shapes the converter writes for maps and sprite
 // sheets. Palette samples remain indices; the RGB palette is returned separately, so recoloring it does not change terrain samples. Pure logic: no Windows APIs.
 
+#include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <string>
 #include <vector>
@@ -20,6 +22,27 @@ struct Image {
     std::vector<uint8_t> bytes;
     std::vector<uint8_t> palette; // RGB entries for indexed images, empty otherwise
     bool indexed = false;
+};
+
+enum class StepResult { More, Done, Error };
+
+// Incremental PNG decoder for single-threaded prefetch: parses the header in Start, then inflates and unfilters up to `maxRows` rows
+// per Step directly into `image.bytes`.
+class StreamDecoder {
+public:
+    StreamDecoder();
+    ~StreamDecoder();
+    StreamDecoder(StreamDecoder&&) noexcept;
+    StreamDecoder& operator=(StreamDecoder&&) noexcept;
+    StreamDecoder(const StreamDecoder&) = delete;
+    StreamDecoder& operator=(const StreamDecoder&) = delete;
+
+    bool Start(std::span<const uint8_t> bytes, Image& image, std::string& error);
+    StepResult Step(size_t maxRows, Image& image, std::string& error);
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> m_impl;
 };
 
 // Decodes `bytes` into `image`. False with `error` for a bad signature or chunk, another bit depth, colour type or interlace, a missing

@@ -96,10 +96,10 @@ uint16_t PaletteColor(uint8_t r, uint8_t g, uint8_t b, bool is555)
     return static_cast<uint16_t>(is555 ? ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3) : ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
 }
 
-void EncodeFrame(std::span<const uint8_t> pixels, int width, int height, bool mask, int runLength, std::vector<uint8_t>& out)
+void EncodeFrame(const uint8_t* pixels, int width, int height, size_t rowStrideBytes, bool mask, int runLength, std::vector<uint8_t>& out)
 {
     for (int y = 0; y < height; ++y) {
-        const uint8_t* row = pixels.data() + static_cast<size_t>(y) * width * 2;
+        const uint8_t* row = pixels + static_cast<size_t>(y) * rowStrideBytes;
         int x = 0;
         while (x < width) {
             const bool opaque = row[x * 2 + 1] != 0;
@@ -114,6 +114,11 @@ void EncodeFrame(std::span<const uint8_t> pixels, int width, int height, bool ma
             x = end;
         }
     }
+}
+
+void EncodeFrame(std::span<const uint8_t> pixels, int width, int height, bool mask, int runLength, std::vector<uint8_t>& out)
+{
+    EncodeFrame(pixels.data(), width, height, static_cast<size_t>(width) * 2, mask, runLength, out);
 }
 
 bool ListSprites(const std::filesystem::path& spritesDir, std::vector<std::string>& keys, std::string& error)
@@ -217,11 +222,24 @@ bool ReadSprite(
     return ReadSpriteWith([&](const std::filesystem::path& file) { return directory.Resolve(file); }, key, is555, sprite, error, mode);
 }
 
+bool ValidateSheetPage(const std::filesystem::path& file, const Anim& anim, int pageIndex, const png_read::Image& page, std::string& error)
+{
+    const int count = std::min(anim.framesPerPage, anim.uniqueFrames - pageIndex * anim.framesPerPage);
+    const int rows = (count + anim.columns - 1) / anim.columns;
+    if (page.channels != 2 || page.bitDepth != 8 || static_cast<size_t>(page.width) != static_cast<size_t>(anim.columns) * anim.width ||
+            static_cast<size_t>(page.height) != static_cast<size_t>(rows) * anim.height) {
+        error = file.string() + ": not a gray + alpha sheet of " + std::to_string(rows) + " rows of " + std::to_string(anim.columns) +
+                " frames";
+        return false;
+    }
+    return true;
+}
+
 bool EncodeFrames(const std::filesystem::path& spritesDir, const Anim& anim, int first, int end, uint32_t base, std::vector<uint8_t>& data,
         std::vector<uint32_t>& offsets, std::string& error)
 {
     const size_t w = anim.width, h = anim.height;
-    std::vector<uint8_t> png, frame(w * h * 2);
+    std::vector<uint8_t> png;
     png_read::Image page;
     int loaded = -1;
     for (int u = first; u < end; ++u) {
@@ -233,22 +251,102 @@ bool EncodeFrames(const std::filesystem::path& spritesDir, const Anim& anim, int
                 error = file.string() + ": " + error;
                 return false;
             }
-            const int count = std::min(anim.framesPerPage, anim.uniqueFrames - pageIndex * anim.framesPerPage);
-            const int rows = (count + anim.columns - 1) / anim.columns;
-            if (page.channels != 2 || page.bitDepth != 8 || static_cast<size_t>(page.width) != anim.columns * w ||
-                    static_cast<size_t>(page.height) != rows * h) {
-                error = file.string() + ": not a gray + alpha sheet of " + std::to_string(rows) + " rows of " +
-                        std::to_string(anim.columns) + " frames";
-                return false;
-            }
+            if (!ValidateSheetPage(file, anim, pageIndex, page, error)) return false;
             loaded = pageIndex;
         }
         const size_t x0 = static_cast<size_t>(i % anim.columns) * w, y0 = static_cast<size_t>(i / anim.columns) * h;
-        for (size_t y = 0; y < h; ++y) std::memcpy(&frame[y * w * 2], &page.bytes[((y0 + y) * page.width + x0) * 2], w * 2);
+        const size_t pageStride = static_cast<size_t>(page.width) * 2;
+        const uint8_t* origin = page.bytes.data() + y0 * pageStride + x0 * 2;
         offsets[u] = base + static_cast<uint32_t>(data.size());
-        EncodeFrame(frame, anim.width, anim.height, anim.Mask(), anim.runLength, data);
+        EncodeFrame(origin, anim.width, anim.height, pageStride, anim.Mask(), anim.runLength, data);
     }
     return true;
+}
+
+struct FrameEncoder::Impl {
+    std::filesystem::path spritesDir;
+    Anim anim;
+    int u = 0;
+    int end = 0;
+    uint32_t base = 0;
+    int loadedPage = -1;
+    bool pageReady = false;
+    std::filesystem::path pageFile;
+    png_read::Image page;
+    png_read::StreamDecoder decoder;
+};
+
+FrameEncoder::FrameEncoder(std::filesystem::path spritesDir, Anim anim, int first, int end, uint32_t base)
+    : m_impl(std::make_unique<Impl>())
+{
+    m_impl->spritesDir = std::move(spritesDir);
+    m_impl->anim = std::move(anim);
+    m_impl->u = first;
+    m_impl->end = end;
+    m_impl->base = base;
+}
+
+FrameEncoder::~FrameEncoder() = default;
+FrameEncoder::FrameEncoder(FrameEncoder&&) noexcept = default;
+FrameEncoder& FrameEncoder::operator=(FrameEncoder&&) noexcept = default;
+
+EncodeStep FrameEncoder::Step(
+        std::chrono::steady_clock::time_point deadline, std::vector<uint8_t>& data, std::vector<uint32_t>& offsets, std::string& error)
+{
+    Impl& s = *m_impl;
+    const size_t w = s.anim.width, h = s.anim.height;
+    const bool unbounded = deadline == std::chrono::steady_clock::time_point::max();
+    constexpr size_t kDecodeSliceBytes = 512u << 10;
+
+    while (s.u < s.end) {
+        const int pageIndex = s.u / s.anim.framesPerPage;
+        if (pageIndex != s.loadedPage) {
+            s.pageFile = pack_path::ResolveIn(s.spritesDir, s.anim.sheets[pageIndex]);
+            std::vector<uint8_t> png;
+            if (!ReadFile(s.pageFile, png, error)) return EncodeStep::Error;
+            if (!s.decoder.Start(png, s.page, error)) {
+                error = s.pageFile.string() + ": " + error;
+                return EncodeStep::Error;
+            }
+            if (!ValidateSheetPage(s.pageFile, s.anim, pageIndex, s.page, error)) return EncodeStep::Error;
+            s.loadedPage = pageIndex;
+            s.pageReady = false;
+            if (!unbounded && std::chrono::steady_clock::now() >= deadline) return EncodeStep::More;
+        }
+        if (!s.pageReady) {
+            const size_t rowStride = static_cast<size_t>(s.page.width) * 2;
+            const size_t sliceRows = unbounded ? static_cast<size_t>(s.page.height)
+                                               : std::clamp<size_t>(kDecodeSliceBytes / std::max<size_t>(rowStride, 1), 16, 256);
+            while (!s.pageReady) {
+                const png_read::StepResult res = s.decoder.Step(sliceRows, s.page, error);
+                if (res == png_read::StepResult::Error) {
+                    error = s.pageFile.string() + ": " + error;
+                    return EncodeStep::Error;
+                }
+                if (res == png_read::StepResult::Done) {
+                    s.pageReady = true;
+                    break;
+                }
+                if (!unbounded && std::chrono::steady_clock::now() >= deadline) return EncodeStep::More;
+            }
+        }
+        const size_t pageStride = static_cast<size_t>(s.page.width) * 2;
+        while (s.u < s.end && s.u / s.anim.framesPerPage == s.loadedPage) {
+            const int i = s.u % s.anim.framesPerPage;
+            const size_t x0 = static_cast<size_t>(i % s.anim.columns) * w, y0 = static_cast<size_t>(i / s.anim.columns) * h;
+            const uint8_t* origin = s.page.bytes.data() + y0 * pageStride + x0 * 2;
+            offsets[s.u] = s.base + static_cast<uint32_t>(data.size());
+            EncodeFrame(origin, s.anim.width, s.anim.height, pageStride, s.anim.Mask(), s.anim.runLength, data);
+            ++s.u;
+            if (!unbounded && s.u < s.end && std::chrono::steady_clock::now() >= deadline) return EncodeStep::More;
+        }
+    }
+    return EncodeStep::Done;
+}
+
+bool FrameEncoder::Finish(std::vector<uint8_t>& data, std::vector<uint32_t>& offsets, std::string& error)
+{
+    return Step(std::chrono::steady_clock::time_point::max(), data, offsets, error) == EncodeStep::Done;
 }
 
 } // namespace obl::sprite_pack

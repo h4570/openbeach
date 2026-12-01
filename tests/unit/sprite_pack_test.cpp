@@ -237,6 +237,44 @@ OBL_TEST_CASE("sprite_pack.encode_frame_rows_restart")
     EncodeFrame(pixels, 2, 2, false, 127, out);
     const std::vector<uint8_t> expected = {static_cast<uint8_t>(-1), 1, 7, static_cast<uint8_t>(-1), 1, 9};
     OBL_CHECK(out == expected);
+
+    // Strided in-place encoding over a wider sheet must produce identical bytes.
+    const std::vector<uint8_t> sheet = {99, 255, 0, 0, 7, 255, 88, 255, 77, 255, 0, 0, 9, 255, 66, 255};
+    std::vector<uint8_t> strided;
+    EncodeFrame(sheet.data() + 2, 2, 2, 8, false, 127, strided);
+    OBL_CHECK(strided == expected);
+}
+
+OBL_TEST_CASE("sprite_pack.frame_encoder_matches_encode_frames")
+{
+    using namespace obl::sprite_pack;
+    const std::filesystem::path spritesDir = std::filesystem::path(OBL_REPO_DIR) / "data" / "packs" / "l0" / "sprites";
+    std::vector<std::string> keys;
+    std::string error;
+    OBL_REQUIRE_OK(ListSprites(spritesDir, keys, error));
+    OBL_REQUIRE(!keys.empty());
+
+    Sprite sprite;
+    OBL_REQUIRE_OK(ReadSprite(spritesDir, keys.front(), true, sprite, error));
+    OBL_REQUIRE(!sprite.anims.empty());
+    const Anim& anim = sprite.anims.front();
+
+    std::vector<uint8_t> refData, incData;
+    std::vector<uint32_t> refOffsets(anim.uniqueFrames), incOffsets(anim.uniqueFrames);
+    OBL_REQUIRE_OK(EncodeFrames(spritesDir, anim, 0, anim.uniqueFrames, 0, refData, refOffsets, error));
+
+    FrameEncoder encoder(spritesDir, anim, 0, anim.uniqueFrames, 0);
+    const auto expired = std::chrono::steady_clock::time_point::min();
+    int steps = 0;
+    EncodeStep step = EncodeStep::More;
+    while (step == EncodeStep::More) {
+        step = encoder.Step(expired, incData, incOffsets, error);
+        ++steps;
+    }
+    OBL_REQUIRE(step == EncodeStep::Done);
+    OBL_CHECK(steps >= 2);
+    OBL_CHECK(incData == refData);
+    OBL_CHECK(incOffsets == refOffsets);
 }
 
 OBL_TEST_CASE("data.sprite_pack_matches_sprite_bank")
