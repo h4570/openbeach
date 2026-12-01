@@ -87,6 +87,24 @@ function absolutePaths(html, code) {
     });
 }
 
+// Use the rendered FAQ so the structured answers include the same paragraphs, emphasis and links as the page.
+function addFaqLd(html, code, texts) {
+    const section = html.match(/<section\b[^>]*\sid="faq">([\s\S]*?)<\/section>/)[1];
+    const mainEntity = [...section.matchAll(/<details>\s*<summary data-t="(\w+)">[^<]*<\/summary>([\s\S]*?)<\/details>/g)]
+        .map(([, key, answer]) => ({
+            "@type": "Question",
+            name: texts[key],
+            acceptedAnswer: {
+                "@type": "Answer",
+                text: answer.trim().replace(/\sdata-t="\w+"/g, ""),
+            },
+        }));
+    const data = {"@context": "https://schema.org", "@type": "FAQPage", inLanguage: code, mainEntity};
+    // Escape the HTML in answers for a script element without changing the decoded JSON text.
+    const json = JSON.stringify(data).replace(/</g, "\\u003c");
+    return html.replace("</head>", () => `<script type="application/ld+json">${json}</script>\n</head>`);
+}
+
 function mainPage(template, code) {
     const texts = kSiteTexts[code];
     let html = setHead(template, code, "", texts.title, texts.description);
@@ -94,7 +112,7 @@ function mainPage(template, code) {
     // The JSON-LD blocks name the site and the game in the page's language, like the rest of the head.
     html = html.replace(/("@type": "WebSite", )/, `$1"inLanguage": "${code}", `);
     html = localizeVideoGameLd(html, code, texts);
-    return absolutePaths(html, code);
+    return addFaqLd(absolutePaths(html, code), code, texts);
 }
 
 function guidePage(template, style, code) {
