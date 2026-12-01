@@ -73,6 +73,11 @@ float GuestSunburnSeverity(const object::Guest& guest);
 // Counted by a call counter: a guest without a sprite stops the game.
 bool GuestTrySelectAtScreenPoint(object::Guest& guest, int32_t* screenPoint);
 
+// Building guest_use_script and guest extend_script takeover lifecycle (guest_dispatch.cpp).
+bool StartGuestBuildingUse(object::Guest& guest, int32_t buildingId, const char* scriptStem);
+bool EndGuestBuildingUse(object::Guest& guest, bool timedOut);
+bool EndGuestScriptTakeover(object::Guest& guest, bool timedOut);
+
 // The guest's own entries are Guest members (object_guest.h): Guest::CallFunction reaches the delegated ones through the
 // table in guest_script.cpp (ids in guest_call_table.h), the desire search and the test drivers call them directly.
 float* GuestFindSwimPoint(float x, float y); // FindSwimPoint

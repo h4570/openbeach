@@ -136,6 +136,26 @@ void Guest(GuestDef& d, int index, const json& type, const std::vector<tables::G
                 throw std::runtime_error("guest script \"" + script + "\": must be a script name without path separators");
         Text(d.m_Script, script, kGuestKeyCapacity, "guest script");
     }
+    if (type.contains("extend_script")) {
+        if (!d.m_Script.empty()) throw std::runtime_error("guest " + d.m_key + ": cannot set both script and extend_script");
+        const std::string script = type["extend_script"].get<std::string>();
+        for (char c : script)
+            if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-'))
+                throw std::runtime_error("guest extend_script \"" + script + "\": must be a script name without path separators");
+        Text(d.m_ExtendScript, script, kGuestKeyCapacity, "guest extend_script");
+    }
+    if (type.contains("script_takeovers")) {
+        if (d.m_ExtendScript.empty()) throw std::runtime_error("guest " + d.m_key + ": script_takeovers requires extend_script");
+        const json& takeovers = type["script_takeovers"];
+        auto readTakeover = [&](const char* field, std::string& out) {
+            if (!takeovers.contains(field)) return;
+            Text(out, takeovers[field].get<std::string>(), kGuestKeyCapacity, std::string("guest script_takeovers.") + field);
+        };
+        readTakeover("arrival", d.m_TakeoverArrival);
+        readTakeover("idle", d.m_TakeoverIdle);
+        readTakeover("missed_desire", d.m_TakeoverMissedDesire);
+        readTakeover("before_leaving", d.m_TakeoverBeforeLeaving);
+    }
     d.m_Gender = type["gender"] == "f" ? 1 : 0;
     d.m_DefSprite = type.value("default_sprite", 0);
     d.m_Colour = static_cast<uint8_t>(type.value("colour", 0));

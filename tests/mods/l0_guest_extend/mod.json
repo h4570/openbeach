@@ -1,0 +1,9 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_guest_extend",
+  "title": "Guest Extend & Building Use Test Mod",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "world"
+}

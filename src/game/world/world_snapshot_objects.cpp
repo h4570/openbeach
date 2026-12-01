@@ -181,6 +181,19 @@ void EmitGuest(WorldSnapshot& s, const object::Guest& o)
         }
         s.Floats("guest.needs", pairs, count);
     }
+    if (o.m_useScript != nullptr && o.m_useBuildingId >= 0) {
+        s.Int("guest.building_use.building", o.m_useBuildingId);
+        s.Int("guest.building_use.return_state", o.m_useReturnState);
+        s.Float("guest.building_use.time_remaining", o.m_useTimeRemaining);
+    }
+    if (o.m_extendScript != nullptr &&
+            (o.m_takeoverKind != object::kGuestTakeoverNone || o.m_takeoverDoneMask != 0 || o.m_pendingMissedTakeover != 0)) {
+        s.Byte("guest.script_takeover.kind", o.m_takeoverKind);
+        s.Byte("guest.script_takeover.done_mask", o.m_takeoverDoneMask);
+        s.Byte("guest.script_takeover.pending_missed", o.m_pendingMissedTakeover);
+        s.Int("guest.script_takeover.return_state", o.m_takeoverReturnState);
+        s.Float("guest.script_takeover.time_remaining", o.m_takeoverTimeRemaining);
+    }
     EmitMoving(s, o);
 }
 

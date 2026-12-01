@@ -44,6 +44,7 @@
 #include "game/objects/staff_serial.h"
 #include "game/objects/object_moving.h"
 #include "game/objects/script_message.h"
+#include "game/objects/script_program_load.h"
 #include "game/ui/sprite.h"
 #include "game/world/save_sections_load.h"
 #include "game/world/world_script_host.h"
@@ -221,6 +222,37 @@ void ApplyDroppedFields(const DroppedFields& fields)
                 guest->m_needRates[i] = defs[i].m_named ? (defs[i].m_pref[0] + defs[i].m_pref[1]) * 0.5f : 0.0f;
                 guest->m_needs[i] = 0.0f;
             }
+        }
+        auto readObjectState = [](const nlohmann::json& obj, const char* key, int32_t& out) {
+            const auto it = obj.find(key);
+            if (it == obj.end()) return;
+            if (it->is_string()) {
+                const int32_t id = object::FindObjectStateId(it->get_ref<const std::string&>());
+                if (id >= 0) out = id;
+            } else if (it->is_number_integer()) {
+                out = it->get<int32_t>();
+            }
+        };
+        if (const auto use = section.find("building_use"); use != section.end() && use->is_object()) {
+            Put(*use, "building", guest->m_useBuildingId);
+            readObjectState(*use, "return_state", guest->m_useReturnState);
+            Put(*use, "time_remaining", guest->m_useTimeRemaining);
+            if (guest->m_useBuildingId >= 0) {
+                for (object::Base* object : GetObjectManager()->m_buildings) {
+                    if (object->m_id != static_cast<uint32_t>(guest->m_useBuildingId)) continue;
+                    const auto* b = static_cast<const object::Building*>(object);
+                    if (b->m_definition && !b->m_definition->m_Traits.guestUseScript.empty())
+                        guest->m_useScript = GetWorldScriptHost()->FindOrLoad(b->m_definition->m_Traits.guestUseScript.c_str());
+                    break;
+                }
+            }
+        }
+        if (const auto takeover = section.find("script_takeover"); takeover != section.end() && takeover->is_object()) {
+            Put(*takeover, "kind", guest->m_takeoverKind);
+            Put(*takeover, "done_mask", guest->m_takeoverDoneMask);
+            Put(*takeover, "pending_missed", guest->m_pendingMissedTakeover);
+            readObjectState(*takeover, "return_state", guest->m_takeoverReturnState);
+            Put(*takeover, "time_remaining", guest->m_takeoverTimeRemaining);
         }
     }
     for (const auto& [id, section] : fields.staff) {

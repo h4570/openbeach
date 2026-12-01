@@ -4448,6 +4448,75 @@
             "minItems": 2,
             "maxItems": 2
           }
+        },
+        "building_use": {
+          "description": "Active building guest_use_script state. Absent unless the guest is currently running a building's guest_use_script.",
+          "type": "object",
+          "properties": {
+            "building": {
+              "type": "integer"
+            },
+            "return_state": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "time_remaining": {
+              "$ref": "#/$defs/f32"
+            }
+          },
+          "required": [
+            "building",
+            "return_state",
+            "time_remaining"
+          ],
+          "additionalProperties": false
+        },
+        "script_takeover": {
+          "description": "Active or completed extend_script takeover state. Absent unless the guest uses extend_script with an active or completed takeover.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "done_mask": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "pending_missed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "return_state": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "time_remaining": {
+              "$ref": "#/$defs/f32"
+            }
+          },
+          "required": [
+            "kind",
+            "done_mask",
+            "return_state",
+            "time_remaining"
+          ],
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

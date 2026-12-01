@@ -194,7 +194,28 @@ struct Guest : Person {
     // VisitFields: saved by name and hashed only when the world has needs (save_objects_json.cpp, world_snapshot_objects.cpp).
     float m_needRates[tables::kMaxGuestNeeds] = {};
     float m_needs[tables::kMaxGuestNeeds] = {};
+    // Active building guest_use_script (outside VisitFields: saved and hashed only while active, so worlds without one stay identical).
+    script::ScriptProgram* m_useScript = nullptr;
+    int32_t m_useBuildingId = -1;
+    int32_t m_useReturnState = 0;
+    float m_useTimeRemaining = 0.0f;
+    // Guest script extension (extend_script): m_extendScript overlays m_script without replacing it. Takeover state is saved and hashed
+    // only while a takeover is active or a one-shot takeover has run (outside VisitFields).
+    script::ScriptProgram* m_extendScript = nullptr;
+    uint8_t m_takeoverKind = 0; // 0 = none, 1 = arrival, 2 = idle, 3 = missed_desire, 4 = before_leaving
+    uint8_t m_takeoverDoneMask = 0; // bitmask (1 << kind) for one-shot takeovers (arrival, before_leaving)
+    uint8_t m_pendingMissedTakeover = 0; // set by OnUnmetDesire, consumed on entering STATE_GUEST_SEARCH_DESIRE
+    int32_t m_takeoverReturnState = 0;
+    float m_takeoverTimeRemaining = 0.0f;
 };
+
+// Maximum game seconds a guest may stay inside a building's guest_use_script or a guest extend_script takeover before being returned.
+inline constexpr float kMaxBuildingUseSeconds = 60.0f;
+inline constexpr uint8_t kGuestTakeoverNone = 0;
+inline constexpr uint8_t kGuestTakeoverArrival = 1;
+inline constexpr uint8_t kGuestTakeoverIdle = 2;
+inline constexpr uint8_t kGuestTakeoverMissedDesire = 3;
+inline constexpr uint8_t kGuestTakeoverBeforeLeaving = 4;
 
 // The guest's save records in the one order Save and Load share, then Person's (the caller). Two oddities of the format are kept:
 // `m_DayArrived` is written twice (at its place and again after `m_AmountLoition`) and `m_TimeToLeave` follows `m_timeArrived`. Visitor:

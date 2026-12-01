@@ -244,6 +244,42 @@ OBL_TEST_CASE("guest_set.optional_script_field")
     OBL_CHECK(error.find("script") != std::string::npos);
 }
 
+OBL_TEST_CASE("guest_set.optional_extend_script_and_takeovers")
+{
+    const obl::test::TempPath tmp("obl-guest-set-extend");
+    ordered_json doc = DocumentOfTypes(2);
+    doc["types"][1]["extend_script"] = "vip_extra";
+    doc["types"][1]["script_takeovers"] = {{"arrival", "STATE_VIP_ARRIVE"}, {"idle", "STATE_VIP_IDLE"},
+            {"missed_desire", "STATE_VIP_GRUMBLE"}, {"before_leaving", "STATE_VIP_FAREWELL"}};
+    WriteSet(tmp.path, "l0", doc);
+
+    auto loaded = Zeroed();
+    std::string error;
+    OBL_REQUIRE(guest_set::LoadPack(tmp.path, "l0", *loaded, error));
+    OBL_REQUIRE(loaded->m_guests.size() == 2u);
+    OBL_CHECK(loaded->m_guests[0].m_ExtendScript.empty());
+    OBL_CHECK(loaded->m_guests[1].m_ExtendScript == "vip_extra");
+    OBL_CHECK(loaded->m_guests[1].m_TakeoverArrival == "STATE_VIP_ARRIVE");
+    OBL_CHECK(loaded->m_guests[1].m_TakeoverIdle == "STATE_VIP_IDLE");
+    OBL_CHECK(loaded->m_guests[1].m_TakeoverMissedDesire == "STATE_VIP_GRUMBLE");
+    OBL_CHECK(loaded->m_guests[1].m_TakeoverBeforeLeaving == "STATE_VIP_FAREWELL");
+
+    // script + extend_script together are refused.
+    ordered_json both = DocumentOfTypes(1);
+    both["types"][0]["script"] = "busker";
+    both["types"][0]["extend_script"] = "vip_extra";
+    WriteSet(tmp.path, "both", both);
+    OBL_CHECK(!guest_set::LoadPack(tmp.path, "both", *loaded, error));
+    OBL_CHECK(error.find("extend_script") != std::string::npos);
+
+    // script_takeovers without extend_script is refused.
+    ordered_json noExtend = DocumentOfTypes(1);
+    noExtend["types"][0]["script_takeovers"] = {{"arrival", "STATE_VIP_ARRIVE"}};
+    WriteSet(tmp.path, "no_extend", noExtend);
+    OBL_CHECK(!guest_set::LoadPack(tmp.path, "no_extend", *loaded, error));
+    OBL_CHECK(error.find("script_takeovers") != std::string::npos);
+}
+
 OBL_TEST_CASE("guest_set.mod_guest_needs_and_refusals")
 {
     const obl::test::TempPath tmp("obl-guest-set-needs");

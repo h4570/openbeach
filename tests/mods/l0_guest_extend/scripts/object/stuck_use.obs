@@ -1,0 +1,8 @@
+#obl-script 1 object
+State STATE_STUCK_RIDE
+	OnEntry
+		PlayAnimation StandAnimation;
+		Set AttachedSprite "dummy";
+		Set AttachedAnimation "dummy";
+	End
+End

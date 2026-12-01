@@ -156,6 +156,7 @@ struct BuildingTraits {
     AccommodationKind accommodation = AccommodationKind::None; // guest lodging tier and accommodation income
     std::string idleSound; // looping sound played while open (and with a free vehicle when the building has vehicles)
     std::string objectScript; // optional scripts/object/<stem>.obs run while the building stands
+    std::string guestUseScript; // experimental: optional scripts/object/<stem>.obs run by guests while visiting this building
 };
 
 inline BuildingTraits DefaultBuildingTraits(BuildingBehavior behavior)

@@ -158,7 +158,9 @@ namespace obl::object {
 bool Guest::HasState(uint32_t state)
 {
     g_hasState.Count();
+    if (m_useScript) return script_program::exec::FindState(*m_useScript, static_cast<int32_t>(state)) != nullptr;
     if (guest_appearance::HasState(state)) return true;
+    if (m_extendScript && script_program::exec::FindState(*m_extendScript, static_cast<int32_t>(state)) != nullptr) return true;
     return m_script && script_program::exec::FindState(*m_script, static_cast<int32_t>(state)) != nullptr;
 }
 } // namespace obl::object

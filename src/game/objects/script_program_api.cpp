@@ -202,6 +202,8 @@ const NamedRow kFunctions[] = {
         {1008, "RemoveObject"},
         {1009, "SendToNearby"},
         {1010, "GetGuestDesire"},
+        {1011, "EndBuildingUse"},
+        {1012, "EndGuestTakeover"},
 };
 
 const NamedRow kValues[] = {
