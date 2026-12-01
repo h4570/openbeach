@@ -1,0 +1,27 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_world_effects",
+  "title": "L0 world effects",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "world",
+  "world_actions": [
+    { "id": "create", "min": 1, "max": 1 },
+    { "id": "arrive", "min": 1, "max": 1 },
+    { "id": "lower", "min": 1, "max": 1 },
+    { "id": "raise_near", "min": 1, "max": 1 },
+    { "id": "desire", "min": 1, "max": 1 },
+    { "id": "count", "min": 1, "max": 1 },
+    { "id": "break", "min": 0, "max": 100000 },
+    { "id": "damage_none", "min": 1, "max": 1 },
+    { "id": "damage_all", "min": 1, "max": 1 },
+    { "id": "pay", "min": 1, "max": 1 },
+    { "id": "charge", "min": 1, "max": 1 },
+    { "id": "notify", "min": 1, "max": 1 },
+    { "id": "notify_at", "min": 0, "max": 100000 },
+    { "id": "bad_radius", "min": 1, "max": 1 },
+    { "id": "bad_key", "min": 1, "max": 1 },
+    { "id": "bad_chance", "min": 1, "max": 1 }
+  ]
+}

@@ -33,6 +33,8 @@ int BuildingGetPowerOutput(object::Building* building);
 void BuildingShedPower(object::Building* building);
 void BuildingSetBroken(object::Building* building);
 void BuildingApplyLightningDamage(object::Building* building);
+// A world script's BreakBuilding: the building breaks down at once, as at the last wear step. False (nothing changed) unless it is working.
+bool BuildingBreakDown(object::Building* building);
 
 // Fixture values deliberately bypass normal gameplay limits and job creation.
 void SetBuildingVisitsSinceCleaned(object::Building& building, int visits);

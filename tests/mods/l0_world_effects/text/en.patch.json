@@ -1,0 +1,10 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "FX_VISITOR": "Visitor of the effects",
+    "FX_LINE_BONUS": "Bonus",
+    "FX_LINE_TAX": "Tax",
+    "FX_NOTE": "Something happened"
+  }
+}

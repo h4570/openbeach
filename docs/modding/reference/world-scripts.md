@@ -135,6 +135,66 @@ End
 A button of the HUD (an `add_control` on `MainItem`) with `ModWorld:my_mod.ask=0` opens it. The dialog is presentation: the choice
 enters the simulation only when a button submits `mod-action`. The L0 test mod `tests/mods/l0_loan` does exactly this.
 
+## Effects on the resort
+> **Experimental:** The effect functions below, the registers `Arg1`..`Arg4` and `Result`, the guest selection and the labelled money lines may change before stabilizing, until a real mod (official or ported) uses them.
+
+A mod world script (never the scenario's own script: the start-up check refuses them there) can change the whole resort with generic
+functions, in the way the [object functions](object-scripts.md#generic-functions-for-mod-characters) change what is around a character.
+A function reads its arguments from the registers `Arg1`, `Arg2`, `Arg3` and `Arg4` and leaves its answer in `Result`:
+```text
+OnEvent DayStarted
+    Set Arg1 "visitor";
+    Function SelectGuests;
+    Set Arg1 0.1;
+    Function ChangeGuestsHappiness;
+    Set ModVar.cheered Result;
+End
+```
+- The registers and the guest selection belong to one run of a script (a tick's `OnUpdate`, one event, one message). Each run starts with
+  them empty, so nothing is saved and a reload goes on the same. An event a function raises (`BuildingBroken`) runs the handlers with registers of
+  their own and leaves the caller's alone.
+- A text argument is a quoted string. A tile is two numbers (column, row). A number that is not written (an optional argument) is the
+  integer zero the run started with; a written `0` is a number.
+- Negative numbers cannot be written in a script: a change of -0.2 is `Set Arg1 0; Minus Arg1 0.2;`.
+- The functions draw only on the simulation's random numbers, so replays stay exact. They do nothing while a save loads (the start-up state
+  runs again then), so an effect never happens twice.
+- A wrong argument or a call over a limit stops the game with a message that names the mod, the script, the line and the function.
+
+| Function | Arguments | Answer in Result | What it does |
+|---|---|---|---|
+| `SelectGuests` | Arg1: guest type key (text, optional) | none | The guests the next effect functions of this run change: every guest, or the ones of that type. |
+| `SelectGuestsAround` | Arg1: tile column, Arg2: tile row, Arg3: radius in tiles, Arg4: guest type key (optional) | none | The same for the guests whose tile lies within the radius of that tile. |
+| `ChangeGuestsHappiness` | Arg1: change from -1 to 1 | guests changed | Adds the change to the happiness of the selected guests, kept between 0 and 1. Without a selection: every guest. |
+| `ChangeGuestsDesire` | Arg1: desire or need key (text), Arg2: change | guests changed | The same for one desire (such as "SNACKS") or a mod [guest need](guest-needs.md) (only guests whose type names the need). |
+| `BreakBuilding` | Arg1: building id | 1 if it broke, else 0 | The building breaks down at once through the normal breakdown (the notice, the repair job, then `BuildingBroken`). A building that is not working (broken, a site, demolished) is left as it is. |
+| `DamageBuildings` | Arg1: tile column, Arg2: tile row, Arg3: radius, Arg4: chance from 0 to 1 | buildings broken | Each building within the radius breaks as above with that chance. The draws use the game's random numbers, in the order of the building ids. |
+| `PayMoney` | Arg1: amount, Arg2: text key of the line | none | Income of the resort, shown in the finances as an attraction income. |
+| `ChargeMoney` | Arg1: amount, Arg2: text key of the line | none | A cost of the resort, shown in the finances as a cost. |
+| `NotifyPlayer` | Arg1: text key, Arg2: object id (optional) | none | A line in the game's message list; with an object the player can jump to it. |
+| `CreateObject` | Arg1: guest type key, Arg2: tile column, Arg3: tile row (both optional) | the new id | Creates a guest of a mod type (a type with its own `script`) on that tile, or at the arrival point (where the bus or ferry guests step off) when no tile is given. |
+| `CountGuests` | Arg1: guest type key (optional) | guests | The guests in the resort, or of that type. |
+
+A text key (of `PayMoney`, `ChargeMoney` and `NotifyPlayer`) is a key of the text table, with letters, digits and `_`; a mod adds it with a text patch.
+The selection of `SelectGuests` / `SelectGuestsAround` stays for the rest of the run; call one again to change it.
+
+### Labelled money lines
+`PayMoney` and `ChargeMoney` book the amount on the line of the key for the current game day, as cents in the named variables `fin.day`,
+`fin.i.<key>` (income) and `fin.c.<key>` (cost) of the script (`mod-world-script-report` lists them). They belong to the save only when a script
+used them, so saves of other worlds stay as they were. The finances window does not list these lines yet; it shows the amounts in its
+attraction income and cost totals.
+
+### Limits
+| Limit | Value |
+|---|---|
+| Radius | 0 to 16 tiles |
+| Amount of one `PayMoney` or `ChargeMoney` call | above 0, up to 10000 |
+| Change of a happiness or desire | -1 to 1 |
+| Chance of `DamageBuildings` | 0 to 1 |
+| Different money lines of one script in a day | 16 |
+| Objects of mod types created a day, and of one mod type | 20 and 40, as for the object functions |
+
+The L0 test mod `tests/mods/l0_world_effects` runs every function.
+
 ## Named and shared mod variables
 > **Experimental:** The named variables `ModVar.<name>` and the shared variables `ModVar.<modId>.<name>` (with their save fields) are experimental and may change before stabilizing, until a real mod (official or ported) uses them.
 
@@ -160,7 +220,7 @@ parsed and checked, and the game stops with a message naming the mod, the file a
 - `ShowMenu GameWon`
 - `ShowMenu ScenarioLost`
 
-or has no `STATE_WORLD_STARTUP`, more than 10 states, or a syntax error. Every other function (`PauseGame`, `ResumeGame`,
+or has no `STATE_WORLD_STARTUP`, more than 10 states, or a syntax error. Every other function (the [effect functions](#effects-on-the-resort) among them, `PauseGame`, `ResumeGame`,
 `LockMap`, `UnlockMap`, `NoBreakDowns`, `AllowBreakDowns`, `NoLitter`, `Debug`) and every other `ShowMenu` dialog is allowed.
 
 ## Values and commands
@@ -196,7 +256,7 @@ are set) only when a mod script is active.
 - Unit: `world_script_mod_test` (the scenario's script and two mod scripts in order on one tick, a state budget per script,
   refused calls, `OnEvent` blocks, this page against the code) and `world_receive_test` (a mod script's `ChangeState` stays in
   that mod; messages reach the scenario, then the mods).
-- Game, L0: `tests/l0_mod_world_script.txt` (the mod `tests/mods/l0_world_script` pays 5000 each day: checked after two days
+- Game, L0: `tests/l0_mod_world_effects.txt` (every effect function, a save reloaded), `tests/l0_mod_world_effects_bad_*.txt` (wrong arguments stop the game naming the line), `tests/replay_l0_mod_world_effects.txt` and its `_refused` twin, `tests/l0_mod_world_script.txt` (the mod `tests/mods/l0_world_script` pays 5000 each day: checked after two days
   and after a save written before midnight), `tests/replay_l0_mod_world_script.txt` and
   `tests/replay_l0_mod_world_script_refused.txt` (the replay recorded with the mod matches with it and is refused without it),
   `tests/l0_mod_world_events.txt` (`tests/mods/l0_world_events` counts each event), `tests/l0_mod_world_events_ext.txt`

@@ -15,6 +15,26 @@
 
 namespace obl::world_script_parse {
 
+// The functions of mod world scripts (`Function <name>;` with the Arg1..Arg4 / Result registers; docs/modding/reference/world-scripts.md). They sit
+// above the scenario functions of EngineFunctions(), and only a mod world script may call them (the start-up check refuses them in a mod
+// scenario's script).
+constexpr int kFirstModFunction = 1000;
+constexpr int kSelectGuests = 1000, kSelectGuestsAround = 1001, kChangeGuestsHappiness = 1002, kChangeGuestsDesire = 1003,
+              kBreakBuilding = 1004, kDamageBuildings = 1005, kPayMoney = 1006, kChargeMoney = 1007, kNotifyPlayer = 1008,
+              kCreateObject = 1009, kCountGuests = 1010, kLastModFunction = 1010;
+// The register values (read and written like a variable).
+constexpr int kScriptValueArg1 = 0xf8, kScriptValueArg4 = 0xfb, kScriptValueResult = 0xfc;
+inline bool IsModFunction(int id)
+{
+    return id >= kFirstModFunction && id <= kLastModFunction;
+}
+inline bool IsModRegister(int key)
+{
+    return key >= kScriptValueArg1 && key <= kScriptValueResult;
+}
+const std::vector<NamedId>& ModFunctions();
+const std::vector<NamedId>& ModValues();
+
 struct WorldEventInfo {
     world_script::WorldEvent event;
     const char* name;

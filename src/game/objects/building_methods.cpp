@@ -220,14 +220,10 @@ void BrokenNotice(const Building& building, Char16 (&buffer)[256])
     BuildingNotice(building, "FEEDBACK_BUILDING_BROKEN", buffer);
 }
 
-LightningStep ApplyLightningStep(Building& building)
+// The breakdown itself: the fault, the queue, the staff, the notice, the repair job and the BuildingBroken event. The wear model's last step
+// (ApplyLightningStep) and a world script's BreakBuilding (BuildingBreakDown) both end here.
+void BreakDown(Building& building)
 {
-    const LightningDecision decision = DecideLightning(building.m_state, building.m_RepairState);
-    switch (decision.step) {
-    case LightningStep::None: return decision.step;
-    case LightningStep::Wear: building.m_RepairState = static_cast<uint32_t>(decision.newRepairState); return decision.step;
-    case LightningStep::Break: break;
-    }
     StampFault(building);
     building.m_RepairState = 3;
     if (building.m_queue) kClearQueueForBreakdown(building.m_queue);
@@ -244,6 +240,17 @@ LightningStep ApplyLightningStep(Building& building)
     }
     world::DispatchModWorldEvent(
             *world, world_script::WorldEvent::BuildingBroken, {building.m_definition->m_key, static_cast<int32_t>(building.m_id), 0});
+}
+
+LightningStep ApplyLightningStep(Building& building)
+{
+    const LightningDecision decision = DecideLightning(building.m_state, building.m_RepairState);
+    switch (decision.step) {
+    case LightningStep::None: return decision.step;
+    case LightningStep::Wear: building.m_RepairState = static_cast<uint32_t>(decision.newRepairState); return decision.step;
+    case LightningStep::Break: break;
+    }
+    BreakDown(building);
     return decision.step;
 }
 
@@ -1359,6 +1366,13 @@ void BuildingSetBroken(Building* building)
 {
     g_setBroken.Count();
     SetBrokenOf(*building);
+}
+bool BuildingBreakDown(Building* building)
+{
+    // Only a working building can break; a broken one, a site and a demolition are left as they are.
+    if (building->m_state != 0 || building->m_RepairState >= 3) return false;
+    BreakDown(*building);
+    return true;
 }
 void BuildingApplyLightningDamage(Building* building)
 {

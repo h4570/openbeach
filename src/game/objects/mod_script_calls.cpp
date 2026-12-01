@@ -163,6 +163,8 @@ int GuestNeed(const char* key)
     return -1;
 }
 
+} // namespace
+
 // What a desire key names: a desire slot (0..25), a need a mod added (kFirstGuestNeed + its index) or nothing (-1).
 int DesireNumber(const char* key)
 {
@@ -181,7 +183,7 @@ float* DesireField(object::Guest& guest, int number)
     return &guest.m_needs[need];
 }
 
-constexpr const char* kDesireKeyError = "must be the key of a desire (for example \"SNACKS\") or of a guest need";
+namespace {
 
 std::string ChangeGuests(Base& self, Registers& r, bool desire)
 {
@@ -248,32 +250,15 @@ const tables::GuestDef* ModGuestType(const char* key)
 std::string Create(Base& self, Registers& r)
 {
     const char* key = Text(r.arg[0]);
-    const tables::GuestDef* type = key ? ModGuestType(key) : nullptr;
-    if (!type) return "Arg1 must be the key of a guest type with its own script";
+    if (!key || !ModGuestType(key)) return "Arg1 must be the key of a guest type with its own script";
     const Base* at = &self;
     if (r.arg[1].type != 2 || r.arg[1].bits != 0) {
         at = Find(Number(r.arg[1]));
         if (!at) return "Arg2 is not an object";
     }
-    // Both limits are counted from the guests in the resort, so they need no saved state and a reload counts the same.
-    const int today = game::GetWorld()->m_gameDay;
-    int sameType = 0, arrivedToday = 0;
-    for (const Base* object : game::GetObjectManager()->m_guests) {
-        const auto& guest = *static_cast<const object::Guest*>(object);
-        if (!guest.m_definition || guest.m_definition->m_Script.empty()) continue;
-        sameType += guest.m_definition->m_key == type->m_key;
-        arrivedToday += guest.m_DayArrived == today;
-    }
-    if (arrivedToday >= kMaxCreatedPerDay)
-        return "the limit of " + std::to_string(kMaxCreatedPerDay) + " mod objects created a day is reached";
-    if (sameType >= kMaxObjectsPerType)
-        return "the limit of " + std::to_string(kMaxObjectsPerType) + " objects of the type \"" + type->m_key + "\" is reached";
-    object::GuestCreateParams params{};
-    std::strncpy(params.m_key, type->m_key.c_str(), sizeof(params.m_key) - 1);
-    const float* point = ReachPoint(*at);
-    for (int i = 0; i < 3; ++i) params.m_pos[i] = point[i];
-    const Base* created = world::CreateObject(*game::GetWorld(), object::ObjectType::Guest, &params);
-    r.result = Int(created ? static_cast<int32_t>(created->m_id) : -1);
+    int32_t id = -1;
+    if (std::string error = CreateModGuest(key, ReachPoint(*at), id); !error.empty()) return error;
+    r.result = Int(id);
     return {};
 }
 
@@ -303,6 +288,31 @@ std::string SendNearby(Base& self, Registers& r)
 }
 
 } // namespace
+
+std::string CreateModGuest(const char* key, const float* point, int32_t& id)
+{
+    const tables::GuestDef* type = key ? ModGuestType(key) : nullptr;
+    if (!type) return "Arg1 must be the key of a guest type with its own script";
+    // Both limits are counted from the guests in the resort, so they need no saved state and a reload counts the same.
+    const int today = game::GetWorld()->m_gameDay;
+    int sameType = 0, arrivedToday = 0;
+    for (const Base* object : game::GetObjectManager()->m_guests) {
+        const auto& guest = *static_cast<const object::Guest*>(object);
+        if (!guest.m_definition || guest.m_definition->m_Script.empty()) continue;
+        sameType += guest.m_definition->m_key == type->m_key;
+        arrivedToday += guest.m_DayArrived == today;
+    }
+    if (arrivedToday >= kMaxCreatedPerDay)
+        return "the limit of " + std::to_string(kMaxCreatedPerDay) + " mod objects created a day is reached";
+    if (sameType >= kMaxObjectsPerType)
+        return "the limit of " + std::to_string(kMaxObjectsPerType) + " objects of the type \"" + type->m_key + "\" is reached";
+    object::GuestCreateParams params{};
+    std::strncpy(params.m_key, type->m_key.c_str(), sizeof(params.m_key) - 1);
+    for (int i = 0; i < 3; ++i) params.m_pos[i] = point[i];
+    const Base* created = world::CreateObject(*game::GetWorld(), object::ObjectType::Guest, &params);
+    id = created ? static_cast<int32_t>(created->m_id) : -1;
+    return {};
+}
 
 std::string Call(Base& self, int32_t id, Registers& registers)
 {

@@ -20,6 +20,8 @@
 #include "game/map/grid_state.h"
 #include "game/game/game_accessors.h"
 #include "game/world/world_script_host_game.h"
+#include "game/world/world_script_api.h"
+#include "game/world/world_script_effects.h"
 #include "game/ferry/ferry.h"
 #include "game/map/path_queries.h"
 #include "game/repair/repair_state.h"
@@ -56,6 +58,7 @@
 #include <initializer_list>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 #include "game/ui/map_view_math.h"
 #include "game/ui/map_view.h"
@@ -76,16 +79,28 @@ struct ActiveModScript {
 };
 ActiveModScript g_activeMod;
 const world_script::WorldEventContext* g_activeEvent = nullptr;
+// The registers (Arg1..Arg4, Result) and the guest selection of the mod world functions for the run in progress.
+world_script_effects::Registers g_modRegisters;
 
 class ScopedModScript {
 public:
-    ScopedModScript(world_script::ModWorldScript* mod, uint32_t index) : m_previous(g_activeMod) { g_activeMod = {mod, index}; }
-    ~ScopedModScript() { g_activeMod = m_previous; }
+    // Each run of a mod script starts with empty registers; a run inside another one (an event a function raises) leaves the outer run's alone.
+    ScopedModScript(world_script::ModWorldScript* mod, uint32_t index) : m_previous(g_activeMod), m_registers(std::move(g_modRegisters))
+    {
+        g_activeMod = {mod, index};
+        g_modRegisters = {};
+    }
+    ~ScopedModScript()
+    {
+        g_activeMod = m_previous;
+        g_modRegisters = std::move(m_registers);
+    }
     ScopedModScript(const ScopedModScript&) = delete;
     ScopedModScript& operator=(const ScopedModScript&) = delete;
 
 private:
     ActiveModScript m_previous;
+    world_script_effects::Registers m_registers;
 };
 
 class ScopedEventContext {
@@ -323,6 +338,17 @@ ScriptValue GetScriptValue(World& world, int key, const int32_t* data)
     case world_script::kScriptValueEventKey: return {kString, script::text::Id(g_activeEvent ? g_activeEvent->key.c_str() : "")};
     case world_script::kScriptValueEventObjectId: return {kInt, g_activeEvent ? g_activeEvent->objectId : -1};
     case world_script::kScriptValueEventValue: return {kInt, g_activeEvent ? g_activeEvent->value : 0};
+    case world_script_parse::kScriptValueArg1:
+    case world_script_parse::kScriptValueArg1 + 1:
+    case world_script_parse::kScriptValueArg1 + 2:
+    case world_script_parse::kScriptValueArg4:
+    case world_script_parse::kScriptValueResult: {
+        if (!g_activeMod.mod) return {kInt, 0};
+        const script::ScriptValue value = key == world_script_parse::kScriptValueResult
+                ? g_modRegisters.result
+                : g_modRegisters.arg[key - world_script_parse::kScriptValueArg1];
+        return {value.type, value.bits};
+    }
     case world_script::kScriptValueModVar: {
         if (!g_activeMod.mod || !data) return {kInt, 0};
         const auto it = g_activeMod.mod->namedVars.find(reinterpret_cast<const char*>(data));
@@ -453,6 +479,18 @@ void SetScriptValue(World& world, int key, const void* index, int type, int32_t 
         break;
     case 0xee: // PlayerCash
         world.m_player->m_cash = ToFloat(type, bits);
+        break;
+    case world_script_parse::kScriptValueArg1:
+    case world_script_parse::kScriptValueArg1 + 1:
+    case world_script_parse::kScriptValueArg1 + 2:
+    case world_script_parse::kScriptValueArg4:
+    case world_script_parse::kScriptValueResult:
+        if (g_activeMod.mod) {
+            script::ScriptValue& reg = key == world_script_parse::kScriptValueResult
+                    ? g_modRegisters.result
+                    : g_modRegisters.arg[key - world_script_parse::kScriptValueArg1];
+            reg = {type, bits};
+        }
         break;
     case world_script::kScriptValueModVar:
         if (g_activeMod.mod && index) g_activeMod.mod->namedVars[static_cast<const char*>(index)] = ToInt(type, bits);
@@ -919,13 +957,31 @@ void ExecuteTiles(World& world, const world_script::WorldScriptTileData& data, u
     }
 }
 
+// The functions of mod world scripts (world_script_effects.h). A load of a save runs the start-up state again, so they do nothing then.
+void ExecuteModFunction(World& world, const world_script::ScriptFunctionData& data)
+{
+    const char* name = "?";
+    for (const auto& row : world_script_parse::ModFunctions())
+        if (row.id == data.m_function) name = row.name.c_str();
+    if (!g_activeMod.mod)
+        game::FatalError("A world script failed at line %d: Function %s is for the world scripts of mods", data.m_line, name);
+    if (world.m_loadingSave) return;
+    const std::string error = world_script_effects::Call(world, *g_activeMod.mod, data.m_function, g_modRegisters);
+    if (error.empty()) return;
+    game::FatalError("A mod world script failed at line %d: %s scripts/world/%s: Function %s: %s", data.m_line,
+            g_activeMod.mod->modId.c_str(), g_activeMod.mod->scriptName.c_str(), name, error.c_str());
+}
+
 // Executes one command.
 void Execute(World& world, script::ScriptCommand& command)
 {
     switch (command.m_opcode) {
     case world_script::kScriptOpFunction: {
         const auto& data = *static_cast<const world_script::ScriptFunctionData*>(command.m_data);
-        if (data.m_function != world_script::kScriptFunctionDebug) world::CallScriptFunction(world, data.m_function);
+        if (world_script_parse::IsModFunction(data.m_function))
+            ExecuteModFunction(world, data);
+        else if (data.m_function != world_script::kScriptFunctionDebug)
+            world::CallScriptFunction(world, data.m_function);
         break;
     }
     case world_script::kScriptOpMessage:

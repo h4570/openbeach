@@ -166,6 +166,11 @@ private:
             while (m_pos < m_text.size() && !path_tile_script::IsSpace(m_text[m_pos]) && m_text[m_pos] != ';') ++m_pos;
         return m_text.substr(start, m_pos - start);
     }
+    // The 1-based line of the script file the parse position is on (the reader strips the header line, which counts).
+    int LineAt() const
+    {
+        return 2 + static_cast<int>(std::count(m_text.begin(), m_text.begin() + static_cast<std::ptrdiff_t>(m_pos), '\n'));
+    }
     int Integer() { return std::atoi(Read().c_str()); }
     float Float() { return static_cast<float>(std::atof(Read().c_str())); }
     void DiscardTerminator() { Read(); } // fixed-arity commands consume one token, without checking it
@@ -173,6 +178,7 @@ private:
     {
         int id = Find(m_vocabulary.values, token, true);
         if (id >= 0) return {id, nullptr}; // the data word is unset for named values
+        if (const int reg = Find(ModValues(), token, true); reg >= 0) return {reg, nullptr}; // Arg1..Arg4, Result of the mod functions
         if (!token.empty() && token[0] == '"') return {0x36, String(token.size() >= 2 ? token.substr(1, token.size() - 2) : "")};
         if (token.compare(0, 10, "ModOption.") == 0) {
             const std::string id = token.substr(10);
@@ -202,7 +208,8 @@ private:
                 return {ids[i], i < 5 ? static_cast<void*>(Index(std::atoi(suffix.c_str()))) : static_cast<void*>(String(suffix))};
             }
         }
-        if (token.empty() || token[0] < '0' || token[0] > '9') Fail("unrecognized name in the world script: " + token);
+        if (token.empty() || token[0] < '0' || token[0] > '9')
+            Fail("unrecognized name in the world script: " + token + " (line " + std::to_string(LineAt()) + ")");
         return {0xe8, Number(static_cast<float>(std::atof(token.c_str())))};
     }
     void AppendList(ScriptCommand*& list, ScriptCommand* node, bool trackLink = true)
@@ -656,9 +663,11 @@ private:
             } else if (token == "Function") {
                 std::string name = Read();
                 int id = Find(m_vocabulary.functions, name, true);
-                if (id < 0) Fail("unrecognized function in the world script: " + name);
+                if (id < 0) id = Find(ModFunctions(), name, true);
+                if (id < 0) Fail("unrecognized function in the world script: " + name + " (line " + std::to_string(LineAt()) + ")");
                 auto* data = New<ScriptFunctionData>();
                 data->m_function = id;
+                data->m_line = LineAt();
                 DiscardTerminator();
                 Append(0, data);
             } else if (token == "Message")
@@ -1184,7 +1193,13 @@ bool ValidateModScenarioScript(const world_script::WorldScript& script, std::str
     auto checkList = [&](auto&& recurse, const ScriptCommand* list) -> bool {
         for (const ScriptCommand* node = list; node; node = node->m_next) {
             if (!node->m_data) continue;
-            if (node->m_opcode == kScriptOpShowMenu) {
+            if (node->m_opcode == kScriptOpFunction) {
+                const auto& data = *static_cast<const ScriptFunctionData*>(node->m_data);
+                if (IsModFunction(data.m_function)) {
+                    error = "mod scenario scripts may not call the mod world functions (line " + std::to_string(data.m_line) + ")";
+                    return false;
+                }
+            } else if (node->m_opcode == kScriptOpShowMenu) {
                 const auto& data = *static_cast<const WorldScriptTwoTextsData*>(node->m_data);
                 if (data.m_first && std::string_view(data.m_first) == "GameWon") {
                     error = "mod scenario scripts may not call ShowMenu GameWon (reserved for the pack campaign)";
