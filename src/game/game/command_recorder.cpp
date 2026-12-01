@@ -81,6 +81,34 @@ bool ParseMods(std::string_view text, std::vector<ReplayMod>& mods, std::string&
     }
 }
 
+// "mod.option=value,...": ids of lowercase letters, digits, _ and -, whole values.
+bool ParseModOptions(std::string_view text, std::map<std::string, std::map<std::string, int32_t>>& options, std::string& why)
+{
+    why = "expected 'mod-options <mod>.<option>=<n>,...'";
+    options.clear();
+    const auto idOk = [](std::string_view id) {
+        return !id.empty() && std::all_of(id.begin(), id.end(), [](char c) {
+            return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
+        });
+    };
+    while (true) {
+        const size_t comma = text.find(',');
+        const std::string_view item = text.substr(0, comma);
+        const size_t dot = item.find('.');
+        const size_t equals = item.find('=');
+        if (dot == std::string_view::npos || equals == std::string_view::npos || equals < dot) return false;
+        const std::string_view mod = item.substr(0, dot), id = item.substr(dot + 1, equals - dot - 1);
+        int32_t value = 0;
+        if (!idOk(mod) || !idOk(id) || !ParseI32(item.substr(equals + 1), value)) return false;
+        if (!options[std::string(mod)].emplace(std::string(id), value).second) {
+            why = "mod option " + std::string(mod) + "." + std::string(id) + " listed twice";
+            return false;
+        }
+        if (comma == std::string_view::npos) return true;
+        text.remove_prefix(comma + 1);
+    }
+}
+
 } // namespace
 
 std::vector<ReplayMod> ActiveReplayMods()
@@ -157,6 +185,16 @@ std::string WriteReplay(const Recording& recording)
         for (size_t i = 0; i < header.mods.size(); ++i) text += (i ? "," : "") + header.mods[i].id + '@' + header.mods[i].hash;
         text += '\n';
     }
+    if (!header.modOptions.empty()) {
+        text += "mod-options ";
+        bool first = true;
+        for (const auto& [mod, options] : header.modOptions)
+            for (const auto& [id, value] : options) {
+                text += (first ? "" : ",") + mod + '.' + id + '=' + std::to_string(value);
+                first = false;
+            }
+        text += '\n';
+    }
     // At equal ticks the checkpoint goes first: it is the state before that tick's commands.
     size_t c = 0;
     size_t h = 0;
@@ -189,7 +227,7 @@ std::optional<Recording> ReadReplay(std::string_view text, std::string* error)
     };
 
     // Header lines in their fixed order, then the body.
-    enum class Expect : uint8_t { Magic, Start, Seed, FixedDt, HashSchema, Mods, Body, Done };
+    enum class Expect : uint8_t { Magic, Start, Seed, FixedDt, HashSchema, Mods, ModOptions, Body, Done };
     Expect expect = Expect::Magic;
     ReplayHeader header;
     std::optional<Recorder> recorder;
@@ -242,11 +280,19 @@ std::optional<Recording> ReadReplay(std::string_view text, std::string* error)
             if (word != "hash-schema" || !ParseI32(rest, header.hashSchema)) return fail("expected 'hash-schema <n>'");
             expect = Expect::Mods;
             break;
-        case Expect::Mods: // the optional `mods` line; any other line starts the body
-            expect = Expect::Body;
+        case Expect::Mods: // the optional `mods` line, then the optional `mod-options` line; any other line starts the body
+            expect = Expect::ModOptions;
             if (word == "mods") {
                 std::string why;
                 if (!ParseMods(rest, header.mods, why)) return fail(why);
+                break;
+            }
+            [[fallthrough]];
+        case Expect::ModOptions:
+            expect = Expect::Body;
+            if (word == "mod-options") {
+                std::string why;
+                if (!ParseModOptions(rest, header.modOptions, why)) return fail(why);
                 recorder.emplace(header);
                 break;
             }

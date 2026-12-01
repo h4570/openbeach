@@ -2,6 +2,7 @@
 #include "replay.h"
 
 #include "game/game/command_recorder.h"
+#include "formats/mod_pack.h"
 #include "determinism.h"
 #include "flow.h"
 #include "test_util.h"
@@ -311,6 +312,8 @@ void StartRecording(const std::vector<std::string>& args)
     header.fixedDt = *fixedDt;
     header.hashSchema = kWorldHashSchema;
     header.mods = command::ActiveReplayMods();
+    // A save start gets its options from the save; a scenario start records what the new game takes (none: the line stays out).
+    if (!save) header.modOptions = mod_pack::StartWorldOptions();
     const std::filesystem::path file = Resolve(g_gameDirectory, args[0]);
     if (save) {
         g_saveStart.emplace();
@@ -373,6 +376,11 @@ bool StartReplay(const std::vector<std::string>& args)
         OBL_LOG("autotest: FAILED replay accepted different mods");
         return false;
     }
+    if (const std::string why = mod_pack::CheckWorldOptions(header.modOptions); !why.empty()) {
+        OBL_LOG("autotest: FAILED replay %s (%s)", file.filename().string().c_str(), why.c_str());
+        return false;
+    }
+    mod_pack::SetChosenWorldOptions(header.modOptions); // what the recording started with, defaults for any it does not name
     OBL_LOG("autotest: replay start=%s seed=%u ticks=%u file=%s", header.start.c_str(), header.seed, recording->endTick,
             file.string().c_str());
     ExecuteDeterminismCommand("seed", {std::to_string(header.seed)});

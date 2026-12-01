@@ -87,6 +87,8 @@ save written without mods is byte for byte what it was before mods existed.
   `QueueOblSave` fails with the message.
 - The game never turns mods on to match a save. The list a loaded save came with is not kept: the next save records the mods that are
   active then.
+- `header.mod_options` (optional, experimental) holds the [world options](../../modding/reference/world-options.md) of the world as
+  `{"<mod id>": {"<option id>": <int>}}`, written only when an active world mod declares options; a load restores them for the world's scripts.
 - Presentation mods (`"scope": "presentation"`) cannot change the simulation and are not in the list (`mod_pack::Recorded`); a
   save neither records nor asks for them.
 - Mod world scripts ([world-scripts.md](../../modding/reference/world-scripts.md)) store their state in `world.mod_scripts`: one

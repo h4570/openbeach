@@ -45,6 +45,8 @@ Players install it from the [Mods screen](../players/mods-screen.md#installing-a
 - `api` (optional): the presentation script API version the mod's scripts were written for; a mod with
   `scripts/presentation/*.lua` must name it ([scripting.md](scripting.md)).
 - `settings` (optional): what the player can set for the mod, see [Settings](#settings); presentation mods only.
+- `world_options` (optional): choices a world mod offers at a new game, fixed for the world and recorded in saves and replays; world mods
+  only, experimental, see [world-options.md](world-options.md).
 - `actions`, `bindings` (optional): named actions the mod adds and keys it moves, see [actions.md](actions.md).
 - `world_actions` (optional, world mods only; **experimental**): what the player may send to the mod's world scripts, a list of
   `{ "id": "loan", "min": 1, "max": 3 }` (id: lowercase letters, digits, `_`; `min` and `max` are 32-bit integers, `min` at most
@@ -136,7 +138,7 @@ without copying it, with `catalog/index.patch.json`:
 
 ## Saves and replays
 A save records the active world mods in `header.mods` and a replay in its `mods` line (id and content hash, load order), only when
-one is active; presentation mods are left out. Loading a save with other mods asks the player and names the mod; a replay with other mods is refused. Details:
+one is active; presentation mods are left out. The [world options](world-options.md) a mod declares are recorded next to the list. Loading a save with other mods asks the player and names the mod; a replay with other mods is refused. Details:
 [saves](../../architecture/data-formats/saves.md#mods) and [replay file](../../architecture/commands.md#replay-file).
 
 ## Tests
@@ -151,7 +153,8 @@ building that the mod `tests/mods/l0_catalog` adds, and `tests/l0_mod_building.t
 saves and replays; `tests/l0_mod_save.txt` saves with the test mod, reloads with it, and is refused with another mod list (`claim-mods`,
 `expect-obl-save-refused`). The presentation scripts' tests are in [scripting.md](scripting.md#tests); `tests/l0_mods_mixed.txt`
 runs a world mod and a presentation mod at once and checks that the save records only the world mod. The world scripts' tests
-are in [world-scripts.md](world-scripts.md#tests); `mod_pack_test` also covers `world_actions`.
+are in [world-scripts.md](world-scripts.md#tests), those of the world options in [world-options.md](world-options.md#tests);
+`mod_pack_test` also covers `world_actions`.
 
 ## Compatibility
 The mod formats and script APIs are a public interface. A game version that stops existing mods from working raises the major

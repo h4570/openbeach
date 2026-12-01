@@ -232,6 +232,25 @@ OBL_TEST_CASE("command_recorder.bad_mods_lines_are_refused")
     OBL_CHECK_EQ(ReadError(kHeaderText + "mods a@01,a@02" + tail), std::string("line 6: mod a listed twice"));
 }
 
+OBL_TEST_CASE("command_recorder.mod_options_line_follows_the_mods_line")
+{
+    ReplayHeader header = Header();
+    header.mods = {{"first", std::string(64, 'a')}};
+    header.modOptions = {{"first", {{"cash", 40000}, {"tier", 2}}}};
+    Recorder recorder(header);
+    OBL_REQUIRE(recorder.Finish(10));
+    const std::string text = WriteReplay(recorder.Result());
+    OBL_CHECK(
+            text.find("mods first@" + std::string(64, 'a') + "\nmod-options first.cash=40000,first.tier=2\nend 10\n") != std::string::npos);
+    const auto read = ReadReplay(text);
+    OBL_REQUIRE(read.has_value());
+    OBL_CHECK(*read == recorder.Result());
+    OBL_CHECK(WriteReplay(*ReadReplay(std::string(kSampleText))).find("mod-options") == std::string::npos); // none: no line
+    OBL_CHECK_EQ(ReadError(kHeaderText + "mod-options first.cash\nend 1\n"),
+            std::string("line 6: expected 'mod-options <mod>.<option>=<n>,...'"));
+    OBL_CHECK_EQ(ReadError(kHeaderText + "mod-options a.b=1,a.b=2\nend 1\n"), std::string("line 6: mod option a.b listed twice"));
+}
+
 OBL_TEST_CASE("command_recorder.check_replay_mods_names_the_difference")
 {
     const std::vector<ReplayMod> none;

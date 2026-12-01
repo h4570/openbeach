@@ -1,0 +1,23 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_world_options",
+  "title": "L0 start options",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "world_options": [
+    { "id": "cash", "type": "number", "label": "Start cash", "min": 0, "max": 100000, "step": 1000, "default": 10000 },
+    { "id": "rich", "type": "toggle", "label": "Daily bonus" },
+    {
+      "id": "tier",
+      "type": "choice",
+      "label": "Tier",
+      "options": [
+        { "value": "low", "label": "Low" },
+        { "value": "mid", "label": "Medium" },
+        { "value": "high", "label": "High" }
+      ],
+      "default": "mid"
+    }
+  ]
+}

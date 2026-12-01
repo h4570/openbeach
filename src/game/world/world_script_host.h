@@ -92,6 +92,7 @@ public:
     static WorldScriptHost* Create();
     static void Release(WorldScriptHost* host);
     uint32_t Load(const char* path, const char* logicalPath);
+    // Also takes the world options of this start (mod_pack::StartWorldOptions).
     void LoadModScripts();
     void AddScript(const char* name, const char* path);
     script::ScriptProgram* Find(const char* name) const;
@@ -115,6 +116,18 @@ public:
     void SetSharedModVar(const std::string& modId, const std::string& name, int32_t value) { m_sharedModVars[modId][name] = value; }
     const SharedModVarMap& SharedModVars() const { return m_sharedModVars; }
     SharedModVarMap& SharedModVars() { return m_sharedModVars; }
+
+    // The world options chosen at the new game (`ModOption.<id>`), mod id then option id; fixed for the life of the world and recorded in the
+    // save header. Empty when no active world mod declares options.
+    using ModOptionMap = std::map<std::string, std::map<std::string, int32_t>>;
+    const ModOptionMap& ModOptions() const { return m_modOptions; }
+    int32_t ModOption(const std::string& modId, const std::string& id) const
+    {
+        const auto modIt = m_modOptions.find(modId);
+        if (modIt == m_modOptions.end()) return 0;
+        const auto it = modIt->second.find(id);
+        return it == modIt->second.end() ? 0 : it->second;
+    }
 
     size_t ScriptProgramCount() const { return m_objectScripts.size(); }
     const std::string& ScriptProgramName(size_t i) const { return m_objectScripts[i].name; }
@@ -144,6 +157,7 @@ private:
     std::unique_ptr<world_script::WorldScript> m_worldScript;
     std::vector<world_script::ModWorldScript> m_modWorldScripts;
     SharedModVarMap m_sharedModVars;
+    ModOptionMap m_modOptions;
 };
 
 } // namespace obl::world_script_host

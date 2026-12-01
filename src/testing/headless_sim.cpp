@@ -8,6 +8,7 @@
 #include "chaos_host.h"
 #include "building_events.h"
 #include "game/game/command_recorder.h"
+#include "formats/mod_pack.h"
 #include "core/config.h"
 #include "platform/windows_only.h"
 #include "platform/test_tools/crash.h"
@@ -211,6 +212,11 @@ int RunReplay(game::Game& game)
         Report("FAILED %s", why.c_str());
         return kExitHeadlessFailed;
     }
+    if (const std::string why = mod_pack::CheckWorldOptions(header.modOptions); !why.empty()) {
+        Report("FAILED world options: %s", why.c_str());
+        return kExitHeadlessFailed;
+    }
+    mod_pack::SetChosenWorldOptions(header.modOptions);
     Report("start %s%s seed=%u fixed-dt=%g end=%u commands=%zu checkpoints=%zu", fromSave ? "save " : "", header.start.c_str(), header.seed,
             header.fixedDt, recording->endTick, recording->commands.size(), recording->checkpoints.size());
 

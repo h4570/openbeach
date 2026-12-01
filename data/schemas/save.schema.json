@@ -58,6 +58,23 @@
           },
           "minItems": 1
         },
+        "mod_options": {
+          "description": "The world options chosen at the new game, by mod id then option id (a toggle 0/1, a choice the option's index, a number as it is); left out when no active mod declared any.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "obl.common#/$defs/pack_id"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[a-z0-9_-]+$"
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/i32"
+            }
+          }
+        },
         "converted_from": {
           "oneOf": [
             {

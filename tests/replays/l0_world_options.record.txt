@@ -1,0 +1,19 @@
+# Recording script of the own reference replay l0_world_options.replay (docs/testing/replays.md): L0 scenario 1 with the world mod
+# tests/mods/l0_world_options started with chosen options, which the replay records (`mod-options` line) and applies when it plays.
+# Re-record with
+#   ./tools/replay.ps1 -Record tests/replays/l0_world_options.record.txt
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_world_options
+# @gameini Sound.PlayListCount=0
+# @timeout 300
+seed 1
+fixed-dt 0.02
+world-option l0_world_options cash 40000
+world-option l0_world_options tier high
+world-option l0_world_options rich on
+boot-gameplay scenario 1
+record replays/l0_world_options.replay every 10
+await gameplay
+step 60
+record end
+quit

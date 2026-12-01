@@ -164,7 +164,7 @@ mods my_mod@<64 hex>
 end 1000
 ```
 - Header lines in this order: format, start state (`scenario <name>` or `save <path>`; the name is a registry id, or
-  `<n>` / `s<n>` for campaign menu slot n, `sandbox<n>` for sandbox slot n, `ScenarioRegistry::FindByStartName`), `seed`, `fixed-dt`, `hash-schema`, then an optional `mods <id>@<hash>,...` line.
+  `<n>` / `s<n>` for campaign menu slot n, `sandbox<n>` for sandbox slot n, `ScenarioRegistry::FindByStartName`), `seed`, `fixed-dt`, `hash-schema`, then an optional `mods <id>@<hash>,...` line, `mod-options`.
 - `mods` lists the active world mods in load order with their content hashes (presentation mods send commands, which the replay
   holds, so it plays back without them) ([../modding/reference/mods.md](../modding/reference/mods.md)); it is written
   only when a mod is active, and a replay without the line means "no mods", so older replays stay valid. A replay (in the game

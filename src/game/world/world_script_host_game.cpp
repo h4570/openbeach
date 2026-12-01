@@ -4,6 +4,7 @@
 #include "game/objects/script_program_load.h"
 #include "game/world/world_script_load.h"
 #include "core/call_counter.h"
+#include "formats/mod_pack.h"
 
 namespace obl::world {
 namespace {
@@ -65,6 +66,7 @@ void WorldScriptHost::LoadModScripts()
 {
     GameEnv env;
     DropModWorldScripts(env);
+    m_modOptions = mod_pack::StartWorldOptions();
     for (const world::ModWorldScriptFile& file : world::DiscoverModWorldScripts()) {
         world_script::ModWorldScript& entry = AddModWorldScript(file.modId, file.scriptName, env);
         std::string error;

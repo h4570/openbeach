@@ -382,6 +382,97 @@ OBL_TEST_CASE("mod_pack.only_a_presentation_mod_declares_settings")
     OBL_CHECK(Accepted(game.path, "l0", "world_plain", error));
 }
 
+namespace {
+
+const char* const kWorldOptions = R"([{"id":"cash","type":"number","label":"Cash","min":0,"max":100000,"step":1000,"default":10000},)"
+                                  R"({"id":"rich","type":"toggle","label":"Rich"},)"
+                                  R"({"id":"tier","type":"choice","label":"Tier","options":["low","mid","high"],"default":"mid"}])";
+
+// An active world mod `m` declaring kWorldOptions, as the start-up check would hold it.
+mod_pack::ActiveMod OptionsMod()
+{
+    const std::string text = std::string(R"({"format":"obl.mod","version":1,"id":"m","title":"T","mod_version":"1","pack":"l0",)") +
+            R"("world_options":)" + kWorldOptions + "}";
+    mod_pack::ActiveMod mod;
+    std::string error;
+    OBL_REQUIRE(mod_pack::ParseManifest(text, mod.manifest, error));
+    mod.hash = std::string(64, 'a');
+    return mod;
+}
+
+} // namespace
+
+OBL_TEST_CASE("mod_pack.world_options_declare_toggles_choices_and_numbers")
+{
+    const mod_pack::ActiveMod mod = OptionsMod();
+    OBL_REQUIRE(mod.manifest.worldOptions.size() == 3);
+    OBL_CHECK_EQ(mod_pack::WorldOptionDefault(mod.manifest.worldOptions[0]), 10000);
+    OBL_CHECK_EQ(mod_pack::WorldOptionDefault(mod.manifest.worldOptions[1]), 0);
+    OBL_CHECK_EQ(mod_pack::WorldOptionDefault(mod.manifest.worldOptions[2]), 1); // a choice reads as its index
+    OBL_CHECK(mod_pack::WorldOptionValue(mod.manifest.worldOptions[1], "on") == 1);
+    OBL_CHECK(mod_pack::WorldOptionValue(mod.manifest.worldOptions[2], "high") == 2);
+    OBL_CHECK(!mod_pack::WorldOptionValue(mod.manifest.worldOptions[2], "huge"));
+    OBL_CHECK(!mod_pack::WorldOptionValue(mod.manifest.worldOptions[0], "200000"));
+    OBL_CHECK(mod.manifest.settings.empty()); // world options are not settings
+}
+
+OBL_TEST_CASE("mod_pack.world_options_are_whole_unique_and_for_world_mods")
+{
+    const auto parse = [](const std::string& list) {
+        mod_pack::Manifest manifest;
+        std::string error;
+        const std::string text =
+                R"({"format":"obl.mod","version":1,"id":"m","title":"T","mod_version":"1","pack":"l0","world_options":)" + list + "}";
+        return mod_pack::ParseManifest(text, manifest, error) ? std::string() : error;
+    };
+    OBL_CHECK(parse(R"([{"id":"a","type":"number","label":"A","min":0,"max":1.5,"step":0.5}])").find("whole") != std::string::npos);
+    OBL_CHECK(
+            parse(R"([{"id":"a","type":"toggle","label":"A"},{"id":"a","type":"toggle","label":"B"}])").find("twice") != std::string::npos);
+    OBL_CHECK(parse(R"({"id":"a"})").find("world_options") != std::string::npos);
+
+    test::TempPath game("mod-world-options-scope");
+    std::string error;
+    const std::string options = std::string("\"world_options\":") + kWorldOptions;
+    WriteManifest(game.path, "world_opts", "\"pack\":\"l0\"," + options);
+    OBL_CHECK(Accepted(game.path, "l0", "world_opts", error));
+    WriteManifest(game.path, "shown", "\"pack\":\"l0\",\"scope\":\"presentation\"," + options);
+    OBL_CHECK(!Accepted(game.path, "l0", "shown", error));
+    OBL_CHECK(error.find("shown") != std::string::npos && error.find("world_options") != std::string::npos);
+}
+
+OBL_TEST_CASE("mod_pack.choice_of_world_options_needs_an_active_world_mod")
+{
+    mod_pack::ClearChosenWorldOptions();
+    std::string error;
+    OBL_CHECK(mod_pack::StartWorldOptions().empty()); // no mod: nothing to record, saves and replays stay as they were
+    OBL_CHECK(!mod_pack::ChooseWorldOption("m", "cash", "5000", error));
+    OBL_CHECK(error.find("no active world mod") != std::string::npos);
+
+    mod_pack::OverrideActive({OptionsMod()});
+    OBL_CHECK(!mod_pack::ChooseWorldOption("m", "nothing", "1", error));
+    OBL_CHECK(!mod_pack::ChooseWorldOption("m", "tier", "huge", error));
+    OBL_CHECK(mod_pack::ChooseWorldOption("m", "cash", "5000", error));
+    OBL_CHECK(mod_pack::ChooseWorldOption("m", "tier", "low", error));
+    mod_pack::OptionValues start = mod_pack::StartWorldOptions();
+    OBL_CHECK_EQ(start["m"]["cash"], 5000);
+    OBL_CHECK_EQ(start["m"]["tier"], 0);
+    OBL_CHECK_EQ(start["m"]["rich"], 0); // not chosen: the default
+
+    mod_pack::BeginLoadWorldOptions({{"m", {{"cash", 40000}, {"tier", 7}}}}); // a save's values stand in; 7 is no tier, so the default
+    start = mod_pack::StartWorldOptions();
+    OBL_CHECK_EQ(start["m"]["cash"], 40000);
+    OBL_CHECK_EQ(start["m"]["tier"], 1);
+    mod_pack::EndLoadWorldOptions();
+    start = mod_pack::StartWorldOptions();
+    OBL_CHECK_EQ(start["m"]["cash"], 5000);
+
+    OBL_CHECK(mod_pack::CheckWorldOptions({{"m", {{"cash", 1}}}}).empty());
+    OBL_CHECK(!mod_pack::CheckWorldOptions({{"m", {{"tier", 3}}}}).empty());
+    OBL_CHECK(!mod_pack::CheckWorldOptions({{"other", {{"cash", 1}}}}).empty());
+    mod_pack::ClearChosenWorldOptions();
+    mod_pack::RestoreActive();
+}
+
 OBL_TEST_CASE("mod_pack.presentation_mod_cannot_ship_object_scripts")
 {
     test::TempPath game("mod-object-script-scope");

@@ -7,6 +7,7 @@
 #include "game/world/world_sections.h"
 
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -35,6 +36,9 @@ struct ReplayHeader {
     float fixedDt = 0.0f;
     int32_t hashSchema = 0; // world-hash schema of the checkpoints (docs/testing/world-hashes.md)
     std::vector<ReplayMod> mods; // the active mods; empty is "no mods" and writes no line
+    // The world options of a scenario start (mod id, option id, script value; formats/mod_pack.h); empty when no active mod declares any
+    // and then no line is written.
+    std::map<std::string, std::map<std::string, int32_t>> modOptions;
     bool operator==(const ReplayHeader&) const = default;
 };
 
