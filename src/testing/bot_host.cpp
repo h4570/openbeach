@@ -442,7 +442,7 @@ bot::WorldView CaptureWorldView(uint32_t tick)
         type.power = def.m_Power;
         type.maxInstances = def.m_MaxInstances;
         type.staffCapacity = def.m_MaxStaff;
-        type.tree = def.m_Tree;
+        type.tree = mutableWorld->BuildingTreeKey(id);
         type.allowed = mutableWorld->BuildingAllowed(id);
         type.lockedByTree = mutableWorld->BuildingLockedByTree(id);
         for (const bot::Building& building : view.buildings) {

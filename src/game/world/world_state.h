@@ -3,8 +3,10 @@
 #include "game/player/player_state.h"
 
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <string>
+#include <type_traits>
 
 // The World's own state as named groups. Field names m_* are the ones used by
 // WriteWorldJson; array lengths come from its array counts. The groups are base structs, so a reader still writes `world.m_gameTime` while
@@ -158,6 +160,7 @@ struct Scenario {
     uint8_t m_loadingSave; // set while a save loads (the constructor clears it at its end); the script's commands are silenced meanwhile
     int m_numValidBuildings;
     int m_validBuildingIDs[0x80];
+    bool m_buildTreeNone = false; // scenario.json `build_tree: "none"`
     uint8_t m_breakDownsAllowed;
     uint8_t m_allowLitter;
     int m_scriptState; // the last MT_STATECHANGE the world received (world::ReceiveMessage), the script state it entered
@@ -168,6 +171,9 @@ struct Scenario {
     uint32_t m_objectiveStatus[4];
     int m_unbuiltAfterStartup;
 };
+
+// Tests fill the plain groups byte by byte (tests/unit/dirty_world.h), so they must not own memory.
+static_assert(std::is_trivially_copyable_v<Scenario>);
 
 // The PIS texts: text-table keys from the scenario, looked up by the GUI; never saved.
 struct Texts {
@@ -181,6 +187,8 @@ struct Texts {
     uint32_t m_numObjectives; // PIS SCENARIO_OBJ_NUMBER; at most 4 texts are kept
     std::string m_objectiveText[4]; // PIS SCENARIO_OBJ_<n>
     std::string m_scenarioTitle;
+    // scenario.json `build_tree` per-building requires overrides; it owns memory, so it lives here and not in the plain Scenario group
+    std::map<std::string, std::string> m_buildTreeOverrides;
 };
 
 struct CircuitPoint {
@@ -270,6 +278,7 @@ struct World : Subsystems, Clock, Scenario, Texts, Boats, Power, Counters, Finan
     int CountFinishedBuildings(int id);
     bool BuildingAllowed(int id);
     bool BuildingLockedByTree(int id);
+    const char* BuildingTreeKey(int id) const;
     uint32_t AdjacentBuilding(uint32_t id, uint32_t forward);
     uint32_t AdjacentStaff(uint32_t id, int type, uint32_t forward);
     uint32_t CircuitPointCount(int circuit);

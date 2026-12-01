@@ -169,6 +169,33 @@ OBL_TEST_CASE("world_snapshot_model.object_params_enter_the_hash_only_when_prese
     world->m_worldScriptHost.release();
 }
 
+OBL_TEST_CASE("world_snapshot_model.set_variables_enter_the_hash_only_when_present")
+{
+    auto world = std::make_unique<world_data::World>();
+    HostEnv env;
+    obl::world_script_host::WorldScriptHost host(env);
+    world->m_worldScriptHost.reset(&host);
+    WorldSnapshot without;
+    ws::EmitWorldFields(without, *world, 2);
+    OBL_CHECK(without.Text().find("SetVariables") == std::string::npos);
+
+    host.SetSetVar("reputation", 42);
+    host.SetSetVar("choice", 7);
+    WorldSnapshot with;
+    ws::EmitWorldFields(with, *world, 2);
+    const std::string text = with.Text();
+    OBL_CHECK(text.find("SetVariables") != std::string::npos);
+    // Ordered container: "choice" always precedes "reputation".
+    OBL_CHECK(text.find("63686f696365") < text.find("72657075746174696f6e"));
+    OBL_CHECK(text != without.Text());
+
+    host.SetVars().clear();
+    WorldSnapshot cleared;
+    ws::EmitWorldFields(cleared, *world, 2);
+    OBL_CHECK_EQ(cleared.Text(), without.Text());
+    world->m_worldScriptHost.release();
+}
+
 OBL_TEST_CASE("world_snapshot_model.first_difference")
 {
     OBL_CHECK_EQ(WorldSnapshot::FirstDifference("h\na\n", "h\na\n", "model", "save"), std::string());

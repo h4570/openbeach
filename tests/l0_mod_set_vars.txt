@@ -1,0 +1,40 @@
+# Set variables (SetVar.<name>): a value written in the first scenario of a set is carried through progress.json into the
+# second scenario, survives a save and reload, and preserves its value in the reloaded world.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_build_tree_set_vars
+# @expect-log set-var-report set=l0_build_tree_set_vars count=2 choice=7 reputation=49
+# @timeout 180
+seed 1
+fixed-dt 0.02
+
+# 1. First scenario writes SetVar.reputation=42 and SetVar.choice=7, then completes and commits them to progress.json.
+boot-gameplay scenario l0_build_tree_set_vars_one
+await gameplay
+step 2
+set-var-report
+expect-last count 2
+expect-last choice 7
+expect-last reputation 42
+
+# 2. Second scenario reads SetVar.reputation == 42 (setting PlayerCash to 25000) and adds SetVar.choice (42 + 7 = 49).
+boot-gameplay scenario l0_build_tree_set_vars_two
+await frames 2
+await gameplay
+step 2
+expect cash 25000
+set-var-report
+expect-last count 2
+expect-last choice 7
+expect-last reputation 49
+
+# 3. Save and reload the second scenario: set variables and cash survive the round trip.
+save-obl testlogs/l0_mod_set_vars.obl.save
+load-obl-save testlogs/l0_mod_set_vars.obl.save
+await world-loaded
+step 2
+expect cash 25000
+set-var-report
+expect-last count 2
+expect-last choice 7
+expect-last reputation 49
+quit

@@ -1,0 +1,51 @@
+# Per-scenario build_tree: a mod sandbox with build_tree "none" builds a locked building without its prerequisite,
+# an object override swaps and drops per-building prerequisites, and the L0 campaign still requires REP.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_build_tree_set_vars
+# @timeout 180
+seed 1
+fixed-dt 0.02
+
+# 1. Sandbox with build_tree: "none" (no REP on the map): KIOSK builds without REP.
+boot-gameplay scenario l0_build_tree_set_vars_free
+await gameplay
+step 2
+command place-building key=KIOSK x=62 y=60 dir=0
+step 2
+command-report
+expect-last applied 1
+expect-last rejected 0
+object-find building KIOSK
+expect-last count 1
+
+# 2. Sandbox with build_tree overrides {"loo": "none", "kiosk": "loo"} (no REP on the map):
+#    KIOSK is locked until LOO exists, HUT still requires REP, LOO builds immediately.
+boot-gameplay scenario l0_build_tree_set_vars_custom
+await frames 2
+await gameplay
+step 2
+command place-building key=KIOSK x=62 y=60 dir=0
+command place-building key=HUT x=62 y=60 dir=0
+command place-building key=LOO x=59 y=63 dir=0
+step 2
+command-report
+expect-last applied 2
+expect-last rejected 2
+object-find building LOO
+expect-last count 1
+
+# 3. L0 campaign s1 still uses the catalog build tree: demolishing REP locks KIOSK.
+boot-gameplay scenario s1
+await frames 2
+await gameplay
+step 2
+object-find building REP
+log rep rep=$id
+command demolish object=$rep
+step 2
+command place-building key=KIOSK x=59 y=63 dir=0
+step 2
+command-report
+expect-last applied 3
+expect-last rejected 3
+quit

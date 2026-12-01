@@ -393,6 +393,13 @@
             }
           }
         },
+        "set_variables": {
+          "description": "Scenario-set variables (SetVar.<name>) carried across a scenario set. Absent when empty.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/i32"
+          }
+        },
         "object_params": {
           "description": "Mod parameters (object_params in mod.json) of objects that differ from the parameter's default. Absent when no object holds one.",
           "type": "array",

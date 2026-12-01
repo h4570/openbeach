@@ -21,13 +21,16 @@ class ScenarioProgress {
 public:
     using Registry = scenario_load::ScenarioRegistry;
     using Ref = scenario_load::ScenarioRef;
+    using SetVarMap = std::map<std::string, int32_t>;
+    using SetVarTable = progress_file::SetVarTable;
 
-    // Every entry locked, then `initial` unlocked and `always` always available (menu slots). Also clears extra entries.
+    // Every entry locked, then `initial` unlocked and `always` always available (menu slots). Also clears extra entries and set variables.
     void Reset(std::span<const int32_t> initial, std::span<const int32_t> always)
     {
         int32_t selected = 0;
         game_core::Reset(m_slots, selected, initial, always);
         m_extra.clear();
+        m_setVars.clear();
     }
 
     void ApplyAlwaysAvailable(std::span<const int32_t> slots)
@@ -85,13 +88,29 @@ public:
             if (entry.IsExtra()) m_extra[entry.id] = sandbox ? 8 : 2;
     }
 
-    std::string ToJson() const { return progress_file::ToJson(m_slots, m_extra); }
+    const SetVarMap& SetVars(const std::string& setId) const
+    {
+        static const SetVarMap kEmpty;
+        const auto it = m_setVars.find(setId);
+        return it == m_setVars.end() ? kEmpty : it->second;
+    }
+    void SetSetVars(const std::string& setId, const SetVarMap& vars)
+    {
+        if (vars.empty())
+            m_setVars.erase(setId);
+        else
+            m_setVars[setId] = vars;
+    }
+    const SetVarTable& AllSetVars() const { return m_setVars; }
+
+    std::string ToJson() const { return progress_file::ToJson(m_slots, m_extra, m_setVars); }
     // False (progress untouched) for a document or seed file that does not parse.
-    bool FromJson(std::string_view text) { return progress_file::FromJson(text, m_slots, &m_extra); }
+    bool FromJson(std::string_view text) { return progress_file::FromJson(text, m_slots, &m_extra, &m_setVars); }
     bool FromSeedFile(std::string_view bytes)
     {
         if (!progress_file::FromSeedFile(bytes, m_slots)) return false;
         m_extra.clear();
+        m_setVars.clear();
         return true;
     }
 
@@ -138,6 +157,7 @@ private:
 
     int32_t m_slots[game_core::kSlots] = {};
     std::map<std::string, int32_t> m_extra;
+    SetVarTable m_setVars;
 };
 
 } // namespace obl::scenario_progress

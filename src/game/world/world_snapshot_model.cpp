@@ -58,6 +58,13 @@ void EmitWorldFields(WorldSnapshot& s, const world::World& w, uint32_t scriptSta
             }
         }
     }
+    if (w.m_worldScriptHost && !w.m_worldScriptHost->SetVars().empty()) {
+        s.Class("SetVariables");
+        for (const auto& [name, value] : w.m_worldScriptHost->SetVars()) {
+            s.String("key", name.c_str());
+            s.Int("val", value);
+        }
+    }
     if (w.m_worldScriptHost && !w.m_worldScriptHost->ObjectParams().empty()) {
         // Only a world whose mods gave an object a non-default parameter emits the class, so other worlds hash as before.
         s.Class("ObjectParams");

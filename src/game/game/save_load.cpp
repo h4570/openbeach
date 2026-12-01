@@ -419,6 +419,11 @@ bool WriteDocument(
             if (!shared.empty()) document["world"]["mod_variables"] = std::move(shared);
         }
     }
+    if (live.m_worldScriptHost && !live.m_worldScriptHost->SetVars().empty()) {
+        nlohmann::ordered_json setVars = nlohmann::ordered_json::object();
+        for (const auto& [name, value] : live.m_worldScriptHost->SetVars()) setVars[name] = value;
+        document["world"]["set_variables"] = std::move(setVars);
+    }
     if (live.m_worldScriptHost && !live.m_worldScriptHost->ObjectParams().empty()) {
         // Mod parameters of objects (docs/modding/reference/object-scripts.md#object-parameters); only non-default values, so a world
         // without them writes no key.
@@ -714,6 +719,11 @@ uint32_t ReadWorld(obl::world::World& world)
         }
     }
     if (world.m_worldScriptHost) {
+        world.m_worldScriptHost->SetVars().clear();
+        if (const auto setVarsIt = worldJson.find("set_variables"); setVarsIt != worldJson.end() && setVarsIt->is_object()) {
+            for (const auto& [name, value] : setVarsIt->items())
+                if (value.is_number_integer()) world.m_worldScriptHost->SetSetVar(name, value.get<int32_t>());
+        }
         world.m_worldScriptHost->ClearObjectParams();
         if (const auto it = worldJson.find("object_params"); it != worldJson.end() && it->is_array()) {
             for (const nlohmann::json& entry : *it) {

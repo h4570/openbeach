@@ -45,6 +45,7 @@
 #include "core/log.h"
 #include "core/frame_profiler.h"
 #include "game/game/progress_file.h"
+#include "game/world/world_script_host.h"
 #include "game/ui/sound_types.h"
 #include "game/game/game_parameters.h"
 #include "game/game/game_states.h"
@@ -113,6 +114,11 @@ struct ProgressEnv {
             std::fwrite(text.data(), 1, text.size(), file);
             std::fclose(file);
         }
+    }
+    void CommitSetVars(scenario_progress::ScenarioProgress& progress, const std::string& setId) const
+    {
+        if (const auto* world = GetWorld(); world && world->m_worldScriptHost && world->m_worldScriptHost->ScenarioSetId() == setId)
+            progress.SetSetVars(setId, world->m_worldScriptHost->SetVars());
     }
 };
 void Reset(Game* game)

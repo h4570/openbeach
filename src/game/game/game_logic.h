@@ -53,8 +53,13 @@ template<class Env> void SaveProgress(const game::Game& game, Env& env)
 template<class Env> void CompleteScenario(game::Game& game, Env& env)
 {
     const auto count = static_cast<int32_t>(Campaign(env).campaign.size());
-    if (const auto* entry = game.m_scenarioRegistry.Find(game.m_selectedScenario); entry && !entry->IsSandbox())
+    if (const auto* entry = game.m_scenarioRegistry.Find(game.m_selectedScenario); entry && !entry->IsSandbox()) {
         game.m_scenarioProgress.Complete(game.m_scenarioRegistry, game.m_selectedScenario, count);
+        if (const auto* set = game.m_scenarioRegistry.FindSet(entry->setIndex)) {
+            if constexpr (requires { env.CommitSetVars(game.m_scenarioProgress, set->id); })
+                env.CommitSetVars(game.m_scenarioProgress, set->id);
+        }
+    }
     SaveProgress(game, env);
 }
 

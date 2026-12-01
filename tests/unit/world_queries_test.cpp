@@ -364,3 +364,48 @@ OBL_TEST_CASE("world_queries.locked_none_tree_and_existing_single_instance")
     OBL_CHECK(!world_queries::IsBuildingLockedByTree(f.world, 9, f)); // The single-instance exit comes first.
     OBL_CHECK_EQ(f.buildCalls + f.demolishCalls, 0);
 }
+
+OBL_TEST_CASE("world_queries.build_tree_none_and_overrides")
+{
+    TreeFixture f;
+    // Catalog requires KIOSK (absent): locked and disallowed.
+    OBL_CHECK(!world_queries::IsBuildingAllowed(f.world, 9, f));
+    OBL_CHECK(world_queries::IsBuildingLockedByTree(f.world, 9, f));
+
+    // Scenario build_tree: "none" drops prerequisites for every building in the scenario.
+    f.world.m_buildTreeNone = true;
+    OBL_CHECK(world_queries::IsBuildingAllowed(f.world, 9, f));
+    OBL_CHECK(!world_queries::IsBuildingLockedByTree(f.world, 9, f));
+    OBL_CHECK_EQ(std::string(world_queries::EffectiveTreeRequirement(f.world, *f.def).prerequisite), std::string("none"));
+    // Single-instance and scenario-membership gates still hold.
+    f.def->m_MaxInstances = 1;
+    std::strcpy(f.buildings[0].m_Name, "BAR");
+    OBL_CHECK(!world_queries::IsBuildingAllowed(f.world, 9, f));
+    OBL_CHECK(!world_queries::IsBuildingLockedByTree(f.world, 9, f));
+    f.def->m_MaxInstances = 0;
+    std::strcpy(f.buildings[0].m_Name, "#");
+
+    // Scenario build_tree per-building overrides: "none" unlocks BAR, another key swaps its prerequisite.
+    f.world.m_buildTreeNone = false;
+    f.world.m_buildTreeOverrides["bar"] = "none";
+    OBL_CHECK(world_queries::IsBuildingAllowed(f.world, 9, f));
+    OBL_CHECK(!world_queries::IsBuildingLockedByTree(f.world, 9, f));
+
+    f.world.m_buildTreeOverrides["bar"] = "loo";
+    std::strcpy(f.buildings[0].m_Name, "KIOSK"); // Catalog predecessor is ignored when overridden.
+    OBL_CHECK(!world_queries::IsBuildingAllowed(f.world, 9, f));
+    OBL_CHECK(world_queries::IsBuildingLockedByTree(f.world, 9, f));
+    OBL_CHECK_EQ(std::string(world_queries::EffectiveTreeRequirement(f.world, *f.def).prerequisite), std::string("loo"));
+    std::strcpy(f.buildings[3].m_Name, "LOO");
+    OBL_CHECK(world_queries::IsBuildingAllowed(f.world, 9, f));
+    OBL_CHECK(!world_queries::IsBuildingLockedByTree(f.world, 9, f));
+
+    // Unlisted building falls back to catalog requires.
+    f.world.m_buildTreeOverrides.clear();
+    f.world.m_buildTreeOverrides["other"] = "none";
+    OBL_CHECK(world_queries::IsBuildingAllowed(f.world, 9, f)); // KIOSK is at buildings[0]
+    OBL_CHECK(!world_queries::IsBuildingLockedByTree(f.world, 9, f));
+    std::strcpy(f.buildings[0].m_Name, "#");
+    OBL_CHECK(!world_queries::IsBuildingAllowed(f.world, 9, f));
+    OBL_CHECK(world_queries::IsBuildingLockedByTree(f.world, 9, f));
+}

@@ -1,5 +1,6 @@
 #include "app/init.h"
 
+#include "core/ascii_case.h"
 #include "core/config.h"
 #include "core/json_schema.h"
 #include "core/log.h"
@@ -236,10 +237,17 @@ void CheckScenario(const fs::path& pack, const fs::path& logical, const tables::
         return;
     }
     const auto prefix = pack_path::Resolve(pack, logical).string() + ": ";
+    const auto hasBuilding = [&](const std::string& key) {
+        return std::any_of(
+                params.m_buildings.begin(), params.m_buildings.end(), [&](const auto& row) { return ascii::EqualsNoCase(row.m_key, key); });
+    };
     for (const auto& building : scenario.buildings)
-        if (catalogLoaded &&
-                std::none_of(params.m_buildings.begin(), params.m_buildings.end(), [&](const auto& row) { return row.m_key == building; }))
-            errors.push_back(prefix + "missing building reference " + building);
+        if (catalogLoaded && !hasBuilding(building)) errors.push_back(prefix + "missing building reference " + building);
+    for (const auto& [building, req] : scenario.buildTree.overrides) {
+        if (catalogLoaded && !hasBuilding(building)) errors.push_back(prefix + "build_tree: missing building reference " + building);
+        if (catalogLoaded && !ascii::EqualsNoCase(req, "none") && !hasBuilding(req))
+            errors.push_back(prefix + "build_tree: missing prerequisite building " + req);
+    }
     const auto checkText = [&](const std::string& key) {
         if (!key.empty() && !text.contains(Lower(key))) errors.push_back(prefix + "missing text key " + key);
     };

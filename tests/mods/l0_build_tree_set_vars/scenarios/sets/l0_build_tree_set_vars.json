@@ -1,0 +1,18 @@
+{
+  "format": "obl.scenario_set",
+  "version": 1,
+  "id": "l0_build_tree_set_vars",
+  "title": "L0_TITLE",
+  "description": "L0_DESC",
+  "scenarios": [
+    { "scenario": "l0_build_tree_set_vars_one" },
+    { "scenario": "l0_build_tree_set_vars_two" }
+  ],
+  "unlock": "sequential",
+  "initially_available": ["l0_build_tree_set_vars_one"],
+  "sandboxes": [
+    { "scenario": "l0_build_tree_set_vars_free" },
+    { "scenario": "l0_build_tree_set_vars_custom" }
+  ],
+  "sandbox_unlock": "all"
+}

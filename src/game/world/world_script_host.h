@@ -117,6 +117,20 @@ public:
     const SharedModVarMap& SharedModVars() const { return m_sharedModVars; }
     SharedModVarMap& SharedModVars() { return m_sharedModVars; }
 
+    // Scenario-set variables (`SetVar.<name>`), carried across a scenario set in progress.json and saves.
+    // Empty when the scenario does not belong to a set or no variable has been written.
+    using SetVarMap = std::map<std::string, int32_t>;
+    const std::string& ScenarioSetId() const { return m_scenarioSetId; }
+    void SetScenarioSetId(std::string setId) { m_scenarioSetId = std::move(setId); }
+    int32_t GetSetVar(const std::string& name) const
+    {
+        const auto it = m_setVars.find(name);
+        return it == m_setVars.end() ? 0 : it->second;
+    }
+    void SetSetVar(const std::string& name, int32_t value) { m_setVars[name] = value; }
+    const SetVarMap& SetVars() const { return m_setVars; }
+    SetVarMap& SetVars() { return m_setVars; }
+
     // The world options chosen at the new game (`ModOption.<id>`), mod id then option id; fixed for the life of the world and recorded in the
     // save header. Empty when no active world mod declares options.
     using ModOptionMap = std::map<std::string, std::map<std::string, int32_t>>;
@@ -188,6 +202,8 @@ private:
     std::unique_ptr<world_script::WorldScript> m_worldScript;
     std::vector<world_script::ModWorldScript> m_modWorldScripts;
     SharedModVarMap m_sharedModVars;
+    std::string m_scenarioSetId;
+    SetVarMap m_setVars;
     ModOptionMap m_modOptions;
     ObjectParamMap m_objectParams;
 };

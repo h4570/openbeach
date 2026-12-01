@@ -273,7 +273,12 @@ void BuildDescription(const Env& env, Output& out)
 void BuildTree(const Env& env, Output& out)
 {
     const int selected = env.SelectedBuilding();
-    const char* parent = env.BuildingKey(env.BuildingIdByKey(env.BuildingTreeKey(selected)));
+    const char* treeKey = env.BuildingTreeKey(selected);
+    if (!treeKey || !*treeKey || ascii::EqualsNoCase(treeKey, "none")) {
+        out.text[0] = u'\0';
+        return;
+    }
+    const char* parent = env.BuildingKey(env.BuildingIdByKey(treeKey));
     if (!env.BuildingAllowed(selected) || !env.HasIdleBuilding(parent)) out.color = kNegativeColor;
     LookedUp(env, out, "BUILD_SNAME_%s", parent);
 }
