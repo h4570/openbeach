@@ -152,22 +152,22 @@ ui::DisplaySize AndroidScreenSize()
     jobject activity = static_cast<jobject>(SDL_GetAndroidActivity());
     if (!env || !activity) return {};
     // A failed lookup leaves a Java exception pending; clear it and report the size as unknown.
-    auto unknown = [&] {
+    auto noSize = [&] {
         env->ExceptionClear();
         return ui::DisplaySize{0, 0};
     };
     jmethodID getResources = env->GetMethodID(env->GetObjectClass(activity), "getResources", "()Landroid/content/res/Resources;");
-    if (!getResources) return unknown();
+    if (!getResources) return noSize();
     jobject resources = env->CallObjectMethod(activity, getResources);
-    if (!resources) return unknown();
+    if (!resources) return noSize();
     jmethodID getMetrics = env->GetMethodID(env->GetObjectClass(resources), "getDisplayMetrics", "()Landroid/util/DisplayMetrics;");
-    if (!getMetrics) return unknown();
+    if (!getMetrics) return noSize();
     jobject metrics = env->CallObjectMethod(resources, getMetrics);
-    if (!metrics) return unknown();
+    if (!metrics) return noSize();
     jclass metricsClass = env->GetObjectClass(metrics);
     jfieldID widthField = env->GetFieldID(metricsClass, "widthPixels", "I");
     jfieldID heightField = env->GetFieldID(metricsClass, "heightPixels", "I");
-    if (!widthField || !heightField) return unknown();
+    if (!widthField || !heightField) return noSize();
     return {static_cast<int>(env->GetIntField(metrics, widthField)), static_cast<int>(env->GetIntField(metrics, heightField))};
 }
 

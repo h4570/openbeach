@@ -932,9 +932,9 @@ OBL_TEST_CASE("script_runtime.bad_overlay_input_and_gui_arguments_are_errors")
     fails("obl.overlay.image(0, 0, '../mod.json')", "an image is a file name");
     fails("obl.input.click(0, 0, 'middle')", "\"left\" or \"right\"");
     fails("obl.input.click(1e9, 0)", "out of range");
-    fails("obl.input.key_down('NOT_A_KEY')", "unknown key name");
-    fails("obl.input.key_up('Space\\0suffix')", "unknown key name");
-    fails("obl.input.key_press('place.rotate')", "unknown key name");
+    fails("obl.input.key_down('NOT_A_KEY')", "key name not recognized");
+    fails("obl.input.key_up('Space\\0suffix')", "key name not recognized");
+    fails("obl.input.key_press('place.rotate')", "key name not recognized");
     fails("obl.input.key_press(1)", "string expected");
     OBL_CHECK(host.inputs.empty());
     OBL_CHECK(!host.releasedKeys.empty() && host.releasedKeys.back() == "bad");

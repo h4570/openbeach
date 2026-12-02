@@ -368,7 +368,7 @@ template<SyntheticInput::Kind Kind> int ApiInputKey(lua_State* L)
     luaL_checktype(L, 1, LUA_TSTRING);
     const char* name = luaL_checklstring(L, 1, &size);
     const uint8_t key = input::FindKey(std::string_view(name, size));
-    if (!key) return luaL_argerror(L, 1, "unknown key name");
+    if (!key) return luaL_argerror(L, 1, "key name not recognized");
     const auto& mod = Of(L);
     SyntheticInput synthetic;
     synthetic.kind = Kind;
