@@ -42,6 +42,25 @@ OBL_TEST_CASE("renderer: PackColor keeps 5/5/5 or 5/6/5 bits and lets values abo
     OBL_CHECK_EQ(PackColor(true, 0x100, 0, 0), 0x0000);
 }
 
+OBL_TEST_CASE("renderer: DrawRgbBitmap clips RGB pictures to their source bounds")
+{
+    const uint8_t rgb[] = {255, 0, 0, 0, 255, 0};
+    uint32_t scene[] = {0x1234001f, 0x1234001f, 0x1234001f};
+    DrawRgbBitmap(scene, rgb, 3, {2, 1, 2, 1, 3, 1, 0, 1, 0, 2, 1}, true);
+    OBL_CHECK_EQ(scene[0], 0x1234001fu);
+    OBL_CHECK_EQ(scene[1], 0x123403e0u);
+    OBL_CHECK_EQ(scene[2], 0x1234001fu);
+}
+
+OBL_TEST_CASE("renderer: DrawRgbBitmap scales and composites RGBA pictures")
+{
+    const uint8_t rgba[] = {0, 0, 0, 255, 0, 255, 0, 128, 0, 0, 0, 255, 255, 255, 255, 0};
+    uint32_t scene[] = {0x1234001f, 0x1234001f};
+    DrawRgbBitmap(scene, rgba, 4, {4, 1, 2, 1, 2, 0, 0, 0, 0, 2, 1}, false);
+    OBL_CHECK_EQ(scene[0], 0x1234040fu);
+    OBL_CHECK_EQ(scene[1], 0x1234001fu);
+}
+
 OBL_TEST_CASE("renderer: ZoomScale follows the zoom level and ignores others")
 {
     float scale = 7;

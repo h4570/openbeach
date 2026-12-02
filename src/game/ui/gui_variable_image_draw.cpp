@@ -215,16 +215,6 @@ private:
     }
 };
 
-uint16_t BlendPicturePixel(uint16_t background, const uint8_t* rgb, unsigned alpha, bool rgb555)
-{
-    const auto blend = [alpha](unsigned foreground, unsigned back) { return (foreground * alpha + back * (255 - alpha)) / 255; };
-    const unsigned red = ((background >> (rgb555 ? 10 : 11)) & 31) * 255 / 31;
-    const unsigned greenMax = rgb555 ? 31 : 63;
-    const unsigned green = ((background >> 5) & greenMax) * 255 / greenMax;
-    const unsigned blue = (background & 31) * 255 / 31;
-    return renderer_ops::PackColor(rgb555, blend(rgb[0], red), blend(rgb[1], green), blend(rgb[2], blue));
-}
-
 template<class Pixel>
 void DrawPicturePixels(const image::Image& image, Pixel* target, int pitch, int width, int height, int x, int y,
         const screen::Rect& sourceRect, bool rgb555)
@@ -244,7 +234,7 @@ void DrawPicturePixels(const image::Image& image, Pixel* target, int pitch, int 
             const unsigned alpha = channels == 4 ? source[3] : 255;
             if (alpha == 0) continue;
             const uint16_t color = alpha == 255 ? renderer_ops::PackColor(rgb555, rgb[0], rgb[1], rgb[2])
-                                                : BlendPicturePixel(static_cast<uint16_t>(*dest), rgb, alpha, rgb555);
+                                                : renderer_ops::BlendPicturePixel(static_cast<uint16_t>(*dest), rgb, alpha, rgb555);
             if constexpr (sizeof(Pixel) == sizeof(uint32_t))
                 *dest = (*dest & 0xffff0000u) | color;
             else

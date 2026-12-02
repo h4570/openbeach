@@ -1,0 +1,9 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_picture_rgb",
+  "title": "L0 RGB screen picture test mod",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "presentation"
+}

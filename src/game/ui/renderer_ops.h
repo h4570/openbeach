@@ -18,6 +18,12 @@ using screen::Rect;
 // masked, not shifted down first, so a value above 255 leaks into the neighbouring channel as in the game).
 uint16_t PackColor(bool rgb555, uint32_t r, uint32_t g, uint32_t b);
 
+// Composite a straight-alpha picture pixel over the 16-bit scene colour.
+uint16_t BlendPicturePixel(uint16_t background, const uint8_t* rgb, unsigned alpha, bool rgb555);
+
+// Draw an RGB or RGBA screen picture into the scene, preserving its depth words. The rectangle is clipped to the scene.
+void DrawRgbBitmap(uint32_t* dst, const uint8_t* src, int channels, blit::ScaledBitmapRect rect, bool rgb555);
+
 // ui::renderer::SetZoomLevel: level 0 zooms in (scale 2), 1 is normal, 2 zooms out (0.5). Any other level leaves the scale alone.
 // Returns false when the scale is not written.
 bool ZoomScale(int level, float& scale);

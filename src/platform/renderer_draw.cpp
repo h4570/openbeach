@@ -95,6 +95,15 @@ void Image(Renderer* r, const int* position, const int* rect, const RendererImag
     if (!obl::ui::renderer::ClipRect(r, &x, &y, &l, &t, &right, &bottom)) return;
     const int width = right - l, height = bottom - t;
 
+    if (mode == 0 && !(flags & 1) && (image->m_bpp == 24 || image->m_bpp == 32)) {
+        renderer_ops::DrawRgbBitmap(r->m_workBuffer, image->m_pixels, image->m_bytesPerPixel,
+                {image->m_width, image->m_height, scaled ? reqW : image->m_width, scaled ? reqH : image->m_height, r->m_width, l, t, x, y,
+                        width, height},
+                r->m_rgb555 != 0);
+        g_opaque.Count();
+        return;
+    }
+
     if (scaled) {
         if (mode == 0) {
             if (!(flags & 1)) {
