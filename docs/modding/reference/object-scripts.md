@@ -72,7 +72,7 @@ The engine's fixed list of `Function <name>;` targets (matched ignoring ASCII ca
 - **Cleaner:** `FindLitter`, `FindBinToClean`, `FindToiletToClean`, `FindUrgentClean`, `RemoveLitter`, `GoToBinFront`, `FaceBin`, `CleanBin`, `CleanToilet`, `ResetIdle`, `FaceLitter`, `FindWanderPos`, `DidNotClean`, `StartedCleaning`, `IdleThought`, `DirectedThought`, `StrollThought`, `CleanToiletTime`, `FindBestScoredJob`
 - **Security:** `FindMisdemeanour`, `IncNumSeriousFines`, `IncNumMinorFines`, `IncNumJailed`, `IncNumCautioned`, `GoToFineOffsetAtHut`, `SetFacingDir`, `ChooseAction`, `SendDetainTickerMsg`, `Move2Hotel`
 - **Lifeguard:** `Move2Tower`, `FindBeachPoint`, `FnMove2SeaEntry`, `Move2SeaEntryPoint`, `SearchForGuests`, `PullGuest`, `FaceLadder`, `FindBeach`, `GuestDrowned`, `GuestSaved`, `IsInMyArea`, `OffsetAfterRescue`, `SetGuestInvisible`, `SetGuestVisible`, `CheckGuestStillAlive`
-- **Mod characters (mod scripts only):** `FindNearestBuilding`, `FindNearestCommodity`, `WalkToObject`, `ChangeGuestsHappiness`, `ChangeGuestsDesire`, `PayMoney`, `ChargeMoney`, `CreateObject`, `RemoveObject`, `SendToNearby`, `GetGuestDesire`, `EndBuildingUse`, `EndGuestTakeover`, `GetObjectParam`, `SetObjectParam`, `FollowObject`, `GroupLeader`, `GroupSize`, `GroupMember`, `SendToGroup` (details in the sections below)
+- **Mod characters (mod scripts only):** `FindNearestBuilding`, `FindNearestCommodity`, `WalkToObject`, `ChangeGuestsHappiness`, `ChangeGuestsDesire`, `PayMoney`, `ChargeMoney`, `CreateObject`, `RemoveObject`, `SendToNearby`, `GetGuestDesire`, `EndBuildingUse`, `EndGuestTakeover`, `GetObjectParam`, `SetObjectParam`, `FollowObject`, `GroupLeader`, `GroupSize`, `GroupMember`, `SendToGroup`, `PlayEffect` (details in the sections below)
 - **Mechanic & rep & shared staff:** `FindJob`, `LookForBetterJob`, `LookWatering`, `DidNotRepair`, `FinishedRepairs`, `Repairing`, `GetWateringPos`, `FacePlant`, `MoveToNextBuilding`, `LookForGuests`, `ArrivedAtGuest`, `AddToBoostTotal`, `PatrollingThought`, `AddOpinionData`, `DecIdleTime`, `ResetDirectingStaff`, `SendToJob`, `StartShift`, `EndShift`, `DrawAttention`, `GotAttention`, `ForgetAttention`
 
 ## Values
@@ -132,6 +132,7 @@ End
 | GroupSize | none | live member count | Experimental: returns the number of live members in the caller's guest group (`0` for solo guests). |
 | GroupMember | Arg1: 0-based index | member object id, or NO_OBJECT | Experimental: returns the `Arg1`-th live member of the caller's guest group in join order (`0` is the first leader), or `NO_OBJECT` when out of range or solo. |
 | SendToGroup | Arg1: message, Arg2: data, Arg3: flags (optional) | members reached | Experimental: sends the message from the caller to every other live member of its guest group. |
+| PlayEffect | Arg1: sprite (text), Arg2: game minutes | none | Experimental: a [sprite effect](disasters.md#effects-in-the-world) on the caller. |
 
 Waiting is not a function: send a message to yourself with `Time`, or use `ChangeState ... Time`. Walking to a fixed point stays `Message MT_MOVE2POINT Me <tile x> <tile y>`.
 

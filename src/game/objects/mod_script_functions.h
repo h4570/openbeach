@@ -25,7 +25,7 @@ constexpr int32_t kFindNearestBuilding = 1000, kFindNearestCommodity = 1001, kWa
                   kChangeGuestsDesire = 1004, kPayMoney = 1005, kChargeMoney = 1006, kCreateObject = 1007, kRemoveObject = 1008,
                   kSendToNearby = 1009, kGetGuestDesire = 1010, kEndBuildingUse = 1011, kEndGuestTakeover = 1012, kGetObjectParam = 1013,
                   kSetObjectParam = 1014, kFollowObject = 1015, kGroupLeader = 1016, kGroupSize = 1017, kGroupMember = 1018,
-                  kSendToGroup = 1019, kLastFunction = 1019;
+                  kSendToGroup = 1019, kPlayEffect = 1020, kLastFunction = 1020;
 
 // The limits a script cannot pass.
 constexpr int kMaxRadius = 16; // tiles

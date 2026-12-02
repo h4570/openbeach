@@ -1,0 +1,67 @@
+#obl-script 1 world
+// A mod disaster: jellyfish come into the sea, swimmers lose happiness, and the water is tinted while they stay.
+State STATE_WORLD_STARTUP
+	OnEntry
+		Disaster jellyfish Day 0 Time 9.5;
+		ChangeState STATE_SEA;
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End
+
+State STATE_SEA
+	OnEntry
+	End
+	OnUpdate
+	End
+	OnEvent ModAction swimmers
+		// One guest in the sea west of the island and one on land.
+		Set Arg1 "jf_swimmer";
+		Set Arg2 49;
+		Set Arg3 64;
+		Function CreateObject;
+		Set ModVar.wet Result;
+		Set Arg1 "jf_swimmer";
+		Set Arg2 62;
+		Set Arg3 62;
+		Function CreateObject;
+		Set ModVar.dry Result;
+		Function SelectGuests;
+		Set Arg1 1;
+		Function ChangeGuestsHappiness;
+	End
+	OnEvent DisasterStarted jellyfish
+		Add ModVar.started 1;
+		Function SelectGuestsInWater;
+		Set Arg1 0;
+		Minus Arg1 0.5;
+		Function ChangeGuestsHappiness;
+		Set ModVar.stung Result;
+		Set Arg1 "l0_wind_marker";
+		Set Arg2 49;
+		Set Arg3 62;
+		Set Arg4 40;
+		Function PlayEffect;
+		Set Arg3 66;
+		Function PlayEffect;
+		Set Arg1 "l0_wind_marker";
+		Set Arg2 ModVar.wet;
+		Set Arg3 40;
+		Function PlayEffectOn;
+		Set Arg1 "8030c0";
+		Set Arg2 0.25;
+		Set Arg3 40;
+		Function TintScreen;
+		Set Arg1 "ffffff";
+		Set Arg2 0.5;
+		Set Arg3 2;
+		Function FlashScreen;
+	End
+	OnEvent DisasterFinished jellyfish
+		Add ModVar.finished 1;
+	End
+	OnExit
+	End
+End

@@ -1,0 +1,9 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "JF_SWIMMER": "Swimmer",
+    "JF_NAME": "Jellyfish",
+    "JF_WARNING": "Jellyfish in the sea! Swimmers are unhappy."
+  }
+}

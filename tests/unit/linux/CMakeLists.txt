@@ -190,6 +190,7 @@ list(REMOVE_ITEM COMMON_SOURCES
     ${REPO}/src/game/world/world_control.cpp
     ${REPO}/src/game/world/world_script.cpp
     ${REPO}/src/game/world/world_script_effects.cpp
+    ${REPO}/src/game/world/world_effects.cpp
     ${REPO}/src/game/world/object_params.cpp
     ${REPO}/src/game/events/event_manager.cpp)
 # Object runtime; these implementations build into the game hosts.

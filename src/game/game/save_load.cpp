@@ -448,6 +448,15 @@ bool WriteDocument(
     if (live.m_worldScriptHost && live.m_worldScriptHost->ArrivalBonus() != 0)
         document["world"]["arrival_bonus"] = live.m_worldScriptHost->ArrivalBonus();
     if (live.m_nextGroupId > 1) document["world"]["next_group_id"] = live.m_nextGroupId;
+    if (live.m_worldScriptHost && !live.m_worldScriptHost->Effects().empty()) {
+        // Running effects of mod scripts; a world without one writes no key.
+        nlohmann::ordered_json effects = nlohmann::ordered_json::array();
+        for (const world_effects::Effect& effect : live.m_worldScriptHost->Effects())
+            effects.push_back(nlohmann::ordered_json{{"kind", static_cast<int32_t>(effect.kind)}, {"sprite", effect.sprite},
+                    {"object", effect.object}, {"position", {effect.position[0], effect.position[1], effect.position[2]}},
+                    {"color", effect.color}, {"strength", effect.strength}, {"start", effect.start}, {"end", effect.end}});
+        document["world"]["effects"] = std::move(effects);
+    }
     world_save::WritePlayerJson(*live.m_player, document["player"]);
     if (!world_save::WriteMapJson(*live.m_grid, document["map"], error)) return false;
     // The objects in the object manager's save's order (buildings, guests, others).
@@ -760,6 +769,22 @@ uint32_t ReadWorld(obl::world::World& world)
         if (const auto it = worldJson.find("arrival_bonus"); it != worldJson.end() && it->is_number_integer())
             arrivalBonus = std::clamp(it->get<int32_t>(), ferry::kMinArrivalBonus, ferry::kMaxArrivalBonus);
         world.m_worldScriptHost->SetArrivalBonus(arrivalBonus);
+        world.m_worldScriptHost->Effects().clear();
+        if (const auto it = worldJson.find("effects"); it != worldJson.end() && it->is_array()) {
+            // The save schema fixes the shape of the entries.
+            for (const nlohmann::json& entry : *it) {
+                world_effects::Effect effect;
+                effect.kind = static_cast<world_effects::Effect::Kind>(entry.at("kind").get<int32_t>());
+                effect.sprite = entry.at("sprite").get<std::string>();
+                effect.object = entry.at("object").get<int32_t>();
+                for (size_t i = 0; i < 3; ++i) effect.position[i] = entry.at("position").at(i).get<float>();
+                effect.color = entry.at("color").get<uint32_t>();
+                effect.strength = entry.at("strength").get<float>();
+                effect.start = entry.at("start").get<double>();
+                effect.end = entry.at("end").get<double>();
+                world.m_worldScriptHost->Effects().push_back(std::move(effect));
+            }
+        }
     }
     world.m_nextGroupId = 1;
     if (const auto it = worldJson.find("next_group_id"); it != worldJson.end() && it->is_number_integer())

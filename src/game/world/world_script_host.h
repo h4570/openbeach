@@ -1,5 +1,6 @@
 #pragma once
 
+#include "game/world/world_effect.h"
 #include "game/world/world_script_types.h"
 
 #include <cstdint>
@@ -197,6 +198,10 @@ public:
     int32_t ArrivalBonus() const { return m_arrivalBonus; }
     void SetArrivalBonus(int32_t bonus) { m_arrivalBonus = bonus; }
 
+    // The effects scripts started and that still run, in start order (world_effect.h). Empty in a world without such mods.
+    std::vector<world_effects::Effect>& Effects() { return m_effects; }
+    const std::vector<world_effects::Effect>& Effects() const { return m_effects; }
+
     size_t ScriptProgramCount() const { return m_objectScripts.size(); }
     const std::string& ScriptProgramName(size_t i) const { return m_objectScripts[i].name; }
     script::ScriptProgram& ScriptProgramAt(size_t i) const { return *m_objectScripts[i].script; }
@@ -221,6 +226,7 @@ private:
         m_sharedModVars.clear();
         m_arrivalWeights.clear();
         m_arrivalBonus = 0;
+        m_effects.clear();
     }
 
     std::vector<Entry> m_objectScripts;
@@ -233,6 +239,7 @@ private:
     ObjectParamMap m_objectParams;
     ArrivalWeightMap m_arrivalWeights;
     int32_t m_arrivalBonus = 0;
+    std::vector<world_effects::Effect> m_effects;
 };
 
 } // namespace obl::world_script_host

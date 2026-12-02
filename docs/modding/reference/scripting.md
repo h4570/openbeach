@@ -236,7 +236,7 @@ Outside a world every call answers `nil`. Whole numbers (ids, counts, hours) are
 - `obl.game.resort()` gives `{rating, guests, opinions, litter, unhappy_leavers, disasters, objectives}`. `rating` is 0 to 100;
   `opinions` is the guests' mean of each opinion (0 to 1: `beauty`, `crowding` (queues and crowds), `totty`, `price`, `variety`,
   `cleanliness`, `safety`); `unhappy_leavers` holds `today` and `total`; `disasters` lists the running ones (`"sharks"`,
-  `"water_contamination"`, `"beer_shortage"`, `"lightning"`, `"strike"`, or `"other"` for a kind the game does not name); `objectives` is the four objective marks the player sees
+  `"water_contamination"`, `"beer_shortage"`, `"lightning"`, `"strike"`, the key of a [mod kind](disasters.md), or `"other"` for a kind the game does not name); `objectives` is the four objective marks the player sees
   (`true` when done).
 - `obl.game.building(id)` gives `{id, key, x, y, state, open, closed_by_player, closed_for_power, construction, repair_state, broken,
   queue, guests_inside, prices, income_today, costs_today, profit_today, power, staff}`, or `nil` for an id that is no building.

@@ -11,6 +11,7 @@ the DSL commands and the actions.
 | [buildings.md](buildings.md) | Building records (`obl.building` v2), own icon/preview sprites, behaviors open to mods, and `tools/make_sprite.py`. |
 | [hd-assets.md](hd-assets.md) | HD assets: `scale` in sprites and images, `make_sprite.py --scale`, the planes of building sprites, and why HD sprites ship in world mods and keep the world hashes. |
 | [guest-needs.md](guest-needs.md) | Experimental: mod-defined guest needs (`obl.guest_need` v1), guest-set preferences/limits, serving buildings, panel text, scripts, and save/hash rules. |
+| [disasters.md](disasters.md) | Experimental: mod disaster kinds (`obl.disaster` v1), scheduling them, their events, and effects in the world (`PlayEffect`, `TintScreen`, `FlashScreen`). |
 | [data-patches.md](data-patches.md) | Set or merge a member, address an array by key, append records, and resolve conflicts between mods. |
 | [gui-patches.md](gui-patches.md) | GUI layout patches (`gui/<layout>.patch.json`, `obl.gui_patch` v1): control IDs, slots, anchors, patch operations, `Mod:<id>.<event>` button actions, and runtime control lookup. |
 | [actions.md](actions.md) | Named game actions with their default keys, how a mod declares, moves or takes over an action, the player's `[Keys]` section, and key conflicts. |

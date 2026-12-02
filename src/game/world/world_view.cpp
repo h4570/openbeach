@@ -4,6 +4,7 @@
 #include "game/ui/renderer_api.h"
 #include "game/ui/cursor.h"
 #include "game/ui/input.h"
+#include "game/world/world_effects.h"
 #include "game/world/world_view.h"
 #include "game/game/settings_store.h"
 #include "game/mods/input_routing.h"
@@ -106,6 +107,7 @@ public:
     {
         (m_world.m_mapView)->DrawObjects(reinterpret_cast<object::Base**>(list), count, static_cast<int>(arg));
     }
+    void DrawEffects() { world_effects::DrawSprites(); }
     void DrawRain() { weather::runtime::DrawRain(m_world.m_weather); }
     void SetActiveSurface(int surface) { ui::renderer::SetActiveSurface(game::GetRenderer(), surface); }
     void SetRenderVisible(bool on) { game::GetRenderer()->m_renderVisibleObjects = on ? 1 : 0; }

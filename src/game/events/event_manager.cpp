@@ -2,6 +2,7 @@
 #include "game/ui/gui_manager_dialogs.h"
 #include "game/weather/weather_state.h"
 #include "game/events/event_manager.h"
+#include "game/feedback/feedback_manager.h"
 #include "game/objects/building_api.h"
 #include "game/objects/object_registry_api.h"
 #include "game/events/event_lifecycle.h"
@@ -38,6 +39,13 @@ using messages::Message;
 using object::Building;
 using MessageHandler = messages::Handler;
 using weather::Weather;
+
+const tables::DisasterDef* ModKind(int type)
+{
+    const auto& kinds = game::GetWorldParams()->m_disasters;
+    const int index = type - tables::kFirstModDisaster;
+    return index >= 0 && index < static_cast<int>(kinds.size()) ? &kinds[static_cast<size_t>(index)] : nullptr;
+}
 
 struct GameEnv {
     Manager& m;
@@ -121,17 +129,28 @@ struct GameEnv {
     void Thunder(int level) { weather::runtime::SetThunderLevel(game::GetWeather(), level); }
     void Area(const int* rect) { weather::runtime::SetLightningArea(game::GetWeather(), rect[0], rect[1], rect[2], rect[3]); }
     void Target(const char* name) { weather::runtime::SetLightningTargetByName(game::GetWeather(), name); }
+    // A mod kind puts its name and warning into the message list, and warns with the box the built-in shortage uses (a pack without that
+    // dialog keeps the lines); its scripts do the rest.
+    void ModDisaster(int type)
+    {
+        const tables::DisasterDef* kind = ModKind(type);
+        if (!kind) return;
+        feedback::Feedback messages(game::GetWorld()->m_feedbackManager);
+        messages.AddKey(kind->m_name.c_str(), -2, 1);
+        messages.AddKey(kind->m_warning.c_str(), -2, 1);
+        game::GetGuiManager()->ShowMessageBox("MessageOKBox", kind->m_warning.c_str(), nullptr, true);
+    }
     void OnDisasterStarted(const disaster::Event& event)
     {
         if (auto* world = game::GetWorld())
             world::DispatchModWorldEvent(
-                    *world, world_script::WorldEvent::DisasterStarted, {world_script_parse::DisasterKindName(event.type), -1, event.type});
+                    *world, world_script::WorldEvent::DisasterStarted, {event_facade::KindKey(event.type), -1, event.type});
     }
     void OnDisasterFinished(const disaster::Event& event)
     {
         if (auto* world = game::GetWorld())
             world::DispatchModWorldEvent(
-                    *world, world_script::WorldEvent::DisasterFinished, {world_script_parse::DisasterKindName(event.type), -1, event.type});
+                    *world, world_script::WorldEvent::DisasterFinished, {event_facade::KindKey(event.type), -1, event.type});
     }
 };
 
@@ -169,6 +188,12 @@ bool LoadJson(Manager* manager, const nlohmann::json& in, std::string& error)
     if (reader.Ok()) disaster::LoadFields(env, reader);
     g_loadCalls.Count();
     return reader.Ok();
+}
+
+const char* KindKey(int type)
+{
+    if (const tables::DisasterDef* kind = ModKind(type)) return kind->m_key.c_str();
+    return world_script_parse::DisasterKindName(type);
 }
 
 Manager* Current()

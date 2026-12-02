@@ -89,6 +89,7 @@ l0_mod_world_script.txt @l0
 l0_mod_world_events.txt @l0
 l0_mod_world_events_ext.txt @l0
 l0_mod_world_effects.txt @l0
+l0_mod_jellyfish.txt @l0
 l0_mod_finance_lines.txt @l0
 l0_mod_arrival_steering.txt @l0
 l0_mod_guest_groups.txt @l0
@@ -137,6 +138,7 @@ replay_l0_mod_object_params.txt @l0
 replay_l0_mod_object_params_refused.txt @l0
 l0_mod_world_options_replay.txt @l0
 replay_l0_mod_world_effects.txt @l0
+l0_mod_jellyfish.txt @l0
 replay_l0_mod_world_effects_refused.txt @l0
 l0_mod_scenario_sets.txt @l0
 l0_mod_build_tree.txt @l0

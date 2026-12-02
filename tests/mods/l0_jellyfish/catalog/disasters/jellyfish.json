@@ -1,0 +1,8 @@
+{
+  "format": "obl.disaster",
+  "version": 1,
+  "key": "jellyfish",
+  "name": "JF_NAME",
+  "warning": "JF_WARNING",
+  "duration": 1
+}

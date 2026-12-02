@@ -1,5 +1,6 @@
 #pragma once
 
+#include "game/tables/disaster_kinds.h"
 #include "game/tables/guest_needs.h"
 #include "game/tables/world_params_leaves.h"
 #include <vector>
@@ -52,6 +53,7 @@ struct WorldParams {
     std::vector<DesireDef> m_desires;
     std::vector<DesireSlotDef> m_desireSlots;
     std::vector<GuestNeedDef> m_guestNeeds; // needs added by mods, in load order (guest_needs.h); empty for a bare pack
+    std::vector<DisasterDef> m_disasters; // disaster kinds added by mods, in load order (disaster_kinds.h)
     std::vector<VehicleDef> m_vehicles;
     std::vector<SceneryDef> m_scenery;
     std::vector<BuildingDef> m_buildings;

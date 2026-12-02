@@ -214,6 +214,8 @@ template<class Env> void Draw(world::World& world, const ui::ViewState& view, En
     env.DrawObjects(reinterpret_cast<void**>(objects.m_buildings.data()), static_cast<int>(objects.m_buildings.size()), arg);
     env.DrawObjects(reinterpret_cast<void**>(objects.m_others.data()), static_cast<int>(objects.m_others.size()), arg);
     env.DrawObjects(reinterpret_cast<void**>(objects.m_guests.data()), static_cast<int>(objects.m_guests.size()), arg);
+    // The effects of mod scripts stand among the objects, so they are drawn after them.
+    if constexpr (requires { env.DrawEffects(); }) env.DrawEffects();
     if (view.m_darkenByDepth) env.DarkenByDepth();
     env.DrawRain();
 }

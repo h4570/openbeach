@@ -267,6 +267,16 @@ bool ExecuteFlowCommand(const std::string& name, const std::vector<std::string>&
         OBL_LOG("autotest: mod-world-script-report %s state=%u flags=%d var0=%d var1=%d var2=%d var3=%d var4=%d var5=%d var6=%d var7=%d%s",
                 args[0].c_str(), found->script->m_currentState, found->scriptFlags, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7],
                 extra.c_str());
+    } else if (name == "effects-report") {
+        world_data::World* world = World();
+        if (!world || !world->m_worldScriptHost || !args.empty()) {
+            OBL_LOG("autotest: FAILED effects-report (needs a world and no arguments)");
+            return true;
+        }
+        size_t kinds[3] = {};
+        const auto& effects = world->m_worldScriptHost->Effects();
+        for (const world_effects::Effect& effect : effects) ++kinds[static_cast<int>(effect.kind)];
+        OBL_LOG("autotest: effects-report count=%zu sprites=%zu tints=%zu flashes=%zu", effects.size(), kinds[0], kinds[1], kinds[2]);
     } else if (name == "mod-var-report") {
         world_data::World* world = World();
         if (!world || !world->m_worldScriptHost || args.size() != 1) {
