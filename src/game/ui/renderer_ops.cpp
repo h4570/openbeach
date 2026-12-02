@@ -1,5 +1,7 @@
 #include "game/ui/renderer_ops.h"
 
+#include <algorithm>
+
 namespace obl::renderer_ops {
 
 uint16_t PackColor(bool rgb555, uint32_t r, uint32_t g, uint32_t b)
@@ -7,6 +9,42 @@ uint16_t PackColor(bool rgb555, uint32_t r, uint32_t g, uint32_t b)
     const uint32_t blue = (b >> 3) & 0x1f;
     if (rgb555) return static_cast<uint16_t>(((((r & 0xf8) << 5) | (g & 0xf8)) << 2) | blue);
     return static_cast<uint16_t>(((((r & 0xfff8) << 5) | (g & 0xfc)) << 3) | blue);
+}
+
+uint16_t BlendPicturePixel(uint16_t background, const uint8_t* rgb, unsigned alpha, bool rgb555)
+{
+    const auto blend = [alpha](unsigned foreground, unsigned back) { return (foreground * alpha + back * (255 - alpha)) / 255; };
+    const unsigned red = ((background >> (rgb555 ? 10 : 11)) & 31) * 255 / 31;
+    const unsigned greenMax = rgb555 ? 31 : 63;
+    const unsigned green = ((background >> 5) & greenMax) * 255 / greenMax;
+    const unsigned blue = (background & 31) * 255 / 31;
+    return PackColor(rgb555, blend(rgb[0], red), blend(rgb[1], green), blend(rgb[2], blue));
+}
+
+void DrawRgbBitmap(uint32_t* dst, const uint8_t* src, int channels, blit::ScaledBitmapRect rect, bool rgb555)
+{
+    const auto sample = [](int coordinate, int sourceSize, int logicalSize) {
+        if (sourceSize == logicalSize) return coordinate;
+        return std::clamp(static_cast<int>((coordinate + 0.5) * sourceSize / logicalSize), 0, sourceSize - 1);
+    };
+    // The logical rectangle can be larger than an unscaled replacement picture.
+    const int width = std::min(rect.width, rect.logicalWidth - rect.srcX);
+    const int height = std::min(rect.height, rect.logicalHeight - rect.srcY);
+    if (width <= 0 || height <= 0) return;
+    for (int row = 0; row < height; ++row) {
+        const int sy = sample(rect.srcY + row, rect.srcHeight, rect.logicalHeight);
+        const auto* srcRow = src + static_cast<size_t>(sy) * rect.srcWidth * channels;
+        auto* dstRow = dst + static_cast<size_t>(rect.dstY + row) * rect.dstPitch + rect.dstX;
+        for (int col = 0; col < width; ++col) {
+            const int sx = sample(rect.srcX + col, rect.srcWidth, rect.logicalWidth);
+            const auto* rgb = srcRow + static_cast<size_t>(sx) * channels;
+            const unsigned alpha = channels == 4 ? rgb[3] : 255;
+            if (alpha == 0) continue;
+            const uint16_t color = alpha == 255 ? PackColor(rgb555, rgb[0], rgb[1], rgb[2])
+                                                : BlendPicturePixel(static_cast<uint16_t>(dstRow[col]), rgb, alpha, rgb555);
+            dstRow[col] = (dstRow[col] & 0xffff0000u) | color;
+        }
+    }
 }
 
 bool ZoomScale(int level, float& scale)

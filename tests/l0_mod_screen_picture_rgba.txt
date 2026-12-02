@@ -1,0 +1,28 @@
+# The main menu draws a presentation mod's RGBA welcome picture.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_picture_rgba
+# @timeout 120
+# @gameini Video.ResWidth=800
+# @gameini Video.ResHeight=600
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+next-state 1
+await state == 1
+await frames 20
+await gui-animating == 0
+screen-pixel 5 5
+expect-last r 0
+expect-last g 0
+expect-last b 255
+# The white dialog background shows through the translucent and transparent patches.
+screen-pixel 25 5
+expect-last r 255
+expect-last-range g 123 125
+expect-last b 123
+screen-pixel 45 5
+expect-last r 255
+expect-last g 255
+expect-last b 255
+quit
