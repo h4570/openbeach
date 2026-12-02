@@ -16,8 +16,8 @@
 #   #                 batch of parallel games stays silent (an @env SDL_AUDIO_DRIVER, an already set variable or -Audible win)
 #   # @check python tools/x.py {run}   oracle run after a passing game run (repeatable); {run} = the game directory,
 #   #                 {repo} = the repository; a non-zero exit fails the test (in-game dumps checked against tools/*.py)
-#   # @expect-exit 0  the game must end by itself with this process exit code before the script reaches `quit` (FatalError,
-#   #                 ShowErrorAndExit); its `FatalError:` log line is then expected, not a failure. Reaching `quit` fails the test
+#   # @expect-exit 1  the game must end by itself with this process exit code before the script reaches `quit` (1 for a windowed
+#   #                 FatalError). Pair it with `@expect-log` to check the reason for the exit.
 #   # @windows-only  ignored here; tools/obl_sim_tests.py (Linux obl-sim) skips the script (it tests SEH or another Windows-only part)
 #   # @expect-log REGEX  some line of run/openbeach.log must match (repeatable; case-sensitive .NET regex, rest of the line)
 # -UpdateGolden: every `expect-shot` records its frame as run/golden/<name>.png instead of comparing (docs/testing/golden-images.md).

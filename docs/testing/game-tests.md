@@ -19,8 +19,8 @@ asked.
 ```powershell
 ./tools/autotest.ps1 tests/<script>.txt [-TimeoutSec 120] [-MaxFps n] [-GameDir DIR] [-UpdateGolden] [-Headless]
 ```
-It starts the game hidden, waits for the script to quit, prints the relevant log lines, elapsed time and a PASS/FAILED
-summary, and throws on any `FAILED`, `FatalError`, crash or timeout. Do not run two at once in the same `run/`.
+It starts the game hidden, waits for the script to quit, and prints the relevant log lines, elapsed time and a PASS/FAILED
+summary. A script failure, unexpected `FatalError`, crash or timeout fails the test. Do not run two at once in the same `run/`.
 `-Headless` runs it in the headless host instead (no window, frames, GUI input or audio; directives that need them are
 refused): the way for simulation tests, tagged `@headless` in the manifest ([../architecture/headless/index.md](../architecture/headless/index.md),
 "Test scripts").
@@ -34,7 +34,7 @@ refused): the way for simulation tests, tagged `@headless` in the manifest ([../
 | `# @gameini Section.Key=Value` | value written into `BeachLife.ini` before the start, on top of the baseline (800x600, no `[Dialog]`) |
 | `# @audio device` | real audio device instead of `SDL_AUDIO_DRIVER=dummy` |
 | `# @check python tools/x.py {run}` | oracle run after a passing game run; non-zero exit fails the test |
-| `# @expect-exit code` | the game must end by itself with this exit code before `quit` (fatal-error paths: 4 for a start-up refusal, 1 for a `FatalError` while playing, e.g. a mod script passing a limit) |
+| `# @expect-exit code` | the game must end by itself with this exit code before `quit`. A start-up refusal returns 4. A `FatalError` returns 1 in the windowed game and 5 in the headless host. Pair this directive with `@expect-log` to check the reason for the exit. |
 | `# @expect-log REGEX` | some log line must match (repeatable) |
 | `# @config rel` / `debug` | configuration for this entry under the runner's `-Config Auto` |
 | `# @own-process: why` | an `@headless` entry runs in its own process, not in a batch: the script counts what only the process start does (`Game_Construct`, the startup scans) |
