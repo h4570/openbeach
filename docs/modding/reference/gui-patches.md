@@ -22,6 +22,7 @@ Patches and scripts address controls by string ID:
   - `RadioButton`: integer value.
 - Existing controls that share a derived ID remain in the layout. A patch that references that ID reports it as ambiguous.
   Explicit IDs and IDs introduced by a patch must be unique.
+- `TickerText` only sets the news strip and creates no control: patch operations can move or hide it, scripts cannot reach it.
 
 ## Slots
 

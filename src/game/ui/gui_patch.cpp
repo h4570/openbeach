@@ -1285,12 +1285,19 @@ void EmitControl(std::ostringstream& out, const ControlNode& ctrl, int indent)
     }
 }
 
+// The nodes of a container block that the script parser adds no child for: TickerText only sets the manager's balloon strip.
+bool CreatesNoWidget(const ControlNode& ctrl)
+{
+    return ctrl.kind == "TickerText";
+}
+
 void CollectBindings(const std::vector<ControlNode>& controls, const ContainerNode& container, const Document& doc,
         std::vector<size_t>& path, std::vector<ControlBinding>& bindings, bool inspectionOnly)
 {
     size_t index = 0;
     for (const auto& ctrl : controls) {
-        if (ctrl.hidden) continue;
+        // Bindings address widgets by child index, so only nodes with a widget may count.
+        if (ctrl.hidden || CreatesNoWidget(ctrl)) continue;
         path.push_back(index++);
         if (!ctrl.id.empty() && !doc.ambiguousIds.contains(ctrl.id))
             bindings.push_back({ctrl.id, container.name, path.front(), ctrl.fromMod, inspectionOnly, {path.begin() + 1, path.end()}});
