@@ -1,0 +1,40 @@
+{
+  "format": "obl.json_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "append",
+      "path": "/types",
+      "items": [
+        {
+          "key": "idle_visitor",
+          "name": "Idle Visitor",
+          "gender": "m",
+          "sprite": "dummy",
+          "extend_script": "idle_opinions",
+          "script_takeovers": {
+            "idle": "STATE_TEST_IDLE"
+          },
+          "nights": [1, 1],
+          "wake_time": [7, 7],
+          "sleep_time": [22, 22],
+          "tolerances": {
+            "attractiveness": [0.5, 1]
+          },
+          "opinion_start": {
+            "beauty": [0.27, 0.27],
+            "crowding": [0.27, 0.27],
+            "attractiveness": [0.27, 0.27],
+            "price": [0.27, 0.27],
+            "variety": [0.27, 0.27],
+            "cleanliness": [0.27, 0.27],
+            "safety": [0.27, 0.27]
+          },
+          "opinion_effects": {
+            "attractiveness": [0, 0.1]
+          }
+        }
+      ]
+    }
+  ]
+}

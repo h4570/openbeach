@@ -143,14 +143,25 @@ struct ReceiveEnv {
     float GameTime() const { return GetWorld()->m_gameTime; }
     bool RunOnReceipt(const Message& message)
     {
-        if (guest.m_useScript) return ScriptProgramRunOnReceipt(*guest.m_useScript, &guest, message) != 0;
+        if (guest.m_useScript) {
+            if (ScriptProgramRunOnReceipt(*guest.m_useScript, &guest, message) != 0) return true;
+            return RunTakeoverFallback(message);
+        }
         if (guest.m_extendScript && guest.m_takeoverKind == kGuestTakeoverNone && guest.m_state == kStateSearchDesire &&
                 message.type == messages::MT_DO_NEXT_ACTION && message.extra == kStateSearchDesire && guest.m_definition &&
                 !guest.m_definition->m_TakeoverIdle.empty()) {
             if (TryEnterTakeover(guest, kGuestTakeoverIdle, guest.m_definition->m_TakeoverIdle, kStateSearchDesire)) return true;
         }
         if (guest.m_extendScript && ScriptProgramRunOnReceipt(*guest.m_extendScript, &guest, message) != 0) return true;
-        return guest.m_script && ScriptProgramRunOnReceipt(*guest.m_script, &guest, message) != 0;
+        if (guest.m_script && ScriptProgramRunOnReceipt(*guest.m_script, &guest, message) != 0) return true;
+        return guest.m_takeoverKind != kGuestTakeoverNone && RunTakeoverFallback(message);
+    }
+    bool RunTakeoverFallback(const Message& message)
+    {
+        if (message.type != messages::MT_UPDATEOPINIONS) return false;
+        // The native update schedules the next tick, so ignoring this one stops opinion updates permanently.
+        guest.UpdateOpinions();
+        return true;
     }
     bool Movement(const Message& message) { return guest.Person::ReceiveMessage(const_cast<Message*>(&message)); }
 };

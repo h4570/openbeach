@@ -195,6 +195,7 @@ Set `"guest_use_script": "<stem>"` on a building record (`catalog/buildings/<key
 - When the guest arrives at the building's serve point and the building begins serving them, the guest enters the **first `State`** defined in `<stem>.obs` (using states and messages declared in `scripts/object_vocabulary.patch.json`).
 - Inside the script, `DestObject` is the building's id. The guest can walk to the building's points (`Message MT_MOVE_INSIDE_BUILDING Me DestObject 0;`, `Message MT_MOVE_DIRECT_2OBJECT Me DestObject 1;`, or `MT_MOVE2POINT`), play animations on its own sprite (`PlayAnimation`) or on a mod sprite attached via `Set AttachedSprite "<sprite>"; Set AttachedAnimation "<anim>";`, and wait via delayed messages.
 - Call `Function EndBuildingUse;` when the attraction use finishes. The guest returns to its default `GuestLogic` and receives `MT_SERVED_COMMOD`, which finishes the visit as usual (deducting cash, updating price opinions, satisfying the desire, exiting the building, and freeing the capacity slot for the next queued guest).
+- If the active state leaves `MT_UPDATEOPINIONS` unhandled, the engine updates opinions and schedules the next tick.
 - **Time limit:** If the script does not call `EndBuildingUse` within **60 seconds** of game time (or if the building is demolished mid-use), the engine automatically ends the use, clears any attached sprite, stops movement, and returns the guest to its default logic so a guest can never get stuck.
 - **Saves and hashes:** Active building-use state is saved in `obl.save` (`guest.building_use`) and hashed only while a guest is mid-use; worlds without `guest_use_script` stay byte-identical.
 
@@ -228,4 +229,5 @@ To add new behaviors to a guest type without replacing `GuestLogic`, set `"exten
   - `missed_desire`: entered when the guest returns to `STATE_GUEST_SEARCH_DESIRE` after a desire was missed (`MissedDesire`). Calling `Function EndGuestTakeover;` resumes `STATE_GUEST_SEARCH_DESIRE`.
   - `before_leaving`: entered once before `STATE_GUEST_LEAVING_WORLD` removes the guest. Calling `Function EndGuestTakeover;` resumes `STATE_GUEST_LEAVING_WORLD` so the guest departs and is counted normally.
 - **Time limit:** Each takeover has the same **60-second** safety time limit as `guest_use_script`, automatically calling `EndGuestTakeover` if the script never returns.
+- If the active state leaves `MT_UPDATEOPINIONS` unhandled, the engine updates opinions and schedules the next tick.
 - **Saves and hashes:** Active or completed takeover state is saved in `obl.save` (`guest.script_takeover`) and hashed only on guests that use `extend_script`; worlds without it stay byte-identical.
