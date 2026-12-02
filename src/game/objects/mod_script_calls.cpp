@@ -8,6 +8,7 @@
 #include "game/objects/object_building.h"
 #include "game/objects/object_create_params.h"
 #include "game/objects/guest.h"
+#include "game/objects/guest_group.h"
 #include "game/objects/object_guest.h"
 #include "game/objects/object_registry_api.h"
 #include "game/objects/object_staff.h"
@@ -358,6 +359,86 @@ std::string EndGuestTakeover(Base& object)
     return {};
 }
 
+bool IsMovingObject(const Base& object)
+{
+    return object.m_type == object::ObjectType::Guest || object.m_type == object::ObjectType::Vehicle ||
+            object.m_type == object::ObjectType::Shark ||
+            (object.m_type >= object::ObjectType::Lifeguard && object.m_type <= object::ObjectType::SecurityGuard) ||
+            object.m_type == object::ObjectType::CustomStaff;
+}
+
+std::string FollowObject(Base& object, Registers& r)
+{
+    if (!IsMovingObject(object)) return "can only be called by a moving object";
+    const Base* target = Find(Number(r.arg[0]));
+    if (!target) return "Arg1 is not an object";
+    if (target == &object) return "Arg1 cannot be the caller itself";
+    if (!IsMovingObject(*target)) return "Arg1 is not a moving object";
+    const double distance = Number(r.arg[1]);
+    if (std::string error = CheckFollowDistance(distance); !error.empty()) return "Arg2: " + error;
+    Post(static_cast<int>(object.m_id), static_cast<int>(object.m_id), messages::MT_FOLLOWOBJECT, static_cast<int>(target->m_id),
+            static_cast<int>(std::lround(distance)));
+    return {};
+}
+
+std::string GroupLeader(Base& object, Registers& r)
+{
+    if (object.m_type != object::ObjectType::Guest) {
+        r.result = Int(-1);
+        return {};
+    }
+    r.result = Int(object::GroupLeaderId(static_cast<const object::Guest&>(object)));
+    return {};
+}
+
+std::string GroupSize(Base& object, Registers& r)
+{
+    if (object.m_type != object::ObjectType::Guest) {
+        r.result = Int(0);
+        return {};
+    }
+    const auto& guest = static_cast<const object::Guest&>(object);
+    r.result = Int(static_cast<int32_t>(object::GroupMembers(guest.m_groupId).size()));
+    return {};
+}
+
+std::string GroupMember(Base& object, Registers& r)
+{
+    const double index = Number(r.arg[0]);
+    if (!std::isfinite(index) || index < 0 || index != std::floor(index) || index > 2147483647.0)
+        return "Arg1 must be a non-negative whole number";
+    if (object.m_type != object::ObjectType::Guest) {
+        r.result = Int(-1);
+        return {};
+    }
+    const auto& guest = static_cast<const object::Guest&>(object);
+    const auto members = object::GroupMembers(guest.m_groupId);
+    const auto slot = static_cast<size_t>(index);
+    r.result = Int(slot < members.size() ? static_cast<int32_t>(members[slot]->m_id) : -1);
+    return {};
+}
+
+std::string SendToGroup(Base& object, Registers& r)
+{
+    const double type = Number(r.arg[0]);
+    if (!std::isfinite(type) || type < 0 || type > 100000) return "Arg1 must be a message (MT_...)";
+    const int data = script_value::ToInt(r.arg[1].type, static_cast<uint32_t>(r.arg[1].bits));
+    const int flags = script_value::ToInt(r.arg[2].type, static_cast<uint32_t>(r.arg[2].bits));
+    if (object.m_type != object::ObjectType::Guest) {
+        r.result = Int(0);
+        return {};
+    }
+    const auto& guest = static_cast<const object::Guest&>(object);
+    int32_t sent = 0;
+    for (object::Guest* member : object::GroupMembers(guest.m_groupId)) {
+        if (member == &guest) continue;
+        Post(static_cast<int>(object.m_id), static_cast<int>(member->m_id), static_cast<int>(type), data, flags);
+        ++sent;
+    }
+    r.result = Int(sent);
+    return {};
+}
+
 } // namespace
 
 std::string CreateModGuest(const char* key, const float* point, int32_t& id)
@@ -403,6 +484,11 @@ std::string Call(Base& self, int32_t id, Registers& registers)
     case kEndGuestTakeover: return EndGuestTakeover(self);
     case kGetObjectParam: return GetObjectParam(self, registers);
     case kSetObjectParam: return SetObjectParam(self, registers);
+    case kFollowObject: return FollowObject(self, registers);
+    case kGroupLeader: return GroupLeader(self, registers);
+    case kGroupSize: return GroupSize(self, registers);
+    case kGroupMember: return GroupMember(self, registers);
+    case kSendToGroup: return SendToGroup(self, registers);
     default: return "unknown function";
     }
 }

@@ -100,6 +100,7 @@ save written without mods is byte for byte what it was before mods existed.
   and file name, and a script without an entry (or a state name it no longer has) starts in `STATE_WORLD_STARTUP`.
 - Scenario-set variables (`SetVar.<name>`) live in optional `world.set_variables` (`{"<name>": <int>}`, omitted when empty),
   so saves of scenarios without set variables stay byte-for-byte identical.
+- Guest groups (experimental) store optional `world.next_group_id` (omitted when 1) and per-guest `group` (`id`, `leader`, `order`, `shared_room`; omitted for solo guests), so saves and world hashes of worlds without groups stay byte-for-byte identical.
 
 ## Initial schema and implementation boundary
 `data/schemas/save.schema.json` defines the envelope, pack identity, scalar world state, histories, grid arrays,

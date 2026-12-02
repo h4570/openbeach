@@ -207,6 +207,11 @@ struct Guest : Person {
     uint8_t m_pendingMissedTakeover = 0; // set by OnUnmetDesire, consumed on entering STATE_GUEST_SEARCH_DESIRE
     int32_t m_takeoverReturnState = 0;
     float m_takeoverTimeRemaining = 0.0f;
+    // Experimental guest groups (outside VisitFields: saved and hashed only when m_groupId > 0, so worlds without groups stay identical).
+    int32_t m_groupId = 0; // 0 = solo guest; >= 1 = group id
+    int32_t m_groupLeaderId = -1; // current leader's object id (-1 if solo; equals m_id if this guest is the leader)
+    uint8_t m_groupOrder = 0; // 0-based order within the group (0 = first leader)
+    uint8_t m_groupSharedRoom = 0; // 1 = shares the leader's hotel room (does not claim its own m_NumGuests slot)
 };
 
 // Maximum game seconds a guest may stay inside a building's guest_use_script or a guest extend_script takeover before being returned.

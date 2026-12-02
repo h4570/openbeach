@@ -194,6 +194,12 @@ void EmitGuest(WorldSnapshot& s, const object::Guest& o)
         s.Int("guest.script_takeover.return_state", o.m_takeoverReturnState);
         s.Float("guest.script_takeover.time_remaining", o.m_takeoverTimeRemaining);
     }
+    if (o.m_groupId > 0) {
+        s.Int("guest.group.id", o.m_groupId);
+        s.Int("guest.group.leader", o.m_groupLeaderId);
+        s.Byte("guest.group.order", o.m_groupOrder);
+        s.Bool("guest.group.shared_room", o.m_groupSharedRoom);
+    }
     EmitMoving(s, o);
 }
 

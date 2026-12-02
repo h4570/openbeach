@@ -86,6 +86,11 @@ void EmitWorldFields(WorldSnapshot& s, const world::World& w, uint32_t scriptSta
             s.Int("weight", weight);
         }
     }
+    if (w.m_nextGroupId > 1) {
+        // Only a world that has created guest groups emits this class, so worlds without groups hash as before.
+        s.Class("GuestGroups");
+        s.Int("next_group_id", w.m_nextGroupId);
+    }
     if (w.m_worldScriptHost && w.m_worldScriptHost->ModWorldScriptCount() > 0) {
         s.Class("ModWorldScripts");
         for (size_t i = 0; i < w.m_worldScriptHost->ModWorldScriptCount(); ++i) {

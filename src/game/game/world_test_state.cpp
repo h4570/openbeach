@@ -422,15 +422,46 @@ void ArrivalOfGuests(WorldTestState* state, Arrival& arrival)
     std::memcpy(vehicle->m_FerryExitOffset, route.m_exit.m_dir, sizeof(vehicle->m_FerryExitOffset));
     SetUnloadPoint(vehicle, static_cast<uint8_t>(route.m_unloadPointIndex));
 
-    for (int guestIndex = 0; guestIndex < arrival.numGuests; ++guestIndex) {
-        // A random guest type that still has guests left in this arrival.
-        uint32_t type = static_cast<uint32_t>(Rand()) % static_cast<uint32_t>(params->m_numGuests);
-        while (arrival.guestTypes[type] == 0) type = static_cast<uint32_t>(Rand()) % static_cast<uint32_t>(params->m_numGuests);
-        --arrival.guestTypes[type];
+    const bool hasGroups = arrival.numGroups > 0;
+    struct PendingGroup {
+        int32_t id = 0;
+        object::Guest* leader = nullptr;
+        uint8_t nextOrder = 0;
+    };
+    std::vector<PendingGroup> pendingGroups(hasGroups ? static_cast<size_t>(arrival.numGroups + 1) : 0);
+    const int guestTotal = hasGroups ? arrival.groupedGuestCount : arrival.numGuests;
+    for (int guestIndex = 0; guestIndex < guestTotal; ++guestIndex) {
+        uint32_t type = 0;
+        int groupSlot = 0;
+        if (hasGroups) {
+            type = static_cast<uint32_t>(arrival.groupedGuestType[guestIndex]);
+            groupSlot = arrival.groupedGuestGroup[guestIndex];
+        } else {
+            // A random guest type that still has guests left in this arrival.
+            type = static_cast<uint32_t>(Rand()) % static_cast<uint32_t>(params->m_numGuests);
+            while (arrival.guestTypes[type] == 0) type = static_cast<uint32_t>(Rand()) % static_cast<uint32_t>(params->m_numGuests);
+            --arrival.guestTypes[type];
+        }
         const auto* guestDef = world::world_params::GetGuestDefinition(params, static_cast<int>(type));
         ++state->m_world->m_totalGuestArrive[guestDef->m_Gender];
         ++state->m_world->m_todayGuestArrive[guestDef->m_Gender];
         auto* guest = static_cast<object::Guest*>(CreateObject(guestDef->m_key.c_str(), 3));
+        if (groupSlot > 0 && static_cast<size_t>(groupSlot) < pendingGroups.size()) {
+            PendingGroup& group = pendingGroups[static_cast<size_t>(groupSlot)];
+            if (group.id == 0) {
+                group.id = world->m_nextGroupId++;
+                group.leader = guest;
+            }
+            guest->m_groupId = group.id;
+            guest->m_groupLeaderId = static_cast<int32_t>(group.leader->m_id);
+            guest->m_groupOrder = group.nextOrder++;
+            if (guest != group.leader) {
+                guest->m_NightsToStay = group.leader->m_NightsToStay;
+                guest->m_BedTime = group.leader->m_BedTime;
+                guest->m_WakeTime = group.leader->m_WakeTime;
+                guest->m_TimeToLeave = group.leader->m_TimeToLeave;
+            }
+        }
         SetTypeAndState(guest, 3, 0);
         Teleport(guest, start);
         auto* sprite = static_cast<ui::SpriteInstance*>(CreateSprite(guestDef->m_Sprite.c_str()));

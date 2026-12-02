@@ -443,6 +443,11 @@
           "type": "integer",
           "minimum": -100,
           "maximum": 500
+        },
+        "next_group_id": {
+          "description": "Experimental: next guest group id allocated for arriving groups. Absent when 1 (no groups have arrived).",
+          "type": "integer",
+          "minimum": 1
         }
       },
       "required": [
@@ -4567,6 +4572,34 @@
             "done_mask",
             "return_state",
             "time_remaining"
+          ],
+          "additionalProperties": false
+        },
+        "group": {
+          "description": "Experimental: guest group membership. Absent for solo guests.",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "leader": {
+              "type": "integer"
+            },
+            "order": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "shared_room": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "leader",
+            "order",
+            "shared_room"
           ],
           "additionalProperties": false
         }

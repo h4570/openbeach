@@ -1,0 +1,50 @@
+{
+  "format": "obl.json_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "append",
+      "path": "/types",
+      "items": [
+        {
+          "key": "parent",
+          "name": "L0_PARENT",
+          "gender": "f",
+          "sprite": "dummy",
+          "script": "family_member",
+          "arrival_weight": 0,
+          "money": 300,
+          "nights": [1, 1],
+          "sleep_time": [21, 21],
+          "wake_time": [6, 6]
+        },
+        {
+          "key": "kid",
+          "name": "L0_KID",
+          "gender": "m",
+          "sprite": "dummy",
+          "script": "family_member",
+          "arrival_weight": 0,
+          "money": 50,
+          "nights": [1, 1],
+          "sleep_time": [21, 21],
+          "wake_time": [6, 6]
+        }
+      ]
+    },
+    {
+      "op": "set",
+      "path": "/groups",
+      "value": [
+        {
+          "key": "family",
+          "members": [
+            { "type": "parent", "count": [1, 1] },
+            { "type": "kid", "count": [2, 2] }
+          ],
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

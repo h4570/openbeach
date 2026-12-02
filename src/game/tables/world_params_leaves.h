@@ -161,6 +161,24 @@ struct GuestDef {
     std::vector<GuestNeedPref> m_Needs;
 };
 
+// One member slot of a guest group definition in a guest set (`groups[].members[]`).
+struct GuestGroupMemberDef {
+    bool operator==(const GuestGroupMemberDef&) const = default;
+    std::string m_typeKey;
+    int m_typeId = -1;
+    int m_minCount = 0;
+    int m_maxCount = 0;
+};
+
+// Experimental: a guest group definition in a guest set (`groups[]`). Members arrive on one vehicle, share accommodation and leave together.
+struct GuestGroupDef {
+    bool operator==(const GuestGroupDef&) const = default;
+    int m_id{};
+    std::string m_key;
+    std::vector<GuestGroupMemberDef> m_members;
+    int32_t m_weight = 1;
+};
+
 // SCENERY_<key>: bins, benches, lamps, plants... Its text fields are strings; the flags keep the byte type of the reader contract.
 struct SceneryDef {
     bool operator==(const SceneryDef&) const = default;

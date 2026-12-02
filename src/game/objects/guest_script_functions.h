@@ -280,9 +280,12 @@ template<class Env> uint32_t CallFunction(Guest& g, uint32_t id, Env& env)
         env.PostDelayed(Init7(guestId, guestId, messages::MT_FINISH_ACTION, 0, 0, 0.0f, 0x2b), delay);
         return 0;
     }
-    case 0x21: // LeaveHotel
-        --static_cast<object::Building*>(env.Object(g.m_StayingAt))->m_NumGuests;
+    case 0x21: { // LeaveHotel
+        bool release = true;
+        if constexpr (requires { env.ReleaseHotelSlot(g); }) release = env.ReleaseHotelSlot(g);
+        if (release) --static_cast<object::Building*>(env.Object(g.m_StayingAt))->m_NumGuests;
         return 0;
+    }
     case 0x25: { // SurfPaddlePoint
         float position[3] = {g.m_WorldXYZ[0], g.m_WorldXYZ[1], g.m_WorldXYZ[2]};
         const float* point = env.FindSeaPoint(g, position);
@@ -352,8 +355,11 @@ template<class Env> uint32_t CallFunction(Guest& g, uint32_t id, Env& env)
     }
     case 0x46: // ReleaseHotel
         if (g.m_StayingAt != -1) {
-            --static_cast<object::Building*>(env.Object(g.m_StayingAt))->m_NumGuests;
+            bool release = true;
+            if constexpr (requires { env.ReleaseHotelSlot(g); }) release = env.ReleaseHotelSlot(g);
+            if (release) --static_cast<object::Building*>(env.Object(g.m_StayingAt))->m_NumGuests;
             g.m_StayingAt = -1;
+            g.m_groupSharedRoom = 0;
         }
         return 0;
     case 0x48:

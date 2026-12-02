@@ -187,12 +187,13 @@ void ReportObject(const std::vector<std::string>& args)
         const bool demolishJob = object::building_api::HasDemolishJob(building);
         used += std::snprintf(line + used, sizeof(line) - used,
                 " open=%u user-close=%d build-job=%d demolish-job=%d repair-interval=%d called-repair=%d called-clean=%d staff=%d "
-                "income-today=%g visits=%d price0=%g "
+                "guests=%d income-today=%g visits=%d price0=%g "
                 "price1=%g price2=%g price3=%g price4=%g beer=%d",
                 building->m_OpenStatus, building->m_userClose, buildJob, demolishJob, building->m_UserRepairInterval,
                 building->m_urgentRepairCalled, building->m_urgentCleaningCalled, building->m_numFemalestaff + building->m_numMalestaff,
-                building->m_incomeToday, building->m_VisitsSinceCleaned, building->m_Commod_Price[0], building->m_Commod_Price[1],
-                building->m_Commod_Price[2], building->m_Commod_Price[3], building->m_Commod_Price[4], building->m_BeerType);
+                building->m_NumGuests, building->m_incomeToday, building->m_VisitsSinceCleaned, building->m_Commod_Price[0],
+                building->m_Commod_Price[1], building->m_Commod_Price[2], building->m_Commod_Price[3], building->m_Commod_Price[4],
+                building->m_BeerType);
         if (const object::BuildingEvents* events = building->m_events) {
             std::snprintf(line + used, sizeof(line) - used,
                     " events=1 event-price0=%g event-price1=%g event-price2=%g event-id0=%d event-id1=%d event-id2=%d",
@@ -204,9 +205,14 @@ void ReportObject(const std::vector<std::string>& args)
         const auto* guest = reinterpret_cast<const object::Guest*>(object);
         const tables::GuestDef* def = guest->m_definition;
         used += std::snprintf(line + used, sizeof(line) - used,
-                " guest-type=%s current=%d happiness=%.9g missed-desire=%u missed-desire-last=%u souvenirs-decided=%u",
-                def ? def->m_key.c_str() : "", guest->m_CurID, guest->m_happiness, guest->m_missedDesire, guest->m_missedDesireLast,
-                guest->m_souvenirsDecided);
+                " guest-type=%s current=%d staying-at=%d happiness=%.9g missed-desire=%u missed-desire-last=%u souvenirs-decided=%u",
+                def ? def->m_key.c_str() : "", guest->m_CurID, guest->m_StayingAt, guest->m_happiness, guest->m_missedDesire,
+                guest->m_missedDesireLast, guest->m_souvenirsDecided);
+        if (guest->m_groupId > 0) {
+            used += std::snprintf(line + used, sizeof(line) - used,
+                    " group-id=%d group-leader=%d group-order=%u group-shared-room=%u following=%u follow-id=%d", guest->m_groupId,
+                    guest->m_groupLeaderId, guest->m_groupOrder, guest->m_groupSharedRoom, guest->m_followObject, guest->m_followId);
+        }
         for (size_t i = 0; def && i < def->m_Needs.size() && i < static_cast<size_t>(tables::kMaxGuestNeeds) && used < 1900; ++i)
             used += std::snprintf(line + used, sizeof(line) - used, " need-%s=%.9g rate-%s=%.9g", def->m_Needs[i].m_key.c_str(),
                     guest->m_needs[i], def->m_Needs[i].m_key.c_str(), guest->m_needRates[i]);

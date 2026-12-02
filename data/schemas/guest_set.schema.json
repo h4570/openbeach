@@ -401,6 +401,56 @@
       },
       "minItems": 1
     },
+    "groups": {
+      "type": "array",
+      "description": "Experimental: guest groups that arrive together on one boat or bus, share accommodation, and leave together.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "$ref": "obl.common#/$defs/key"
+          },
+          "members": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "$ref": "obl.common#/$defs/key"
+                },
+                "count": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              },
+              "required": [
+                "type",
+                "count"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "weight": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "description": "Relative integer weight for ferry/bus arrival selection (default 1; 0 excludes the group from arrivals)."
+          }
+        },
+        "required": [
+          "key",
+          "members"
+        ],
+        "additionalProperties": false
+      }
+    },
     "names": {
       "type": "object",
       "properties": {

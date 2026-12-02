@@ -254,6 +254,13 @@ void ApplyDroppedFields(const DroppedFields& fields)
             readObjectState(*takeover, "return_state", guest->m_takeoverReturnState);
             Put(*takeover, "time_remaining", guest->m_takeoverTimeRemaining);
         }
+        if (const auto group = section.find("group"); group != section.end() && group->is_object()) {
+            Put(*group, "id", guest->m_groupId);
+            Put(*group, "leader", guest->m_groupLeaderId);
+            Put(*group, "order", guest->m_groupOrder);
+            if (const auto shared = group->find("shared_room"); shared != group->end() && shared->is_boolean())
+                guest->m_groupSharedRoom = shared->get<bool>() ? 1 : 0;
+        }
     }
     for (const auto& [id, section] : fields.staff) {
         const auto found = live.find(id);
@@ -440,6 +447,7 @@ bool WriteDocument(
     }
     if (live.m_worldScriptHost && live.m_worldScriptHost->ArrivalBonus() != 0)
         document["world"]["arrival_bonus"] = live.m_worldScriptHost->ArrivalBonus();
+    if (live.m_nextGroupId > 1) document["world"]["next_group_id"] = live.m_nextGroupId;
     world_save::WritePlayerJson(*live.m_player, document["player"]);
     if (!world_save::WriteMapJson(*live.m_grid, document["map"], error)) return false;
     // The objects in the object manager's save's order (buildings, guests, others).
@@ -753,6 +761,9 @@ uint32_t ReadWorld(obl::world::World& world)
             arrivalBonus = std::clamp(it->get<int32_t>(), ferry::kMinArrivalBonus, ferry::kMaxArrivalBonus);
         world.m_worldScriptHost->SetArrivalBonus(arrivalBonus);
     }
+    world.m_nextGroupId = 1;
+    if (const auto it = worldJson.find("next_group_id"); it != worldJson.end() && it->is_number_integer())
+        world.m_nextGroupId = std::max<int32_t>(1, it->get<int32_t>());
     return scriptState;
 }
 

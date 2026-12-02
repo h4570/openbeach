@@ -178,6 +178,7 @@ list(REMOVE_ITEM COMMON_SOURCES
 # Guest, staff, world, event and GUI entry points: these build into the game hosts.
 list(REMOVE_ITEM COMMON_SOURCES
     ${REPO}/src/game/objects/guest_dispatch.cpp
+    ${REPO}/src/game/objects/guest_group.cpp
     ${REPO}/src/game/objects/guest_script.cpp
     ${REPO}/src/game/objects/staff_call.cpp
     ${REPO}/src/game/objects/staff_feedback.cpp

@@ -136,6 +136,14 @@ void GuestExtras(const object::Guest& guest, ordered_json& out, const JsonContex
                 formats::SaveStateValue(formats::SaveStateSet::ObjectState, guest.m_takeoverReturnState, &context.objectStates);
         takeover["time_remaining"] = world_save::Float(guest.m_takeoverTimeRemaining);
     }
+    if (guest.m_groupId > 0) {
+        ordered_json& group = out["group"];
+        group = ordered_json::object();
+        group["id"] = guest.m_groupId;
+        group["leader"] = guest.m_groupLeaderId;
+        group["order"] = guest.m_groupOrder;
+        group["shared_room"] = guest.m_groupSharedRoom != 0;
+    }
 }
 
 void StaffExtras(const object::Staff& staff, ordered_json& out)

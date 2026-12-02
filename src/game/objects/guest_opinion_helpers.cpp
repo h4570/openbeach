@@ -1,5 +1,6 @@
 #include "game/ui/scripted_sound_runtime.h"
 #include "game/objects/guest.h"
+#include "game/objects/guest_group.h"
 #include "game/objects/object_registry_api.h"
 #include "guest.h"
 
@@ -300,7 +301,23 @@ bool RunCheckBedTime(Guest& guest)
     const world_data::World* world = GetWorld();
     if (!guest_lifecycle::BedTimeProceeds(guest.m_WakeTime, guest.m_BedTime, world->m_gameDayTime, world->m_gameDay)) return false;
     if (guest.m_NightsToStay == 0) return false;
-    if (--guest.m_NightsToStay == 0) guest.m_TimeToLeave = guest_lifecycle::TimeToLeave(Rand(), guest.m_WakeTime);
+    if (--guest.m_NightsToStay == 0) {
+        if (guest.m_groupId > 0) {
+            Guest* leader = FindGroupLeader(guest);
+            if (leader && leader != &guest && leader->m_TimeToLeave > 0.0f) {
+                guest.m_TimeToLeave = leader->m_TimeToLeave;
+            } else {
+                guest.m_TimeToLeave = guest_lifecycle::TimeToLeave(Rand(), guest.m_WakeTime);
+                if (leader == &guest) {
+                    for (Guest* member : GroupMembers(guest.m_groupId)) {
+                        if (member != &guest) member->m_TimeToLeave = guest.m_TimeToLeave;
+                    }
+                }
+            }
+        } else {
+            guest.m_TimeToLeave = guest_lifecycle::TimeToLeave(Rand(), guest.m_WakeTime);
+        }
+    }
     if (guest.m_StayingAt == -1) {
         StateChange(guest, 0x29);
         guest.m_leavingEarly = 1;

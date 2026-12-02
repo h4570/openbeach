@@ -1,0 +1,15 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_guest_groups",
+  "title": "L0 guest groups",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "world",
+  "world_actions": [
+    { "id": "spawn_family", "min": 1, "max": 1 }
+  ],
+  "object_params": [
+    { "object": "guest:parent", "key": "drop_leader", "min": 0, "max": 1, "default": 0, "player": true }
+  ]
+}

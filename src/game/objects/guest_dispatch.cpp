@@ -1,5 +1,6 @@
 #include "game/ui/sprite_bank.h"
 #include "game/objects/guest.h"
+#include "game/objects/guest_group.h"
 
 #include "game/game/game_accessors.h"
 #include "game/game/rng.h"
@@ -171,6 +172,8 @@ struct ScriptEnv {
                     return;
             }
         }
+        if (state == kStateLeavingWorld && guest.m_groupId > 0 && guest.m_groupLeaderId == static_cast<int32_t>(guest.m_id))
+            NotifyGroupLeaving(guest);
         if (ScriptProgram* program = SelectStateScript(guest, state, &script::ProgramState::m_onEntry))
             ScriptProgramRunOnEntry(*program, &guest, state);
     }

@@ -55,6 +55,87 @@ inline int ApplyArrivalBonus(int64_t count, int bonusPercent)
     return static_cast<int>(std::clamp<int64_t>(scaled, 0, kMaxArrivalGuests));
 }
 
+template<class Env>
+void FillArrivalWithGroups(Env& env, Arrival& out, int targetCount, int types, const int32_t weights[kGuestTypes], uint32_t totalSoloWeight,
+        int groupCount, const int32_t* groupWeights, uint32_t totalGroupWeight)
+{
+    const int clampedTarget = std::clamp(targetCount, 0, kMaxArrivalGuests);
+    const uint32_t totalPool = totalSoloWeight + totalGroupWeight;
+    if (clampedTarget <= 0 || totalPool == 0) return;
+
+    auto pickSoloType = [&]() -> int {
+        uint32_t pick = static_cast<uint32_t>(env.Rand()) % totalSoloWeight;
+        for (int type = 0; type < types; ++type) {
+            const uint32_t weight = static_cast<uint32_t>(weights[type]);
+            if (pick < weight) return type;
+            pick -= weight;
+        }
+        return 0;
+    };
+
+    auto appendGuest = [&](int type, int groupSlot) {
+        if (out.groupedGuestCount >= kMaxArrivalGuests) return;
+        out.groupedGuestType[out.groupedGuestCount] = type;
+        out.groupedGuestGroup[out.groupedGuestCount] = groupSlot;
+        ++out.groupedGuestCount;
+        ++out.guestTypes[type];
+        ++out.numGuests;
+    };
+
+    while (out.numGuests < clampedTarget && out.groupedGuestCount < kMaxArrivalGuests) {
+        uint32_t pick = static_cast<uint32_t>(env.Rand()) % totalPool;
+        if (pick < totalSoloWeight) {
+            int chosen = 0;
+            for (int type = 0; type < types; ++type) {
+                const uint32_t weight = static_cast<uint32_t>(weights[type]);
+                if (pick < weight) {
+                    chosen = type;
+                    break;
+                }
+                pick -= weight;
+            }
+            appendGuest(chosen, 0);
+            continue;
+        }
+        pick -= totalSoloWeight;
+        int groupIndex = 0;
+        for (int g = 0; g < groupCount; ++g) {
+            const uint32_t weight = static_cast<uint32_t>(groupWeights[g]);
+            if (pick < weight) {
+                groupIndex = g;
+                break;
+            }
+            pick -= weight;
+        }
+        int rolledTypes[32]{};
+        int groupSize = 0;
+        const int slots = env.GroupMemberSlotCount(groupIndex);
+        for (int slot = 0; slot < slots; ++slot) {
+            int typeId = 0, minCount = 0, maxCount = 0;
+            env.GroupMemberSpec(groupIndex, slot, typeId, minCount, maxCount);
+            if (typeId < 0 || typeId >= types) continue;
+            int memberCount = minCount;
+            if (maxCount > minCount)
+                memberCount += static_cast<int>(static_cast<uint32_t>(env.Rand()) % static_cast<uint32_t>(maxCount - minCount + 1));
+            for (int m = 0; m < memberCount && groupSize < 32; ++m) rolledTypes[groupSize++] = typeId;
+        }
+        if (groupSize <= 0) {
+            if (totalSoloWeight == 0) break;
+            appendGuest(pickSoloType(), 0);
+            continue;
+        }
+        if (out.numGuests + groupSize <= clampedTarget || (out.numGuests == 0 && groupSize <= kMaxArrivalGuests)) {
+            const int groupSlot = ++out.numGroups;
+            for (int m = 0; m < groupSize; ++m) appendGuest(rolledTypes[m], groupSlot);
+        } else if (totalSoloWeight > 0) {
+            appendGuest(pickSoloType(), 0);
+        } else {
+            break;
+        }
+    }
+    if (out.numGroups == 0) out.groupedGuestCount = 0;
+}
+
 // Takes the next due boat (a pending performance first, else the schedule at its cursor) and fills `out` with its guests. Returns false
 // when nothing is due, and moves a day-bound schedule boat past its cursor when its day has not come.
 template<class Env> bool PopDueBoat(Manager& manager, Env& env, Arrival& out)
@@ -84,6 +165,8 @@ template<class Env> bool PopDueBoat(Manager& manager, Env& env, Arrival& out)
     out.performance = 0;
     out.numGuests = 0;
     std::memset(out.guestTypes, 0, sizeof(out.guestTypes));
+    out.numGroups = 0;
+    out.groupedGuestCount = 0;
     const int types = std::clamp(env.GuestCount(), 0, kGuestTypes);
     int bonus = 0;
     if constexpr (requires { env.ArrivalBonus(); }) bonus = env.ArrivalBonus();
@@ -97,6 +180,22 @@ template<class Env> bool PopDueBoat(Manager& manager, Env& env, Arrival& out)
         totalWeight += static_cast<uint32_t>(weight);
         if (weight == 0 || weight != weights[0]) equalPositiveWeights = false;
     }
+    constexpr int kMaxGroups = 32;
+    int groupCount = 0;
+    int32_t groupWeights[kMaxGroups]{};
+    uint32_t totalGroupWeight = 0;
+    if constexpr (requires {
+                      env.GroupCount();
+                      env.GroupWeight(0);
+                      env.GroupMemberSlotCount(0);
+                  }) {
+        groupCount = std::clamp(env.GroupCount(), 0, kMaxGroups);
+        for (int g = 0; g < groupCount; ++g) {
+            const int32_t weight = std::clamp(env.GroupWeight(g), 0, kMaxArrivalWeight);
+            groupWeights[g] = weight;
+            totalGroupWeight += static_cast<uint32_t>(weight);
+        }
+    }
     switch (boat.GuestInfo) {
     case 0:
     case 1: {
@@ -106,6 +205,13 @@ template<class Env> bool PopDueBoat(Manager& manager, Env& env, Arrival& out)
             if (!count) count = 1;
         }
         if (bonus != 0) count = static_cast<uint32_t>(ApplyArrivalBonus(count, bonus));
+        if (totalGroupWeight > 0) {
+            if constexpr (requires { env.GroupMemberSlotCount(0); }) {
+                FillArrivalWithGroups(
+                        env, out, static_cast<int>(count), types, weights, totalWeight, groupCount, groupWeights, totalGroupWeight);
+            }
+            break;
+        }
         if (totalWeight == 0) break;
         out.numGuests = static_cast<int>(count);
         if (equalPositiveWeights) {
@@ -153,6 +259,13 @@ template<class Env> bool PopDueBoat(Manager& manager, Env& env, Arrival& out)
         if (!count) count = 2;
         if (bonus != 0) count = ApplyArrivalBonus(count, bonus);
         out.performance = 1;
+        if (totalGroupWeight > 0) {
+            if constexpr (requires { env.GroupMemberSlotCount(0); }) {
+                FillArrivalWithGroups(env, out, count, types, weights, totalWeight, groupCount, groupWeights, totalGroupWeight);
+            }
+            manager.lastArrived = out.numGuests;
+            break;
+        }
         float maleIntensity = 0, femaleIntensity = 0;
         env.Intensities(maleIntensity, femaleIntensity);
         int maleCount = Truncate(static_cast<double>(maleIntensity) / (static_cast<double>(maleIntensity) + femaleIntensity) * count);

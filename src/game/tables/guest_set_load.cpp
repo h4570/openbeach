@@ -211,6 +211,49 @@ void Pool(WorldParams& p, size_t base, size_t capacity, const json& names, int& 
     count = static_cast<int>(names.size());
 }
 
+void Groups(WorldParams& p, const json& document)
+{
+    if (!document.contains("groups")) return;
+    const json& groups = document["groups"];
+    if (groups.size() > static_cast<size_t>(WorldParams::kMaxGuestGroups))
+        throw std::runtime_error("more than " + std::to_string(WorldParams::kMaxGuestGroups) + " guest groups");
+    std::set<std::string> groupKeys;
+    p.m_guestGroups.reserve(groups.size());
+    for (size_t i = 0; i < groups.size(); ++i) {
+        const json& entry = groups[i];
+        tables::GuestGroupDef group{};
+        group.m_id = static_cast<int>(i);
+        Text(group.m_key, entry["key"].get<std::string>(), kGuestKeyCapacity, "guest group key");
+        if (!groupKeys.insert(group.m_key).second) throw std::runtime_error("guest group key \"" + group.m_key + "\" appears twice");
+        group.m_weight = entry.value("weight", 1);
+        const json& members = entry["members"];
+        int totalMax = 0;
+        group.m_members.reserve(members.size());
+        for (const json& member : members) {
+            tables::GuestGroupMemberDef spec{};
+            Text(spec.m_typeKey, member["type"].get<std::string>(), kGuestKeyCapacity, "guest group member type");
+            for (const auto& guest : p.m_guests) {
+                if (guest.m_key == spec.m_typeKey) {
+                    spec.m_typeId = guest.m_id;
+                    break;
+                }
+            }
+            if (spec.m_typeId < 0)
+                throw std::runtime_error("guest group \"" + group.m_key + "\": undefined guest type \"" + spec.m_typeKey + "\"");
+            spec.m_minCount = member["count"].at(0).get<int>();
+            spec.m_maxCount = member["count"].at(1).get<int>();
+            if (spec.m_minCount > spec.m_maxCount)
+                throw std::runtime_error("guest group \"" + group.m_key + "\": member \"" + spec.m_typeKey + "\" count min exceeds max");
+            totalMax += spec.m_maxCount;
+            group.m_members.push_back(std::move(spec));
+        }
+        if (totalMax < 1 || totalMax > WorldParams::kMaxGuestGroupMembers)
+            throw std::runtime_error("guest group \"" + group.m_key + "\": maximum member count must be between 1 and " +
+                    std::to_string(WorldParams::kMaxGuestGroupMembers));
+        p.m_guestGroups.push_back(std::move(group));
+    }
+}
+
 // Fills `p` (zeroed) from the document; every check the file needs beyond the schema is here.
 void Fill(WorldParams& p, const json& document, const std::vector<tables::GuestNeedDef>& needs)
 {
@@ -227,6 +270,7 @@ void Fill(WorldParams& p, const json& document, const std::vector<tables::GuestN
         Guest(p.m_guests[i], static_cast<int>(i), type, needs);
     }
     p.m_numGuests = static_cast<int>(types.size());
+    Groups(p, document);
 
     const json& names = document["names"];
     Pool(p, kMaleBase, kFemaleBase - kMaleBase, names["male"], p.m_nameCounts[0], "male names");
@@ -252,6 +296,7 @@ bool LoadPack(const std::filesystem::path& pack, const char* set, WorldParams& o
         // Only the guest part is replaced: the catalog loaded before the guests stays as it is.
         out.m_numGuests = scratch->m_numGuests;
         out.m_guests = scratch->m_guests;
+        out.m_guestGroups = scratch->m_guestGroups;
         std::memcpy(out.m_names, scratch->m_names, sizeof(out.m_names));
         std::memcpy(out.m_nameCounts, scratch->m_nameCounts, sizeof(out.m_nameCounts));
         return true;

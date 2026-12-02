@@ -482,3 +482,69 @@ OBL_TEST_CASE("ferry_arrivals.performance_weighted_split")
     OBL_CHECK_EQ(out.guestTypes[1], 19);
     OBL_CHECK_EQ(out.guestTypes[2], 10);
 }
+
+OBL_TEST_CASE("ferry_arrivals.guest_groups_arrive_together")
+{
+    struct GroupEnv : WeightedEnv {
+        struct MemberSpec {
+            int typeId;
+            int minCount;
+            int maxCount;
+        };
+        struct GroupSpec {
+            int32_t weight;
+            std::vector<MemberSpec> members;
+        };
+        std::vector<GroupSpec> groups;
+        int GroupCount() const { return static_cast<int>(groups.size()); }
+        int32_t GroupWeight(int g) const { return groups[static_cast<size_t>(g)].weight; }
+        int GroupMemberSlotCount(int g) const { return static_cast<int>(groups[static_cast<size_t>(g)].members.size()); }
+        void GroupMemberSpec(int g, int slot, int& typeId, int& minCount, int& maxCount) const
+        {
+            const auto& m = groups[static_cast<size_t>(g)].members[static_cast<size_t>(slot)];
+            typeId = m.typeId;
+            minCount = m.minCount;
+            maxCount = m.maxCount;
+        }
+    };
+
+    // Group-only boat of 3: one family of 1 parent (type 0) + 2 kids (type 1) arrives together.
+    {
+        obl::ferry::Manager m;
+        m.cursor = m.schedule.end();
+        GroupEnv env;
+        env.guestCount = 2;
+        env.weights[0] = 0;
+        env.weights[1] = 0;
+        env.groups.push_back({1, {{0, 1, 1}, {1, 2, 2}}});
+        obl::ferry::AddBoatEvent(m, env, Boat(1, 3));
+        obl::ferry::Arrival out{};
+        OBL_REQUIRE(obl::ferry::PopDueBoat(m, env, out));
+        OBL_CHECK_EQ(out.numGuests, 3);
+        OBL_CHECK_EQ(out.numGroups, 1);
+        OBL_CHECK_EQ(out.groupedGuestCount, 3);
+        OBL_CHECK_EQ(out.guestTypes[0], 1);
+        OBL_CHECK_EQ(out.guestTypes[1], 2);
+        OBL_CHECK_EQ(out.groupedGuestType[0], 0);
+        OBL_CHECK_EQ(out.groupedGuestType[1], 1);
+        OBL_CHECK_EQ(out.groupedGuestType[2], 1);
+        OBL_CHECK_EQ(out.groupedGuestGroup[0], 1);
+        OBL_CHECK_EQ(out.groupedGuestGroup[1], 1);
+        OBL_CHECK_EQ(out.groupedGuestGroup[2], 1);
+    }
+
+    // Zero group weight preserves the exact default solo arrival path.
+    {
+        obl::ferry::Manager m;
+        m.cursor = m.schedule.end();
+        GroupEnv env;
+        env.guestCount = 2;
+        env.groups.push_back({0, {{0, 1, 1}, {1, 2, 2}}});
+        obl::ferry::AddBoatEvent(m, env, Boat(1, 4));
+        obl::ferry::Arrival out{};
+        OBL_REQUIRE(obl::ferry::PopDueBoat(m, env, out));
+        OBL_CHECK_EQ(out.numGuests, 4);
+        OBL_CHECK_EQ(out.numGroups, 0);
+        OBL_CHECK_EQ(out.groupedGuestCount, 0);
+    }
+}

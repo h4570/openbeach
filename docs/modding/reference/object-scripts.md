@@ -72,7 +72,7 @@ The engine's fixed list of `Function <name>;` targets (matched ignoring ASCII ca
 - **Cleaner:** `FindLitter`, `FindBinToClean`, `FindToiletToClean`, `FindUrgentClean`, `RemoveLitter`, `GoToBinFront`, `FaceBin`, `CleanBin`, `CleanToilet`, `ResetIdle`, `FaceLitter`, `FindWanderPos`, `DidNotClean`, `StartedCleaning`, `IdleThought`, `DirectedThought`, `StrollThought`, `CleanToiletTime`, `FindBestScoredJob`
 - **Security:** `FindMisdemeanour`, `IncNumSeriousFines`, `IncNumMinorFines`, `IncNumJailed`, `IncNumCautioned`, `GoToFineOffsetAtHut`, `SetFacingDir`, `ChooseAction`, `SendDetainTickerMsg`, `Move2Hotel`
 - **Lifeguard:** `Move2Tower`, `FindBeachPoint`, `FnMove2SeaEntry`, `Move2SeaEntryPoint`, `SearchForGuests`, `PullGuest`, `FaceLadder`, `FindBeach`, `GuestDrowned`, `GuestSaved`, `IsInMyArea`, `OffsetAfterRescue`, `SetGuestInvisible`, `SetGuestVisible`, `CheckGuestStillAlive`
-- **Mod characters (mod scripts only):** `FindNearestBuilding`, `FindNearestCommodity`, `WalkToObject`, `ChangeGuestsHappiness`, `ChangeGuestsDesire`, `PayMoney`, `ChargeMoney`, `CreateObject`, `RemoveObject`, `SendToNearby`, `GetGuestDesire`, `EndBuildingUse`, `EndGuestTakeover`, `GetObjectParam`, `SetObjectParam` (details in the sections below)
+- **Mod characters (mod scripts only):** `FindNearestBuilding`, `FindNearestCommodity`, `WalkToObject`, `ChangeGuestsHappiness`, `ChangeGuestsDesire`, `PayMoney`, `ChargeMoney`, `CreateObject`, `RemoveObject`, `SendToNearby`, `GetGuestDesire`, `EndBuildingUse`, `EndGuestTakeover`, `GetObjectParam`, `SetObjectParam`, `FollowObject`, `GroupLeader`, `GroupSize`, `GroupMember`, `SendToGroup` (details in the sections below)
 - **Mechanic & rep & shared staff:** `FindJob`, `LookForBetterJob`, `LookWatering`, `DidNotRepair`, `FinishedRepairs`, `Repairing`, `GetWateringPos`, `FacePlant`, `MoveToNextBuilding`, `LookForGuests`, `ArrivedAtGuest`, `AddToBoostTotal`, `PatrollingThought`, `AddOpinionData`, `DecIdleTime`, `ResetDirectingStaff`, `SendToJob`, `StartShift`, `EndShift`, `DrawAttention`, `GotAttention`, `ForgetAttention`
 
 ## Values
@@ -127,6 +127,11 @@ End
 | EndGuestTakeover | none | none | Experimental: returns a guest from an active `extend_script` takeover (`arrival`, `idle`, `missed_desire`, `before_leaving`) back to the default `GuestLogic`. |
 | GetObjectParam | Arg1: object id (-1 for the caller), Arg2: mod id (text), Arg3: parameter key (text) | the integer value | Experimental: reads a mod [object parameter](#object-parameters) of the caller or of any other object. |
 | SetObjectParam | Arg1: object id (-1 for the caller), Arg2: mod id (text), Arg3: parameter key (text), Arg4: whole number | none | Experimental: sets a mod [object parameter](#object-parameters) of the caller; a staff member may also set one of its home building. |
+| FollowObject | Arg1: target moving object id, Arg2: follow distance in world units (1 to 1024) | none | Experimental: follows the target object at the given distance; ends with `MT_MOVEIMHERE` when the target stops (and posts `MT_REACHED_FOLLOW_DISTANCE` on entering range). |
+| GroupLeader | none | leader object id, or NO_OBJECT | Experimental: returns the live leader of the caller's guest group (`NO_OBJECT` for solo guests). |
+| GroupSize | none | live member count | Experimental: returns the number of live members in the caller's guest group (`0` for solo guests). |
+| GroupMember | Arg1: 0-based index | member object id, or NO_OBJECT | Experimental: returns the `Arg1`-th live member of the caller's guest group in join order (`0` is the first leader), or `NO_OBJECT` when out of range or solo. |
+| SendToGroup | Arg1: message, Arg2: data, Arg3: flags (optional) | members reached | Experimental: sends the message from the caller to every other live member of its guest group. |
 
 Waiting is not a function: send a message to yourself with `Time`, or use `ChangeState ... Time`. Walking to a fixed point stays `Message MT_MOVE2POINT Me <tile x> <tile y>`.
 
@@ -135,6 +140,7 @@ Waiting is not a function: send a message to yourself with `Time`, or use `Chang
 | Limit | Value |
 |---|---|
 | Radius | 0 to 16 tiles |
+| Follow distance (`FollowObject`) | 1 to 1024 world units |
 | Amount of one PayMoney or ChargeMoney call | above 0, up to 10000 |
 | Change of a happiness or desire | -1 to 1 |
 | Objects of mod types created a day | 20 (counted among the ones that arrived today and are still in the resort) |
