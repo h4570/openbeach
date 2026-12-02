@@ -1,0 +1,22 @@
+# A presentation mod centres the bottom bar on a widescreen, hides and slides it, and a click where it was builds on the map.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_gui_bar
+# @env OBL_WINDOWED=1
+# @gameini Sound.PlayListCount=0
+# @timeout 120
+# @expect-log mod l0_gui_bar: centred bar answers at its new place
+# @expect-log mod l0_gui_bar: hidden bar let the click through
+# @expect-log mod l0_gui_bar: bar moved and returned
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+expect cash 20000
+res 1280 720
+# One marker: the click on the shown bar built nothing, the click on the hidden one did.
+await cash == 19965 10000
+await frames 200
+expect cash 19965
+expect gui-open-dialogs 0
+shot gui_bar_centred
+quit

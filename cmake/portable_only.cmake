@@ -74,6 +74,7 @@ add_executable(obl_portable_tests
     tests/unit/convert_byte_source_test.cpp
     tests/unit/convert_source_test.cpp
     tests/unit/convert_sprite_test.cpp
+    tests/unit/bar_layout_test.cpp
     tests/unit/det_math_test.cpp
     tests/unit/file_io_test.cpp
     tests/unit/float_to_int_test.cpp

@@ -1,4 +1,5 @@
 #include "game/ui/renderer_api.h"
+#include "game/ui/bar_layout.h"
 #include "game/ui/sound_api.h"
 #include "game/ui/map_view.h"
 
@@ -23,7 +24,7 @@ map_camera::Screen ScreenOf(const Renderer* renderer)
 {
     if (!renderer) return {};
     return {static_cast<uint32_t>(renderer->m_width), static_cast<uint32_t>(renderer->m_height), renderer->m_zoomLevel,
-            renderer->m_zoomScale, renderer->m_bottomTrim};
+            renderer->m_zoomScale, bar_layout::MapTrim(renderer->m_bottomTrim)};
 }
 
 int ZoomOf(const MapView* view)

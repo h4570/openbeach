@@ -645,6 +645,37 @@ int ApiGuiFrontDialog(lua_State* L)
     return 1;
 }
 
+int ApiGuiSetBarOffset(lua_State* L)
+{
+    GuiRequest request;
+    request.op = GuiRequest::Op::SetBarOffset;
+    request.x = CheckCoordinate(L, 1);
+    request.y = CheckCoordinate(L, 2);
+    request.mod = Of(L).id;
+    return RunGui(L, request);
+}
+
+int ApiGuiSetBarVisible(lua_State* L)
+{
+    luaL_checktype(L, 1, LUA_TBOOLEAN);
+    GuiRequest request;
+    request.op = GuiRequest::Op::SetBarVisible;
+    request.x = lua_toboolean(L, 1);
+    request.mod = Of(L).id;
+    return RunGui(L, request);
+}
+
+int ApiGuiBarBounds(lua_State* L)
+{
+    if (const auto bar = Of(L).host->BarBounds()) {
+        PushGuiBounds(L, bar->bounds);
+        lua_pushboolean(L, bar->visible);
+        lua_setfield(L, -2, "visible");
+    } else
+        lua_pushnil(L);
+    return 1;
+}
+
 // ---- overlay -------------------------------------------------------------------------------------------------------------------
 
 uint32_t CheckColor(lua_State* L, int index)
@@ -1140,7 +1171,8 @@ void RegisterApi(lua_State* L)
     SetTable(L, "gui",
             {{"show", ApiGuiShow}, {"hide", ApiGuiHide}, {"move", ApiGuiMove}, {"open", ApiGuiOpen}, {"close", ApiGuiClose},
                     {"move_dialog", ApiGuiMoveDialog}, {"select", ApiGuiSelect}, {"place", ApiGuiPlace}, {"cancel", ApiGuiCancel},
-                    {"placement", ApiGuiPlacement}, {"nearest_control", ApiGuiNearestControl}, {"front_dialog", ApiGuiFrontDialog}});
+                    {"placement", ApiGuiPlacement}, {"nearest_control", ApiGuiNearestControl}, {"front_dialog", ApiGuiFrontDialog},
+                    {"set_bar_offset", ApiGuiSetBarOffset}, {"set_bar_visible", ApiGuiSetBarVisible}, {"bar_bounds", ApiGuiBarBounds}});
     SetTable(L, "overlay",
             {{"rect", ApiOverlayRect}, {"frame", ApiOverlayFrame}, {"text", ApiOverlayText}, {"measure", ApiOverlayMeasure},
                     {"image", ApiOverlayImage}, {"view", ApiOverlayView}, {"tile", ApiOverlayTile}, {"layer", ApiOverlayLayer}});
