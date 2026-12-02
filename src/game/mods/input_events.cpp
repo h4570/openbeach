@@ -24,13 +24,6 @@ int ButtonOf(const InputEvent& event)
     return event.button == "right" ? 1 : 0;
 }
 
-uint8_t KeyCode(const std::string& name)
-{
-    for (int code = 1; code < 256; ++code)
-        if (input::KeyName(static_cast<uint8_t>(code)) == name) return static_cast<uint8_t>(code);
-    return 0;
-}
-
 } // namespace
 
 std::vector<InputEvent> InputEvents::Take(ui::Input& input)
@@ -111,7 +104,7 @@ void InputEvents::Consume(ui::Input& input, const InputEvent& event)
 {
     if (event.phase != "down" && event.kind != "wheel") return;
     if (event.kind == "key") {
-        const uint8_t code = KeyCode(event.key);
+        const uint8_t code = input::FindKey(event.key);
         if (code == 0) return;
         m_hiddenKeys[code] = true;
         input.m_keys[code] = 0;
@@ -129,6 +122,20 @@ void InputEvents::Consume(ui::Input& input, const InputEvent& event)
 void InputEvents::Apply(ui::Input& input, const SyntheticInput& synthetic)
 {
     using Kind = SyntheticInput::Kind;
+    if (synthetic.key) {
+        const auto key = synthetic.key;
+        if (synthetic.kind == Kind::KeyUp) {
+            if (const auto it = m_heldKeys.find(synthetic.mod); it != m_heldKeys.end()) {
+                it->second.reset(key);
+                if (it->second.none()) m_heldKeys.erase(it);
+            }
+        } else {
+            const auto it = m_heldKeys.find(synthetic.mod);
+            if (it == m_heldKeys.end() || !it->second.test(key)) m_pressedKeys.set(key);
+            if (synthetic.kind == Kind::KeyDown) m_heldKeys[synthetic.mod].set(key);
+        }
+        return;
+    }
     if (synthetic.kind == Kind::Free) {
         m_pointer.reset();
         input.m_x = m_lastX;
@@ -154,6 +161,28 @@ void InputEvents::Apply(ui::Input& input, const SyntheticInput& synthetic)
     }
 }
 
+void InputEvents::MergeKeys(ui::Input& input)
+{
+    if (m_heldKeys.empty() && m_pressedKeys.none()) return;
+    std::bitset<256> held;
+    for (const auto& entry : m_heldKeys) held |= entry.second;
+    // Keep a complete down/up pair as one pressed frame, as the physical keyboard does. A script's release
+    // can't release another script's hold or a physical key.
+    for (size_t code = 1; code < held.size(); ++code) {
+        if (input.m_keys[code] != 0) continue;
+        if (m_pressedKeys.test(code))
+            input.m_keys[code] = 1;
+        else if (held.test(code))
+            input.m_keys[code] = 2;
+    }
+    m_pressedKeys.reset();
+}
+
+void InputEvents::ReleaseKeys(const std::string& mod)
+{
+    m_heldKeys.erase(mod);
+}
+
 void InputEvents::HoldPointer(ui::Input& input)
 {
     if (!m_pointer) return;
@@ -164,6 +193,8 @@ void InputEvents::HoldPointer(ui::Input& input)
 void InputEvents::Reset()
 {
     m_hiddenKeys = {};
+    m_heldKeys.clear();
+    m_pressedKeys.reset();
     m_hiddenButtons = {};
     m_pointer.reset();
 }

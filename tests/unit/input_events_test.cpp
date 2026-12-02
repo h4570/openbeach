@@ -135,6 +135,48 @@ OBL_TEST_CASE("input_events.a_made_up_click_is_a_press_in_this_update_and_a_rele
     OBL_CHECK_EQ(input.m_leftButton, 0);
 }
 
+OBL_TEST_CASE("input_events.synthesized_keys_are_held_per_mod_and_never_appear_as_device_events")
+{
+    mods::InputEvents events;
+    ui::Input input = NewInput();
+    using Kind = mods::SyntheticInput::Kind;
+    const auto apply = [&](Kind kind, const char* mod) { events.Apply(input, {.kind = kind, .key = kF5, .mod = mod}); };
+    const auto update = [&](uint8_t physical = 0) {
+        input.m_keys[kF5] = physical;
+        return Describe(events.Take(input));
+    };
+
+    events.Take(input); // establish the device's starting pointer position
+    apply(Kind::KeyPress, "tap");
+    events.MergeKeys(input);
+    OBL_CHECK_EQ(input.m_keys[kF5], 1);
+    OBL_CHECK(update().empty());
+    events.MergeKeys(input);
+    OBL_CHECK_EQ(input.m_keys[kF5], 0);
+
+    apply(Kind::KeyDown, "one");
+    events.MergeKeys(input);
+    OBL_CHECK_EQ(input.m_keys[kF5], 1);
+    OBL_CHECK(update().empty());
+    apply(Kind::KeyDown, "one");
+    events.MergeKeys(input);
+    OBL_CHECK_EQ(input.m_keys[kF5], 2);
+
+    OBL_CHECK(update().empty());
+    apply(Kind::KeyDown, "two");
+    apply(Kind::KeyUp, "two");
+    events.MergeKeys(input);
+    OBL_CHECK_EQ(input.m_keys[kF5], 1);
+
+    OBL_CHECK(update(1) == std::vector<std::string>{"key down F5"});
+    events.ReleaseKeys("one");
+    events.MergeKeys(input);
+    OBL_CHECK_EQ(input.m_keys[kF5], 1);
+    OBL_CHECK(update() == std::vector<std::string>{"key up F5"});
+    events.MergeKeys(input);
+    OBL_CHECK_EQ(input.m_keys[kF5], 0);
+}
+
 OBL_TEST_CASE("input_events.the_script_pointer_holds_until_the_device_moves_or_the_script_frees_it")
 {
     mods::InputEvents events;

@@ -46,6 +46,8 @@ struct FakeHost : mods::ScriptHost {
     }
     std::vector<mods::SyntheticInput> inputs;
     std::optional<mods::CameraView> camera;
+    std::optional<mods::PlacementView> placement;
+    std::vector<std::string> releasedKeys;
     std::vector<mods::GuiRequest> gui;
     std::vector<mods::OverlayOp> overlay;
     std::optional<mods::GameSnapshot> snapshot;
@@ -107,6 +109,8 @@ struct FakeHost : mods::ScriptHost {
     void SubmitCommand(command::Command command) override { commands.push_back(command::Format(command)); }
     bool InWorld() const override { return inWorld; }
     void SynthesizeInput(const mods::SyntheticInput& input) override { inputs.push_back(input); }
+    void ReleaseSyntheticKeys(const std::string& mod) override { releasedKeys.push_back(mod); }
+    std::optional<mods::PlacementView> Placement() const override { return placement; }
     std::optional<mods::CameraView> Camera() const override { return camera; }
     bool SetCameraPosition(int x, int y) override
     {
@@ -836,6 +840,37 @@ OBL_TEST_CASE("script_runtime.world_projection_calls_and_the_overlay_layer_reach
     OBL_CHECK(!host.overlay[3].world);
 }
 
+OBL_TEST_CASE("script_runtime.synthesizes_named_keys_and_reads_placement_state")
+{
+    test::TempPath game("scripts-keys");
+    FakeHost host;
+    mods::ScriptRuntime runtime(host);
+    const std::vector<mods::ScriptMod> list = {Mod(game.path, "keys", R"(
+        function on_start()
+          assert(obl.gui.placement() == nil)
+          obl.input.key_down("left")
+          obl.input.key_up("LEFT")
+          obl.input.key_press("Space")
+        end
+        function on_frame()
+          local preview = assert(obl.gui.placement())
+          assert(preview.kind == "building" and preview.key == "LOO" and preview.direction == 0)
+          preview.direction = 3
+          assert(obl.gui.placement().direction == 0)
+        end
+    )")};
+    runtime.Start(list);
+    host.placement = mods::PlacementView{"building", "LOO", 0};
+    runtime.Frame(0.02f);
+    OBL_CHECK(runtime.Failures().empty());
+    OBL_REQUIRE(host.inputs.size() == 3);
+    using Kind = mods::SyntheticInput::Kind;
+    OBL_CHECK(host.inputs[0].kind == Kind::KeyDown && host.inputs[0].key == input::KeyCode::Left);
+    OBL_CHECK(host.inputs[1].kind == Kind::KeyUp && host.inputs[1].key == input::KeyCode::Left);
+    OBL_CHECK(host.inputs[2].kind == Kind::KeyPress && host.inputs[2].key == input::KeyCode::Space);
+    for (const auto& event : host.inputs) OBL_CHECK_EQ(event.mod, std::string("keys"));
+}
+
 OBL_TEST_CASE("script_runtime.bad_overlay_input_and_gui_arguments_are_errors")
 {
     test::TempPath game("scripts-bad-calls");
@@ -852,6 +887,12 @@ OBL_TEST_CASE("script_runtime.bad_overlay_input_and_gui_arguments_are_errors")
     fails("obl.overlay.image(0, 0, '../mod.json')", "an image is a file name");
     fails("obl.input.click(0, 0, 'middle')", "\"left\" or \"right\"");
     fails("obl.input.click(1e9, 0)", "out of range");
+    fails("obl.input.key_down('NOT_A_KEY')", "unknown key name");
+    fails("obl.input.key_up('Space\\0suffix')", "unknown key name");
+    fails("obl.input.key_press('place.rotate')", "unknown key name");
+    fails("obl.input.key_press(1)", "string expected");
+    OBL_CHECK(host.inputs.empty());
+    OBL_CHECK(!host.releasedKeys.empty() && host.releasedKeys.back() == "bad");
     fails("obl.gui.place('vehicle', 'boat')", "\"building\" or \"scenery\"");
     fails("obl.overlay.rect(0, 0, 1, 1, -1)", "0xAARRGGBB");
     fails("for i = 1, 5000 do obl.overlay.rect(0, 0, 1, 1, 0) end", "more than 4096 drawing calls");

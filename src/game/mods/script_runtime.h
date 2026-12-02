@@ -28,11 +28,22 @@ struct SyntheticInput {
         Click, // down and up at (x, y): the game sees the press in one update and the release in the next
         Move, // the pointer is at (x, y) until the device moves it or Free
         Free, // the pointer is the device's again
+        KeyDown,
+        KeyUp,
+        KeyPress,
     };
     Kind kind = Kind::Move;
     int button = 0; // 0 left, 1 right
     int x = 0;
     int y = 0;
+    uint8_t key = 0;
+    std::string mod{}; // owner of a synthetic key
+};
+
+struct PlacementView {
+    const char* kind; // "building", "scenery", "pavement" or "grass"
+    std::string key;
+    std::optional<int> direction;
 };
 
 // The map view's camera: the top-left corner in map pixels and the zoom level (0 in, 1 normal, 2 out).
@@ -214,11 +225,13 @@ public:
     // The calls of the input, camera, GUI, overlay and information blocks. Each has a default that does nothing (or answers
     // "not available"), so a host offers what it can: the game all of them, a unit test what it checks.
     virtual void SynthesizeInput(const SyntheticInput&) {}
+    virtual void ReleaseSyntheticKeys(const std::string&) {}
     virtual std::optional<CameraView> Camera() const { return std::nullopt; }
     // False when there is no map view to move (outside a world).
     virtual bool SetCameraPosition(int, int) { return false; }
     virtual bool SetZoomLevel(int) { return false; }
     virtual bool Gui(const GuiRequest&) { return false; }
+    virtual std::optional<PlacementView> Placement() const { return std::nullopt; }
     virtual void Draw(const OverlayOp&) {}
     // The projection of the map view (obl.camera): the centre of a tile at its terrain height, the tile under a screen point, and
     // an object's position; nullopt outside a world, off the map or (objects) off the screen.
