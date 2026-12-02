@@ -646,6 +646,10 @@ bool PresentationMayShip(std::string_view relative, std::string_view patchFormat
     // Images for the scripts' overlay: only obl.overlay.image reads overlay/, and no pack has that directory, so nothing is shadowed.
     if (relative.starts_with(std::string(kOverlayImages) + "/") && relative.find('/', 8) == std::string::npos && relative.ends_with(".png"))
         return true;
+    // Menu and screen pictures are drawn only by the UI, so a mod may ship its own in place of the pack's (the same single-level
+    // rule as a recipe's output, which is checked for recipes below).
+    if (relative.starts_with("images/screens/") && relative.find('/', 15) == std::string_view::npos && relative.ends_with(".png"))
+        return true;
     // Screen pictures and overlay PNGs cannot reach the simulation.
     if (IsRecipePath(relative)) return PresentationRecipeOutputAllowed(recipeText);
     if (relative.find('/') == std::string::npos) {
@@ -685,9 +689,8 @@ bool CheckManifestContent(
         return fail("a presentation mod may not declare \"world_options\" (only a world mod is recorded in saves and replays)");
     if (!refusedFile.empty())
         return fail("a presentation mod may not ship \"" + std::string(refusedFile) +
-                "\" (only scripts/presentation/, overlay/<name>.png, text/<lang>.patch.json, gui/<name>.patch.json and recipes of "
-                "presentation "
-                "data and documents at the top)");
+                "\" (only scripts/presentation/, overlay/<name>.png, images/screens/<name>.png, text/<lang>.patch.json, "
+                "gui/<name>.patch.json and recipes of presentation data and documents at the top)");
     if (manifest.api > kPresentationApi)
         return fail("needs the presentation script API " + std::to_string(manifest.api) + ", this game has " +
                 std::to_string(kPresentationApi) + "; update the game");
@@ -745,7 +748,8 @@ static bool CheckActive(const std::filesystem::path& gameDirectory, std::string_
             if (mod.manifest.scope == Scope::Presentation)
                 for (const std::string& file : RefusedFiles(*directory))
                     if (refuse("a presentation mod may not ship \"" + file +
-                                "\" (only scripts/presentation/, overlay/<name>.png, recipes/<name>.json for presentation images, "
+                                "\" (only scripts/presentation/, overlay/<name>.png, images/screens/<name>.png, recipes/<name>.json for "
+                                "presentation images, "
                                 "text/<lang>.patch.json, gui/<name>.patch.json of presentation data and documents at the top)"))
                         return false;
             if (mod.manifest.api > kPresentationApi &&

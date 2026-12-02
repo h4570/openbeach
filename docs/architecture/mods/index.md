@@ -133,8 +133,9 @@ GUI, overlay and game-state calls, each with a do-nothing default), so its unit 
 - A presentation mod reaches the simulation only through the commands open to scripts, which the replay records, so a replay
   never needs it (`mod_pack::Recorded`, used by `ActiveReplayMods` and the save writer). For that to hold, the start-up check
   allows it only a list of files: `mod.json`, `scripts/presentation/`, documents at the top, `overlay/<name>.png` (images only
-  the overlay draws), `recipes/<name>.json` whose `output` is `overlay/<name>.png` or `images/screens/<name>.png` (screen and
-  overlay pictures never reach the simulation), `gui/<name>.patch.json` (a GUI
+  the overlay draws), `images/screens/<name>.png` (a screen picture only the UI draws, one level down), `recipes/<name>.json`
+  whose `output` is `overlay/<name>.png` or `images/screens/<name>.png` (screen and overlay pictures never reach the
+  simulation), `gui/<name>.patch.json` (a GUI
   layout patch, or a JSON data patch of a presentation file), and text patches that only add keys
   (feedback messages keep their formatted text in the world hash, so a changed text would reach it). Sprites, sounds and other pack
   files are not on the list, since a frame count or the size of a sound bank can steer the simulation.

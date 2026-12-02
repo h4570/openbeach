@@ -224,12 +224,20 @@ OBL_TEST_CASE("mod_pack.a_presentation_mod_ships_no_simulation_data")
     refused("music/sub/track.mp3");
     refused("music/track.wav");
     refused("images/icon.png"); // the pack's own directory: the file would shadow a pack image
+    refused("images/screens/sub/title.png"); // screen pictures sit one level down only, as recipe outputs do
+    refused("images/screens/title.tga");
+    refused("images/haze/0.png"); // only screen pictures are on the list, not the other pack images
 
     // The overlay's images are drawn by scripts only.
     WriteManifest(game.path, "icons", fields);
     Write(game.path / "mods/icons/scripts/presentation/main.lua", "");
     Write(game.path / "mods/icons/overlay/icon.png", "");
     OBL_CHECK(Accepted(game.path, "l0", "icons", error));
+
+    // A menu or screen picture the UI draws replaces the pack's own, so it may ship directly, one level down.
+    WriteManifest(game.path, "screens", fields);
+    Write(game.path / "mods/screens/images/screens/title.png", "");
+    OBL_CHECK(Accepted(game.path, "l0", "screens", error));
 
     // A GUI layout patch and a JSON data patch of a presentation file are presentation data.
     WriteManifest(game.path, "layout", fields);

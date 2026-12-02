@@ -54,7 +54,7 @@ All operations use integer or 16.16 fixed-point arithmetic only, so the same sou
 - **Layer order:** `pack_path` resolves an active mod's shipped files (`mods/<id>/`) first, then its cached recipe outputs (`mod-cache/<id>/`), then earlier mods and the pack. Presentation scripts (`obl.overlay.image`) also fall back to `mod-cache/<id>/overlay/`. Because outputs live outside `mods/<id>/`, `ModContentHash` is unchanged across packs.
 
 ## Scope rule
-A presentation mod (`"scope": "presentation"`) may ship `recipes/<name>.json` only when `output` is a presentation-only image (`overlay/<name>.png` or `images/screens/<name>.png`). Screen pictures and overlay images are drawn only by the UI and never reach the simulation or its RNG. Recipes targeting sprites or other pack files require `"scope": "world"`.
+A presentation mod (`"scope": "presentation"`) may ship `recipes/<name>.json` only when `output` is a presentation-only image (`overlay/<name>.png` or `images/screens/<name>.png`); it may also ship `images/screens/<name>.png` directly, without a recipe. Screen pictures and overlay images are drawn only by the UI and never reach the simulation or its RNG. Recipes targeting sprites or other pack files require `"scope": "world"`.
 
 ## Tests
 - Unit tests: `convert_recipe_test.cpp` (every operation, determinism, caching, missing source, indexed `obl.sprite` round-trip), `pack_path_test.cpp` (`mod-cache` layer order), `mod_pack_test.cpp` (presentation recipe scope), and `importer/web/node_check.cjs` (WebAssembly `obl_build_mod_recipes`).
