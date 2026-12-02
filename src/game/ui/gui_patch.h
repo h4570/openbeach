@@ -56,6 +56,8 @@ struct ControlBinding {
     std::string containerName; // DialogItem name, "MainItem", or "MainItem640"
     size_t childIndex = 0; // 0-based index among emitted children of the container
     bool fromMod = false; // added by a patch (add_control, add_dialog), not part of the base layout
+    bool inspectionOnly = false; // available to geometry queries only
+    std::vector<size_t> descendants; // child indexes below the top-level control
 };
 
 struct PatchSource {
@@ -94,6 +96,9 @@ bool ParseHireStaffAction(std::string_view action, std::string& staffKey, std::s
 // Parses a `.gui` script (without the `#obl-gui 1` header) and validates that all explicit and derived control IDs are
 // unique. Populates `ids` in declaration order on success; on collision or parse error returns false with `error`.
 bool DeriveControlIds(std::string_view scriptText, std::vector<std::string>& ids, std::string& error);
+
+// Best-effort binding of names on an unpatched layout for the read-only inspection API.
+void ReadControlNames(std::string_view scriptText, std::vector<ControlBinding>& bindings);
 
 // Parses `baseScriptText` (without `#obl-gui 1`), applies `patches` in order, lays out slots, resolves anchors for
 // (`screenWidth`, `screenHeight`), validates `Mod:<id>.<event>` actions against `activeMods`, and emits the patched

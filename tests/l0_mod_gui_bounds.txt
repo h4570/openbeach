@@ -1,0 +1,29 @@
+# A presentation mod reads the HUD and front dialog bounds in game pixels at 4:3 and 16:9.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_gui_bounds
+# @env OBL_WINDOWED=1
+# @gameini Sound.PlayListCount=0
+# @timeout 120
+# @expect-log mod l0_gui_bounds: checked HUD at 800x600
+# @expect-log mod l0_gui_bounds: checked dialog at 800x600
+# @expect-log mod l0_gui_bounds: checked HUD at 1280x720
+# @expect-log mod l0_gui_bounds: checked dialog at 1280x720
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+res 800 600
+await frames 10
+expect gui-open-dialogs 0
+gui-open BuildPanel modal
+await gui-open-dialogs == 1 5000
+await gui-open-dialogs == 0 5000
+expect gui-open-dialogs 0
+res 1280 720
+await frames 10
+expect gui-open-dialogs 0
+gui-open BuildPanel
+await gui-open-dialogs == 1 5000
+await gui-open-dialogs == 0 5000
+expect gui-open-dialogs 0
+quit

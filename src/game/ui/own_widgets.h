@@ -78,6 +78,7 @@ struct GuiOwnButton final : GuiLeaf<GuiWidget> {
 
     void ResolvePackSprite();
     void ReleasePackSprite();
+    bool CanInteract() const;
 
     std::string m_text; // text key
     std::string m_dialog;

@@ -371,9 +371,14 @@ void GuiOwnButton::SetVisible(uint32_t visible)
     VisibleInvalidate(visible);
 }
 
+bool GuiOwnButton::CanInteract() const
+{
+    return m_dialog != own_layer::kExtraScenariosDialog || gui::extra_scenarios_screen::HasEntriesForCurrentMode();
+}
+
 bool GuiOwnButton::HitTest(int x, int y)
 {
-    if (m_dialog == own_layer::kExtraScenariosDialog && !gui::extra_scenarios_screen::HasEntriesForCurrentMode()) return false;
+    if (!CanInteract()) return false;
     const bool hit = HitTestBase(x, y);
     const int state = m_held ? 2 : (hit ? 1 : 0);
     if (state != m_drawnState) m_dirty = 1;
@@ -506,7 +511,7 @@ void GuiOwnButton::Draw()
 bool GuiOwnButton::MouseLeft(int x, int y, int state)
 {
     if (!m_visible || !HitTestBase(x, y)) return false;
-    if (m_dialog == own_layer::kExtraScenariosDialog && !gui::extra_scenarios_screen::HasEntriesForCurrentMode()) return false;
+    if (!CanInteract()) return false;
     if (state == 1) {
         // A tap of a touch screen is a press too (platform/touch_gestures.h), so the press acts.
         m_held = 1;

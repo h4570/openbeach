@@ -46,6 +46,16 @@ struct PlacementView {
     std::optional<int> direction;
 };
 
+struct GuiBoundsView {
+    std::string name;
+    int x, y, w, h;
+};
+
+struct GuiControlView {
+    GuiBoundsView bounds;
+    const char* kind;
+};
+
 // The map view's camera: the top-left corner in map pixels and the zoom level (0 in, 1 normal, 2 out).
 struct CameraView {
     int x = 0;
@@ -232,6 +242,8 @@ public:
     virtual bool SetZoomLevel(int) { return false; }
     virtual bool Gui(const GuiRequest&) { return false; }
     virtual std::optional<PlacementView> Placement() const { return std::nullopt; }
+    virtual std::optional<GuiControlView> NearestControl(int, int, double) const { return std::nullopt; }
+    virtual std::optional<GuiBoundsView> FrontDialog() const { return std::nullopt; }
     virtual void Draw(const OverlayOp&) {}
     // The projection of the map view (obl.camera): the centre of a tile at its terrain height, the tile under a screen point, and
     // an object's position; nullopt outside a world, off the map or (objects) off the screen.

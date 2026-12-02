@@ -14,6 +14,13 @@
 
 namespace obl::gui_controls {
 
+inline gui_widgets::Rect SpriteHitBounds(const ui::SpriteInstance& instance)
+{
+    const auto& sprite = *instance.m_sprite;
+    const auto* animation = sprite.m_anims[instance.m_animIndex];
+    return {1, 1, sprite.LogicalWidth(animation) - 1, sprite.LogicalHeight(animation) - 1};
+}
+
 inline int ButtonDirection(const ui::GuiButtonData& w, int directions)
 {
     const uint32_t state = w.m_blink ? (w.m_blinkFrame ? 2 : 0) : (w.m_state == 4 ? 1 : static_cast<uint32_t>(w.m_state));

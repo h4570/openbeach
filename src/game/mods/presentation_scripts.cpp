@@ -27,13 +27,18 @@
 #include "game/tables/world_params_tables.h"
 #include "game/ui/display_geometry.h"
 #include "game/ui/gui_actions.h"
+#include "game/ui/gui_controls.h"
+#include "game/ui/gui_manager_frame.h"
 #include "game/ui/gui_manager_types.h"
 #include "game/ui/gui_modes_place.h"
 #include "game/ui/gui_modes_types.h"
 #include "game/ui/gui_patch_runtime.h"
+#include "game/ui/gui_tabs.h"
 #include "game/ui/input_types.h"
 #include "game/ui/map_view.h"
 #include "game/ui/map_view_access.h"
+#include "game/ui/mods_screen.h"
+#include "game/ui/own_widgets.h"
 #include "game/ui/renderer_types.h"
 #include "game/ui/sprite.h"
 #include "game/world/world_params.h"
@@ -41,6 +46,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <map>
 #include <memory>
 #include <utility>
@@ -98,6 +104,140 @@ ScreenInfo CurrentScreen()
     screen.safeBottom = scale(bottom - (clientHeight - image.bottom), imageHeight, screen.height);
     return screen;
 }
+
+bool ActiveDialog(const ui::GuiManagerDialogEntry& entry)
+{
+    return entry.m_state == gui_manager_frame::kActiveDialog && entry.m_dialog->m_visible;
+}
+
+class NearestGuiControl {
+public:
+    NearestGuiControl(int x, int y, double radius, int width, int height)
+        : m_x(x), m_y(y), m_distanceSquared(radius * radius), m_width(width), m_height(height)
+    {}
+
+    void Visit(const ui::GuiWidget& widget)
+    {
+        using ui::GuiType;
+        const auto type = static_cast<GuiType>(widget.m_type);
+        if (widget.m_modHidden) return;
+        // These containers forward visibility to their children without storing it themselves.
+        if (!widget.m_visible && type != GuiType::MainItem && type != GuiType::Define) return;
+        switch (type) {
+        case GuiType::Dialog: VisitChildren(static_cast<const ui::GuiDialogData&>(widget).m_children); break;
+        case GuiType::MainItem: VisitChildren(static_cast<const ui::GuiMainItemData&>(widget).m_children); break;
+        case GuiType::Define: VisitChildren(static_cast<const ui::GuiDefineData&>(widget).m_children); break;
+        case GuiType::RadioGroup: VisitChildren(static_cast<const ui::GuiRadioGroupData&>(widget).m_children); break;
+        case GuiType::TabWindow: {
+            const auto& window = static_cast<const ui::GuiTabWindowData&>(widget);
+            if (const auto* tab = static_cast<const ui::GuiTabData*>(window.m_current)) {
+                if (!tab->m_modHidden) {
+                    if (gui_tabs::PageActive(*tab)) VisitChildren(tab->m_children);
+                    Consider(*tab, "tab", gui_widgets::GetBounds(*tab));
+                }
+            }
+            // Inactive tabs still draw their buttons. Their visibility flag describes the page.
+            for (const auto* tab = window.m_tabs; tab; tab = tab->m_next) {
+                if (tab->m_widget != window.m_current && !tab->m_widget->m_modHidden)
+                    Consider(*tab->m_widget, "tab", gui_widgets::GetBounds(*tab->m_widget));
+            }
+            break;
+        }
+        case GuiType::Button: {
+            const auto& button = static_cast<const ui::GuiButtonData&>(widget);
+            if (button.m_state == 3) break;
+            if (button.m_graphic)
+                ConsiderSprite(button, "button", button.m_instance);
+            else
+                Consider(button, "button", gui_widgets::GetBounds(button));
+            break;
+        }
+        case GuiType::CheckBox: ConsiderSprite(widget, "checkbox", static_cast<const ui::GuiCheckBoxData&>(widget).m_instance); break;
+        case GuiType::RadioButton: {
+            const auto& radio = static_cast<const ui::GuiRadioButtonData&>(widget);
+            if (!(radio.m_flags & 0x14)) ConsiderSprite(radio, "radio", radio.m_instance);
+            break;
+        }
+        case GuiType::Slider: Consider(widget, "slider", gui_widgets::GetBounds(widget)); break;
+        default:
+            if (widget.m_type == gui::mods_screen::kOwnButtonType && static_cast<const ui::GuiOwnButton&>(widget).CanInteract())
+                Consider(widget, "button", gui_widgets::GetBounds(widget));
+            break;
+        }
+    }
+
+    std::optional<GuiControlView> Result() const
+    {
+        if (!m_widget) return std::nullopt;
+        const auto name = gui_patch_runtime::ControlName(*m_widget);
+        return GuiControlView{{name.empty() ? std::to_string(m_widget->m_id) : std::string(name), m_bounds.x0, m_bounds.y0,
+                                      m_bounds.x1 - m_bounds.x0 + 1, m_bounds.y1 - m_bounds.y0 + 1},
+                m_kind};
+    }
+
+    void Cover(const ui::GuiDialogData& dialog)
+    {
+        m_cover.push_back(dialog.m_sprite ? SpriteBounds(dialog, *dialog.m_sprite) : gui_widgets::GetBounds(dialog));
+    }
+
+private:
+    void VisitChildren(const ui::GuiContainerChildNode* children)
+    {
+        if (!children) return;
+        for (const auto* child = children->m_next; child != children; child = child->m_next) Visit(*child->m_widget);
+    }
+
+    static gui_widgets::Rect SpriteBounds(const ui::GuiWidget& widget, const ui::SpriteInstance& sprite)
+    {
+        const auto bounds = gui_controls::SpriteHitBounds(sprite);
+        return {widget.m_x0 + bounds.x0, widget.m_y0 + bounds.y0, widget.m_x0 + bounds.x1, widget.m_y0 + bounds.y1};
+    }
+
+    void ConsiderSprite(const ui::GuiWidget& widget, const char* kind, const ui::SpriteInstance* sprite)
+    {
+        if (sprite) Consider(widget, kind, SpriteBounds(widget, *sprite));
+    }
+
+    void Consider(const ui::GuiWidget& widget, const char* kind, const gui_widgets::Rect& bounds)
+    {
+        const gui_widgets::Rect visible{
+                std::max(0, bounds.x0), std::max(0, bounds.y0), std::min(m_width - 1, bounds.x1), std::min(m_height - 1, bounds.y1)};
+        const double distance = VisibleDistance(visible);
+        if (distance > m_distanceSquared || (m_widget && distance == m_distanceSquared)) return;
+        m_distanceSquared = distance;
+        m_widget = &widget;
+        m_kind = kind;
+        m_bounds = bounds;
+    }
+
+    double VisibleDistance(const gui_widgets::Rect& bounds) const
+    {
+        constexpr double noHit = std::numeric_limits<double>::infinity();
+        if (bounds.x0 > bounds.x1 || bounds.y0 > bounds.y1) return noHit;
+        const int x = std::clamp(m_x, bounds.x0, bounds.x1), y = std::clamp(m_y, bounds.y0, bounds.y1);
+        const double dx = static_cast<double>(m_x) - x, dy = static_cast<double>(m_y) - y;
+        const double distance = dx * dx + dy * dy;
+        if (distance > m_distanceSquared) return noHit;
+        for (const auto& cover : m_cover) {
+            if (x < cover.x0 || x > cover.x1 || y < cover.y0 || y > cover.y1) continue;
+            // The nearest point is covered. Check the portions above, below and beside this dialog.
+            const int top = std::max(bounds.y0, cover.y0), bottom = std::min(bounds.y1, cover.y1);
+            return std::min({VisibleDistance({bounds.x0, bounds.y0, bounds.x1, top - 1}),
+                    VisibleDistance({bounds.x0, bottom + 1, bounds.x1, bounds.y1}),
+                    VisibleDistance({bounds.x0, top, std::max(bounds.x0, cover.x0) - 1, bottom}),
+                    VisibleDistance({std::min(bounds.x1, cover.x1) + 1, top, bounds.x1, bottom})});
+        }
+        return distance;
+    }
+
+    int m_x, m_y;
+    double m_distanceSquared;
+    int m_width, m_height;
+    const ui::GuiWidget* m_widget = nullptr;
+    const char* m_kind = nullptr;
+    gui_widgets::Rect m_bounds{};
+    std::vector<gui_widgets::Rect> m_cover;
+};
 
 bool PlaceTool(const GuiRequest& request)
 {
@@ -242,6 +382,37 @@ public:
         }
         default: return std::nullopt;
         }
+    }
+
+    std::optional<GuiControlView> NearestControl(int x, int y, double radius) const override
+    {
+        const auto* manager = game::GetGuiManager();
+        if (!manager || !manager->m_dialogs || !manager->m_renderer) return std::nullopt;
+        NearestGuiControl nearest(x, y, radius, manager->m_renderer->m_width, manager->m_renderer->m_height);
+        const auto* head = manager->m_dialogs;
+        for (const auto* node = head->m_next; node != head; node = node->m_next) {
+            if (!ActiveDialog(*node->m_entry)) continue;
+            const auto& dialog = *node->m_entry->m_dialog;
+            if (!dialog.m_animating) nearest.Visit(dialog);
+            if (dialog.m_modal) return nearest.Result();
+            nearest.Cover(dialog);
+        }
+        if (manager->m_mainItem && manager->m_mode != gui_manager_frame::kCameraMode && manager->m_mode != gui_manager_frame::kNoGuiMode)
+            nearest.Visit(*manager->m_mainItem);
+        return nearest.Result();
+    }
+
+    std::optional<GuiBoundsView> FrontDialog() const override
+    {
+        const auto* manager = game::GetGuiManager();
+        if (!manager || !manager->m_dialogs) return std::nullopt;
+        const auto* head = manager->m_dialogs;
+        for (const auto* node = head->m_next; node != head; node = node->m_next) {
+            if (!ActiveDialog(*node->m_entry)) continue;
+            const auto& dialog = *node->m_entry->m_dialog;
+            return GuiBoundsView{dialog.m_name, dialog.m_x0, dialog.m_y0, dialog.m_x1 - dialog.m_x0, dialog.m_y1 - dialog.m_y0};
+        }
+        return std::nullopt;
     }
 
     bool Gui(const GuiRequest& request) override

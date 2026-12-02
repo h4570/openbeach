@@ -35,6 +35,7 @@ void ResetModActionStats();
 // Binds the emitted control IDs from the most recent patched LoadScript to the live GuiManager widget tree.
 void BindLayout(ui::GuiManager* manager, std::span<const gui_patch::ControlBinding> bindings);
 void ClearBindings();
+std::string_view ControlName(const ui::GuiWidget& widget);
 
 // Script / test API: find, show, hide, and move dialogs and controls by ID.
 ui::GuiWidget* FindControl(std::string_view id);
