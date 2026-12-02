@@ -29,6 +29,7 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
 import sim_workers
@@ -54,11 +55,13 @@ ENV_HEADER = re.compile(r"^\s*#\s*@env\s+(\w+)=(\S*)")
 # The frame cap of a windowed script (autotest.ps1 passes it as OBL_MAXFPS; headless runs are uncapped regardless).
 MAXFPS_HEADER = re.compile(r"^\s*#\s*@maxfps\s+(\d+)")
 CHECK_HEADER = re.compile(r"^\s*#\s*@check\s+(\S+)\s*(.*)$")
+EXPECT_EXIT_HEADER = re.compile(r"^\s*#\s*@expect-exit\s+(-?\d+)\s*$")
+EXPECT_LOG_HEADER = re.compile(r"^\s*#\s*@expect-log\s+(.+)$")
 LINUX_WINDOWED_SKIP = re.compile(r"^\s*#\s*@linux-windowed-skip\b")
 # Values every test starts from (autotest.ps1 $testBaselineIni).
 # Language 5 (Polish, the supported build's): an L0 test's Language=0 would otherwise stay for every later test.
 BASELINE_INI = {("Video", "ResWidth"): "800", ("Video", "ResHeight"): "600", ("Language", "Language"): "5"}
-SCRIPT_FAILED = re.compile(r"autotest:.*\bFAILED\b|autotest: aborted|FatalError:")
+SCRIPT_FAILED = re.compile(r"autotest:.*\bFAILED\b|autotest: aborted|autotest: CRASH")
 GOLDEN_LINE = re.compile(
     r"autotest: world-hash schema=3 checkpoint=(\d+) steps=(\d+) fields=(\d+) hash=([0-9a-f]{16}) file=checkpoint-(\d+)\.tsv$")
 
@@ -261,14 +264,27 @@ def expect(pattern: str, code_expected: int | None = None):
     return check
 
 
-def script_passes(code: int, out: str, lines: list[str]) -> str:
-    """A test script (autotest.ps1): no FAILED/aborted line, `quit` reached, exit 0."""
-    failed = [l for l in lines if SCRIPT_FAILED.search(l)]
+def script_passes(code: int, out: str, lines: list[str], *, expected_exit: int | None = None,
+                  expected_logs: tuple[re.Pattern[str], ...] = ()) -> str:
+    """Match autotest.ps1's quit, process exit and log checks."""
+    failed = [l for l in lines if SCRIPT_FAILED.search(l) or (expected_exit is None and "FatalError:" in l)]
     if failed:
         return f"{len(failed)} failure line(s): {failed[0].split('autotest:', 1)[-1].strip()[:120]}"
-    if not any("autotest: completed" in l for l in lines):
-        return "did not reach quit"
-    return "" if code == 0 else f"exit code {code}"
+    completed = any("autotest: completed" in l for l in lines)
+    if expected_exit is None:
+        if not completed:
+            return "did not reach quit"
+        if code != 0:
+            return f"exit code {code}"
+    else:
+        if completed:
+            return f"reached quit, expected the game to exit by itself with code {expected_exit}"
+        if code != expected_exit:
+            return f"exit code {code}, expected {expected_exit}"
+    for pattern in expected_logs:
+        if not any(pattern.search(l) for l in lines):
+            return f"log has no line matching: {pattern.pattern}"
+    return ""
 
 
 def golden_matches(tsv: Path):
@@ -300,8 +316,9 @@ def manifest_lines() -> list[list[str]]:
     return rows
 
 
-def script_header(path: Path) -> tuple[int, dict, dict, list, bool]:
+def script_header(path: Path) -> tuple[int, dict, dict, list, bool, partial]:
     timeout, gameini, env, oracles, solo = 120, {}, {}, [], False
+    expected_exit, expected_logs = None, []
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         if m := TIMEOUT_HEADER.match(line):
             timeout = int(m.group(1))
@@ -313,8 +330,13 @@ def script_header(path: Path) -> tuple[int, dict, dict, list, bool]:
             env["OBL_MAXFPS"] = m.group(1)
         if m := CHECK_HEADER.match(line):
             oracles.append((m.group(1), m.group(2)))
+        if m := EXPECT_EXIT_HEADER.match(line):
+            expected_exit = int(m.group(1))
+        if m := EXPECT_LOG_HEADER.match(line):
+            expected_logs.append(re.compile(m.group(1).rstrip()))
         solo = solo or bool(SOLO_HEADER.match(line))
-    return timeout, gameini, env, oracles, solo
+    check = partial(script_passes, expected_exit=expected_exit, expected_logs=tuple(expected_logs))
+    return timeout, gameini, env, oracles, solo, check
 
 
 def script_path(name: str, scratch: Path) -> Path | None:
@@ -344,7 +366,7 @@ def golden_entries(game_dir: Path) -> list[Entry]:
         script = script_path(f"{stem}.txt", scratch)
         if not script:
             continue
-        timeout, gameini, env, _, _ = script_header(script)
+        timeout, gameini, env, _, _, _ = script_header(script)
         # Snapshots of each checkpoint (10-35 MB a run) go to a directory of the entry, removed after a pass.
         env["OBL_WORLD_HASH_DIR"] = str(game_dir / "testlogs" / "linux" / f"world-hash-{stem}")
         # A fixture may name another fixture's trace in its header (`# @golden <name>`, the settings guard).
@@ -388,8 +410,8 @@ def replay_entries() -> list[Entry]:
         name = f"replay_{path.stem}"
         if "start save " in path.read_text(encoding="utf-8"):
             script = TESTS / f"{name}.txt"
-            timeout, gameini, env, oracles, _ = script_header(script)
-            entries.append(Entry(name, script, script_passes, timeout, gameini, env, oracles))
+            timeout, gameini, env, oracles, _, check = script_header(script)
+            entries.append(Entry(name, script, check, timeout, gameini, env, oracles))
         else:
             env = {"OBL_PACK": "l0"} if path.stem.startswith("l0_") else {}
             entries.append(Entry(name, path, replay_passes, env=env))
@@ -572,9 +594,9 @@ def main() -> int:
     scratch.mkdir(parents=True, exist_ok=True)
     for name in scripts:
         paths[name] = script_path(name, scratch) or TESTS / name
-        timeout, gameini, env, oracles, needs_own = script_header(paths[name])
+        timeout, gameini, env, oracles, needs_own, check = script_header(paths[name])
         if args.solo or needs_own or args.windowed:
-            solo.append(Entry(name, paths[name], script_passes, timeout, gameini, env, oracles))
+            solo.append(Entry(name, paths[name], check, timeout, gameini, env, oracles))
         else:
             batch.append(name)
     for i in range(0, len(batch), 12):  # 12 scripts per process, as runtests.ps1's batches

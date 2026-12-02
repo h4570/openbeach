@@ -28,6 +28,7 @@ namespace {
 
 FatalErrorTrap g_trap = nullptr;
 bool g_inFatalError = false;
+constexpr int kFatalExitCode = 1;
 
 #ifdef __EMSCRIPTEN__
 // In the browser an exit() inside the main loop only ends the animation frame (the runtime is kept alive), so the next
@@ -41,21 +42,23 @@ bool g_inFatalError = false;
         if (Module["oblFailure"]) Module["oblFailure"](UTF8ToString($0), UTF8ToString($1));
     }, kind, message);
     // clang-format on
-    emscripten_force_exit(1);
+    emscripten_force_exit(kFatalExitCode);
     __builtin_unreachable();
 }
 #endif
 
 // A normal exit: the game's static destructors run and stdio is flushed.
-[[noreturn]] void GameExit(const char* source, const char* kind, const char* message)
+[[noreturn]] void GameExit(int code, const char* source, const char* kind, const char* message)
 {
-    OBL_LOG("game exit: code 0 (C++ %s)", source);
 #ifdef __EMSCRIPTEN__
-    if (!config::Get().headless) StopInBrowser(kind, message); // the Node builds exit as natively
+    if (!config::Get().headless) {
+        OBL_LOG("game exit: code %d (C++ %s)", kFatalExitCode, source);
+        StopInBrowser(kind, message);
+    }
 #endif
     (void)kind, (void)message;
-    ::obl::platform::Exit(0);
-    __assume(0);
+    OBL_LOG("game exit: code %d (C++ %s)", code, source);
+    ::obl::platform::Exit(code);
 }
 
 [[noreturn]] void FatalErrorV(const char* format, va_list args)
@@ -69,7 +72,7 @@ bool g_inFatalError = false;
     // A FatalError while exiting (a static destructor that finds a broken state) must not exit again.
     if (g_inFatalError) {
         OBL_LOG("FatalError while exiting: %s", message);
-        std::_Exit(1);
+        std::_Exit(kFatalExitCode);
     }
     g_inFatalError = true;
     OBL_LOG("FatalError: %s", message);
@@ -82,7 +85,7 @@ bool g_inFatalError = false;
         __assume(0);
     }
     // The formatted text is not shown anywhere else, so only the log keeps it (with a bounded format).
-    GameExit("FatalError", "fatal", message);
+    GameExit(kFatalExitCode, "FatalError", "fatal", message);
 }
 
 } // namespace
@@ -110,7 +113,7 @@ void ShowErrorAndExit(void* owner, const Char16* text)
     code_page::Narrow(text, message, sizeof(message));
     OBL_LOG("ShowErrorAndExit: %s", message);
 #endif
-    GameExit("ShowErrorAndExit", "error", message);
+    GameExit(0, "ShowErrorAndExit", "error", message);
 }
 
 bool ConfirmNotice(void* owner, const char* text, const char* caption)
