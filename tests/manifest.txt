@@ -60,6 +60,8 @@ l0_save_waiter.txt @headless @l0
 l0_save_slots.txt @headless @l0
 l0_mod_script.txt @l0
 l0_mod_script_touch.txt @hidden @l0
+replays/l0_mod_script_keys.record.txt @hidden @l0
+replay_l0_mod_script_keys.txt @l0
 l0_mod_script_consume.txt @hidden @l0
 l0_mod_script_camera.txt @l0
 l0_mod_script_overlay.txt @hidden @l0

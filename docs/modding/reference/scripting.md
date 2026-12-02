@@ -134,10 +134,18 @@ an error of the script, which switches off the mod like any other error.
 | `obl.input.press(x, y, button)` | the button goes down at `(x, y)` and stays down (a long press, a drag) |
 | `obl.input.release(x, y, button)` | the button goes up at `(x, y)` |
 | `obl.input.move(x, y)` | the game's pointer is at `(x, y)` until the mouse moves or `obl.input.move()` gives it back |
+| `obl.input.key_down(key)` | presses the named key and holds it for this mod |
+| `obl.input.key_up(key)` | releases this mod's hold on the named key |
+| `obl.input.key_press(key)` | taps the named key for one update, leaving any existing hold in place |
 | `obl.input.last_pointer()` | `"mouse"` or `"touch"`: what moved the pointer last; `nil` before any |
 
 A made-up input called in `on_input` reaches the game in the same update; one called in `on_frame` in the next. A click or press
 also holds the pointer where it happened, so the game reads the release there.
+
+The three key calls are **experimental**. Key names match the [binding names](actions.md) and ignore ASCII case, for example `"Space"`, `"Escape"` and `"Left"`.
+An unknown name is a script error. Synthesized keys follow the current engine bindings and action takeovers, and any
+game commands they produce are recorded like commands from physical input. They go directly to the game, so script
+input callbacks and mod keybinding callbacks do not fire for them. Holds are released when the holding mod stops.
 
 ### Camera
 | Call | What it does |
@@ -168,6 +176,7 @@ GUI state that is not a game command: nothing here reaches the simulation or a r
 | `obl.gui.select(id)` | selects the object with that id as the player's click does, opening its info dialog |
 | `obl.gui.place(kind, key)` | the build tool for the catalog key, `kind` `"building"` or `"scenery"`: the preview follows the cursor, and the player's click places it (a game command) |
 | `obl.gui.cancel()` | leaves the build tool |
+| `obl.gui.placement()` | reads the current placement preview, or `nil` when the tool is inactive. Returns a table with `kind` (`"building"`, `"scenery"`, `"pavement"` or `"grass"`), catalog `key`, and the preview's zero-based `direction` for buildings and scenery. **Experimental** |
 
 ### Overlay
 Drawn over the finished frame, after the GUI and the cursor, and never read by the game. Call these in `on_frame`: the overlay of

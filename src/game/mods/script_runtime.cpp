@@ -1,5 +1,6 @@
 #include "game/mods/script_runtime.h"
 
+#include "core/key_names.h"
 #include "core/pack_path.h"
 #include "formats/mod_pack.h"
 
@@ -361,6 +362,22 @@ int ApiInputRelease(lua_State* L)
     return SynthesizeAt(L, SyntheticInput::Kind::Release);
 }
 
+template<SyntheticInput::Kind Kind> int ApiInputKey(lua_State* L)
+{
+    size_t size = 0;
+    luaL_checktype(L, 1, LUA_TSTRING);
+    const char* name = luaL_checklstring(L, 1, &size);
+    const uint8_t key = input::FindKey(std::string_view(name, size));
+    if (!key) return luaL_argerror(L, 1, "unknown key name");
+    const auto& mod = Of(L);
+    SyntheticInput synthetic;
+    synthetic.kind = Kind;
+    synthetic.key = key;
+    synthetic.mod = mod.id;
+    mod.host->SynthesizeInput(synthetic);
+    return 0;
+}
+
 // obl.input.move(x, y) holds the pointer there; obl.input.move() gives it back to the device.
 int ApiInputMove(lua_State* L)
 {
@@ -566,6 +583,25 @@ int ApiGuiCancel(lua_State* L)
     GuiRequest request;
     request.op = GuiRequest::Op::CancelTool;
     return RunGui(L, request);
+}
+
+int ApiGuiPlacement(lua_State* L)
+{
+    const auto placement = Of(L).host->Placement();
+    if (!placement) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_createtable(L, 0, 3);
+    lua_pushstring(L, placement->kind);
+    lua_setfield(L, -2, "kind");
+    lua_pushlstring(L, placement->key.data(), placement->key.size());
+    lua_setfield(L, -2, "key");
+    if (placement->direction) {
+        lua_pushinteger(L, *placement->direction);
+        lua_setfield(L, -2, "direction");
+    }
+    return 1;
 }
 
 // ---- overlay -------------------------------------------------------------------------------------------------------------------
@@ -1054,14 +1090,16 @@ void RegisterApi(lua_State* L)
     lua_setfield(L, -2, "platform");
     SetTable(L, "input",
             {{"click", ApiInputClick}, {"press", ApiInputPress}, {"release", ApiInputRelease}, {"move", ApiInputMove},
-                    {"last_pointer", ApiInputLastPointer}});
+                    {"key_down", ApiInputKey<SyntheticInput::Kind::KeyDown>}, {"key_up", ApiInputKey<SyntheticInput::Kind::KeyUp>},
+                    {"key_press", ApiInputKey<SyntheticInput::Kind::KeyPress>}, {"last_pointer", ApiInputLastPointer}});
     SetTable(L, "camera",
             {{"position", ApiCameraPosition}, {"set_position", ApiCameraSetPosition}, {"pan", ApiCameraPan}, {"zoom", ApiCameraZoom},
                     {"set_zoom", ApiCameraSetZoom}, {"tile_to_screen", ApiCameraTileToScreen}, {"screen_to_tile", ApiCameraScreenToTile},
                     {"object_to_screen", ApiCameraObjectToScreen}});
     SetTable(L, "gui",
             {{"show", ApiGuiShow}, {"hide", ApiGuiHide}, {"move", ApiGuiMove}, {"open", ApiGuiOpen}, {"close", ApiGuiClose},
-                    {"move_dialog", ApiGuiMoveDialog}, {"select", ApiGuiSelect}, {"place", ApiGuiPlace}, {"cancel", ApiGuiCancel}});
+                    {"move_dialog", ApiGuiMoveDialog}, {"select", ApiGuiSelect}, {"place", ApiGuiPlace}, {"cancel", ApiGuiCancel},
+                    {"placement", ApiGuiPlacement}});
     SetTable(L, "overlay",
             {{"rect", ApiOverlayRect}, {"frame", ApiOverlayFrame}, {"text", ApiOverlayText}, {"measure", ApiOverlayMeasure},
                     {"image", ApiOverlayImage}, {"view", ApiOverlayView}, {"tile", ApiOverlayTile}, {"layer", ApiOverlayLayer}});
@@ -1310,6 +1348,7 @@ ScriptRuntime::~ScriptRuntime()
 void ScriptRuntime::SwitchOff(Mod& mod, const std::string& why)
 {
     mod.running = false;
+    m_host.ReleaseSyntheticKeys(mod.id);
     const std::string message = "mod \"" + mod.id + "\" is switched off: " + why;
     m_host.Log("presentation scripts: " + message);
     m_failures.push_back(message);

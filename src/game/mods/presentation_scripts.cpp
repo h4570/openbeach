@@ -29,11 +29,13 @@
 #include "game/ui/gui_actions.h"
 #include "game/ui/gui_manager_types.h"
 #include "game/ui/gui_modes_place.h"
+#include "game/ui/gui_modes_types.h"
 #include "game/ui/gui_patch_runtime.h"
 #include "game/ui/input_types.h"
 #include "game/ui/map_view.h"
 #include "game/ui/map_view_access.h"
 #include "game/ui/renderer_types.h"
+#include "game/ui/sprite.h"
 #include "game/world/world_params.h"
 
 #include <algorithm>
@@ -185,6 +187,12 @@ public:
 
     void SynthesizeInput(const SyntheticInput& input) override { g_synthetic.push_back(input); }
 
+    void ReleaseSyntheticKeys(const std::string& mod) override
+    {
+        g_events.ReleaseKeys(mod);
+        std::erase_if(g_synthetic, [&](const SyntheticInput& input) { return input.key && input.mod == mod; });
+    }
+
     std::optional<CameraView> Camera() const override
     {
         const ui::MapView* view = game::GetWorld() ? ui::GetMapView() : nullptr;
@@ -208,6 +216,32 @@ public:
         if (!game::GetWorld()) return false;
         game::GetContext().view.m_zoomRequest = level;
         return true;
+    }
+
+    std::optional<PlacementView> Placement() const override
+    {
+        const ui::GuiManager* manager = game::GetGuiManager();
+        if (!game::GetWorld() || !manager || !manager->m_modeObject) return std::nullopt;
+        const ui::GuiMode* mode = manager->m_modeObject.get();
+        switch (manager->m_mode) {
+        case kModePlaceBuilding: {
+            const auto& place = static_cast<const ui::GuiModePlaceBuilding&>(*mode);
+            return PlacementView{"building", place.m_definition->m_key, place.m_preview->m_direction};
+        }
+        case kModePlaceScenery: {
+            const auto& place = static_cast<const ui::GuiModePlaceScenery&>(*mode);
+            return PlacementView{"scenery", place.m_definition->m_key, place.m_preview->m_direction};
+        }
+        case kModePlacePavement: {
+            const auto& place = static_cast<const ui::GuiModePlacePavement&>(*mode);
+            return PlacementView{"pavement", place.m_definition->m_key, std::nullopt};
+        }
+        case kModePlaceGrass: {
+            const auto& place = static_cast<const ui::GuiModePlaceGrass&>(*mode);
+            return PlacementView{"grass", place.m_definition->m_key, std::nullopt};
+        }
+        default: return std::nullopt;
+        }
     }
 
     bool Gui(const GuiRequest& request) override
@@ -506,6 +540,7 @@ void PresentationInput(ui::Input* input)
             }
         }
         for (const SyntheticInput& synthetic : std::exchange(g_synthetic, {})) g_events.Apply(*input, synthetic);
+        g_events.MergeKeys(*input);
         g_events.HoldPointer(*input);
     }
     SyncAreas();

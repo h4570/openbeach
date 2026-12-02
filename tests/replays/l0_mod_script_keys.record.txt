@@ -1,0 +1,44 @@
+# A presentation mod presses Space and Escape in the placement tool, then taps P twice.
+# Re-record with ./tools/replay.ps1 -Record tests/replays/l0_mod_script_keys.record.txt
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_script_keys
+# @gameini Sound.PlayListCount=0
+# @timeout 120
+# @expect-log mod l0_script_keys: placement started
+# @expect-log mod l0_script_keys: preview rotated
+# @expect-log mod l0_script_keys: placement cancelled
+seed 1
+fixed-dt 0.02
+move 400 300
+boot-gameplay scenario 1
+record replays/l0_mod_script_keys.replay every 10
+await gameplay
+step 5
+# SDL scancodes for F9 (start), F10 (rotate), F11 (cancel) and F8 (pause/resume).
+sdl-key 66 1
+step 3
+sdl-key 66 0
+await gui-mode == 5 5000
+sdl-key 67 1
+step 3
+sdl-key 67 0
+expect gui-mode 5
+sdl-key 68 1
+step 3
+sdl-key 68 0
+await gui-mode == 4 5000
+expect paused 0
+sdl-key 65 1
+step 3
+sdl-key 65 0
+expect paused 1
+step 2
+sdl-key 65 1
+step 3
+sdl-key 65 0
+expect paused 0
+step 20
+command-report
+expect-last applied 2
+record end
+quit

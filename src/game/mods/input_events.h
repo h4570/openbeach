@@ -5,6 +5,8 @@
 #include "game/ui/input_types.h"
 
 #include <array>
+#include <bitset>
+#include <map>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -25,6 +27,9 @@ public:
     void Consume(ui::Input& input, const InputEvent& event);
     // An input a script made up, in the state the game reads in this update.
     void Apply(ui::Input& input, const SyntheticInput& synthetic);
+    // Merges the synthetic keyboard after the scripts have seen and consumed the device events.
+    void MergeKeys(ui::Input& input);
+    void ReleaseKeys(const std::string& mod);
     // Holds the script's pointer, if it has one, after the device's update; the device moving the pointer ends the hold.
     void HoldPointer(ui::Input& input);
     // Whether the device moved the pointer since the script took it (for the last-pointer report).
@@ -35,6 +40,8 @@ public:
 private:
     std::array<uint8_t, 256> m_keys{}; // the key states of the last update as the device reported them
     std::array<bool, 256> m_hiddenKeys{};
+    std::map<std::string, std::bitset<256>> m_heldKeys;
+    std::bitset<256> m_pressedKeys;
     std::array<bool, 2> m_hiddenButtons{}; // left, right
     std::array<bool, 2> m_pressOpen{}; // the button's last record of this update was a press
     int m_lastX = -300, m_lastY = -300; // the device's pointer of the last update

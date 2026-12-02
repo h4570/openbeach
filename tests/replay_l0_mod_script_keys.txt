@@ -1,0 +1,8 @@
+# Replay the commands from the synthesized keys with the presentation mod disabled.
+# @env OBL_PACK=l0
+# @env OBL_MODS=
+# @gameini Sound.PlayListCount=0
+# @timeout 120
+# @expect-log replay ticks=.* commands=2 .* applied=2 rejected=0 ignored=0 mismatches=0
+replay replays/l0_mod_script_keys.replay
+quit
