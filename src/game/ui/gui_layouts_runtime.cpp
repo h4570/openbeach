@@ -101,7 +101,10 @@ std::string ReadPatchedScript(const char* file, int screenWidth, int screenHeigh
     const auto own = obl::own_layer::GuiPatches(
             layout, obl::gui::extra_scenarios_screen::HasExtraScenarios(), obl::gui::world_options_screen::HasOptions());
     const auto patchFiles = obl::gui_patch::FindPatchFiles(g_pack, layout);
-    if (patchFiles.empty() && own.empty()) return base;
+    if (patchFiles.empty() && own.empty()) {
+        obl::gui_patch::ReadControlNames(base, bindings);
+        return base;
+    }
     obl::gui_patch::ApplyResult result;
     std::string error;
     const auto& mods = obl::pack_path::ActiveMods();
@@ -110,7 +113,10 @@ std::string ReadPatchedScript(const char* file, int screenWidth, int screenHeigh
         // A pack whose menu the own layer does not fit (no MainMenu dialog, a dialog of the same name) still starts, without the
         // mods screen; a mod's own error stops the game as before.
         OBL_LOG("own layer: %s; %s loads without it", error.c_str(), layout.c_str());
-        if (patchFiles.empty()) return base;
+        if (patchFiles.empty()) {
+            obl::gui_patch::ReadControlNames(base, bindings);
+            return base;
+        }
         if (!obl::gui_patch::ApplyPackPatches(g_pack, layout, base, mods, screenWidth, screenHeight, result, error)) Require(error);
     }
     bindings = std::move(result.bindings);

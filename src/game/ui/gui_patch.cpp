@@ -1285,10 +1285,35 @@ void EmitControl(std::ostringstream& out, const ControlNode& ctrl, int indent)
     }
 }
 
+void CollectBindings(const std::vector<ControlNode>& controls, const ContainerNode& container, const Document& doc,
+        std::vector<size_t>& path, std::vector<ControlBinding>& bindings, bool inspectionOnly)
+{
+    size_t index = 0;
+    for (const auto& ctrl : controls) {
+        if (ctrl.hidden) continue;
+        path.push_back(index++);
+        if (!ctrl.id.empty() && !doc.ambiguousIds.contains(ctrl.id))
+            bindings.push_back({ctrl.id, container.name, path.front(), ctrl.fromMod, inspectionOnly, {path.begin() + 1, path.end()}});
+        if (ctrl.kind == "TabWindow" || ctrl.kind == "TAB" || ctrl.kind == "RadioGroup")
+            CollectBindings(ctrl.children, container, doc, path, bindings, true);
+        path.pop_back();
+    }
+}
+
+void CollectBindings(const Document& doc, std::vector<ControlBinding>& bindings, bool inspectionOnly)
+{
+    bindings.clear();
+    std::vector<size_t> path;
+    for (const auto& container : doc.containers) {
+        if (container.kind != ContainerNode::Kind::Define)
+            CollectBindings(container.children, container, doc, path, bindings, inspectionOnly);
+    }
+}
+
 void EmitDocument(const Document& doc, ApplyResult& out)
 {
     std::ostringstream ss;
-    out.bindings.clear();
+    CollectBindings(doc, out.bindings, false);
     for (const auto& item : doc.order) {
         if (item.kind == TopLevelItem::Kind::Font || item.kind == TopLevelItem::Kind::TickerText) {
             ss << item.rawText << '\n';
@@ -1306,14 +1331,9 @@ void EmitDocument(const Document& doc, ApplyResult& out)
         } else {
             ss << "Define " << c.name << "\r\n{\n";
         }
-        size_t emittedChildIndex = 0;
         for (const auto& ctrl : c.children) {
             if (ctrl.hidden) continue;
             EmitControl(ss, ctrl, 1);
-            if (c.kind != ContainerNode::Kind::Define && !ctrl.id.empty() && !doc.ambiguousIds.contains(ctrl.id)) {
-                out.bindings.push_back({ctrl.id, c.name, emittedChildIndex, ctrl.fromMod});
-            }
-            ++emittedChildIndex;
         }
         ss << "}\n";
     }
@@ -1588,6 +1608,18 @@ bool DeriveControlIds(std::string_view scriptText, std::vector<std::string>& ids
     }
     ControlIds seen;
     return AssignDocumentIds(doc, seen, ids, error);
+}
+
+void ReadControlNames(std::string_view scriptText, std::vector<ControlBinding>& bindings)
+{
+    bindings.clear();
+    Parser parser{scriptText, 0, {}, true};
+    Document doc;
+    ControlIds seenIds;
+    std::vector<std::string> derived;
+    std::string error;
+    if (parser.ParseDocument(doc) && AssignDocumentIds(doc, seenIds, derived, error, &doc.ambiguousIds))
+        CollectBindings(doc, bindings, true);
 }
 
 bool ApplyPatches(std::string_view baseScriptText, std::span<const PatchSource> patches, std::span<const std::string> activeMods,

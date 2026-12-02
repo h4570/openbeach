@@ -235,6 +235,32 @@ DialogItem Options(0, 0, 400, 200, None, 0, 0)
     OBL_CHECK(Contains(error, "ambiguous control id \"Options.Image.divider\""));
 }
 
+OBL_TEST_CASE("gui_patch.reads_nested_control_names_for_inspection")
+{
+    constexpr std::string_view kBase = R"(
+DialogItem Options(0, 0, 400, 200, None, 0, 0)
+{
+    TabWindow(0, 0, 400, 200, 0)
+    {
+        <TABFirst(0, 0, 100, 24, tab_sprite)> {}
+        <TABSecond(100, 0, 200, 24, tab_sprite)>
+        {
+            CheckBox(0, 30, 20, 50, checkbox_sprite, SampleSetting)
+        }
+    }
+}
+)";
+    std::vector<gp::ControlBinding> bindings;
+    gp::ReadControlNames(kBase, bindings);
+    OBL_REQUIRE(bindings.size() == 4u);
+    OBL_CHECK_EQ(bindings[2].id, "Options.TabWindow.TabWindow.TABSecond");
+    OBL_CHECK_EQ(bindings[3].id, "Options.TabWindow.TabWindow.TABSecond.CheckBox.SampleSetting");
+    OBL_CHECK_EQ(bindings[3].containerName, "Options");
+    OBL_CHECK_EQ(bindings[3].childIndex, 0u);
+    OBL_CHECK((bindings[3].descendants == std::vector<size_t>{1, 0}));
+    for (const auto& binding : bindings) OBL_CHECK(binding.inspectionOnly);
+}
+
 OBL_TEST_CASE("gui_patch.slot_order_across_two_mods_column_and_row")
 {
     const std::string base = R"(

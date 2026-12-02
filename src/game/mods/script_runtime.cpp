@@ -604,6 +604,47 @@ int ApiGuiPlacement(lua_State* L)
     return 1;
 }
 
+void PushGuiBounds(lua_State* L, const GuiBoundsView& bounds, const char* kind = nullptr)
+{
+    lua_createtable(L, 0, kind ? 6 : 5);
+    lua_pushlstring(L, bounds.name.data(), bounds.name.size());
+    lua_setfield(L, -2, "name");
+    lua_pushinteger(L, bounds.x);
+    lua_setfield(L, -2, "x");
+    lua_pushinteger(L, bounds.y);
+    lua_setfield(L, -2, "y");
+    lua_pushinteger(L, bounds.w);
+    lua_setfield(L, -2, "w");
+    lua_pushinteger(L, bounds.h);
+    lua_setfield(L, -2, "h");
+    if (kind) {
+        lua_pushstring(L, kind);
+        lua_setfield(L, -2, "kind");
+    }
+}
+
+int ApiGuiNearestControl(lua_State* L)
+{
+    const int x = CheckCoordinate(L, 1);
+    const int y = CheckCoordinate(L, 2);
+    const double radius = luaL_checknumber(L, 3);
+    if (!(radius >= 0 && radius <= kMaxCoordinate)) return luaL_argerror(L, 3, "a radius out of range");
+    if (const auto control = Of(L).host->NearestControl(x, y, radius))
+        PushGuiBounds(L, control->bounds, control->kind);
+    else
+        lua_pushnil(L);
+    return 1;
+}
+
+int ApiGuiFrontDialog(lua_State* L)
+{
+    if (const auto dialog = Of(L).host->FrontDialog())
+        PushGuiBounds(L, *dialog);
+    else
+        lua_pushnil(L);
+    return 1;
+}
+
 // ---- overlay -------------------------------------------------------------------------------------------------------------------
 
 uint32_t CheckColor(lua_State* L, int index)
@@ -1099,7 +1140,7 @@ void RegisterApi(lua_State* L)
     SetTable(L, "gui",
             {{"show", ApiGuiShow}, {"hide", ApiGuiHide}, {"move", ApiGuiMove}, {"open", ApiGuiOpen}, {"close", ApiGuiClose},
                     {"move_dialog", ApiGuiMoveDialog}, {"select", ApiGuiSelect}, {"place", ApiGuiPlace}, {"cancel", ApiGuiCancel},
-                    {"placement", ApiGuiPlacement}});
+                    {"placement", ApiGuiPlacement}, {"nearest_control", ApiGuiNearestControl}, {"front_dialog", ApiGuiFrontDialog}});
     SetTable(L, "overlay",
             {{"rect", ApiOverlayRect}, {"frame", ApiOverlayFrame}, {"text", ApiOverlayText}, {"measure", ApiOverlayMeasure},
                     {"image", ApiOverlayImage}, {"view", ApiOverlayView}, {"tile", ApiOverlayTile}, {"layer", ApiOverlayLayer}});

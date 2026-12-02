@@ -2,8 +2,10 @@
 
 #include "core/log.h"
 #include "game/ui/gui_containers_types.h"
+#include "game/ui/gui_controls_types.h"
 #include "game/ui/gui_manager_types.h"
 #include "game/ui/gui_types.h"
+#include "game/ui/renderer_types.h"
 
 #include <cstring>
 #include <unordered_map>
@@ -21,6 +23,7 @@ struct BoundControl {
 };
 
 std::unordered_map<std::string, BoundControl> g_controlsById;
+std::unordered_map<const ui::GuiWidget*, std::string> g_controlNames;
 
 ui::GuiWidget* ChildAt(ui::GuiContainerChildNode* sentinel, size_t index)
 {
@@ -30,6 +33,21 @@ ui::GuiWidget* ChildAt(ui::GuiContainerChildNode* sentinel, size_t index)
         if (i == index) return node->m_widget;
     }
     return nullptr;
+}
+
+ui::GuiWidget* ChildAt(ui::GuiWidget& widget, size_t index)
+{
+    using ui::GuiType;
+    switch (static_cast<GuiType>(widget.m_type)) {
+    case GuiType::TabWindow: {
+        auto* node = static_cast<ui::GuiTabWindowData&>(widget).m_tabs;
+        for (size_t i = 0; node && i < index; ++i) node = node->m_next;
+        return node ? node->m_widget : nullptr;
+    }
+    case GuiType::Tab: return ChildAt(static_cast<ui::GuiTabData&>(widget).m_children, index);
+    case GuiType::RadioGroup: return ChildAt(static_cast<ui::GuiRadioGroupData&>(widget).m_children, index);
+    default: return nullptr;
+    }
 }
 
 ui::GuiDialogData* FindDialogDef(ui::GuiManager* manager, std::string_view name)
@@ -79,15 +97,17 @@ void ResetModActionStats()
 void ClearBindings()
 {
     g_controlsById.clear();
+    g_controlNames.clear();
 }
 
 void BindLayout(ui::GuiManager* manager, std::span<const gui_patch::ControlBinding> bindings)
 {
-    g_controlsById.clear();
+    ClearBindings();
     if (!manager || bindings.empty()) return;
     for (const auto& b : bindings) {
         ui::GuiWidget* widget = nullptr;
-        if (b.containerName == "MainItem" || b.containerName == "MainItem640") {
+        const bool hud = b.containerName == "MainItem" || b.containerName == "MainItem640";
+        if (hud) {
             if (manager->m_mainItem) {
                 auto* mainItem = static_cast<ui::GuiMainItemData*>(manager->m_mainItem);
                 widget = ChildAt(mainItem->m_children, b.childIndex);
@@ -95,10 +115,23 @@ void BindLayout(ui::GuiManager* manager, std::span<const gui_patch::ControlBindi
         } else if (auto* dialog = FindDialogDef(manager, b.containerName)) {
             widget = ChildAt(dialog->m_children, b.childIndex);
         }
+        for (const size_t index : b.descendants) {
+            if (!widget) break;
+            widget = ChildAt(*widget, index);
+        }
         if (!widget) continue;
+        // Only one HUD layout was instantiated by the parser.
+        if (!hud || (manager->m_renderer->m_width == 640) == (b.containerName == "MainItem640")) g_controlNames.try_emplace(widget, b.id);
+        if (b.inspectionOnly) continue;
         widget->m_modAdded = b.fromMod ? 1 : 0;
         g_controlsById.emplace(b.id, BoundControl{widget, b.containerName});
     }
+}
+
+std::string_view ControlName(const ui::GuiWidget& widget)
+{
+    const auto it = g_controlNames.find(&widget);
+    return it == g_controlNames.end() ? std::string_view{} : std::string_view(it->second);
 }
 
 ui::GuiWidget* FindControl(std::string_view id)

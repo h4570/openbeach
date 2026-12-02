@@ -348,8 +348,12 @@ void ButtonVisible(Button* w, uint32_t visible)
 bool SpriteHit(Base* w, Instance* p, int x, int y)
 {
     const int dx = gui_widgets::Sub(x, w->m_x0), dy = gui_widgets::Sub(y, w->m_y0);
-    const bool hit = p && dx > 0 && dx < p->m_sprite->LogicalWidth(Animation(p)) && dy > 0 &&
-            dy < p->m_sprite->LogicalHeight(Animation(p)) && HitSprite(p, nullptr, dx, dy);
+    if (!p) {
+        w->m_hovered = 0;
+        return false;
+    }
+    const auto bounds = gui_controls::SpriteHitBounds(*p);
+    const bool hit = dx >= bounds.x0 && dx <= bounds.x1 && dy >= bounds.y0 && dy <= bounds.y1 && HitSprite(p, nullptr, dx, dy);
     w->m_hovered = hit;
     return hit;
 }

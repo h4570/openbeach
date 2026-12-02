@@ -177,6 +177,14 @@ GUI state that is not a game command: nothing here reaches the simulation or a r
 | `obl.gui.place(kind, key)` | the build tool for the catalog key, `kind` `"building"` or `"scenery"`: the preview follows the cursor, and the player's click places it (a game command) |
 | `obl.gui.cancel()` | leaves the build tool |
 | `obl.gui.placement()` | reads the current placement preview, or `nil` when the tool is inactive. Returns a table with `kind` (`"building"`, `"scenery"`, `"pavement"` or `"grass"`), catalog `key`, and the preview's zero-based `direction` for buildings and scenery. **Experimental** |
+| `obl.gui.nearest_control(x, y, max_radius)` | reads the nearest visible interactive control within `max_radius` pixels, or `nil`. Returns `{name, kind, x, y, w, h}`, where `kind` is `"button"`, `"checkbox"`, `"radio"`, `"slider"` or `"tab"`. **Experimental** |
+| `obl.gui.front_dialog()` | reads the front visible dialog, or `nil` when none is open. Returns `{name, x, y, w, h}`. **Experimental** |
+
+Both queries are read-only and use the game pixel coordinates of `obl.input.click`. The control query measures
+straight-line distance to the nearest on-screen pixel of a control's hit rectangle, excluding the hit rectangles of
+dialogs in front. A radius of zero requires a point inside the rectangle. Sprite transparency can still affect
+individual clicks. A control's `name` is its layout ID when available, with the live widget's numeric ID as a string
+otherwise. The dialog query includes the current position of a moving dialog.
 
 ### Overlay
 Drawn over the finished frame, after the GUI and the cursor, and never read by the game. Call these in `on_frame`: the overlay of

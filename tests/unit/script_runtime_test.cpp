@@ -47,6 +47,8 @@ struct FakeHost : mods::ScriptHost {
     std::vector<mods::SyntheticInput> inputs;
     std::optional<mods::CameraView> camera;
     std::optional<mods::PlacementView> placement;
+    std::optional<mods::GuiControlView> control;
+    std::optional<mods::GuiBoundsView> dialog;
     std::vector<std::string> releasedKeys;
     std::vector<mods::GuiRequest> gui;
     std::vector<mods::OverlayOp> overlay;
@@ -111,6 +113,11 @@ struct FakeHost : mods::ScriptHost {
     void SynthesizeInput(const mods::SyntheticInput& input) override { inputs.push_back(input); }
     void ReleaseSyntheticKeys(const std::string& mod) override { releasedKeys.push_back(mod); }
     std::optional<mods::PlacementView> Placement() const override { return placement; }
+    std::optional<mods::GuiControlView> NearestControl(int x, int y, double radius) const override
+    {
+        return x == 12 && y == -3 && radius == 4.5 ? control : std::nullopt;
+    }
+    std::optional<mods::GuiBoundsView> FrontDialog() const override { return dialog; }
     std::optional<mods::CameraView> Camera() const override { return camera; }
     bool SetCameraPosition(int x, int y) override
     {
@@ -871,6 +878,38 @@ OBL_TEST_CASE("script_runtime.synthesizes_named_keys_and_reads_placement_state")
     for (const auto& event : host.inputs) OBL_CHECK_EQ(event.mod, std::string("keys"));
 }
 
+OBL_TEST_CASE("script_runtime.reads_gui_control_and_dialog_bounds")
+{
+    test::TempPath game("scripts-gui-bounds");
+    const std::vector<mods::ScriptMod> list = {Mod(game.path, "bounds", R"(
+        function on_start()
+          assert(obl.gui.nearest_control(12.9, -2.1, 4.5) == nil)
+          assert(obl.gui.front_dialog() == nil)
+        end
+        function on_frame()
+          local button = assert(obl.gui.nearest_control(12.9, -2.1, 4.5))
+          assert(button.name == "exit" and button.kind == "button")
+          assert(button.x == 13 and button.y == 1 and button.w == 24 and button.h == 16)
+          button.w = 0
+          assert(obl.gui.nearest_control(12, -3, 4.5).w == 24)
+          assert(obl.gui.nearest_control(12, -3, 4) == nil)
+          local dialog = assert(obl.gui.front_dialog())
+          assert(dialog.name == "Options" and dialog.kind == nil)
+          assert(dialog.x == 8 and dialog.y == 0 and dialog.w == 320 and dialog.h == 200)
+          dialog.x = 0
+          assert(obl.gui.front_dialog().x == 8)
+        end
+    )")};
+    FakeHost host;
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(list);
+    host.control = mods::GuiControlView{{"exit", 13, 1, 24, 16}, "button"};
+    host.dialog = mods::GuiBoundsView{"Options", 8, 0, 320, 200};
+    runtime.Frame(0.02f);
+    OBL_CHECK(runtime.Failures().empty());
+    OBL_CHECK(host.inputs.empty() && host.gui.empty() && host.commands.empty());
+}
+
 OBL_TEST_CASE("script_runtime.bad_overlay_input_and_gui_arguments_are_errors")
 {
     test::TempPath game("scripts-bad-calls");
@@ -894,6 +933,9 @@ OBL_TEST_CASE("script_runtime.bad_overlay_input_and_gui_arguments_are_errors")
     OBL_CHECK(host.inputs.empty());
     OBL_CHECK(!host.releasedKeys.empty() && host.releasedKeys.back() == "bad");
     fails("obl.gui.place('vehicle', 'boat')", "\"building\" or \"scenery\"");
+    fails("obl.gui.nearest_control(0, 0, -0.5)", "a radius out of range");
+    fails("obl.gui.nearest_control(0, 0, 0/0)", "a radius out of range");
+    fails("obl.gui.nearest_control(0, 1e9, 0)", "a coordinate out of range");
     fails("obl.overlay.rect(0, 0, 1, 1, -1)", "0xAARRGGBB");
     fails("for i = 1, 5000 do obl.overlay.rect(0, 0, 1, 1, 0) end", "more than 4096 drawing calls");
     fails("obl.camera.set_zoom(0)", "above 0");
