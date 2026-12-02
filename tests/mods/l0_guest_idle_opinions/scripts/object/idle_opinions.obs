@@ -1,0 +1,17 @@
+#obl-script 1 object
+State STATE_GUEST_SEARCH_DESIRE
+	OnEntry
+		Message MT_DO_NEXT_ACTION Me 0 0 Time 0.1;
+	End
+End
+
+State STATE_TEST_IDLE
+	OnEntry
+		Message MT_TEST_IDLE_DONE Me 0 0 Time 5;
+	End
+	Message MT_TEST_IDLE_DONE
+		OnReceipt
+			Function EndGuestTakeover;
+		End
+	End
+End

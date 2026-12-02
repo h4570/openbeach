@@ -1,0 +1,29 @@
+# A guest gets unhappy during an idle takeover with no MT_UPDATEOPINIONS handler and leaves when it resumes GuestLogic.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_guest_idle_opinions
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+set-hour 8
+spawn-guests 1 idle_visitor
+step 10
+object-find guest idle_visitor
+expect-last count 1
+log guest guest=$id
+object-report $guest
+expect-last state 101
+expect-last-range happiness 0.26 0.28
+step 110
+object-report $guest
+expect-last state 101
+expect-last-range happiness 0.24 0.26
+step 100
+object-report $guest
+expect-last state 101
+expect-last-range happiness 0 0.25
+step 100
+expect guests 0
+expect guests-unhappy-departed-total 1
+quit
