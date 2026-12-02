@@ -11,6 +11,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <set>
 #include <stdexcept>
 
 namespace obl::text_load {
@@ -70,18 +71,49 @@ std::vector<std::filesystem::path> PatchFiles(const std::filesystem::path& pack,
     return files;
 }
 
-// A language is there when a full table or a mod's patch exists: a patch of a language the pack lacks still shows text.
-bool HasLanguage(const std::filesystem::path& pack, std::string_view language)
-{
-    return IsFile(pack_path::Resolve(pack, PackPath(language))) || !PatchFiles(pack, language).empty();
-}
-
 std::string LowerKey(const std::string& key)
 {
     std::string lower = key;
     std::transform(lower.begin(), lower.end(), lower.begin(),
             [](unsigned char c) { return static_cast<char>(c >= 'A' && c <= 'Z' ? c + 32 : c); });
     return lower;
+}
+
+// The language of the table under a language the pack lacks: the pack's own, else the first one in settings order. Empty when
+// there is no other table.
+std::string FallbackLanguage(const std::filesystem::path& pack, std::string_view language)
+{
+    std::vector<std::string> order{PackLanguage(pack)};
+    order.insert(order.end(), std::begin(kLanguages), std::end(kLanguages));
+    for (const std::string& candidate : order)
+        if (!candidate.empty() && candidate != language && IsFile(pack_path::Resolve(pack, PackPath(candidate)))) return candidate;
+    return {};
+}
+
+// A language is there when the pack or a layer has its table, or the mods' patches translate at least half of the table they go
+// on top of. Mods ship patches to name their own content; those must not select a language while the table stays in another
+// one, since the layouts, fonts and own texts follow the selected language.
+bool HasLanguage(const std::filesystem::path& pack, std::string_view language)
+{
+    if (IsFile(pack_path::Resolve(pack, PackPath(language)))) return true;
+    const auto patches = PatchFiles(pack, language);
+    if (patches.empty()) return false;
+    const std::string fallback = FallbackLanguage(pack, language);
+    if (fallback.empty()) return true;
+    std::set<std::string> missing;
+    std::ifstream table(pack_path::Resolve(pack, PackPath(fallback)), std::ios::binary);
+    const json base = json::parse(table, nullptr, false);
+    if (base.is_object() && base.contains("entries") && base["entries"].is_array())
+        for (const json& pair : base["entries"])
+            if (pair.is_array() && !pair.empty() && pair[0].is_string()) missing.insert(LowerKey(pair[0].get<std::string>()));
+    const size_t total = missing.size();
+    for (const auto& file : patches) {
+        std::ifstream stream(file, std::ios::binary);
+        const json patch = json::parse(stream, nullptr, false);
+        if (!patch.is_object() || !patch.contains("entries") || !patch["entries"].is_object()) continue;
+        for (const auto& item : patch["entries"].items()) missing.erase(LowerKey(item.key()));
+    }
+    return missing.size() * 2 <= total;
 }
 
 // The mod a patch file belongs to, for messages: `<game dir>/mods/<id>/text/<lang>.patch.json` is `<id>`.
@@ -103,7 +135,9 @@ bool OnlyAdds(const std::filesystem::path& file)
     });
 }
 
-void ApplyPatch(const std::filesystem::path& file, bool polish, std::vector<text::Entry>& entries, std::map<std::string, size_t>& index)
+// The first `keep` entries stay as they are: for them the patch changes nothing.
+void ApplyPatch(const std::filesystem::path& file, bool polish, std::vector<text::Entry>& entries, std::map<std::string, size_t>& index,
+        size_t keep)
 {
     const std::string where = "mod " + ModName(file) + ": " + file.string();
     const bool onlyAdds = OnlyAdds(file);
@@ -128,6 +162,7 @@ void ApplyPatch(const std::filesystem::path& file, bool polish, std::vector<text
         // The table looks keys up ignoring case, so a patch for "Key" replaces "KEY".
         const auto found = index.find(LowerKey(key));
         if (found != index.end()) {
+            if (found->second < keep) continue;
             if (onlyAdds) throw PatchFailure(where + ": key " + key + ": a presentation mod may only add keys, and this one exists");
             entries[found->second].value = units;
             continue;
@@ -224,35 +259,33 @@ bool LoadPack(const std::filesystem::path& pack, std::string_view language, std:
     const auto file = pack_path::Resolve(pack, PackPath(language));
     const auto patches = PatchFiles(pack, language);
     if (!IsFile(file) && patches.empty()) return true;
+    // A mod's English patch names what its other patches leave out, so its content has texts in every language.
+    const auto english = language == "en" ? std::vector<std::filesystem::path>() : PatchFiles(pack, "en");
     try {
         json_schema::Registry schemas;
         std::string schemaError;
         for (const char* schema : catalog::kSchemas)
             if (!schemas.Add(json::parse(schema), schemaError)) throw std::runtime_error(schemaError);
         if (!ReadBase(file, language, schemas, entries)) {
-            // A language only a mod has: its patches go on top of the pack's own language (else the first table in settings
-            // order), so keys the mod does not translate still show text.
-            std::vector<std::string_view> order;
-            const std::string own = PackLanguage(pack);
-            order.push_back(own);
-            for (const char* candidate : kLanguages) order.push_back(candidate);
-            for (std::string_view candidate : order) {
-                if (candidate.empty() || candidate == language) continue;
-                const auto fallback = pack_path::Resolve(pack, PackPath(candidate));
-                if (ReadBase(fallback, candidate, schemas, entries)) break;
-            }
+            // A language only a mod has: its patches go on top of the fallback table, so keys the mod does not translate still
+            // show text.
+            const std::string fallback = FallbackLanguage(pack, language);
+            if (!fallback.empty()) ReadBase(pack_path::Resolve(pack, PackPath(fallback)), fallback, schemas, entries);
         }
         std::map<std::string, size_t> index;
         // The first of equal keys is the one a lookup finds, so a patch changes that one.
         for (size_t at = 0; at < entries.size(); ++at) index.emplace(LowerKey(entries[at].key), at);
-        for (const auto& patch : patches) {
+        const auto apply = [&](const std::filesystem::path& patch, size_t keep) {
             try {
-                ApplyPatch(patch, language == "pl", entries, index);
+                ApplyPatch(patch, language == "pl", entries, index, keep);
             } catch (const PatchFailure& failure) {
                 if (!errors) throw;
                 errors->push_back(failure.what());
             }
-        }
+        };
+        for (const auto& patch : patches) apply(patch, 0);
+        const size_t translated = entries.size();
+        for (const auto& patch : english) apply(patch, translated);
         return true;
     } catch (const PatchFailure& failure) {
         entries.clear();

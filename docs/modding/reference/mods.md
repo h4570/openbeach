@@ -117,7 +117,11 @@ A mod may ship `text/<lang>.patch.json` instead of a whole table:
   mod in load order; a later mod wins on the same key. Keys match ignoring case, as lookups do.
 - A key the base lacks is added. Removing a key is not supported. A presentation mod's patch may only add keys.
 - A mod may patch a language the pack does not have: the patch applies on top of the pack's own language (else the first
-  table in settings order), so untranslated keys still show text, and the language counts as available at start-up.
+  table in settings order), so untranslated keys still show text. The language counts as available at start-up only when
+  the active patches translate at least half of that table's keys: patches that mostly name a mod's own content do not
+  select a language the pack lacks.
+- In any language, a key that neither the table nor that language's patches have comes from the mods' `en.patch.json`.
+  Ship one, so your content has texts everywhere.
 - A malformed patch stops the loading with an error naming the mod, the file and the key: invalid JSON, an unknown format
   or version, an `entries` that is not an object, a value that is not a string, a key that is not ASCII.
 
