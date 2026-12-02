@@ -86,6 +86,7 @@ list(REMOVE_ITEM COMMON_SOURCES
     ${REPO}/src/game/map/grid_class_map.cpp
     ${REPO}/src/game/map/grid_queries.cpp
     ${REPO}/src/game/ui/line_draw_runtime.cpp
+    ${REPO}/src/game/ui/gui_finance_lines.cpp
     ${REPO}/src/game/ui/map_view_blocks.cpp
     ${REPO}/src/game/ui/map_view_camera.cpp
     ${REPO}/src/game/ui/map_view_effects.cpp

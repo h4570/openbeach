@@ -169,8 +169,8 @@ End
 | `ChangeGuestsDesire` | Arg1: desire or need key (text), Arg2: change | guests changed | The same for one desire (such as "SNACKS") or a mod [guest need](guest-needs.md) (only guests whose type names the need). |
 | `BreakBuilding` | Arg1: building id | 1 if it broke, else 0 | The building breaks down at once through the normal breakdown (the notice, the repair job, then `BuildingBroken`). A building that is not working (broken, a site, demolished) is left as it is. |
 | `DamageBuildings` | Arg1: tile column, Arg2: tile row, Arg3: radius, Arg4: chance from 0 to 1 | buildings broken | Each building within the radius breaks as above with that chance. The draws use the game's random numbers, in the order of the building ids. |
-| `PayMoney` | Arg1: amount, Arg2: text key of the line | none | Income of the resort, shown in the finances as an attraction income. |
-| `ChargeMoney` | Arg1: amount, Arg2: text key of the line | none | A cost of the resort, shown in the finances as a cost. |
+| `PayMoney` | Arg1: amount, Arg2: text key of the line | none | Adds resort income and shows the labelled amount on the Income tab. |
+| `ChargeMoney` | Arg1: amount, Arg2: text key of the line | none | Adds a resort cost and shows the labelled amount on the Costs tab. |
 | `NotifyPlayer` | Arg1: text key, Arg2: object id (optional) | none | A line in the game's message list; with an object the player can jump to it. |
 | `CreateObject` | Arg1: guest type key, Arg2: tile column, Arg3: tile row (both optional) | the new id | Creates a guest of a mod type (a type with its own `script`) on that tile, or at the arrival point (where the bus or ferry guests step off) when no tile is given. |
 | `CountGuests` | Arg1: guest type key (optional) | guests | The guests in the resort, or of that type. |
@@ -180,9 +180,12 @@ The selection of `SelectGuests` / `SelectGuestsAround` stays for the rest of the
 
 ### Labelled money lines
 `PayMoney` and `ChargeMoney` book the amount on the line of the key for the current game day, as cents in the named variables `fin.day`,
-`fin.i.<key>` (income) and `fin.c.<key>` (cost) of the script (`mod-world-script-report` lists them). They belong to the save only when a script
-used them, so saves of other worlds stay as they were. The finances window does not list these lines yet; it shows the amounts in its
-attraction income and cost totals.
+`fin.i.<key>` (income) and `fin.c.<key>` (cost) of the script (`mod-world-script-report` lists them). These entries are saved when a script
+uses them.
+
+The Income and Costs tabs show today's labelled amounts below the standard rows, using the active language's text for each key.
+Scripts that use the same key contribute to the same line on that tab. Click the page number to see further lines when the list spans
+more than one page. The amounts are included in the existing attraction income and daily cost totals.
 
 ### Limits
 | Limit | Value |

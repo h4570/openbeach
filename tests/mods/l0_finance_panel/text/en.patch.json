@@ -1,0 +1,10 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "L0_FINANCE_INCOME": "Resort income",
+    "L0_FINANCE_COSTS": "Resort costs",
+    "L0_FINANCE_TODAY": "Today",
+    "L0_FINANCE_AVERAGE": "Daily average"
+  }
+}

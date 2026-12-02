@@ -38,6 +38,7 @@ add_library(openbeach OBJECT
     ../game/ui/gui_controls.h
     ../game/ui/gui_controls_check.inl
     ../game/ui/gui_containers.cpp
+    ../game/ui/gui_finance_lines.cpp
     ../game/ui/gui_containers.h
     ../game/ui/gui_lists.cpp
     ../game/ui/gui_lists.h
