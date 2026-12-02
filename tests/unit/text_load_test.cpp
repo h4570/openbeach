@@ -255,6 +255,44 @@ OBL_TEST_CASE("text_load.mod_patch_of_a_language_the_pack_lacks_uses_the_pack_la
     OBL_CHECK(notice.empty());
 }
 
+OBL_TEST_CASE("text_load.mod_content_patches_do_not_make_a_language")
+{
+    ModsGuard guard;
+    const obl::test::TempPath game("obl_text_content_patch");
+    const auto pack = game.path / "packs" / "base";
+    Write(pack / "text/pl.json", R"({"format":"obl.text","version":1,"language":"pl","entries":[["A","ł"],["B","b"],["C","c"]]})");
+    // One renamed key and the mod's own content: not an English translation of the pack.
+    Write(game.path / "mods/booth/text/en.patch.json", Patch(R"({"A":"renamed","BOOTH":"Booth","BOOTH_TIP":"Tip"})"));
+    pack_path::SetActiveMods({"booth"});
+
+    // The start-up choice moves to the pack's language, so its layouts and code-page fonts are used.
+    text_load::LanguageSelection selection;
+    unsigned language = 0;
+    std::string notice, error;
+    OBL_REQUIRE(selection.Select(pack, language, notice, error, "pl"));
+    OBL_CHECK_EQ(language, 5u);
+
+    // The mod's own content still has texts; the pack's keys stay in its language.
+    std::vector<text::Entry> entries;
+    OBL_REQUIRE(text_load::LoadPack(pack, "pl", entries, error));
+    OBL_REQUIRE(entries.size() == 5u);
+    OBL_CHECK(entries[0].value == Unit(0xB3));
+    OBL_CHECK(entries[3].value == u"Booth");
+
+    // The language's own patch wins over the English one.
+    Write(game.path / "mods/booth/text/pl.patch.json", Patch(R"({"BOOTH":"Budka"})"));
+    OBL_REQUIRE(text_load::LoadPack(pack, "pl", entries, error));
+    OBL_REQUIRE(entries.size() == 5u);
+    OBL_CHECK(entries[3].value == u"Budka");
+    OBL_CHECK(entries[4].value == u"Tip");
+
+    // Patches that translate most of the table make the language.
+    Write(game.path / "mods/booth/text/en.patch.json", Patch(R"({"A":"a","B":"b"})"));
+    language = 0;
+    OBL_REQUIRE(selection.Select(pack, language, notice, error, "pl"));
+    OBL_CHECK_EQ(language, 0u);
+}
+
 OBL_TEST_CASE("text_load.malformed_mod_patch_names_mod_file_and_key")
 {
     ModsGuard guard;
