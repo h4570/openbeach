@@ -190,6 +190,12 @@ struct Env {
     void ShowMessageBox(const char* key) { log.push_back(std::string("message ") + key); }
 
     int rand = 0;
+    bool worldOptions = false;
+    bool OpenWorldOptions()
+    {
+        if (worldOptions) log.push_back("world options");
+        return worldOptions;
+    }
     void SetNextState(int s) { log.push_back("state " + std::to_string(s)); }
     void SetSandboxMode(bool v) { log.push_back(std::string("sandbox ") + (v ? "1" : "0")); }
     void ResetScenarioProgress() { log.push_back("reset progress"); }
@@ -602,6 +608,9 @@ OBL_TEST_CASE("gui_actions.start_new_game_picks_the_loading_screen_by_parity")
     Env odd;
     odd.rand = 7;
     OBL_CHECK_EQ(Do(Action::StartNewGame, odd), (Log{"rand", "show LoadingScreen1", "state 5"}));
+    Env options;
+    options.worldOptions = true; // the picker takes over: no draw, no state change
+    OBL_CHECK_EQ(Do(Action::StartNewGame, options), Log{"world options"});
 }
 
 OBL_TEST_CASE("gui_actions.exit_and_reset_ask_then_change_the_game_state")

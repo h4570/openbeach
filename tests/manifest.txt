@@ -137,6 +137,8 @@ l0_mod_scenario_sets.txt @l0
 l0_mod_build_tree.txt @l0
 l0_mod_set_vars.txt @l0
 l0_mod_scenarios_menu.txt @hidden @l0
+l0_mod_world_options_picker.txt @hidden @l0
+l0_mod_world_options_picker_extra.txt @hidden @l0
 l0_mod_scenario_template.txt @hidden @l0
 l0_mod_island.txt @l0
 l0_benchmark.txt @hidden @l0

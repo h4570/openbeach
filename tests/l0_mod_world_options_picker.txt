@@ -1,0 +1,48 @@
+# The new-game picker of world options (#262): with a mod that declares them, ScenarioScreen's Play opens WorldOptions, Back
+# returns to the island map, and the picker's Play starts the world with the values chosen on the screen.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_world_options
+# @env OBL_WINDOWED=1
+# @gameini Language.Language=0
+# @gameini Sound.PlayListCount=0
+# @timeout 180
+# @expect-log world options: picker opened from ScenarioScreen
+seed 1
+fixed-dt 0.02
+await state == 1
+await frames 20
+await gui-animating == 0
+gui-click MainMenu tip L0_MENU_TIP_START
+await frames 15
+await gui-animating == 0
+gui-click ScenarioScreen tip L0_MENU_TIP_PLAY
+await frames 15
+await gui-animating == 0
+gui-state WorldOptions
+expect-last visible 1
+gui-click WorldOptions target back
+await frames 15
+await gui-animating == 0
+gui-state ScenarioScreen
+expect-last visible 1
+gui-click ScenarioScreen tip L0_MENU_TIP_PLAY
+await frames 15
+await gui-animating == 0
+# cash 10000 -> 12000, rich off -> on, tier mid -> high.
+gui-click WorldOptions target l0_world_options.cash.next
+await frames 5
+gui-click WorldOptions target l0_world_options.cash.next
+await frames 5
+gui-click WorldOptions target l0_world_options.rich.next
+await frames 5
+gui-click WorldOptions target l0_world_options.tier.next
+await frames 5
+shot l0_mod_world_options_picker
+gui-click WorldOptions target play
+await gameplay
+expect cash 12000
+mod-option-report l0_world_options
+expect-last cash 12000
+expect-last rich 1
+expect-last tier 2
+quit

@@ -1,0 +1,43 @@
+# The picker of world options (#262) on the More scenarios screen: Play opens it, Back returns to that screen, and its Play starts
+# the selected mod scenario with the chosen values.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_world_options,l0_scenarios_a
+# @env OBL_WINDOWED=1
+# @gameini Language.Language=0
+# @gameini Sound.PlayListCount=0
+# @timeout 180
+# @expect-log world options: picker opened from ExtraScenarios
+seed 1
+fixed-dt 0.02
+await state == 1
+await frames 20
+await gui-animating == 0
+gui-click MainMenu tip L0_MENU_TIP_START
+await frames 15
+await gui-animating == 0
+gui-click ScenarioScreen id more_scenarios_button
+await frames 15
+await gui-animating == 0
+gui-click ExtraScenarios target select.l0_scenarios_a_first
+await frames 5
+gui-click ExtraScenarios target play
+await frames 15
+await gui-animating == 0
+gui-state WorldOptions
+expect-last visible 1
+gui-click WorldOptions target back
+await frames 15
+await gui-animating == 0
+gui-state ExtraScenarios
+expect-last visible 1
+gui-click ExtraScenarios target play
+await frames 15
+await gui-animating == 0
+gui-click WorldOptions target l0_world_options.cash.prev
+await frames 5
+gui-click WorldOptions target play
+await gameplay
+step 2
+mod-option-report l0_world_options
+expect-last cash 9000
+quit

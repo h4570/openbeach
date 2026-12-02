@@ -20,9 +20,12 @@ inline constexpr const char* kModsPanelId = "mods_panel";
 inline constexpr const char* kMoreScenariosButtonId = "more_scenarios_button";
 inline constexpr const char* kExtraScenariosDialog = "ExtraScenarios";
 inline constexpr const char* kExtraScenariosPanelId = "extra_scenarios_panel";
+inline constexpr const char* kWorldOptionsDialog = "WorldOptions";
+inline constexpr const char* kWorldOptionsPanelId = "world_options_panel";
 
 // The layer's patches of `layout` (a key of gui/layouts.json), applied before the mods' patches; empty for a layout it leaves alone.
-// `hasExtraScenarios` enables the ScenarioScreen entry point and ExtraScenarios dialog when mod scenario sets are loaded.
-std::vector<gui_patch::PatchSource> GuiPatches(std::string_view layout, bool hasExtraScenarios = false);
+// `hasExtraScenarios` enables the ScenarioScreen entry point and ExtraScenarios dialog when mod scenario sets are loaded,
+// `hasWorldOptions` the WorldOptions dialog when an active world mod declares options.
+std::vector<gui_patch::PatchSource> GuiPatches(std::string_view layout, bool hasExtraScenarios = false, bool hasWorldOptions = false);
 
 } // namespace obl::own_layer

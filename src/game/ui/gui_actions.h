@@ -694,6 +694,7 @@ template<class Env> void Run(Env& env, Action action, int arg = 0)
     }
     case Action::None: break;
     case Action::StartNewGame:
+        if (env.OpenWorldOptions()) break; // the picker starts the game (world_options_screen.h)
 
         env.ShowDialog(env.Rand() % 2 == 0 ? "LoadingScreen2" : "LoadingScreen1", false);
         env.SetNextState(StateStartGame);

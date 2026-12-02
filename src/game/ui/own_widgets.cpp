@@ -1,6 +1,7 @@
 #include "game/ui/own_widgets.h"
 
 #include "game/game/game_accessors.h"
+#include "game/tables/text_load.h"
 #include "game/ui/blit.h"
 #include "game/ui/font.h"
 #include "game/ui/gui_containers_types.h"
@@ -18,6 +19,7 @@
 #include "game/ui/sprite_bank.h"
 #include "game/ui/text_renderer.h"
 #include "game/ui/text_table.h"
+#include "game/ui/world_options_screen.h"
 
 #include <algorithm>
 #include <cstring>
@@ -56,6 +58,36 @@ void CloseAfterBounds(ui::GuiScript& s)
 }
 
 } // namespace
+
+std::u16string Utf8ToEngine(std::string_view utf8)
+{
+    std::u16string wide;
+    wide.reserve(utf8.size());
+    size_t i = 0;
+    while (i < utf8.size()) {
+        const auto c = static_cast<uint8_t>(utf8[i]);
+        uint32_t cp = 0;
+        if (c < 0x80) {
+            cp = c;
+            ++i;
+        } else if ((c & 0xE0) == 0xC0 && i + 1 < utf8.size()) {
+            cp = ((c & 0x1Fu) << 6) | (static_cast<uint8_t>(utf8[i + 1]) & 0x3Fu);
+            i += 2;
+        } else if ((c & 0xF0) == 0xE0 && i + 2 < utf8.size()) {
+            cp = ((c & 0x0Fu) << 12) | ((static_cast<uint8_t>(utf8[i + 1]) & 0x3Fu) << 6) | (static_cast<uint8_t>(utf8[i + 2]) & 0x3Fu);
+            i += 3;
+        } else if ((c & 0xF8) == 0xF0 && i + 3 < utf8.size()) {
+            cp = ((c & 0x07u) << 18) | ((static_cast<uint8_t>(utf8[i + 1]) & 0x3Fu) << 12) |
+                    ((static_cast<uint8_t>(utf8[i + 2]) & 0x3Fu) << 6) | (static_cast<uint8_t>(utf8[i + 3]) & 0x3Fu);
+            i += 4;
+        } else {
+            cp = '?';
+            ++i;
+        }
+        if (cp <= 0xFFFFu) wide.push_back(static_cast<char16_t>(cp));
+    }
+    return text_load::EngineValue(wide, false);
+}
 
 void Fill(int x0, int y0, int x1, int y1, uint32_t rgb)
 {
@@ -156,7 +188,8 @@ bool Parse(ui::GuiScript& s, const char* name)
     const bool button = std::strcmp(name, "OwnButton") == 0;
     const bool modsPanel = std::strcmp(name, "ModsPanel") == 0;
     const bool extraPanel = std::strcmp(name, "ExtraScenariosPanel") == 0;
-    if (!button && !modsPanel && !extraPanel) return false;
+    const bool optionsPanel = std::strcmp(name, "WorldOptionsPanel") == 0;
+    if (!button && !modsPanel && !extraPanel && !optionsPanel) return false;
     if (s.m_text[s.m_cursor] != '(') return true;
     ++s.m_cursor;
     SkipBlanks(s);
@@ -176,6 +209,9 @@ bool Parse(ui::GuiScript& s, const char* name)
     } else if (modsPanel) {
         CloseAfterBounds(s);
         widget = mods_screen::CreatePanel(b.x0, b.y0, b.x1, b.y1);
+    } else if (optionsPanel) {
+        CloseAfterBounds(s);
+        widget = world_options_screen::CreatePanel(b.x0, b.y0, b.x1, b.y1);
     } else {
         CloseAfterBounds(s);
         widget = extra_scenarios_screen::CreatePanel(b.x0, b.y0, b.x1, b.y1);

@@ -12,6 +12,12 @@ When at least one active mod adds scenarios for the current mode (campaign or sa
 
 When you select a mod scenario and return to the island map, no island radio button is selected; clicking any island radio button selects that built-in scenario again.
 
+## New game options
+
+Some world mods let you choose things for a new game, such as the start cash. With such a mod switched on, **Play** on the
+island map or on **More scenarios** first shows **New game options**. The values stay fixed for that game and are kept in its
+saves.
+
 ## How they unlock
 
 Each scenario set chooses its own unlock rules:

@@ -21,6 +21,7 @@
 #include "game/game/host_text.h"
 #include "game/game/command_loop.h"
 #include "game/ui/gui_actions.h"
+#include "game/ui/world_options_screen.h"
 #include "game/ui/sound_types.h"
 #include "game/ui/gui_manager_types.h"
 #include "game/ui/gui_containers_types.h"
@@ -271,6 +272,7 @@ struct LiveEnv {
     void ShowMessageBox(const char* key) { Gui()->ShowMessageBox("MessageOKBox", key, nullptr, true); }
 
     void SetNextState(int state) { game::game_api::SetNextState(state); }
+    bool OpenWorldOptions() { return gui::world_options_screen::Open(gui::world_options_screen::Origin::ScenarioScreen); }
     void SetSandboxMode(bool sandbox) { game::game_api::SetSandboxMode(sandbox); }
     void ResetScenarioProgress() { game::game_api::ResetScenarioProgress(); }
     void SaveScenarioProgress() { game::game_api::SaveScenarioProgress(); }
