@@ -5,7 +5,6 @@
 #include "game/game/game.h"
 #include "game/game/game_accessors.h"
 #include "game/game/game_api.h"
-#include "game/tables/text_load.h"
 #include "game/ui/gui_manager_types.h"
 #include "game/ui/gui_types.h"
 #include "game/ui/image.h"
@@ -16,6 +15,7 @@
 #include "game/ui/renderer_types.h"
 #include "game/ui/sprite_bank.h"
 #include "game/ui/text_table.h"
+#include "game/ui/world_options_screen.h"
 
 #include <SDL3/SDL_scancode.h>
 
@@ -46,42 +46,12 @@ constexpr int kRowH = 42;
 constexpr int kRowGap = 4;
 constexpr uint32_t kAmber = 0xc8820a;
 
-std::u16string Utf8ToEngine(std::string_view utf8)
-{
-    std::u16string wide;
-    wide.reserve(utf8.size());
-    size_t i = 0;
-    while (i < utf8.size()) {
-        const auto c = static_cast<uint8_t>(utf8[i]);
-        uint32_t cp = 0;
-        if (c < 0x80) {
-            cp = c;
-            ++i;
-        } else if ((c & 0xE0) == 0xC0 && i + 1 < utf8.size()) {
-            cp = ((c & 0x1Fu) << 6) | (static_cast<uint8_t>(utf8[i + 1]) & 0x3Fu);
-            i += 2;
-        } else if ((c & 0xF0) == 0xE0 && i + 2 < utf8.size()) {
-            cp = ((c & 0x0Fu) << 12) | ((static_cast<uint8_t>(utf8[i + 1]) & 0x3Fu) << 6) | (static_cast<uint8_t>(utf8[i + 2]) & 0x3Fu);
-            i += 3;
-        } else if ((c & 0xF8) == 0xF0 && i + 3 < utf8.size()) {
-            cp = ((c & 0x07u) << 18) | ((static_cast<uint8_t>(utf8[i + 1]) & 0x3Fu) << 12) |
-                    ((static_cast<uint8_t>(utf8[i + 2]) & 0x3Fu) << 6) | (static_cast<uint8_t>(utf8[i + 3]) & 0x3Fu);
-            i += 4;
-        } else {
-            cp = '?';
-            ++i;
-        }
-        if (cp <= 0xFFFFu) wide.push_back(static_cast<char16_t>(cp));
-    }
-    return text_load::EngineValue(wide, false);
-}
-
 std::u16string LookupKey(const std::string& key)
 {
     if (key.empty()) return {};
     const Char16* text = ui::text_table::Lookup(key.c_str());
     if (text && *text) return std::u16string(text);
-    return Utf8ToEngine(key);
+    return own::Utf8ToEngine(key);
 }
 
 std::u16string FormatOne(const Char16* fmt, const std::u16string& arg)
@@ -201,7 +171,7 @@ std::u16string LockReason(const game::Game& g, scenario_load::ScenarioRef ref)
     for (const std::string& reqId : set->requiresCompleted) {
         const auto reqRef = registry.FindById(reqId, scenario_load::ScenarioKind::Campaign);
         if (!reqRef || !progress.IsComplete(registry, *reqRef)) {
-            const std::u16string reqTitle = reqRef ? LookupKey(registry.Get(*reqRef).textKeys.title) : Utf8ToEngine(reqId);
+            const std::u16string reqTitle = reqRef ? LookupKey(registry.Get(*reqRef).textKeys.title) : own::Utf8ToEngine(reqId);
             return FormatOne(fmt, reqTitle);
         }
     }
@@ -406,6 +376,7 @@ struct GuiExtraScenariosPanel final : ui::GuiLeaf<ui::GuiWidget> {
         const bool sandbox = g->m_sandbox != 0;
         if (!g->m_scenarioProgress.IsSelectable(g->m_scenarioRegistry, m_selected, sandbox)) return;
         g->m_selectedScenario = m_selected;
+        if (world_options_screen::Open(world_options_screen::Origin::ExtraScenarios)) return;
         gui->CloseAllDialogs();
         gui->ShowDialog("LoadingScreen1", nullptr, false);
         g->m_nextState = g->m_states[static_cast<size_t>(game::GameStateId::WorldTest)].get();

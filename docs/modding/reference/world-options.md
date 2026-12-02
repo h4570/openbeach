@@ -36,7 +36,10 @@ with the chosen cash ([tests/mods/l0_world_options](../../../tests/mods/l0_world
 
 ## Choosing
 - **New game:** every option takes the value chosen for this start, else its `default` (tests, the command line, a start with no
-  choice). The in-game new-game picker is not built yet, so today the choice comes from the test command below.
+  choice).
+- **Picker:** when an active mod declares options, Play on the scenario screen and on [More scenarios](../players/scenarios.md)
+  opens a **New game options** screen: one row per option, grouped by mod, with its label, hint and arrows that step the value.
+  **Play** starts the world, **Back** returns. The screen shows the last choice again until the game is closed.
 - **Test command:** `world-option <mod> <id> <value>` before `boot-gameplay`: a toggle takes `1`/`0`/`on`/`off`, a choice an option's
   `value` (its text), a number its value. An unknown mod (not active, or a presentation mod), an unknown option or a value the
   option does not take is a `FAILED` line. The choice counts for the next new game only and ends with the script.
@@ -55,4 +58,5 @@ A replay that starts from a save takes the values from the save.
 `mod_pack_test` (parsing, scope, values, the choice and what a load takes), `command_recorder_test` (the replay line);
 `tests/l0_mod_world_options.txt` (the chosen cash, a save and reload that keep the values although another choice is pending),
 `tests/l0_mod_world_options_default.txt` (defaults), `tests/l0_mod_world_options_replay.txt` with `tests/replays/l0_world_options.replay`
-(recorded by `tests/replays/l0_world_options.record.txt`). The test command `mod-option-report <mod>` prints the world's values.
+(recorded by `tests/replays/l0_world_options.record.txt`), `tests/l0_mod_world_options_picker.txt` (the picker, clicked through
+from the main menu) and `tests/l0_mod_world_options_picker_extra.txt` (the same from More scenarios). The test command `mod-option-report <mod>` prints the world's values.

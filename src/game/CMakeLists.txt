@@ -21,6 +21,8 @@ add_library(obl_common STATIC
     mods/overlay_draw.h
     ui/own_layer.cpp
     ui/own_layer.h
+    ui/world_options_screen.cpp
+    ui/world_options_screen.h
     mods/presentation_scripts.cpp
     mods/presentation_scripts.h
     mods/script_runtime.cpp

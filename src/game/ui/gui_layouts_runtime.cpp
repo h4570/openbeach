@@ -9,6 +9,7 @@
 #include "game/ui/gui_layouts.h"
 #include "game/ui/gui_patch.h"
 #include "game/ui/extra_scenarios_screen.h"
+#include "game/ui/world_options_screen.h"
 #include "game/ui/own_layer.h"
 #include "core/log.h"
 #include "core/wide_path.h"
@@ -97,7 +98,8 @@ std::string ReadPatchedScript(const char* file, int screenWidth, int screenHeigh
         }
     }
     if (layout.empty()) return base;
-    const auto own = obl::own_layer::GuiPatches(layout, obl::gui::extra_scenarios_screen::HasExtraScenarios());
+    const auto own = obl::own_layer::GuiPatches(
+            layout, obl::gui::extra_scenarios_screen::HasExtraScenarios(), obl::gui::world_options_screen::HasOptions());
     const auto patchFiles = obl::gui_patch::FindPatchFiles(g_pack, layout);
     if (patchFiles.empty() && own.empty()) return base;
     obl::gui_patch::ApplyResult result;

@@ -31,15 +31,25 @@ constexpr const char* kScenarioScreenPatch = R"json({
   ]
 })json";
 
+constexpr const char* kWorldOptionsPatch = R"json({
+  "format": "obl.gui_patch",
+  "version": 1,
+  "ops": [
+    { "op": "add_dialog", "anchor": "center",
+      "dialog": "DialogItem WorldOptions(0, 0, 800, 600, None, 0, 0) { WorldOptionsPanel(0, 0, 800, 600) id=world_options_panel }" }
+  ]
+})json";
+
 } // namespace
 
-std::vector<gui_patch::PatchSource> GuiPatches(std::string_view layout, bool hasExtraScenarios)
+std::vector<gui_patch::PatchSource> GuiPatches(std::string_view layout, bool hasExtraScenarios, bool hasWorldOptions)
 {
     // The reset menu reads the same file as the main menu (gui/layouts.json), so it gets the same controls.
     if (layout != "main_menu" && layout != "reset_menu") return {};
     std::vector<gui_patch::PatchSource> patches;
     patches.push_back({kLayerName, "OpenBeach main menu layer", kMainMenuPatch});
     if (hasExtraScenarios) patches.push_back({kLayerName, "OpenBeach scenario screen layer", kScenarioScreenPatch});
+    if (hasWorldOptions) patches.push_back({kLayerName, "OpenBeach world options layer", kWorldOptionsPatch});
     return patches;
 }
 

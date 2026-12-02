@@ -115,9 +115,9 @@ optional `named_variables`) and optional `world.mod_variables`, and the world ha
 
 **World options** (`world_options` of a world mod, [world-options.md](../../modding/reference/world-options.md)): parsed into the fields of a
 setting (`mod_pack::Manifest::worldOptions`). `mod_pack::StartWorldOptions` gives the values of a start (the choice, a save's values while it
-loads, else the defaults); the script host keeps them (`ModOptions()`, set in `LoadModScripts`) and `ModOption.<id>` reads them. The save
-writes `header.mod_options`, the replay header a `mod-options` line, and the world hash a `ModOptions` class, each only when an active mod
-declares options.
+loads, else the defaults; the picker of `ui/world_options_screen.h` records a choice); the script host keeps them (`ModOptions()`, set in
+`LoadModScripts`) and `ModOption.<id>` reads them. The save writes `header.mod_options`, the replay header a `mod-options` line, and the
+world hash a `ModOptions` class, each only when an active mod declares options.
 
 The presentation runtime is pure logic over a `ScriptHost` (log, submit a command, "in a world?", settings, and the input, camera,
 GUI, overlay and game-state calls, each with a do-nothing default), so its unit tests run it with a fake host. The game's host

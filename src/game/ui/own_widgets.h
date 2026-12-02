@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace obl::ui {
@@ -14,11 +15,16 @@ struct GuiScript;
 // sprite of the pack: the mods screen borrows its colour from the pack's menu buttons (GetPackLook) and keeps a flat style otherwise.
 //   OwnButton(x0, y0, x1, y1, TEXT_KEY, Dialog)   a button that closes the open dialogs and opens `Dialog`
 //   ModsPanel(x0, y0, x1, y1)                     the mods screen (mods_screen.h)
+//   ExtraScenariosPanel(x0, y0, x1, y1)           the mod scenarios screen (extra_scenarios_screen.h)
+//   WorldOptionsPanel(x0, y0, x1, y1)             the new-game picker of world options (world_options_screen.h)
 // Mods may use them in their own GUI patches too.
 namespace obl::gui::own_widgets {
 
 // Parses the control `name` at the script's cursor (just before its parenthesis) and adds it; false when `name` is not one of them.
 bool Parse(ui::GuiScript& script, const char* name);
+
+// A UTF-8 string of a mod or pack (a title, a label) in the renderer's text units.
+std::u16string Utf8ToEngine(std::string_view utf8);
 
 // Colours as 0xRRGGBB, the screen's palette.
 inline constexpr uint32_t kSea = 0x1f6eaa, kSeaDark = 0x12466e, kSand = 0xf5e6c4, kFoam = 0xfcf3de, kInk = 0x282828, kRed = 0xb42828,
