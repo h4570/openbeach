@@ -34,11 +34,15 @@ struct GuestsLeft {
     uint32_t iUnhappyLeavers = 0;
 };
 
-// The guests of one boat arrival.
+// The guests of one boat arrival. Kept trivially copyable so test drivers can memset it.
 struct Arrival {
     uint8_t performance = 0; // 1 for a performance, whose guests come from the leavers' averages
     int numGuests = 0;
     int guestTypes[kGuestTypes] = {};
+    int numGroups = 0; // 0 when no guest groups arrived on this vehicle
+    int groupedGuestCount = 0; // populated when numGroups > 0
+    int groupedGuestType[kMaxArrivalGuests] = {};
+    int groupedGuestGroup[kMaxArrivalGuests] = {}; // 0 = solo, 1..numGroups = group slot on this vehicle
 };
 
 struct Manager {

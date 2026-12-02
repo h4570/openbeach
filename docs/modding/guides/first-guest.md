@@ -170,6 +170,33 @@ The worked game tests `tests/l0_mod_object_script.txt` and `tests/l0_mod_object_
 
 To add custom behaviors to a guest type **without** replacing the scenario's default `GuestLogic`, use `"extend_script"` and `"script_takeovers"` instead of `"script"` (experimental; see [Extending a guest type](../reference/object-scripts.md#extending-a-guest-type-extend_script-and-script_takeovers)).
 
+## Guest groups (experimental)
+
+> **Experimental:** `groups` in `obl.guest_set` and the group object script functions (`FollowObject`, `GroupLeader`, `GroupSize`, `GroupMember`, `SendToGroup`) may change before stabilizing.
+
+To have guests arrive as families, couples, or tour groups on one boat or bus, add a `"groups"` array to `guests/<set>.json` (or via a `guests/<set>.patch.json` mod patch):
+
+```json
+{
+  "groups": [
+    {
+      "key": "family",
+      "members": [
+        { "type": "parent", "count": [1, 2] },
+        { "type": "kid", "count": [1, 3] }
+      ],
+      "weight": 1
+    }
+  ]
+}
+```
+
+- Each group arrives together on one vehicle. The first member is the initial leader; followers sync their nights, bed/wake times, and departure time to the leader.
+- When the group claims lodging (`FindSomeWhereToStay`), all members share one room slot in the leader's hotel or accommodation block.
+- When the leader enters `STATE_GUEST_LEAVING_WORLD`, all other members transition to leave with them. If the leader is removed or dies early, the next surviving member in join order becomes the leader, takes over the shared room slot, and any followers of the old leader redirect to the new leader (or behave alone if they became the leader).
+- Object scripts can query and coordinate groups with `GroupLeader`, `GroupSize`, `GroupMember`, `SendToGroup`, and `FollowObject` ([object-scripts.md](../reference/object-scripts.md)).
+- Saves and world hashes record group membership (`world.next_group_id` and `guest.group`) only when groups exist, so worlds without group definitions stay byte-identical.
+
 ## Guest sprite animations
 
 When shipping a custom guest sprite (`sprites/<key>.json`, `obl.sprite` v1), provide the animation names expected by the guest's script and by engine functions:

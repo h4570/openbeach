@@ -80,6 +80,12 @@ inline void SteerToward(Mover& object, bool replaceZeroDistance)
     const float dy = ToFloat(dyExt);
     const float lengthSquared = ToFloat(dyExt * D(dy) + D(dx) * dx); // dy is multiplied by its rounded copy here
     const float length = path::ApproxSqrt(lengthSquared);
+    if (!replaceZeroDistance && !(length > 0.0f)) {
+        object.m_vSteerForce[0] = -object.m_vVelocity[0];
+        object.m_vSteerForce[1] = -object.m_vVelocity[1];
+        ClampSteerForce(object);
+        return;
+    }
     const float maxVel = object.m_maxVel;
     double distance = static_cast<double>(static_cast<int32_t>(object.m_followDistance)); // a signed integer
     if (replaceZeroDistance && distance == 0.0) distance = D(maxVel) * 0.2f;

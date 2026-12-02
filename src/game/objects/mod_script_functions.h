@@ -24,10 +24,12 @@ constexpr int32_t kFirstFunction = 1000;
 constexpr int32_t kFindNearestBuilding = 1000, kFindNearestCommodity = 1001, kWalkToObject = 1002, kChangeGuestsHappiness = 1003,
                   kChangeGuestsDesire = 1004, kPayMoney = 1005, kChargeMoney = 1006, kCreateObject = 1007, kRemoveObject = 1008,
                   kSendToNearby = 1009, kGetGuestDesire = 1010, kEndBuildingUse = 1011, kEndGuestTakeover = 1012, kGetObjectParam = 1013,
-                  kSetObjectParam = 1014, kLastFunction = 1014;
+                  kSetObjectParam = 1014, kFollowObject = 1015, kGroupLeader = 1016, kGroupSize = 1017, kGroupMember = 1018,
+                  kSendToGroup = 1019, kLastFunction = 1019;
 
 // The limits a script cannot pass.
 constexpr int kMaxRadius = 16; // tiles
+constexpr int kMaxFollowDistance = 1024; // world units
 constexpr double kMaxMoney = 10000.0; // one PayMoney or ChargeMoney call
 constexpr int kMaxCreatedPerDay = 20; // objects of mod types that arrived today and are still in the resort
 constexpr int kMaxObjectsPerType = 40; // objects of one mod type in the resort
@@ -51,6 +53,7 @@ struct Registers {
 
 // Pure checks shared by the functions (unit-tested). Each returns an empty string when the value is acceptable, else what is wrong.
 std::string CheckRadius(double radius);
+std::string CheckFollowDistance(double distance);
 std::string CheckMoney(double amount);
 std::string CheckUnitDelta(double delta);
 // A happiness or desire after a change, kept in 0..1.

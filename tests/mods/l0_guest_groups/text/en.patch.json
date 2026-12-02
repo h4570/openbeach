@@ -1,0 +1,9 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "FAMILY_HOTEL": "Family Hotel",
+    "L0_PARENT": "Parent",
+    "L0_KID": "Kid"
+  }
+}

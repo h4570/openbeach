@@ -3,6 +3,7 @@
 #include "game/objects/building_api.h"
 #include "game/objects/object_registry_api.h"
 #include "game/objects/guest.h"
+#include "game/objects/guest_group.h"
 
 #include "game/game/game_accessors.h"
 #include "game/game/rng.h"
@@ -124,9 +125,10 @@ bool StayDeclined(const Guest& guest)
 
 // The first hotel with room takes the guest; otherwise the first open accommodation block with room and no build or demolish job. A guest who finds
 // nothing stays no nights and leaves at 21:00.
-void Stay(Guest& guest)
+void ClaimRoomForOne(Guest& guest)
 {
     guest.m_StayingAt = -1;
+    guest.m_groupSharedRoom = 0;
     if (guest.m_NightsToStay != 0) {
         object::Manager* manager = GetObjectManager();
         const auto hotels = om::FindBuildingsByAccommodation(*manager, AccommodationKind::Hotel);
@@ -146,6 +148,26 @@ void Stay(Guest& guest)
         guest.m_NightsToStay = 0;
         guest.m_TimeToLeave = guest_placement::kNoRoomLeaveTime;
     }
+}
+
+void Stay(Guest& guest)
+{
+    if (guest.m_groupId > 0) {
+        Guest* leader = FindGroupLeader(guest);
+        if (leader && leader != &guest) {
+            if (leader->m_StayingAt == -1 && leader->m_NightsToStay > 0) ClaimRoomForOne(*leader);
+            SyncGroupStayFromLeader(*leader);
+            return;
+        }
+        if (guest.m_StayingAt != -1) {
+            SyncGroupStayFromLeader(guest);
+            return;
+        }
+        ClaimRoomForOne(guest);
+        SyncGroupStayFromLeader(guest);
+        return;
+    }
+    ClaimRoomForOne(guest);
 }
 
 // ---- SetSurfacePoint -------------------------------------------------------------------------------------------------------

@@ -2,6 +2,7 @@
 #include "game/world/world_queries.h"
 #include "game/objects/object_registry_api.h"
 #include "game/objects/guest.h"
+#include "game/objects/guest_group.h"
 #include "game/feedback/feedback_manager.h"
 #include "game/world/world_queries_api.h"
 #include "game/world/world_script.h"
@@ -108,7 +109,7 @@ void RunUpdateDrowning(Guest& guest)
         guest.m_waitingForDeath = 1;
         g_death.Count();
         RunSendOutDeathMessage(guest);
-        if (guest.m_StayingAt != -1)
+        if (guest.m_StayingAt != -1 && ReleaseGroupHotelSlot(guest))
             --static_cast<Building*>(object_manager::ObjectById(GetObjectManager(), guest.m_StayingAt))->m_NumGuests;
     }
     if (nearest.id == NearestLifeguard::kNone || guest.m_waitingForDeath != 0) return;

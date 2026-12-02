@@ -5,6 +5,7 @@
 #include "game/world/world_queries.h"
 #include "game/objects/object_registry_api.h"
 #include "game/objects/guest.h"
+#include "game/objects/guest_group.h"
 #include "game/objects/guest_script.h"
 #include "game/world/world_queries_api.h"
 
@@ -240,6 +241,7 @@ public:
     // A float converts to int through script_value::ToInt, the same conversion every script value uses.
     int32_t FloatToIntWrap(int32_t floatBits) const { return script_value::ToInt(gs::kFloat, static_cast<uint32_t>(floatBits)); }
     int Rand() const { return game::Rand(); }
+    bool ReleaseHotelSlot(Guest& guest) const { return ReleaseGroupHotelSlot(guest); }
     void SetBinFill(object::Base* bin, int32_t fill) const { static_cast<object::Scenery*>(bin)->SetBinFill(static_cast<uint32_t>(fill)); }
     void ReleaseSprite(void* sprite) const { kReleaseSprite(ui::GetSpriteBank(), sprite); }
     void* CreateSprite(const char* name) const { return kCreateSprite(ui::GetSpriteBank(), name); }

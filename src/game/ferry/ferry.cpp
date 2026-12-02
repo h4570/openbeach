@@ -44,6 +44,16 @@ struct GameEnv {
         const auto* host = game::GetWorld()->m_worldScriptHost.get();
         return host ? host->ArrivalBonus() : 0;
     }
+    int GroupCount() const { return static_cast<int>(game::GetWorldParams()->m_guestGroups.size()); }
+    int32_t GroupWeight(int group) const { return game::GetWorldParams()->m_guestGroups[group].m_weight; }
+    int GroupMemberSlotCount(int group) const { return static_cast<int>(game::GetWorldParams()->m_guestGroups[group].m_members.size()); }
+    void GroupMemberSpec(int group, int slot, int& typeId, int& minCount, int& maxCount) const
+    {
+        const auto& member = game::GetWorldParams()->m_guestGroups[group].m_members[slot];
+        typeId = member.m_typeId;
+        minCount = member.m_minCount;
+        maxCount = member.m_maxCount;
+    }
     void BeforeArrival(const Boat& boat) const
     {
         auto* world = game::GetWorld();

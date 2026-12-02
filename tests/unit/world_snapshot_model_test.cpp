@@ -366,4 +366,15 @@ OBL_TEST_CASE("world_snapshot_model.objects_by_type")
     ws::EmitObjects(normalized, *manager);
     normalized.Normalize();
     OBL_CHECK_EQ(normalized.Count(), s.Count());
+
+    // Guest group fields are omitted for solo guests (above) and emitted only when m_groupId > 0.
+    guest->m_groupId = 1;
+    guest->m_groupLeaderId = 7;
+    guest->m_groupOrder = 0;
+    guest->m_groupSharedRoom = 0;
+    WorldSnapshot grouped;
+    ws::EmitObjects(grouped, *manager);
+    OBL_CHECK(grouped.Text().find("ObjectManager\tguest.group.id\t4\t01000000\n") != std::string::npos);
+    OBL_CHECK(grouped.Text().find("ObjectManager\tguest.group.leader\t4\t07000000\n") != std::string::npos);
+    OBL_CHECK_EQ(grouped.Count(), s.Count() + 4);
 }

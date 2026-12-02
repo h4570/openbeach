@@ -245,6 +245,7 @@ add_library(openbeach OBJECT
     ../game/objects/guest_draw.cpp
     ../game/objects/guest_walk_targets.cpp
     ../game/objects/guest_dispatch.cpp
+    ../game/objects/guest_group.cpp
     ../game/objects/guest_pool.cpp
     ../game/objects/guest_animation.cpp
     ../game/objects/guest_walk_routes.cpp

@@ -349,6 +349,55 @@ OBL_TEST_CASE("guest_set_load.arrival_weight")
     OBL_CHECK(!guest_set::LoadPack(tmp.path, "bad_weight", *loaded, error));
 }
 
+OBL_TEST_CASE("guest_set_load.groups_and_refusals")
+{
+    const obl::test::TempPath tmp("obl-guest-set-groups");
+    std::string error;
+    ordered_json doc = DocumentOfTypes(2);
+    doc["types"][0]["key"] = "parent";
+    doc["types"][1]["key"] = "kid";
+    doc["groups"] = ordered_json::array({{{"key", "family"},
+            {"members", ordered_json::array({{{"type", "parent"}, {"count", {1, 2}}}, {{"type", "kid"}, {"count", {1, 3}}}})},
+            {"weight", 5}}});
+    WriteSet(tmp.path, "families", doc);
+    auto loaded = Zeroed();
+    OBL_REQUIRE(guest_set::LoadPack(tmp.path, "families", *loaded, error));
+    OBL_REQUIRE(loaded->m_guestGroups.size() == 1u);
+    const auto& group = loaded->m_guestGroups[0];
+    OBL_CHECK_EQ(group.m_key, std::string("family"));
+    OBL_CHECK_EQ(group.m_weight, 5);
+    OBL_REQUIRE(group.m_members.size() == 2u);
+    OBL_CHECK_EQ(group.m_members[0].m_typeKey, std::string("parent"));
+    OBL_CHECK_EQ(group.m_members[0].m_typeId, 0);
+    OBL_CHECK_EQ(group.m_members[0].m_minCount, 1);
+    OBL_CHECK_EQ(group.m_members[0].m_maxCount, 2);
+    OBL_CHECK_EQ(group.m_members[1].m_typeKey, std::string("kid"));
+    OBL_CHECK_EQ(group.m_members[1].m_typeId, 1);
+    OBL_CHECK_EQ(group.m_members[1].m_minCount, 1);
+    OBL_CHECK_EQ(group.m_members[1].m_maxCount, 3);
+
+    // An undefined guest type in group members is refused.
+    ordered_json badType = doc;
+    badType["groups"][0]["members"][0]["type"] = "ghost";
+    WriteSet(tmp.path, "bad_type", badType);
+    OBL_CHECK(!guest_set::LoadPack(tmp.path, "bad_type", *loaded, error));
+    OBL_CHECK(error.find("undefined guest type") != std::string::npos);
+
+    // Count min > max is refused.
+    ordered_json badRange = doc;
+    badRange["groups"][0]["members"][0]["count"] = {3, 1};
+    WriteSet(tmp.path, "bad_range", badRange);
+    OBL_CHECK(!guest_set::LoadPack(tmp.path, "bad_range", *loaded, error));
+    OBL_CHECK(error.find("min exceeds max") != std::string::npos);
+
+    // Duplicate group keys are refused.
+    ordered_json dupKey = doc;
+    dupKey["groups"].push_back(doc["groups"][0]);
+    WriteSet(tmp.path, "dup_key", dupKey);
+    OBL_CHECK(!guest_set::LoadPack(tmp.path, "dup_key", *loaded, error));
+    OBL_CHECK(error.find("appears twice") != std::string::npos);
+}
+
 OBL_TEST_CASE("data.guest_set_load_matches_engine")
 {
     // Every installed guest file, converted and loaded by the loader, must hold the same guest records and name pools as the

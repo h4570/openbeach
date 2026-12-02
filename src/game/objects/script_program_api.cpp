@@ -206,6 +206,11 @@ const NamedRow kFunctions[] = {
         {1012, "EndGuestTakeover"},
         {1013, "GetObjectParam"},
         {1014, "SetObjectParam"},
+        {1015, "FollowObject"},
+        {1016, "GroupLeader"},
+        {1017, "GroupSize"},
+        {1018, "GroupMember"},
+        {1019, "SendToGroup"},
 };
 
 const NamedRow kValues[] = {

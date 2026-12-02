@@ -286,6 +286,9 @@ struct World : Subsystems, Clock, Scenario, Texts, Boats, Power, Counters, Finan
     void AddCircuitPoint(int circuit, int x, int y);
     // Writes a random walkable point into `out` and returns it (needs no world, only the map grid).
     static float* RandomWalkPoint(float* out);
+
+    // Experimental: next guest group id (1 when no groups have arrived; saved and hashed only when > 1).
+    int32_t m_nextGroupId = 1;
 };
 
 } // namespace obl::world

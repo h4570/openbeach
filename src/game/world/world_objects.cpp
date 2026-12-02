@@ -11,6 +11,7 @@
 #include "game/world/world_script.h"
 #include "game/world/world_script_host.h"
 #include "game/objects/building_methods.h"
+#include "game/objects/guest_group.h"
 
 #include <cstdint>
 
@@ -82,6 +83,7 @@ void NotifyObjectDeletingEntry(World* world, object::Base* object)
         leaveContext = {guest.m_definition ? guest.m_definition->m_key : std::string(), static_cast<int32_t>(guest.m_id),
                 guest.m_leavingEarly != 0 ? 1 : 0};
     }
+    if (object->m_type == ObjectType::Guest) object::OnGuestRemovedFromGroup(*static_cast<object::Guest*>(object));
     GameEnv env(*world);
     world_objects::OnObjectDeleting(*world, *object, env);
     if (guestLeaving) DispatchModWorldEvent(*world, world_script::WorldEvent::GuestLeft, leaveContext);

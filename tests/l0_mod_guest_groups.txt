@@ -1,0 +1,109 @@
+# Guest groups (#267, tests/mods/l0_guest_groups):
+# A family of three (1 parent + 2 kids) arrives on one bus, claims a single shared room in a 1-capacity hotel,
+# walks together (kids follow the parent via FollowObject), survives save/reload with identical world hashes,
+# coordinates sleep via SendToGroup, and leaves together (releasing the shared hotel room once).
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_guest_groups
+# @timeout 300
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 20
+place-find building FAMILY_HOTEL
+command place-building key=FAMILY_HOTEL x=$x y=$y dir=0
+step 10
+object-find building FAMILY_HOTEL
+expect-last count 1
+log hotel hotel=$id
+object-report $hotel
+expect-last state 0
+expect-last guests 0
+# Spawn a bus of 3: the family group (1 parent + 2 kids) arrives together.
+command mod-action mod=l0_guest_groups action=spawn_family value=1
+step 200
+mod-world-script-report l0_guest_groups/groups.wsc
+expect-last last_bus_count 3
+expect-last arrived_parent 1
+expect-last arrived_kid 2
+expect guests 3
+object-find guest parent
+expect-last count 1
+log parent parent=$id
+object-find guest kid
+expect-last count 2
+log kid kid=$id
+# All three share the single room of FAMILY_HOTEL (guests=1).
+object-report $hotel
+expect-last guests 1
+object-report $parent
+expect-last group-id 1
+expect-last group-leader $parent
+expect-last group-order 0
+expect-last group-shared-room 0
+expect-last staying-at $hotel
+object-report $kid
+expect-last group-id 1
+expect-last group-leader $parent
+expect-last group-shared-room 1
+expect-last staying-at $hotel
+expect-last following 1
+expect-last follow-id $parent
+# Save mid-stay and reload: group state persists and replays deterministically.
+save-obl testlogs/l0_mod_guest_groups.obl.save
+seed 1
+load-obl-save testlogs/l0_mod_guest_groups.obl.save
+await world-loaded
+object-report $parent
+expect-last group-id 1
+expect-last group-leader $parent
+expect-last staying-at $hotel
+object-report $kid
+expect-last group-id 1
+expect-last group-leader $parent
+expect-last group-shared-room 1
+expect-last staying-at $hotel
+# Advance through sleep (SendToGroup MT_FAMILY_SLEEP) and departure: all three leave together.
+step 900
+expect guests 0
+expect guests-departed-total 3
+object-report $hotel
+expect-last guests 0
+mod-world-script-report l0_guest_groups/groups.wsc
+expect-last left_parent 1
+expect-last left_kid 2
+world-hash
+# Reload the same save a second time and confirm the world hash matches.
+seed 1
+load-obl-save testlogs/l0_mod_guest_groups.obl.save
+await world-loaded
+step 900
+world-hash expect-same
+# Leader-gone succession: spawn a second family, remove its leader directly (not via leaving together),
+# and confirm the next member becomes the leader, takes over the shared room, and the remaining follower redirects to it.
+command mod-action mod=l0_guest_groups action=spawn_family value=1
+step 200
+expect guests 3
+object-find guest parent
+expect-last count 1
+log parent2 parent2=$id
+object-find guest kid
+expect-last count 2
+log kid2 kid2=$id
+object-report $hotel
+expect-last guests 1
+command set-object-param object=$parent2 mod=l0_guest_groups key=drop_leader value=1
+step 10
+expect guests 2
+object-report $hotel
+expect-last guests 1
+object-report $kid2
+expect-last group-id 2
+expect-last group-leader $kid2
+expect-last group-shared-room 0
+expect-last following 0
+step 900
+expect guests 0
+object-report $hotel
+expect-last guests 0
+quit

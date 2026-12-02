@@ -13,6 +13,13 @@ std::string CheckRadius(double radius)
     return {};
 }
 
+std::string CheckFollowDistance(double distance)
+{
+    if (!std::isfinite(distance) || distance < 1 || distance > kMaxFollowDistance)
+        return "the follow distance must be between 1 and " + std::to_string(kMaxFollowDistance);
+    return {};
+}
+
 std::string CheckMoney(double amount)
 {
     if (!std::isfinite(amount) || amount <= 0 || amount > kMaxMoney)
