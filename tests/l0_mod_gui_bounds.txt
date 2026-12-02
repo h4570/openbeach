@@ -1,4 +1,5 @@
 # A presentation mod reads the HUD and front dialog bounds in game pixels at 4:3 and 16:9.
+# Its patch puts a TickerText, which creates no widget, before the HUD controls: their names must not shift.
 # @env OBL_PACK=l0
 # @env OBL_MODS=l0_gui_bounds
 # @env OBL_WINDOWED=1

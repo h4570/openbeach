@@ -261,6 +261,47 @@ DialogItem Options(0, 0, 400, 200, None, 0, 0)
     for (const auto& binding : bindings) OBL_CHECK(binding.inspectionOnly);
 }
 
+OBL_TEST_CASE("gui_patch.bindings_skip_nodes_without_a_widget")
+{
+    constexpr std::string_view kBase = R"(
+MainItem {
+    Button(0, 0, 10, 10, graphic, None, BuildList, None)
+    TickerText(0, 20, 100, 30)
+    Button(20, 0, 30, 10, graphic, None, ShowGoal, None)
+    TabWindow(0, 40, 100, 80, 0)
+    {
+        TickerText(0, 50, 100, 60)
+        <TABFirst(0, 40, 50, 50, tab_sprite)> {}
+    }
+}
+)";
+    std::vector<gp::ControlBinding> bindings;
+    gp::ReadControlNames(kBase, bindings);
+    OBL_REQUIRE(bindings.size() == 4u);
+    OBL_CHECK_EQ(bindings[0].id, "MainItem.Button.BuildList");
+    OBL_CHECK_EQ(bindings[0].childIndex, 0u);
+    OBL_CHECK_EQ(bindings[1].id, "MainItem.Button.ShowGoal");
+    OBL_CHECK_EQ(bindings[1].childIndex, 1u);
+    OBL_CHECK_EQ(bindings[2].childIndex, 2u);
+    OBL_CHECK_EQ(bindings[3].id, "MainItem.TabWindow.TabWindow.TABFirst");
+    OBL_CHECK((bindings[3].descendants == std::vector<size_t>{0}));
+
+    const std::vector<std::string> active = {"mod_a"};
+    const gp::PatchSource patch{
+            "mod_a",
+            "mods/mod_a/gui/in_game.patch.json",
+            R"json({"format":"obl.gui_patch","version":1,"ops":[{"op":"hide_control","id":"MainItem.Button.BuildList"}]})json",
+    };
+    gp::ApplyResult out;
+    std::string error;
+    OBL_REQUIRE(gp::ApplyPatches(kBase, std::span(&patch, 1), active, 800, 600, out, error));
+    // The strip itself stays in the script; it only takes no child index.
+    OBL_CHECK(Contains(out.scriptText, "TickerText(0, 20, 100, 30)"));
+    OBL_REQUIRE(!out.bindings.empty());
+    OBL_CHECK_EQ(out.bindings.front().id, "MainItem.Button.ShowGoal");
+    OBL_CHECK_EQ(out.bindings.front().childIndex, 0u);
+}
+
 OBL_TEST_CASE("gui_patch.slot_order_across_two_mods_column_and_row")
 {
     const std::string base = R"(
