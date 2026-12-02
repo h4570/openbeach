@@ -33,13 +33,15 @@ A `"presentation"` mod changes nothing the simulation reads, so saves and replay
 presentation mod that ships anything but:
 - `mod.json` (with `settings`, [mods.md](mods.md#settings), which a world mod may not declare), the files under `scripts/presentation/`, documents at the top (`README.md`, `LICENSE`, `*.txt`);
 - `overlay/<name>.png`: images for `obl.overlay.image`. No pack has an `overlay/` directory, so they shadow nothing;
+- `images/screens/<name>.png`: a menu or screen picture the UI draws in place of the pack's. Only the UI draws it, so it may
+  replace the pack's picture; a PNG one level down, as a recipe's output may be;
 - text patches `text/<lang>.patch.json` that only add keys: feedback messages keep their formatted text in the world, so a
   changed value of an existing key would make replays depend on the mod. The text loader refuses such a patch;
 - `gui/<name>.patch.json`: a GUI layout patch ([gui-patches.md](gui-patches.md)), or a JSON data patch of a presentation file
   ([data-patches.md](data-patches.md), such as `gui/object_browser.patch.json`).
 
-Catalog records, rules, scenarios, world and object scripts, sprites, sounds and whole files of the pack are for world mods.
-Later API blocks (assets built by recipe) add to this list.
+Asset recipes whose output is an overlay or screen picture are on the list too ([recipes.md](recipes.md#scope-rule)). Catalog
+records, rules, scenarios, world and object scripts, sprites, sounds and whole files of the pack are for world mods.
 
 ## Lifecycle
 The runtime starts with the first game frame after the start-up check. Every function is an optional global of the mod.
