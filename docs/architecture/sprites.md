@@ -22,8 +22,16 @@
   loads as before. Frames cut from one decode (`sprite_pack::SliceFrames`) equal
   those of a per-direction load byte for byte, so only the moment of decoding changes; `l0_sprite_prefetch` and
   `l0_sprite_prefetch_off` keep the L0 world hashes with it on and off. Prepared frames that nothing drew yet are capped at 64 MB;
-  warm frames go first, and warm jobs start only while an eighth of the cap is free. An actor that switches
-  to an animation nobody drew yet still decodes it in that frame.
+  warm frames go first, and warm jobs start only while an eighth of the cap is free.
+- Deferred switches: a guest, staff member or vehicle in the world (`MapView::DrawObjects`, `SpriteDeferralScope`) whose
+  animation or direction is not loaded keeps showing the frame of the previous world draw (`DrawInWorldFrames` in
+  `sprite_instance_draw.cpp`). `DeferSpriteDraw` puts the sheet at the front of the queue, and the draw switches once it is
+  prepared. After 250 ms (`sprite_deferral.h`) the draw decodes or waits inline. In the browser the pump spends up to 8 ms
+  after a frame on such sheets (2 to 8 ms by the length of the frame), also while the camera moves, and sets a half-done
+  spare-time job aside for them. Only presentation changes: the instance keeps its own animation fields, so world hashes,
+  saves and replays are the same (`l0_sprite_deferred`, `l0_sprite_deferred_off`). Screenshot comparisons switch it off.
+  Still decoded in the frame: an actor with no previous frame (it just came into view), people drawn by a building (seated
+  at tables or loungers), buildings, scenery, and pixel queries on the new animation (hit tests, markers).
 - `sprite_bank.cpp` loads resources, creates and releases instances, and sweeps idle animation caches.
   `ConfigureSpriteBank` selects the directory and registers the bank driver. `GetSpriteBank` and `SetSpriteBank`
   access the active world's bank.

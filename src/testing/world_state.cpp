@@ -37,6 +37,8 @@
 #include <cstring>
 #include "game/objects/object_create_params.h"
 #include "game/ui/map_view_access.h"
+#include "game/ui/sprite.h"
+#include "game/ui/sprite_anim.h"
 
 namespace obl::test {
 namespace {
@@ -153,7 +155,8 @@ bool ExecuteWorldStateCommand(const std::string& name, const std::vector<std::st
             name != "spawn-performer" && name != "remove-staff" && name != "remove-builder" && name != "world-darken" &&
             name != "queue-blocks" && name != "staff-list" && name != "staff-direct" && name != "staff-direct-object" &&
             name != "staff-demolish-target" && name != "staff-sack" && name != "staff-setvar" && name != "building-setvar" &&
-            name != "staff-gettext" && name != "object-select" && name != "force-pause" && name != "lounger-stale-seat")
+            name != "staff-gettext" && name != "object-select" && name != "force-pause" && name != "lounger-stale-seat" &&
+            name != "sprite-cool-switch")
         return false;
     auto world = World();
     if (!world || GameStateIndex() != 0 || Game()->m_guiReloadPending) {
@@ -699,6 +702,21 @@ bool ExecuteWorldStateCommand(const std::string& name, const std::vector<std::st
         }
         view->SetCameraPos(x, y);
         OBL_LOG("autotest: camera x=%d y=%d fx=%g fy=%g", x, y, view->m_cameraPositionX, view->m_cameraPositionY);
+    } else if (name == "sprite-cool-switch" && args.empty()) {
+        // Switches the first guest in view that has been drawn to its next animation, with that animation's frames freed.
+        ui::MapView* view = ui::GetMapView();
+        for (auto* object : world->m_objectManager->m_guests) {
+            auto* instance = static_cast<ui::SpriteInstance*>(object->m_sprite);
+            if (!object->m_visible || !instance || !instance->m_shownPass || instance->m_sprite->m_animCount < 2 ||
+                    !view->ClipObjectRect(object))
+                continue;
+            instance->m_animIndex = (instance->m_animIndex + 1) % instance->m_sprite->m_animCount;
+            instance->m_frameIndex = 0;
+            ui::CoolSpriteAnim(instance->m_sprite->m_anims[instance->m_animIndex]);
+            OBL_LOG("autotest: sprite-cool-switch anim=%d", instance->m_animIndex);
+            return true;
+        }
+        OBL_LOG("autotest: FAILED sprite-cool-switch (no drawn guest with two animations in view)");
     } else if (name == "spawn-guests" && (args.size() == 1 || args.size() == 2) && Integer(args[0], x) && x >= 0 &&
             x <= object::Manager::kMaxGuests - static_cast<int>(world->m_objectManager->m_guests.size())) {
         tables::WorldParams* params = game::GetWorldParams();

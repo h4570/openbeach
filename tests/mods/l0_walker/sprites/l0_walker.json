@@ -1,0 +1,48 @@
+{
+  "format": "obl.sprite",
+  "version": 1,
+  "name": "l0_walker",
+  "kind": "special",
+  "pixels": "indexed",
+  "palettes": "l0_walker.palettes.png",
+  "palette_colors": 256,
+  "palette_count": 1,
+  "animations": [
+    {
+      "name": "dummy",
+      "directions": 2,
+      "frames": 1,
+      "sheets": [
+        "l0_walker/stand.png"
+      ],
+      "size": [
+        40,
+        78
+      ],
+      "hotspot": [
+        -18,
+        -77
+      ],
+      "columns": 2,
+      "unique_frames": 2
+    },
+    {
+      "name": "dummy",
+      "directions": 1,
+      "frames": 2,
+      "sheets": [
+        "l0_walker/wave.png"
+      ],
+      "size": [
+        40,
+        78
+      ],
+      "hotspot": [
+        -18,
+        -77
+      ],
+      "columns": 2,
+      "unique_frames": 2
+    }
+  ]
+}

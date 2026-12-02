@@ -215,6 +215,7 @@ void MapView::PrefetchSprites(const object::Manager& objects)
 {
     if (!SpritePrefetchEnabled()) return;
     OBL_PROFILE_SCOPE("objects.prefetch");
+    NextSpriteDrawPass();
     const renderer_ops::VisibleView visible = ViewOf(*m_renderer);
     TrackCamera(this, visible);
     const renderer_ops::VisibleView near = NearWindow(visible);
@@ -257,6 +258,7 @@ void MapView::DrawObjects(object::Base** list, int count, int)
         // Moving objects and static ones apart: the first look at an area costs differently in each.
         if (culls) {
             OBL_PROFILE_FINE_SCOPE("objects.draw.moving");
+            const SpriteDeferralScope deferral;
             object->Draw();
         } else {
             OBL_PROFILE_FINE_SCOPE("objects.draw.static");

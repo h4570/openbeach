@@ -1,0 +1,23 @@
+{
+  "format": "obl.json_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "append",
+      "path": "/types",
+      "items": [
+        {
+          "key": "walker",
+          "name": "Walker",
+          "gender": "m",
+          "sprite": "l0_walker",
+          "money": 200,
+          "nights": [
+            1,
+            2
+          ]
+        }
+      ]
+    }
+  ]
+}

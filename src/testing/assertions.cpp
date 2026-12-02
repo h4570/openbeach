@@ -239,6 +239,16 @@ const std::map<std::string, Probe>& Probes()
                         out = static_cast<double>(ui::GetSpritePrefetchCounts().drawn);
                         return true;
                     }},
+            {"sprite-deferred-draws",
+                    [](double& out) {
+                        out = static_cast<double>(ui::GetSpriteDeferralCounts().held);
+                        return true;
+                    }},
+            {"sprite-deferred-switches",
+                    [](double& out) {
+                        out = static_cast<double>(ui::GetSpriteDeferralCounts().switched);
+                        return true;
+                    }},
             {"sprite-prefetch-warm",
                     [](double& out) {
                         out = static_cast<double>(ui::GetSpritePrefetchCounts().warm);

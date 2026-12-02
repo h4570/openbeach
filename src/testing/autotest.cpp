@@ -80,6 +80,7 @@
 //   world-darken <0|1>   The darken flag: the world draw runs MapView::DarkenByDepth each frame (otherwise never called)
 //   lounger-stale-seat setup|check   seats a walking guest on a free lounger without the lying-down state (the game's "no Longer got"
 //                        fatal error, now a released seat; testing/world_state.cpp); both report seated/seat0/state of that lounger
+//   sprite-cool-switch   switches a guest in view to its next animation with that animation's frames freed (deferred switches)
 //   spawn-guests <n>     first loaded guest type, random walkable points; game startup messages, no ferry required
 //   worldparams-dump     loaded WorldParams via world_params_tables.h -> run/worldparams-dump.json (tools/check_worldparams_dump.py)
 //   gui-dump             GUI widget tree, dialogs and open-dialogs list via the ui:: records -> run/gui-dump.json (tools/check_gui_dump.py)

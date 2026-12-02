@@ -3,6 +3,7 @@
 #include "core/pack_path.h"
 #include "game/ui/sprite_anim.h"
 #include "game/ui/sprite_bank.h"
+#include "game/ui/sprite_deferral.h"
 #include "game/ui/sprite_prefetch_pause.h"
 
 #include "game/game/diagnostics.h"
@@ -147,12 +148,14 @@ struct Job {
     sprite_pack::Anim anim;
     std::filesystem::path directory;
     bool warm = false;
+    bool urgent = false; // a draw waits for it
 };
 
 struct IdleJob {
     uint32_t index = 0;
     Prepared prepared;
     sprite_pack::FrameEncoder encoder;
+    bool urgent = false;
 };
 
 struct Prefetch {
@@ -165,6 +168,7 @@ struct Prefetch {
     std::unordered_map<uint32_t, Prepared> results;
     size_t resultBytes = 0;
     std::optional<IdleJob> idleJob; // idle mode only (game thread only)
+    std::optional<IdleJob> parked; // idle mode: a job set aside half done for one a draw waits for
 };
 
 // Prepared frames that nothing drew yet; beyond the cap the oldest go, speculative ones first. Warm jobs start only while an eighth
@@ -181,6 +185,13 @@ bool g_idleMode; // no worker thread (the browser has none): PumpSpritePrefetch 
 std::optional<std::chrono::steady_clock::time_point> g_frameStart;
 SpritePrefetchPause g_prefetchPause;
 std::atomic<uint64_t> g_drawnJobs, g_warmJobs; // for SpritePrefetchCounts
+std::chrono::microseconds g_urgentBudget; // idle mode: what the next pump may spend on sheets a draw waits for
+// Draws waiting for a sheet (game thread only).
+SpriteDeferral g_deferral;
+bool g_deferralEnabled = true;
+bool g_deferralScope;
+uint32_t g_drawPass = 1;
+SpriteDeferralCounts g_deferralCounts;
 
 // The visible animations still to decode, kept between frames for the capacity.
 std::vector<const SpriteAnim*>& Cold()
@@ -281,16 +292,18 @@ bool Complete(const Anim* a)
 
 // Where a request goes: Drawn jobs to the front of the queue, so the one drawn last starts first and the workers meet the game's
 // thread, which draws from the other end, in the middle.
-enum class Lane { Drawn, Near, Warm };
+// Urgent jobs, which a draw waits for, go to the front too.
+enum class Lane { Urgent, Drawn, Near, Warm };
 
 // Files `job` in `lane`. The caller holds pf.mutex.
 void Enqueue(Prefetch& pf, Job&& job, Lane lane)
 {
     job.warm = lane == Lane::Warm;
+    job.urgent |= lane == Lane::Urgent;
     if (lane == Lane::Warm) {
         pf.warm.push_back(std::move(job));
         g_warmJobs.fetch_add(1, std::memory_order_relaxed);
-    } else if (lane == Lane::Drawn) {
+    } else if (lane == Lane::Drawn || lane == Lane::Urgent) {
         pf.queue.push_front(std::move(job));
     } else {
         pf.queue.push_back(std::move(job));
@@ -326,7 +339,8 @@ bool Request(Prefetch& pf, const Anim* a, Lane lane)
     }
     Job job;
     if (lane == Lane::Warm) return false;
-    if (!Dequeue(pf.warm, index, job) && !(lane == Lane::Drawn && Dequeue(pf.queue, index, job))) return false;
+    const bool toFront = lane == Lane::Drawn || lane == Lane::Urgent;
+    if (!Dequeue(pf.warm, index, job) && !(toFront && Dequeue(pf.queue, index, job))) return false;
     Enqueue(pf, std::move(job), lane);
     return true;
 }
@@ -352,15 +366,23 @@ bool WarmMayStart(const Prefetch& pf, size_t before)
     return !pf.warm.empty() && before >= WarmCap() && pf.resultBytes < WarmCap();
 }
 
+// The half-done idle job of animation `index`, running or set aside; null when there is none. The caller holds pf.mutex.
+std::optional<IdleJob>* FindIdle(Prefetch& pf, uint32_t index)
+{
+    for (auto* slot : {&pf.idleJob, &pf.parked})
+        if (*slot && (*slot)->index == index) return slot;
+    return nullptr;
+}
+
 // The prepared frames of `a`, waiting while a worker decodes them; false when they are not prepared (queued only, or never asked).
 bool TakePrepared(const Anim* a, Prepared& out)
 {
     if (!g_prefetch) return false;
     Prefetch& pf = Prefetching();
     std::unique_lock lock(pf.mutex);
-    if (g_idleMode && pf.idleJob && pf.idleJob->index == a->m_dataOffset) {
-        IdleJob job = std::move(*pf.idleJob);
-        pf.idleJob.reset();
+    if (auto* slot = FindIdle(pf, a->m_dataOffset)) {
+        IdleJob job = std::move(**slot);
+        slot->reset();
         pf.decoding.erase(job.index);
         pf.pending.erase(job.index);
         lock.unlock();
@@ -398,8 +420,8 @@ void Forget(const Anim* a)
     Prefetch& pf = Prefetching();
     std::unique_lock lock(pf.mutex);
     const uint32_t index = a->m_dataOffset;
-    if (g_idleMode && pf.idleJob && pf.idleJob->index == index) {
-        pf.idleJob.reset();
+    if (auto* slot = FindIdle(pf, index)) {
+        slot->reset();
         pf.decoding.erase(index);
         pf.pending.erase(index);
     } else if (!pf.decoding.count(index) && pf.pending.erase(index)) {
@@ -458,6 +480,7 @@ uint8_t* GetFrame(Anim* a, int frame, int d)
             else
                 LoadDirection(a, d);
         }
+        g_deferral.Done(a->m_dataOffset);
         // The directions still missing come from one decode in the background; a whole animation needs nothing more.
         if (Complete(a))
             Forget(a);
@@ -700,36 +723,78 @@ void MarkSpritePrefetchFrameStart()
 std::chrono::microseconds SpritePrefetchFrameBudget()
 {
     if (!g_idleMode) return std::chrono::microseconds::zero();
-    if (g_prefetchPause.AdvanceFrame()) {
-        g_frameStart.reset();
-        return std::chrono::microseconds::zero();
-    }
-    if (!g_frameStart) return kPrefetchMaxBudget;
-    const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - *g_frameStart);
+    std::optional<std::chrono::microseconds> elapsed;
+    if (g_frameStart) elapsed = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - *g_frameStart);
     g_frameStart.reset();
-    if (elapsed >= kPrefetchFrameCeiling) return std::chrono::microseconds::zero();
-    return std::min(kPrefetchFrameCeiling - elapsed, kPrefetchMaxBudget);
+    g_urgentBudget = SpriteUrgentBudget(elapsed.value_or(std::chrono::microseconds::zero()));
+    if (g_prefetchPause.AdvanceFrame()) return std::chrono::microseconds::zero();
+    if (!elapsed) return kPrefetchMaxBudget;
+    if (*elapsed >= kPrefetchFrameCeiling) return std::chrono::microseconds::zero();
+    return std::min(kPrefetchFrameCeiling - *elapsed, kPrefetchMaxBudget);
 }
+
+namespace {
+
+// Whether a draw waits for a job that has not finished. The caller holds pf.mutex.
+bool UrgentWaiting(const Prefetch& pf)
+{
+    return (!pf.queue.empty() && pf.queue.front().urgent) || (pf.idleJob && pf.idleJob->urgent) || (pf.parked && pf.parked->urgent);
+}
+
+// Makes pf.idleJob the next job to step; false when there is none. With `urgentOnly`, only a job a draw waits for will do, and a
+// half-done other one is set aside for it. The caller holds pf.mutex.
+bool PickIdleJob(Prefetch& pf, bool urgentOnly)
+{
+    const bool queuedUrgent = !pf.queue.empty() && pf.queue.front().urgent;
+    if (urgentOnly) {
+        if (pf.idleJob && pf.idleJob->urgent) return true;
+        if (pf.parked && pf.parked->urgent) {
+            std::swap(pf.idleJob, pf.parked);
+            return true;
+        }
+        if (!queuedUrgent) return false;
+        if (pf.idleJob) {
+            if (pf.parked) return true; // both slots are taken: finish the running one first
+            std::swap(pf.idleJob, pf.parked);
+        }
+    } else {
+        if (pf.idleJob) return true;
+        if (pf.parked) {
+            std::swap(pf.idleJob, pf.parked);
+            return true;
+        }
+    }
+    Job job;
+    if (!NextJob(pf, job)) return false;
+    Prepared prepared;
+    prepared.offsets.resize(job.anim.uniqueFrames);
+    prepared.warm = job.warm;
+    const int uniqueFrames = job.anim.uniqueFrames;
+    pf.idleJob.emplace(IdleJob{job.index, std::move(prepared),
+            sprite_pack::FrameEncoder(std::move(job.directory), std::move(job.anim), 0, uniqueFrames, 0), job.urgent});
+    return true;
+}
+
+} // namespace
 
 void PumpSpritePrefetch(std::chrono::microseconds budget)
 {
-    if (!g_idleMode || budget <= std::chrono::microseconds::zero()) return;
-    OBL_PROFILE_SCOPE("sprite.prefetch_pump");
+    if (!g_idleMode) return;
     Prefetch& pf = Prefetching();
+    const auto urgent = std::exchange(g_urgentBudget, std::chrono::microseconds::zero());
+    bool urgentOnly = false;
+    if (urgent > std::chrono::microseconds::zero()) {
+        std::lock_guard lock(pf.mutex);
+        urgentOnly = UrgentWaiting(pf);
+    }
+    if (urgentOnly) budget = std::max(budget, urgent);
+    if (budget <= std::chrono::microseconds::zero()) return;
+    OBL_PROFILE_SCOPE("sprite.prefetch_pump");
     const auto deadline = std::chrono::steady_clock::now() + budget;
     while (std::chrono::steady_clock::now() < deadline) {
-        if (!pf.idleJob) {
-            Job job;
-            {
-                std::lock_guard lock(pf.mutex);
-                if (!NextJob(pf, job)) return;
-            }
-            Prepared prepared;
-            prepared.offsets.resize(job.anim.uniqueFrames);
-            prepared.warm = job.warm;
-            const int uniqueFrames = job.anim.uniqueFrames;
-            pf.idleJob.emplace(IdleJob{job.index, std::move(prepared),
-                    sprite_pack::FrameEncoder(std::move(job.directory), std::move(job.anim), 0, uniqueFrames, 0)});
+        {
+            std::lock_guard lock(pf.mutex);
+            if (!PickIdleJob(pf, urgentOnly)) return;
         }
         sprite_pack::EncodeStep step;
         {
@@ -744,6 +809,83 @@ void PumpSpritePrefetch(std::chrono::microseconds budget)
         }
         pf.idleJob.reset();
     }
+}
+
+void NextSpriteDrawPass()
+{
+    ++g_drawPass;
+}
+
+uint32_t SpriteDrawPass()
+{
+    return g_drawPass;
+}
+
+SpriteDeferralCounts GetSpriteDeferralCounts()
+{
+    return g_deferralCounts;
+}
+
+void NoteSpriteDrawHeld()
+{
+    ++g_deferralCounts.held;
+}
+
+void NoteSpriteDrawSwitched()
+{
+    ++g_deferralCounts.switched;
+}
+
+SpriteDeferralScope::SpriteDeferralScope()
+{
+    g_deferralScope = true;
+}
+
+SpriteDeferralScope::~SpriteDeferralScope()
+{
+    g_deferralScope = false;
+}
+
+bool SpriteDeferralScope::Active()
+{
+    return g_deferralScope;
+}
+
+void CoolSpriteAnim(SpriteAnim* anim)
+{
+    ::obl::ui::Unload(anim);
+    Forget(anim);
+    g_deferral.Done(anim->m_dataOffset);
+}
+
+void SetSpriteDeferralEnabled(bool enabled)
+{
+    g_deferralEnabled = enabled;
+}
+
+bool DeferSpriteDraw(const SpriteAnim* anim, int direction)
+{
+    if (!g_prefetch || !g_deferralEnabled || SpriteFrameLoaded(anim, direction)) return false;
+    if (anim->m_dataOffset >= g_anims.size() || g_anims[anim->m_dataOffset]->metadataOnly) return false;
+    Prefetch& pf = Prefetching();
+    const uint32_t index = anim->m_dataOffset;
+    {
+        std::lock_guard lock(pf.mutex);
+        if (pf.results.count(index)) return false; // prepared: installing it is cheap
+        if (!g_deferral.Wait(index, std::chrono::steady_clock::now())) return false;
+        if (auto* slot = FindIdle(pf, index))
+            (*slot)->urgent = true;
+        else
+            Request(pf, anim, Lane::Urgent);
+    }
+    pf.wake.notify_one();
+    return true;
+}
+
+bool SpriteFrameLoaded(const SpriteAnim* anim, int direction)
+{
+    direction = std::min(direction, static_cast<int>(anim->m_directions) - 1);
+    return anim->m_loaded && (anim->m_allLoaded || anim->m_directionData[direction]);
 }
 
 bool SpritePrefetchEnabled()

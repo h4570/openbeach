@@ -1,5 +1,6 @@
 #include "game/ui/renderer_api.h"
 #include "game/ui/sprite.h"
+#include "game/ui/sprite_anim.h"
 #include "game/ui/palette_modifiers.h"
 
 #include "game/game/game_accessors.h"
@@ -125,11 +126,80 @@ void DrawClippedTonedFrames(Instance* instance, int x, int y, uint32_t depth, fl
     DrawEntry(instance, plan);
 }
 
+// ---- deferred switches (sprite_anim.h) ----------------------------------------------------------------------------------------------
+// Puts the frame shown last into the instance for as long as it lives; the simulation's own fields come back with it.
+class ShowPrevious {
+public:
+    explicit ShowPrevious(Instance* instance)
+        : m_instance(instance), m_anim(instance->m_animIndex), m_frame(instance->m_frameIndex), m_direction(instance->m_direction)
+    {
+        instance->m_animIndex = instance->m_shownAnim;
+        instance->m_frameIndex = instance->m_shownFrame;
+        instance->m_direction = instance->m_shownDirection;
+    }
+    ~ShowPrevious()
+    {
+        m_instance->m_animIndex = m_anim;
+        m_instance->m_frameIndex = m_frame;
+        m_instance->m_direction = m_direction;
+    }
+    ShowPrevious(const ShowPrevious&) = delete;
+    ShowPrevious& operator=(const ShowPrevious&) = delete;
+
+private:
+    Instance* m_instance;
+    int32_t m_anim, m_frame, m_direction;
+};
+
+// Whether the previous world draw showed this instance with frames that are still loaded, and the ones it needs now are not.
+bool MayHold(const Instance* instance)
+{
+    if (!instance->m_shownPass || SpriteDrawPass() - instance->m_shownPass > 1) return false;
+    if (instance->m_shownAnim >= instance->m_sprite->m_animCount) return false;
+    if (SpriteFrameLoaded(CurrentAnim(instance), instance->m_direction)) return false;
+    return SpriteFrameLoaded(instance->m_sprite->m_anims[instance->m_shownAnim], instance->m_shownDirection);
+}
+
+// Draws the previous frame in place of one whose sheet is still decoding; false when the draw has to go on as usual.
+bool DrawHeld(Instance* instance, const float* world, float time)
+{
+    if (!MayHold(instance)) return false;
+    Plan plan;
+    {
+        const ShowPrevious previous(instance);
+        plan = PlanInWorld(instance, world);
+    }
+    if (!plan.draws || !DeferSpriteDraw(CurrentAnim(instance), instance->m_direction)) return false;
+    UpdateAnim(instance, time, world);
+    {
+        const ShowPrevious previous(instance);
+        DrawEntry(instance, plan);
+    }
+    instance->m_shownPass = SpriteDrawPass();
+    instance->m_deferred = 1;
+    NoteSpriteDrawHeld();
+    return true;
+}
+
+void Remember(Instance* instance)
+{
+    if (instance->m_deferred) NoteSpriteDrawSwitched();
+    instance->m_deferred = 0;
+    instance->m_shownPass = SpriteDrawPass();
+    instance->m_shownAnim = instance->m_animIndex;
+    instance->m_shownFrame = instance->m_frameIndex;
+    instance->m_shownDirection = instance->m_direction;
+}
+
 void DrawInWorldFrames(Instance* instance, const float* world, float time)
 {
+    const bool defers = SpriteDeferralScope::Active();
+    if (defers && DrawHeld(instance, world, time)) return;
     const Plan plan = PlanInWorld(instance, world);
     UpdateAnim(instance, time, world);
-    if (plan.draws) DrawEntry(instance, plan);
+    if (!plan.draws) return;
+    DrawEntry(instance, plan);
+    if (defers) Remember(instance);
 }
 
 void DrawInWorldTonedFrames(Instance* instance, const float* world, float time, float scale, float blend)

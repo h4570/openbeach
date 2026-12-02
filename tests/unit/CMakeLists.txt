@@ -132,6 +132,7 @@ add_executable(obl_unit_tests
     bot_test.cpp
     chaos_test.cpp
     sprite_animation_test.cpp
+    sprite_deferral_test.cpp
     sprite_prefetch_pause_test.cpp
     display_geometry_test.cpp
     file_io_test.cpp

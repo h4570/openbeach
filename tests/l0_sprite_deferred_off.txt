@@ -1,0 +1,27 @@
+# The run of l0_sprite_deferred.txt with prefetch off: nothing is deferred and the world hash is the same.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_walker
+# @env OBL_SPRITE_PREFETCH=0
+# @timeout 200
+# @gameini Video.ResWidth=1024
+# @gameini Video.ResHeight=768
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+spawn-guests 6 walker
+zoom 2
+camera 50% 50%
+bench-begin warm
+step 30
+bench-end
+sprite-cool-switch
+bench-begin switch
+step 1
+step 30
+bench-end
+expect-range sprite-deferred-draws 0 0
+expect-range sprite-deferred-switches 0 0
+world-hash expect 354d6faae1168f4e
+quit
