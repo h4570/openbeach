@@ -1,0 +1,16 @@
+{
+  "format": "obl.json_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "merge",
+      "path": "/types[key=visitor]",
+      "value": {
+        "extend_script": "ferry_takeover",
+        "script_takeovers": {
+          "arrival": "STATE_TEST_ARRIVAL"
+        }
+      }
+    }
+  ]
+}

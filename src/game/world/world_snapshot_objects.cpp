@@ -193,6 +193,7 @@ void EmitGuest(WorldSnapshot& s, const object::Guest& o)
         s.Byte("guest.script_takeover.pending_missed", o.m_pendingMissedTakeover);
         s.Int("guest.script_takeover.return_state", o.m_takeoverReturnState);
         s.Float("guest.script_takeover.time_remaining", o.m_takeoverTimeRemaining);
+        if (o.m_pendingArrivalVehicleId >= 0) s.Int("guest.script_takeover.pending_arrival_vehicle", o.m_pendingArrivalVehicleId);
     }
     if (o.m_groupId > 0) {
         s.Int("guest.group.id", o.m_groupId);

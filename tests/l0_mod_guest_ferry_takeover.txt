@@ -1,0 +1,42 @@
+# A ferry waits while its guests run their 20-second arrival takeover, then all six walk ashore.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_guest_ferry_takeover
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+spawn-building WHARF 65 62
+step 50
+set-hour 13.99
+step 500
+expect guests-arrived-total 6
+object-find guest visitor 5
+expect-last count 6
+object-report $id
+expect-last state 101
+expect-last pos-x 2080
+expect-last pos-y 4031
+save-obl testlogs/l0_mod_guest_ferry_takeover.obl.save
+load-obl-save testlogs/l0_mod_guest_ferry_takeover.obl.save
+await world-loaded
+step 1000
+expect guests 6
+object-find guest visitor 0
+object-report $id
+expect-last state 102
+object-find guest visitor 1
+object-report $id
+expect-last state 102
+object-find guest visitor 2
+object-report $id
+expect-last state 102
+object-find guest visitor 3
+object-report $id
+expect-last state 102
+object-find guest visitor 4
+object-report $id
+expect-last state 102
+object-find guest visitor 5
+object-report $id
+expect-last state 102
+quit

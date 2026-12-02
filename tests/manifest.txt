@@ -44,6 +44,7 @@ l0_mod_guest_needs.txt @l0
 replay_l0_mod_guest_needs.txt @l0
 l0_mod_guest_extend.txt @l0
 l0_mod_guest_idle_opinions.txt @headless @l0
+l0_mod_guest_ferry_takeover.txt @headless @l0
 l0_mod_building_use_timeout.txt @l0
 replay_l0_mod_guest_extend.txt @l0
 l0_mod_rule.txt @l0

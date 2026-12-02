@@ -1,0 +1,36 @@
+#obl-script 1 object
+State STATE_TEST_ARRIVAL
+	OnEntry
+		Message MT_TEST_ARRIVAL_DONE Me 0 0 Time 20;
+	End
+	Message MT_TEST_ARRIVAL_DONE
+		OnReceipt
+			Function EndGuestTakeover;
+		End
+	End
+End
+
+// L0's default guest skips disembarking. Model the ferry handshake and wait for the walk to finish.
+State STATE_GUEST_ENTERING_WORLD
+	OnEntry
+		PlayAnimation WalkAnimation;
+	End
+	Message MT_LEAVE_VEHICLE
+		OnReceipt
+			Message MT_GUEST_LEFT_VEHICLE Sender 0 0;
+			Set Vehicle NO_OBJECT;
+			Message MT_MOVE_DIRECT_2POINT Me 3900 2112;
+		End
+	End
+	Message MT_MOVEIMHERE
+		OnReceipt
+			ChangeState STATE_TEST_ASHORE;
+		End
+	End
+End
+
+State STATE_TEST_ASHORE
+	OnEntry
+		PlayAnimation StandAnimation;
+	End
+End
