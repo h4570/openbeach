@@ -38,7 +38,7 @@ void DrawRendererLine(Renderer* renderer, int x0, int y0, int x1, int y1, uint32
     line.y -= origin->m_originY;
     const RendererSurface* surface = SurfaceOf(renderer);
     line_draw::Draw16(line, color, bits, static_cast<int>(static_cast<unsigned>(surface->m_pitch) >> 1),
-            static_cast<uint32_t>(global->m_width), static_cast<uint32_t>(global->m_height));
+            static_cast<uint32_t>(global->m_width), static_cast<uint32_t>(global->m_height), {surface->m_width, surface->m_height});
     renderer->m_surfaceLocked = 0;
 }
 

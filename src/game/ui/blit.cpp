@@ -9,7 +9,10 @@
 namespace obl::blit {
 namespace {
 
-template<class Pixel> void DrawRle(Pixel* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, bool translucent, Masks masks)
+// `surface` is the size of a surface destination, null for the scene.
+template<class Pixel>
+void DrawRle(Pixel* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, bool translucent, Masks masks,
+        const surface_clip::Extent* surface)
 {
     // Ui32's left-clipped branch consumes the stream but never writes; Ui16 still draws.
     if constexpr (sizeof(Pixel) == 4) {
@@ -22,7 +25,14 @@ template<class Pixel> void DrawRle(Pixel* dst, const uint8_t* rle, const uint16_
     // Every branch that draws with a positive left bound ignores the right bound.
     const int right = full || left > 0 ? r.width : r.right;
     if (rows <= 0 || r.width <= 0) return;
-    for (int row = 0; row < firstRow + rows; ++row) {
+    // The source columns and rows that are written; source (left, firstRow) lands at (r.x, r.y).
+    screen::Rect drawn{left, firstRow, right, firstRow + rows};
+    if (surface) {
+        const auto window = surface_clip::Clip(drawn, r.x, r.y, *surface);
+        if (window.IsEmpty()) return;
+        drawn = window.source;
+    }
+    for (int row = 0; row < drawn.bottom; ++row) {
         int x = 0;
         while (x < r.width) {
             const int run = static_cast<int8_t>(*rle++);
@@ -32,7 +42,7 @@ template<class Pixel> void DrawRle(Pixel* dst, const uint8_t* rle, const uint16_
             }
             for (int i = 0; i < run; ++i, ++x) {
                 const uint8_t index = *rle++;
-                if (row < firstRow || x < left || x >= right) continue;
+                if (row < drawn.top || x < drawn.left || x >= drawn.right) continue;
                 Pixel& out = dst[(r.y + row - firstRow) * r.pitch + r.x + x - left];
                 const uint16_t color = translucent ? Blend(index, static_cast<uint16_t>(out), palette, masks) : palette[index];
                 if constexpr (sizeof(Pixel) == 4)
@@ -59,14 +69,14 @@ uint16_t Blend(uint8_t index, uint16_t background, const uint16_t* palette, Mask
     }
 }
 
-void Ui(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r)
+void Ui(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, surface_clip::Extent surface)
 {
-    DrawRle(dst, rle, palette, r, false, {});
+    DrawRle(dst, rle, palette, r, false, {}, &surface);
 }
 
 void Ui(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r)
 {
-    DrawRle(dst, rle, palette, r, false, {});
+    DrawRle(dst, rle, palette, r, false, {}, nullptr);
 }
 
 namespace {
@@ -114,8 +124,8 @@ std::vector<uint8_t> DecodeMaskRle(const uint8_t* runs, int width, int height)
 }
 
 template<class Pixel>
-void DrawRleScaled(
-        Pixel* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, double scale, bool translucent, Masks masks, bool retainDepth)
+void DrawRleScaled(Pixel* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, double scale, bool translucent, Masks masks,
+        bool retainDepth, const surface_clip::Extent* surface)
 {
     if (!dst || !rle || !palette || r.width <= 0 || r.height <= 0 || scale <= 0.0) return;
     const int logicalW = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.width) / scale)));
@@ -125,18 +135,22 @@ void DrawRleScaled(
     const int clipR = std::min(logicalW, r.right);
     const int clipB = std::min(logicalH, r.bottom);
     if (clipL >= clipR || clipT >= clipB) return;
+    // Logical (clipL, clipT) lands at (r.x, r.y).
+    surface_clip::Window drawn{{clipL, clipT, clipR, clipB}, r.x, r.y};
+    if (surface) drawn = surface_clip::Clip(drawn.source, r.x, r.y, *surface);
+    if (drawn.IsEmpty()) return;
 
     const auto tex = DecodeRle(rle, r.width, r.height);
-    for (int ly = clipT; ly < clipB; ++ly) {
+    for (int ly = drawn.source.top; ly < drawn.source.bottom; ++ly) {
         const int sy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * scale), 0, r.height - 1);
         const uint16_t* srcRow = tex.data() + static_cast<size_t>(sy) * static_cast<size_t>(r.width);
-        Pixel* dstRow = dst + (r.y + ly - clipT) * r.pitch + r.x;
-        for (int lx = clipL; lx < clipR; ++lx) {
+        Pixel* dstRow = dst + (drawn.y + ly - drawn.source.top) * r.pitch + drawn.x;
+        for (int lx = drawn.source.left; lx < drawn.source.right; ++lx) {
             const int sx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * scale), 0, r.width - 1);
             const uint16_t cell = srcRow[sx];
             if (!cell) continue;
             const uint8_t index = static_cast<uint8_t>(cell & 0xffu);
-            Pixel& out = dstRow[lx - clipL];
+            Pixel& out = dstRow[lx - drawn.source.left];
             const uint16_t color = translucent ? Blend(index, static_cast<uint16_t>(out), palette, masks) : palette[index];
             if constexpr (sizeof(Pixel) == 4)
                 out = (retainDepth ? (out & 0xffff0000u) : 0xffff0000u) | color;
@@ -148,34 +162,35 @@ void DrawRleScaled(
 
 } // namespace
 
-void UiScaled(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, double scale)
+void UiScaled(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, double scale, surface_clip::Extent surface)
 {
-    DrawRleScaled(dst, rle, palette, r, scale, false, {}, false);
+    DrawRleScaled(dst, rle, palette, r, scale, false, {}, false, &surface);
 }
 
 void UiScaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, double scale)
 {
-    DrawRleScaled(dst, rle, palette, r, scale, false, {}, false);
+    DrawRleScaled(dst, rle, palette, r, scale, false, {}, false, nullptr);
 }
 
 void Type2Scaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, double scale)
 {
-    DrawRleScaled(dst, rle, palette, r, scale, false, {}, true);
+    DrawRleScaled(dst, rle, palette, r, scale, false, {}, true, nullptr);
 }
 
-void TranslucentScaled(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, Masks masks, double scale)
+void TranslucentScaled(
+        uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, Masks masks, double scale, surface_clip::Extent surface)
 {
-    DrawRleScaled(dst, rle, palette, r, scale, true, masks, false);
+    DrawRleScaled(dst, rle, palette, r, scale, true, masks, false, &surface);
 }
 
 void TranslucentScaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, Masks masks, double scale)
 {
-    DrawRleScaled(dst, rle, palette, r, scale, true, masks, false);
+    DrawRleScaled(dst, rle, palette, r, scale, true, masks, false, nullptr);
 }
 
-void Translucent(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, Masks masks)
+void Translucent(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, Masks masks, surface_clip::Extent surface)
 {
-    DrawRle(dst, rle, palette, r, true, masks);
+    DrawRle(dst, rle, palette, r, true, masks, &surface);
 }
 
 void Type2(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r)
@@ -364,7 +379,7 @@ void MaxBytes(uint8_t* dst, const uint8_t* src, RleRect r)
 
 void Translucent(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, Masks masks)
 {
-    DrawRle(dst, rle, palette, r, true, masks);
+    DrawRle(dst, rle, palette, r, true, masks, nullptr);
 }
 
 void Depth(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, uint32_t depth, int slant, Masks masks, DepthKind kind,

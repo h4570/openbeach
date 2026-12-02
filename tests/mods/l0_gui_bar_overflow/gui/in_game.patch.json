@@ -1,0 +1,48 @@
+{
+  "format": "obl.gui_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "add_control",
+      "dialog": "MainItem",
+      "id": "above_btn",
+      "control": "Button(B8, 400, 108, 376, l0_play_button, L0_PLAY_BUILDLIST, Mod:l0_gui_bar_overflow.above, None, L0_PLAY_BUILDLIST)"
+    },
+    {
+      "op": "add_control",
+      "dialog": "MainItem",
+      "id": "above_money",
+      "control": "Variable(B120, 400, 320, 380, PlayerMoney$, 0, 16777215, 0)"
+    },
+    {
+      "op": "add_control",
+      "dialog": "MainItem",
+      "id": "straddle_btn",
+      "control": "Button(B330, 106, 430, 82, l0_play_button, L0_PLAY_BUILDLIST, Mod:l0_gui_bar_overflow.straddle, None, L0_PLAY_BUILDLIST)"
+    },
+    {
+      "op": "add_control",
+      "dialog": "MainItem",
+      "id": "above_gauge",
+      "control": "Bar(B560, 400, 700, 380, 0, 100000, PlayerMoney$, 0)"
+    },
+    {
+      "op": "add_control",
+      "dialog": "MainItem",
+      "id": "straddle_money",
+      "control": "Variable(B560, 102, 760, 86, PlayerMoney$, 0, 16777215, 0)"
+    },
+    {
+      "op": "add_control",
+      "dialog": "MainItem",
+      "id": "straddle_gauge",
+      "control": "Bar(B230, 106, 310, 82, 0, 100000, PlayerMoney$, 0)"
+    },
+    {
+      "op": "add_control",
+      "dialog": "MainItem",
+      "id": "off_screen_btn",
+      "control": "Button(B440, 700, 540, 676, l0_play_button, L0_PLAY_BUILDLIST, Mod:l0_gui_bar_overflow.offscreen, None, L0_PLAY_BUILDLIST)"
+    }
+  ]
+}

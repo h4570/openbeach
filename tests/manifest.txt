@@ -59,6 +59,7 @@ l0_mod_gui_patch.txt @hidden @l0
 l0_mod_gui_bounds.txt @hidden @l0
 l0_mod_gui_bar.txt @hidden @l0
 l0_mod_gui_bar_width.txt @hidden @l0
+l0_mod_gui_bar_overflow.txt @hidden @l0
 l0_mod_save.txt @l0
 l0_save_missed_desire.txt @headless @l0
 l0_save_waiter.txt @headless @l0

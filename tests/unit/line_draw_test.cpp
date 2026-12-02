@@ -95,7 +95,7 @@ OBL_TEST_CASE("line_draw: the back-buffer shallow loop stops one short of the ed
     auto surface = Surface();
     Line line;
     OBL_REQUIRE(Prepare(kW + 20, kH + 20, 0, 4, kW + 3, 4, &line));
-    Draw16(line, 0xf81f, surface.data(), kW, kW, kH);
+    Draw16(line, 0xf81f, surface.data(), kW, kW, kH, {kW, kH});
     int n = 0;
     for (uint16_t p : surface) n += p == 0xf81f;
     OBL_CHECK(n == kW - 1); // the walk is clipped at width - 1
@@ -104,11 +104,36 @@ OBL_TEST_CASE("line_draw: the back-buffer shallow loop stops one short of the ed
 
     surface = Surface();
     OBL_REQUIRE(Prepare(kW + 20, kH + 20, 4, 0, 4, kH + 3, &line));
-    Draw16(line, 0xf81f, surface.data(), kW, kW, kH);
+    Draw16(line, 0xf81f, surface.data(), kW, kW, kH, {kW, kH});
     n = 0;
     for (uint16_t p : surface) n += p == 0xf81f;
     OBL_CHECK(n == kH); // rows 0..11, the bottom row included
     OBL_CHECK(surface[(kH - 1) * kW + 4] == 0xf81f);
+}
+
+OBL_TEST_CASE("line_draw: a surface smaller than the scene takes only the part of a line that lies on it")
+{
+    constexpr int kRows = 4;
+    // Rows 0..3 are the surface, the rest of the buffer guards it.
+    std::vector<uint16_t> buffer(kW * kH, 0);
+    Line line;
+    OBL_REQUIRE(Prepare(kW, kH, 4, 0, 4, kH - 1, &line));
+    Draw16(line, 0xf81f, buffer.data(), kW, kW, kH, {kW, kRows});
+    int n = 0;
+    for (uint16_t p : buffer) n += p == 0xf81f;
+    OBL_CHECK(n == kRows);
+
+    buffer.assign(buffer.size(), 0);
+    OBL_REQUIRE(Prepare(kW, kH, 0, kRows - 1, kW - 1, kRows - 1, &line));
+    Draw16(line, 0xf81f, buffer.data(), kW, kW, kH, {kW, kRows});
+    n = 0;
+    for (uint16_t p : buffer) n += p == 0xf81f;
+    OBL_CHECK(n == kW - 1); // the last row of the surface is drawn; the walk still stops one short of the scene's width
+
+    buffer.assign(buffer.size(), 0);
+    OBL_REQUIRE(Prepare(kW, kH, 0, kRows + 1, kW - 1, kRows + 1, &line));
+    Draw16(line, 0xf81f, buffer.data(), kW, kW, kH, {kW, kRows});
+    for (uint16_t p : buffer) OBL_CHECK(p == 0);
 }
 
 OBL_TEST_CASE("line_draw: a single point is drawn once")

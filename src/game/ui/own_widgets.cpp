@@ -413,7 +413,7 @@ void GuiOwnButton::Draw()
                 std::vector<uint16_t> decoded(static_cast<size_t>(w * h), 0);
                 uint16_t identityPal[256];
                 for (int i = 0; i < 256; ++i) identityPal[i] = static_cast<uint16_t>(i);
-                ui::pixel_primitives::Ui16(decoded.data(), rle, identityPal, w, 0, 0, w, h, 0, 0, w, h);
+                ui::pixel_primitives::Ui16(decoded.data(), rle, identityPal, w, 0, 0, w, h, 0, 0, w, h, {w, h});
                 std::vector<uint8_t> frameBuf(static_cast<size_t>(w * h), 0);
                 for (size_t i = 0; i < decoded.size(); ++i) frameBuf[i] = static_cast<uint8_t>(decoded[i]);
                 const uint8_t* frame = frameBuf.data();
@@ -606,7 +606,7 @@ const PackLook& GetPackLook()
             std::vector<uint16_t> decoded(static_cast<size_t>(w * h), 0);
             uint16_t identityPal[256];
             for (int i = 0; i < 256; ++i) identityPal[i] = static_cast<uint16_t>(i);
-            ui::pixel_primitives::Ui16(decoded.data(), rle, identityPal, w, 0, 0, w, h, 0, 0, w, h);
+            ui::pixel_primitives::Ui16(decoded.data(), rle, identityPal, w, 0, 0, w, h, 0, 0, w, h, {w, h});
             std::vector<uint8_t> frame(decoded.size(), 0);
             for (size_t i = 0; i < decoded.size(); ++i) frame[i] = static_cast<uint8_t>(decoded[i]);
             const bool rgb555 = renderer->m_rgb555 != 0;

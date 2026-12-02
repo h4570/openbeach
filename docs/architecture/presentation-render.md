@@ -50,6 +50,11 @@ facade covers pixel-format initialization, clipping, fills, surface allocation, 
 effects, captures, display setup and presentation. Backend implementations keep their counters, fill observers, surface
 origins, dirty-rectangle order and pixel arithmetic. The headless host has a null renderer and acquires no display.
 
+A surface (`ui::RendererSurface`) can be smaller than the screen and the layout drawn onto it, so every writer into one
+(16-bit sprite blits, text, lines, fills, pictures and surface-to-surface blits) cuts its draw to the surface's size;
+`surface_clip::Clip` (`game/ui/surface_clip.h`) is the shared cut. The screen view the sprite clip uses is no bound for a
+surface. The 16-bit writers of `blit.h` and `line_draw.h` take the size as an argument.
+
 ## Renderer records
 
 `src/game/ui/renderer_types.h` owns `ui::Renderer`, `RendererFade`, `RendererSurface` (with `SurfaceAt`),

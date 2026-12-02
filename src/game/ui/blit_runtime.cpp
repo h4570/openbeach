@@ -29,7 +29,7 @@ blit::Masks CurrentMasks()
 
 // ---- private writers: every blitter runs src/game/ui/blit.h ------------------------------------------------------------------------
 
-template<class Pixel> void WriteRle(Pixel* dst, const uint8_t* rle, const uint16_t* palette, blit::RleRect r, bool translucent)
+void WriteRle(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, blit::RleRect r, bool translucent)
 {
     if (translucent)
         blit::Translucent(dst, rle, palette, r, CurrentMasks());
@@ -37,18 +37,33 @@ template<class Pixel> void WriteRle(Pixel* dst, const uint8_t* rle, const uint16
         blit::Ui(dst, rle, palette, r);
 }
 
-#define OBL_RLE_WRITER(Name, Pixel, Translucent)                                                                                           \
-    void Name(Pixel* dst, const uint8_t* rle, const uint16_t* palette, int pitch, int x, int y, int width, int height, int left, int top,  \
-            int right, int bottom)                                                                                                         \
+void WriteRle(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, blit::RleRect r, bool translucent, surface_clip::Extent surface)
+{
+    if (translucent)
+        blit::Translucent(dst, rle, palette, r, CurrentMasks(), surface);
+    else
+        blit::Ui(dst, rle, palette, r, surface);
+}
+
+#define OBL_SCENE_RLE_WRITER(Name, Translucent)                                                                                            \
+    void Name(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, int pitch, int x, int y, int width, int height, int left,        \
+            int top, int right, int bottom)                                                                                                \
     {                                                                                                                                      \
         WriteRle(dst, rle, palette, {pitch, x, y, width, height, left, top, right, bottom}, Translucent);                                  \
     }
+#define OBL_SURFACE_RLE_WRITER(Name, Translucent)                                                                                          \
+    void Name(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, int pitch, int x, int y, int width, int height, int left,        \
+            int top, int right, int bottom, surface_clip::Extent surface)                                                                  \
+    {                                                                                                                                      \
+        WriteRle(dst, rle, palette, {pitch, x, y, width, height, left, top, right, bottom}, Translucent, surface);                         \
+    }
 
-OBL_RLE_WRITER(WriteUi16, uint16_t, false)
-OBL_RLE_WRITER(WriteUi32, uint32_t, false)
-OBL_RLE_WRITER(WriteTranslucent16, uint16_t, true)
-OBL_RLE_WRITER(WriteTranslucent32, uint32_t, true)
-#undef OBL_RLE_WRITER
+OBL_SURFACE_RLE_WRITER(WriteUi16, false)
+OBL_SCENE_RLE_WRITER(WriteUi32, false)
+OBL_SURFACE_RLE_WRITER(WriteTranslucent16, true)
+OBL_SCENE_RLE_WRITER(WriteTranslucent32, true)
+#undef OBL_SCENE_RLE_WRITER
+#undef OBL_SURFACE_RLE_WRITER
 
 template<class Pixel>
 void WriteBitmap(Pixel* dst, const uint8_t* src, const uint16_t* palette, blit::BitmapRect r, bool keyed, uint16_t mask)
@@ -497,7 +512,7 @@ void Drive(int count)
         const int bottom = i % 6 == 0 ? h : top + 1 + static_cast<int>(next() % (h - top));
         // Exercise the native facade with the same case order and allocation digests.
         for (auto address : {pixel_primitives::Ui16, pixel_primitives::DrawTranslucentRleRgb16}) {
-            address(dst16.data(), rle.data(), palette, 80, 3, 2, w, h, left, top, right, bottom);
+            address(dst16.data(), rle.data(), palette, 80, 3, 2, w, h, left, top, right, bottom, {80, static_cast<int>(dst16.size() / 80)});
             hashBuffer(dst16);
         }
         for (auto address : {pixel_primitives::Ui32, pixel_primitives::DrawTranslucentRleRgb16Depth16}) {
@@ -573,8 +588,10 @@ void WriteTransSelect(
     int origin[2];
     obl::ui::renderer::GetSurfaceOrigin(renderer, origin);
     const auto bytes = obl::ui::renderer::GetSurfacePitch(renderer);
+    const auto* surface = ui::SurfaceAt(*renderer, renderer->m_activeSurface);
     // Lock exactly once, also on DirectDraw.
-    WriteRle(bits, rle, palette, {static_cast<int>(bytes >> 1), x - origin[0], y - origin[1], w, h, l, t, r, b}, true);
+    WriteRle(bits, rle, palette, {static_cast<int>(bytes >> 1), x - origin[0], y - origin[1], w, h, l, t, r, b}, true,
+            {surface->m_width, surface->m_height});
     obl::ui::renderer::UnlockSurface(renderer);
 }
 
@@ -637,6 +654,8 @@ void DriveExtraBlit(int count)
     renderer->m_windowed = 1;
     renderer->m_width = lightPitch;
     renderer->m_lightBuffer = light.data();
+    fake.m_width = pitch;
+    fake.m_height = rows;
     fake.m_pitch = pitch * 2;
     fake.m_originX = 3;
     fake.m_originY = -2;
@@ -810,9 +829,9 @@ uint16_t GetRgb16QuarterBlendMask()
     return WriteQuarterMask();
 }
 void Ui16(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, int pitch, int x, int y, int width, int height, int left, int top,
-        int right, int bottom)
+        int right, int bottom, surface_clip::Extent surface)
 {
-    WriteUi16(dst, rle, palette, pitch, x, y, width, height, left, top, right, bottom);
+    WriteUi16(dst, rle, palette, pitch, x, y, width, height, left, top, right, bottom, surface);
 }
 void Ui32(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, int pitch, int x, int y, int width, int height, int left, int top,
         int right, int bottom)
@@ -820,9 +839,9 @@ void Ui32(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, int pitch,
     WriteUi32(dst, rle, palette, pitch, x, y, width, height, left, top, right, bottom);
 }
 void DrawTranslucentRleRgb16(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, int pitch, int x, int y, int width, int height,
-        int left, int top, int right, int bottom)
+        int left, int top, int right, int bottom, surface_clip::Extent surface)
 {
-    WriteTranslucent16(dst, rle, palette, pitch, x, y, width, height, left, top, right, bottom);
+    WriteTranslucent16(dst, rle, palette, pitch, x, y, width, height, left, top, right, bottom, surface);
 }
 void DrawTranslucentRleRgb16Depth16(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, int pitch, int x, int y, int width,
         int height, int left, int top, int right, int bottom)

@@ -10,6 +10,7 @@
 #include "platform/renderer_backbits.h"
 #include "platform/renderer_dirty.h"
 #include "game/ui/renderer_ops.h"
+#include "game/ui/surface_clip.h"
 
 #include <cstdint>
 #include <cstring>
@@ -30,14 +31,16 @@ const ui::RendererSurface* CurrentSurface(const Renderer& r)
     return ui::SurfaceAt(r, r.m_activeSurface);
 }
 
-// The pixel (x, y) of the locked back buffer; the index arithmetic wraps at 32 bits (unsigned, so negative offsets wrap around).
-uint16_t* BackPixel(uint16_t* bits, const ui::RendererSurface* surface, int x, int y)
+// Fills the part of the screen span that lies on the surface, which is placed at its origin and may be smaller than the screen.
+void FillSurface(uint16_t* bits, const ui::RendererSurface& surface, const renderer_ops::FillSpan& span, uint16_t color)
 {
-    const uint32_t pitchPixels = static_cast<uint32_t>(surface->m_pitch) >> 1;
-    const auto originX = static_cast<uint32_t>(surface->m_originX);
-    const auto originY = static_cast<uint32_t>(surface->m_originY);
-    const uint32_t index = pitchPixels * (static_cast<uint32_t>(y) - originY) - originX + static_cast<uint32_t>(x);
-    return renderer_ops::PixelAt(bits, index);
+    const surface_clip::Window drawn = surface_clip::Clip(
+            {0, 0, span.width, span.height}, span.x - surface.m_originX, span.y - surface.m_originY, {surface.m_width, surface.m_height});
+    if (drawn.IsEmpty()) return;
+    const uint32_t pitchPixels = static_cast<uint32_t>(surface.m_pitch) >> 1;
+    uint16_t* first = bits + static_cast<size_t>(drawn.y) * pitchPixels + drawn.x;
+    const renderer_ops::FillSpan inside{drawn.x, drawn.y, drawn.source.right - drawn.source.left, drawn.source.bottom - drawn.source.top};
+    renderer_ops::FillBackBuffer(first, pitchPixels, inside, color);
 }
 
 // ---- the functions ---------------------------------------------------------------------------------------------------------------------
@@ -69,13 +72,14 @@ void ClearLightBuffer(Renderer& r)
 void DrawPixelRgb16(Renderer& r, int x, int y, uint16_t color)
 {
     if (!r.m_directMode) {
+        if (x < 0 || y < 0 || x >= r.m_width || y >= r.m_height) return;
         uint32_t& word = r.m_workBuffer[r.m_width * y + x];
         word = (word & 0xffff0000u) + color;
         return;
     }
     uint16_t* bits = platform::BackBits(r);
     if (!bits) return;
-    *BackPixel(bits, CurrentSurface(r), x, y) = color;
+    FillSurface(bits, *CurrentSurface(r), {x, y, 1, 1}, color);
     r.m_surfaceLocked = 0;
 }
 
@@ -88,8 +92,7 @@ void FillRect(Renderer& r, const Rect& rect, uint16_t color)
     }
     uint16_t* bits = platform::BackBits(r);
     if (!bits) return;
-    const ui::RendererSurface* surface = CurrentSurface(r);
-    renderer_ops::FillBackBuffer(BackPixel(bits, surface, span.x, span.y), static_cast<uint32_t>(surface->m_pitch) >> 1, span, color);
+    FillSurface(bits, *CurrentSurface(r), span, color);
     r.m_surfaceLocked = 0;
 }
 

@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include "core/rect.h"
+#include "game/ui/surface_clip.h"
 
 namespace obl::blit {
 
@@ -13,11 +14,12 @@ struct Masks {
     uint16_t half, quarter;
 };
 
-// Source clip bounds are exclusive. The destination origin has already been clipped by the caller.
-void Ui(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect);
+// Source clip bounds are exclusive. A uint32_t destination is the scene, whose origin the caller has already clipped. A uint16_t
+// destination is a surface of the given size: its writers draw only inside it, wherever the rectangle puts the sprite.
+void Ui(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, surface_clip::Extent surface);
 void Ui(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect);
 // Scaled UI sprite draw: rect.width/height are texture pixels; rect.left/top/right/bottom are logical clip bounds.
-void UiScaled(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, double scale);
+void UiScaled(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, double scale, surface_clip::Extent surface);
 void UiScaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, double scale);
 // Type2 retains depth and marks the first literal after each gap with the source width.
 void Type2(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect);
@@ -32,9 +34,10 @@ void RleToBytesScaled(uint8_t* dst, const uint8_t* rle, RleRect rect, bool zoom,
 void RleClear(uint8_t* dst, const uint8_t* runs, RleRect rect);
 void RleClearScaled(uint8_t* dst, const uint8_t* runs, RleRect rect, double scale);
 void MaxBytes(uint8_t* dst, const uint8_t* src, RleRect rect);
-void Translucent(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks);
+void Translucent(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks, surface_clip::Extent surface);
 void Translucent(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks);
-void TranslucentScaled(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks, double scale);
+void TranslucentScaled(
+        uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks, double scale, surface_clip::Extent surface);
 void TranslucentScaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks, double scale);
 uint16_t Blend(uint8_t index, uint16_t background, const uint16_t* palette, Masks masks);
 
@@ -109,11 +112,11 @@ void RleCopy32(uint8_t* dst, const uint8_t* src, int pitch, int x, int y, int w,
 uint16_t GetRgb16HalfBlendMask();
 uint16_t GetRgb16QuarterBlendMask();
 void Ui16(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, int pitch, int x, int y, int width, int height, int left, int top,
-        int right, int bottom);
+        int right, int bottom, surface_clip::Extent surface);
 void Ui32(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, int pitch, int x, int y, int width, int height, int left, int top,
         int right, int bottom);
 void DrawTranslucentRleRgb16(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, int pitch, int x, int y, int width, int height,
-        int left, int top, int right, int bottom);
+        int left, int top, int right, int bottom, surface_clip::Extent surface);
 void DrawTranslucentRleRgb16Depth16(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, int pitch, int x, int y, int width,
         int height, int left, int top, int right, int bottom);
 void DrawKeyedBitmapRgb16(

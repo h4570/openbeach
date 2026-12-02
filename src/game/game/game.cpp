@@ -763,7 +763,7 @@ void DrawBar(ui::GuiManager* gui, int target)
 }
 
 // A bar a mod moved: the widgets draw at their layout positions on a screen-sized layer, and the part of the layer that stays on
-// the screen is copied to the moved place. Neither the widgets nor the blits clip, so the widgets never see the offset.
+// the screen is copied to the moved place, so the widgets never see the offset.
 void DrawMovedBar(ui::GuiManager* gui)
 {
     const bar_layout::State& state = bar_layout::Current();

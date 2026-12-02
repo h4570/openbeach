@@ -58,6 +58,11 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
     // Past the frame load (sprite.load), so this is the blit alone; scaled sprites (HD packs, other zoom levels) cost more.
     OBL_PROFILE_FINE_SCOPE(scaled ? "sprite.blit.scaled" : "sprite.blit");
     const auto masks = []() { return blit::Masks{game::GetBlitHalfMask(), game::GetBlitQuarterMask()}; };
+    // The size of the surface the direct mode draws on: a widget may lie partly or wholly outside it.
+    const auto extent = [renderer]() {
+        const auto* surface = ui::SurfaceAt(*renderer, renderer->m_activeSurface);
+        return surface_clip::Extent{surface->m_width, surface->m_height};
+    };
     switch (blitter) {
     case Blitter::Ui32:
         if (scaled)
@@ -73,10 +78,10 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
             if (scaled)
                 blit::UiScaled(bits, f.rle, f.palette,
                         {static_cast<int>(pitchBytes >> 1), x - origin[0], y - origin[1], f.width, f.height, left, top, right, bottom},
-                        scale);
+                        scale, extent());
             else
-                ui::pixel_primitives::Ui16(
-                        bits, f.rle, f.palette, pitchBytes >> 1, x - origin[0], y - origin[1], f.width, f.height, left, top, right, bottom);
+                ui::pixel_primitives::Ui16(bits, f.rle, f.palette, pitchBytes >> 1, x - origin[0], y - origin[1], f.width, f.height, left,
+                        top, right, bottom, extent());
             obl::ui::renderer::UnlockSurface(renderer);
         }
         break;
@@ -126,7 +131,7 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
                 obl::ui::renderer::GetSurfaceOrigin(renderer, origin);
                 blit::TranslucentScaled(bits, f.rle, f.palette,
                         {static_cast<int>(pitchBytes >> 1), x - origin[0], y - origin[1], f.width, f.height, left, top, right, bottom},
-                        masks(), scale);
+                        masks(), scale, extent());
                 obl::ui::renderer::UnlockSurface(renderer);
             }
         } else {

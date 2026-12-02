@@ -9,6 +9,7 @@
 #include "game/ui/renderer_types.h"
 #include "game/ui/font.h"
 #include "game/ui/renderer_ops.h"
+#include "game/ui/surface_clip.h"
 #include <cstring>
 
 namespace obl::ui {
@@ -40,6 +41,7 @@ void DrawTextLine(TextRenderer* r, int x, int y, const Char16* text)
     const int right = left + renderer->m_view[2], bottom = top + renderer->m_view[3];
     void* dest = renderer->m_workBuffer;
     int pitch = renderer->m_width, ox = 0, oy = 0;
+    surface_clip::Extent extent{};
     const bool direct = renderer->m_directMode != 0;
     if (direct) {
         dest = obl::ui::renderer::GetBackBufferBits(renderer);
@@ -48,6 +50,7 @@ void DrawTextLine(TextRenderer* r, int x, int y, const Char16* text)
         pitch = surface->m_pitch / 2;
         ox = surface->m_originX;
         oy = surface->m_originY;
+        extent = {surface->m_width, surface->m_height};
     }
     for (; *text; ++text) {
         const auto& glyph = font.m_glyphs[*text];
@@ -64,7 +67,12 @@ void DrawTextLine(TextRenderer* r, int x, int y, const Char16* text)
                 dy = top;
             }
             if (dy + ey - sy > bottom) ey = sy - dy + bottom;
-            DrawGlyph(r, atlas.m_pixels, atlas.m_width, dest, pitch, sx, sy, dx, dy, ex - sx, ey - sy, direct ? 2 : 4);
+            // The view is the screen; a surface may be smaller, and the text may lie outside it.
+            surface_clip::Window drawn{{sx, sy, ex, ey}, dx, dy};
+            if (direct) drawn = surface_clip::Clip(drawn.source, dx, dy, extent);
+            if (!drawn.IsEmpty())
+                DrawGlyph(r, atlas.m_pixels, atlas.m_width, dest, pitch, drawn.source.left, drawn.source.top, drawn.x, drawn.y,
+                        drawn.source.right - drawn.source.left, drawn.source.bottom - drawn.source.top, direct ? 2 : 4);
         }
         x += glyph.right - glyph.left;
         if (text[1]) x += font.m_kerning[*text * 255 + text[1]];
