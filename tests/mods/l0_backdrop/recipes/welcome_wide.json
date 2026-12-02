@@ -1,0 +1,9 @@
+{
+  "format": "obl.asset_recipe",
+  "version": 1,
+  "source": "images/screens/l0_welcome.png",
+  "output": "images/screens/l0_welcome_wide.png",
+  "operations": [
+    { "op": "pad", "width": 1100, "height": 600, "mode": "color", "color": [255, 0, 255, 255] }
+  ]
+}

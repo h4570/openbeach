@@ -32,6 +32,7 @@ version. After that, a breaking change raises the version, and the old one keeps
 A `"presentation"` mod changes nothing the simulation reads, so saves and replays leave it out. The start-up check refuses a
 presentation mod that ships anything but:
 - `mod.json` (with `settings`, [mods.md](mods.md#settings), which a world mod may not declare), the files under `scripts/presentation/`, documents at the top (`README.md`, `LICENSE`, `*.txt`);
+- `images/screens/<name>_wide.json`: the placement of a wide backdrop ([screen-backdrops.md](screen-backdrops.md));
 - `overlay/<name>.png`: images for `obl.overlay.image`. No pack has an `overlay/` directory, so they shadow nothing;
 - `images/screens/<name>.png`: a menu or screen picture the UI draws in place of the pack's. Only the UI draws it, so it may
   replace the pack's picture; a PNG one level down, as a recipe's output may be;

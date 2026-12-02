@@ -1,0 +1,5 @@
+{
+  "format": "obl.screen_backdrop",
+  "version": 1,
+  "frame": { "x": 150, "y": 0, "width": 800, "height": 600 }
+}

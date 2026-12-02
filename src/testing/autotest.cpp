@@ -141,7 +141,8 @@
 //   step <n> [dt]        n game_api::Update frames back to back, rendering only at state/save/GUI script changes;
 //                        dt seconds per update (default: fixed-dt or 1/60); logs `step steps= dt= renders= ...`.
 //                        docs/testing/determinism.md: with `seed` + `fixed-dt`/`step` the same script gives the same report values
-//   sdl-verify           the next SDL present reads the frame back and compares it with the game's buffer; probes
+//   sdl-verify [x y]     the next SDL present reads the frame back and compares it with the game's buffer; probes
+//                        sdl-probe-r/-g/-b (the output pixel x y),
 //                        sdl-active sdl-presents sdl-texture-width/-height sdl-verified sdl-mismatches sdl-pixels (presenter.cpp)
 //   window-size <w> <h>  resize only the client area, without focus/z-order changes; window-place reapplies [Display] Scale
 //                        (`window-place <w> <h>` places the window as for a game resolution of w x h; beyond the monitor = borderless)

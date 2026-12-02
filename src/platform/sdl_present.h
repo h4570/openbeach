@@ -49,7 +49,8 @@ struct SdlPresenterStats {
     unsigned verifications = 0; // completed read-back checks (RequestSdlPresentVerify)
     long long lastMismatches = -1; // pixels that differ from the source buffer in the last check
     long long lastPixels = 0;
-    long long lastBarPixels = 0, lastBarMismatches = -1;
+    long long lastBarPixels = 0, lastBarMismatches = -1; // outside the image: pixels, and those that are not black
+    int probeRed = -1, probeGreen = -1, probeBlue = -1; // the output pixel the last check was asked for
 };
 
 const SdlPresenterStats& GetSdlPresenterStats();
@@ -87,7 +88,8 @@ struct SdlEventCounts {
 };
 SdlEventCounts GetSdlEventCounts();
 
-// The next SDL present reads the rendered frame back and compares it with the game's buffer.
-void RequestSdlPresentVerify();
+// The next SDL present reads the rendered frame back and compares it with the game's buffer; it also keeps the output
+// pixel (probeX, probeY) when one is given.
+void RequestSdlPresentVerify(int probeX = -1, int probeY = -1);
 
 } // namespace obl::platform

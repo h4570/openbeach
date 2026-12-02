@@ -136,6 +136,7 @@ add_executable(obl_unit_tests
     sprite_deferral_test.cpp
     sprite_prefetch_pause_test.cpp
     display_geometry_test.cpp
+    screen_backdrop_test.cpp
     file_io_test.cpp
     os_test.cpp
     ascii_case_test.cpp

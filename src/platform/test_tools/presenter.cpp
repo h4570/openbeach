@@ -538,7 +538,10 @@ bool ExecutePresenterCommand(const std::string& name, const std::vector<std::str
         return true;
     }
     if (name != "sdl-verify") return false;
-    platform::RequestSdlPresentVerify();
+    if (args.size() == 2)
+        platform::RequestSdlPresentVerify(std::atoi(args[0].c_str()), std::atoi(args[1].c_str()));
+    else
+        platform::RequestSdlPresentVerify();
     OBL_LOG("autotest: sdl-verify requested (verified so far: %u)", platform::GetSdlPresenterStats().verifications);
     return true;
 }
@@ -601,6 +604,12 @@ bool ReadPresenterProbe(const std::string& name, double& out)
         out = s.sharpMultiple;
     else if (name == "sdl-bar-mismatches")
         out = static_cast<double>(s.lastBarMismatches);
+    else if (name == "sdl-probe-r")
+        out = s.probeRed;
+    else if (name == "sdl-probe-g")
+        out = s.probeGreen;
+    else if (name == "sdl-probe-b")
+        out = s.probeBlue;
     else if (name == "display-scale")
         out = config::Get().scale;
     else if (name == "mouse-x" || name == "mouse-y" || name == "mouse-dx" || name == "mouse-dy" || name == "mouse-relative" ||

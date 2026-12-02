@@ -15,6 +15,7 @@
 #include "platform/display_window.h"
 #include "platform/frame_limiter.h"
 #include "platform/hidden_window.h"
+#include "game/ui/screen_backdrop.h"
 #include "game/ui/sprite_anim.h"
 #ifdef OBL_HANDHELD
 #include "platform/cursor.h"
@@ -57,6 +58,9 @@ bool g_synchronized;
 SDL_Texture* g_texture;
 SDL_Texture* g_sharp; // nearest-enlarged copy of g_texture for fractional scales (SharpMultiple), drawn with linear filtering
 int g_sharpMultiple;
+SDL_Texture* g_backdrop; // the front-end screen's wide picture from a mod (screen_backdrop.h)
+unsigned g_backdropId;
+int g_probeX = -1, g_probeY = -1; // the output pixel the next verification reports
 // SDL's software renderer scales with linear filtering on the CPU: at 1.5x that pass costs several times the frame, so it
 // keeps the direct nearest path. OBL_SHARP_SCALE=1 forces the sharp path there (tests); 0 turns it off everywhere.
 bool g_sharpAllowed;
@@ -121,12 +125,47 @@ void DestroySharp()
     g_sharpMultiple = 0;
 }
 
+void DestroyBackdrop()
+{
+    if (g_backdrop) SDL_DestroyTexture(g_backdrop);
+    g_backdrop = nullptr;
+    g_backdropId = 0;
+}
+
+// Drawn before the frame, which then covers `frame`: the bars show what reaches past it. A texture SDL refuses leaves the
+// bars black.
+void DrawBackdrop(int width, int height, const SDL_FRect& frame)
+{
+    if (!ui::screen_backdrop::AllowedOnBuffer(width, height)) return;
+    const ui::screen_backdrop::Picture* picture = ui::screen_backdrop::Current();
+    if (!picture) return;
+    if (picture->id != g_backdropId) {
+        DestroyBackdrop();
+        g_backdropId = picture->id;
+        g_backdrop = SDL_CreateTexture(g_renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, picture->width, picture->height);
+        if (!g_backdrop || !SDL_UpdateTexture(g_backdrop, nullptr, picture->rgba.data(), picture->width * 4)) {
+            OBL_LOG("sdl presenter: backdrop texture %dx%d failed: %s", picture->width, picture->height, SDL_GetError());
+            if (g_backdrop) SDL_DestroyTexture(g_backdrop);
+            g_backdrop = nullptr;
+            return;
+        }
+        SDL_SetTextureBlendMode(g_backdrop, SDL_BLENDMODE_BLEND);
+        SDL_SetTextureScaleMode(g_backdrop, SDL_SCALEMODE_LINEAR);
+    }
+    if (!g_backdrop) return;
+    const ui::screen_backdrop::Placement at = ui::screen_backdrop::Place(picture->frame, picture->width, picture->height,
+            static_cast<int>(frame.x), static_cast<int>(frame.y), static_cast<int>(frame.w), static_cast<int>(frame.h));
+    const SDL_FRect dst{at.x, at.y, at.width, at.height};
+    SDL_RenderTexture(g_renderer, g_backdrop, nullptr, &dst);
+}
+
 void Shutdown()
 {
 #ifdef OBL_HANDHELD
     SharedFrameClose();
 #endif
     DestroySharp();
+    DestroyBackdrop();
     if (g_texture) SDL_DestroyTexture(g_texture);
     if (g_renderer) SDL_DestroyRenderer(g_renderer);
     g_texture = nullptr;
@@ -311,6 +350,13 @@ void Verify(const uint16_t* bits, int pitch, int width, int height, const SDL_FR
             if (!match) ++mismatches;
         }
     }
+    g_stats.probeRed = g_stats.probeGreen = g_stats.probeBlue = -1;
+    if (g_probeX >= 0 && g_probeX < rgb->w && g_probeY >= 0 && g_probeY < rgb->h) {
+        const auto line = reinterpret_cast<const uint32_t*>(static_cast<const uint8_t*>(rgb->pixels) + g_probeY * rgb->pitch);
+        g_stats.probeRed = static_cast<int>((line[g_probeX] >> 16) & 0xff);
+        g_stats.probeGreen = static_cast<int>((line[g_probeX] >> 8) & 0xff);
+        g_stats.probeBlue = static_cast<int>(line[g_probeX] & 0xff);
+    }
     SDL_DestroySurface(rgb);
     g_stats.lastPixels = pixels;
     g_stats.lastMismatches = mismatches;
@@ -344,6 +390,7 @@ bool Present(const uint16_t* bits, int pitch, int width, int height, SDL_PixelFo
         source = g_sharp;
     }
     g_stats.sharpMultiple = source == g_sharp ? multiple : 1;
+    DrawBackdrop(width, height, dst);
     SDL_RenderTexture(g_renderer, source, nullptr, &dst);
     if (g_verifyRequested) {
         g_verifyRequested = false;
@@ -581,6 +628,7 @@ SdlPumpResult PumpSdlEvents()
     while (SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_EVENT_RENDER_TARGETS_RESET, SDL_EVENT_RENDER_DEVICE_RESET) > 0) {
         // Android can recreate the GLES surface after background/resume; drop the texture so the next frame recreates it.
         DestroySharp();
+        DestroyBackdrop();
         if (g_texture) {
             SDL_DestroyTexture(g_texture);
             g_texture = nullptr;
@@ -634,8 +682,10 @@ SdlEventCounts GetSdlEventCounts()
     return g_eventCounts;
 }
 
-void RequestSdlPresentVerify()
+void RequestSdlPresentVerify(int probeX, int probeY)
 {
+    g_probeX = probeX;
+    g_probeY = probeY;
     g_verifyRequested = true;
 }
 

@@ -1,0 +1,39 @@
+# A presentation mod's wide picture (here derived by recipe from L0's welcome screen, magenta sides) fills the side bars of a
+# wide window behind the main menu and leaves the 800x600 frame as it is; gameplay keeps black bars.
+# Hidden-only: it reads the presented output.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_backdrop
+# @env OBL_WINDOWED=1
+# @timeout 120
+# @gameini Language.Language=5
+# @gameini Sound.PlayListCount=0
+await state == 1
+await frames 20
+window-size 1280 720
+await frames 10
+# The frame is at 160,0 960x720; the probe is in the left bar.
+sdl-verify 40 360
+await sdl-verified >= 1 5000
+expect sdl-probe-r 255
+expect sdl-probe-g 0
+expect sdl-probe-b 255
+# Every pixel of the frame is still the game's buffer.
+expect sdl-pixels 691200
+expect sdl-mismatches 0
+sdl-verify 1240 360
+await sdl-verified >= 2 5000
+expect sdl-probe-r 255
+expect sdl-probe-b 255
+boot-gameplay scenario 1
+await gameplay
+res 800 600
+await frames 30
+window-size 1280 720
+await frames 10
+sdl-verify 40 360
+await sdl-verified >= 3 5000
+expect sdl-probe-r 0
+expect sdl-probe-b 0
+expect sdl-bar-mismatches 0
+expect sdl-mismatches 0
+quit

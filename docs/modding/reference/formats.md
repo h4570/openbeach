@@ -36,6 +36,7 @@ the schemas for recipes and object vocabulary patches.
 - [scenario set](../../../data/schemas/scenario_set.schema.json)
 - [scenario](../../../data/schemas/scenario.schema.json)
 - [scenery](../../../data/schemas/scenery.schema.json)
+- [screen backdrop](../../../data/schemas/screen_backdrop.schema.json)
 - [sound script](../../../data/schemas/sound_script.schema.json)
 - [sprite](../../../data/schemas/sprite.schema.json)
 - [staff](../../../data/schemas/staff.schema.json)
