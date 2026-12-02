@@ -190,6 +190,11 @@ inline game::GameClock* GetGameClock()
     game::Game* game = GetGame();
     return game ? &game->m_clock : nullptr;
 }
+inline game::GameClock* GetWorldClock()
+{
+    game::Game* game = GetGame();
+    return game ? &game->m_worldClock : nullptr;
+}
 inline obl::object::Manager* GetObjectManager()
 {
     return GetContext().objectManager;

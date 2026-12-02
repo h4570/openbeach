@@ -185,7 +185,7 @@ World* ConstructWorld(World& world, ui::Cursor* cursor, ui::Input* input, const 
     int dayLength = 0;
     game::game_parameters::GetInt(game::game_parameters::Current(), &dayLength, "iDAY_LENGTH_IN_SECONDS");
     uint32_t frameStat;
-    std::memcpy(&frameStat, &game::GetGameClock()->m_time, sizeof(frameStat));
+    std::memcpy(&frameStat, &game::GetWorldClock()->m_time, sizeof(frameStat));
     fields::InitDayClock(world, dayLength, frameStat);
 
     subsystems::BuildWeather(world, env);

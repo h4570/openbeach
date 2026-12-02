@@ -500,7 +500,9 @@ Game* ConstructAfterMovie(Game* game, HINSTANCE__* instance, void* window, bool 
     game->m_cursor = Owned<ui::SoftwareCursor, &ui::CursorDestruct>(Create(sizeof(ui::SoftwareCursor), [&](void* block) {
         return static_cast<void*>(CursorConstruct(static_cast<ui::SoftwareCursor*>(block), "data/cursor.tga", static_cast<void*>(window)));
     }));
-    ClockConstruct(&game->m_clock, os::TickMs());
+    const uint32_t startTick = os::TickMs();
+    ClockConstruct(&game->m_clock, startTick);
+    ClockConstruct(&game->m_worldClock, startTick);
     TimerConstruct(&game->m_profileTimer);
     auto* bank = new SpriteBank{};
     game->m_spriteBank = game::Member<SpriteBank>(bank, {&DestroyNew<SpriteBank, &UnloadBank>});
@@ -542,9 +544,11 @@ Game* ConstructAfterMovie(Game* game, HINSTANCE__* instance, void* window, bool 
 }
 
 // ---- the frame: update and render ------------------------------------------------------------------------------------------------------
-void UpdateClock(game::GameClock* clock)
+void UpdateClocks(Game* game)
 {
-    RunClockUpdate(clock, os::TickMs());
+    const uint32_t tick = os::TickMs();
+    RunClockUpdate(&game->m_clock, tick);
+    RunClockUpdate(&game->m_worldClock, tick);
 }
 
 // A pending state switch runs Exit/Enter and restarts the clock and the buttons before the frame; a save picked in the main menu is
@@ -569,10 +573,15 @@ void Update(Game* game)
             (game->m_nextState == game->m_states[static_cast<int>(game::GameStateId::MainMenu)].get() && ui::LoadPendingFor(*game));
     if (longFrame) platform::SuspendAudioOutput();
     if (switched) {
-        g_staleGameplayGui = game->m_currentState == game->m_states[static_cast<int>(game::GameStateId::WorldTest)].get() &&
-                game->m_nextState == game->m_states[static_cast<int>(game::GameStateId::LoadGame)].get();
+        const auto* previousState = game->m_currentState;
+        const auto* loadGame = game->m_states[static_cast<int>(game::GameStateId::LoadGame)].get();
+        g_staleGameplayGui = previousState == worldTest && game->m_nextState == loadGame;
         game->m_currentState->Exit();
         game->m_currentState = game->m_nextState;
+        // Reset the per-world clock before loading a new world without moving m_clock backwards: ConstructWorld copies
+        // m_worldClock.m_time into World::m_gameStartTime, while m_clock stays monotonic for GUI timers (gui::Now).
+        if (game->m_currentState == loadGame || (game->m_currentState == worldTest && previousState != loadGame))
+            ClockConstruct(&game->m_worldClock, os::TickMs());
         // A recording or replay already captured the active world mod hashes before requesting this transition.
         if (game->m_currentState == worldTest && !static_cast<const WorldTestState*>(worldTest)->m_loadingSave && !HasTickListener()) {
             const auto changes = mods::dev::BeforeNewGame();
@@ -584,7 +593,7 @@ void Update(Game* game)
             if (changes.music) platform::RefreshModPlaylist(audio::GetMusicPlayer());
         }
         game->m_currentState->Enter();
-        UpdateClock(&game->m_clock);
+        UpdateClocks(game);
         InputClearButtonState(*GetInput());
     }
     // Bug fix: a save loads inside this one frame (main menu -> WorldTest), and the frame then ran the WorldTest update too, a
@@ -595,7 +604,7 @@ void Update(Game* game)
     if (loading) ui::save_panel::LoadPendingSave(game);
     if (longFrame) platform::ResumeAudioOutput();
     ui::save_panel::UpdateLoadInfoBox(game);
-    UpdateClock(&game->m_clock);
+    UpdateClocks(game);
     {
         OBL_PROFILE_SCOPE("input");
         InputUpdate(*GetInput());
@@ -913,7 +922,9 @@ void CheckConstructed(const Game& game, const Game* result, HINSTANCE__*, void* 
     check(game.m_input && game.m_input.get() == GetInput() && game.m_input->m_window == window, "input");
     check(game.m_settings->m_systemCursor || !game.m_input->m_systemCursorEnabled, "system cursor switch");
     check(game.m_cursor && game.m_cursor.get() == GetCursor(), "cursor");
-    check(&game.m_clock == GetGameClock() && game.m_clock.m_time == 0.0f, "clock");
+    check(&game.m_clock == GetGameClock() && game.m_clock.m_time == 0.0f && &game.m_worldClock == GetWorldClock() &&
+                    game.m_worldClock.m_time == 0.0f,
+            "clock");
     check(game.m_spriteBank && game.m_spriteBank.get() == ui::GetSpriteBank(), "sprite bank");
     check(game.m_sound && game.m_sound.get() == audio::CurrentSound() && game.m_sound->musicVolume == game.m_settings->m_musicVolume,
             "sound");
@@ -1185,7 +1196,9 @@ void InitSpeedTable()
 
 void RestartClock()
 {
-    ClockConstruct(&Current()->m_clock, os::TickMs());
+    const uint32_t tick = os::TickMs();
+    ClockConstruct(&Current()->m_clock, tick);
+    ClockConstruct(&Current()->m_worldClock, tick);
 }
 void StartProfileTimer()
 {
