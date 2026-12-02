@@ -126,6 +126,9 @@ void ConstructInstance(Instance* i)
     i->m_overridePalette = nullptr;
     i->m_sprite = nullptr;
     i->m_actorRenderOption = 0;
+    i->m_shownPass = 0;
+    i->m_shownAnim = i->m_shownFrame = i->m_shownDirection = 0;
+    i->m_deferred = 0;
 }
 
 template<class Delete> void DestructInstance(Instance* i, Delete del)

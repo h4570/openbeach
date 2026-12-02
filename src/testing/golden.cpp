@@ -7,6 +7,7 @@
 #include "core/os.h"
 #include "testing/png.h"
 #include "core/wide_path.h"
+#include "game/ui/sprite_anim.h"
 
 #include <SDL3/SDL.h>
 
@@ -107,12 +108,14 @@ bool StepExpectShot(const std::vector<std::string>& args)
 {
     if (g_request == Request::Done) {
         g_request = Request::None;
+        ui::SetSpriteDeferralEnabled(true);
         return true;
     }
     if (g_request == Request::Pending) {
         if (Frames() - g_requestFrame <= kTimeoutFrames) return false;
         OBL_LOG("autotest: FAILED expect-shot %s - no frame presented within %llu frames", g_name.c_str(), kTimeoutFrames);
         g_request = Request::None;
+        ui::SetSpriteDeferralEnabled(true);
         return true;
     }
     if (args.empty()) {
@@ -124,6 +127,7 @@ bool StepExpectShot(const std::vector<std::string>& args)
     g_maxPercent = args.size() > 2 ? std::atof(args[2].c_str()) : 0.0;
     g_requestFrame = Frames();
     g_request = Request::Pending;
+    ui::SetSpriteDeferralEnabled(false); // the shot shows the current animations
     return false;
 }
 

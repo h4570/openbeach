@@ -128,6 +128,11 @@ struct SpriteInstance {
     const uint16_t* m_overridePalette;
     Sprite* m_sprite;
     uint8_t m_actorRenderOption;
+    // Presentation only, never saved or hashed: the frame the last world draw showed, kept on screen while the sheet of a new
+    // animation is decoded (sprite_anim.h). m_shownPass is the world draw it belongs to; zero for none.
+    uint32_t m_shownPass;
+    int32_t m_shownAnim, m_shownFrame, m_shownDirection;
+    uint8_t m_deferred;
 };
 
 } // namespace obl::ui

@@ -24,6 +24,36 @@ void EnableSpritePrefetch(PrefetchMode mode = PrefetchMode::Thread);
 bool SpritePrefetchEnabled();
 // Idle mode: decodes queued animations in slices until `budget` is used up; a no-op otherwise.
 void PumpSpritePrefetch(std::chrono::microseconds budget);
+// Deferred switches (once prefetch is enabled): true when the frames `anim` needs for `direction` are not ready and the caller should
+// draw what it showed before; the animation is then queued ahead of everything else. After a bound (sprite_deferral.h) it answers
+// false, and GetFrame decodes inline. Presentation only. Game thread.
+bool DeferSpriteDraw(const SpriteAnim* anim, int direction);
+// Whether GetFrame would return a frame of `direction` without loading anything.
+bool SpriteFrameLoaded(const SpriteAnim* anim, int direction);
+// Counts world draws (MapView::PrefetchSprites); starts at 1. SpriteInstance::m_shownPass refers to it.
+void NextSpriteDrawPass();
+uint32_t SpriteDrawPass();
+// For tests: draws that showed a previous frame, and instances that then drew the animation they had waited for.
+struct SpriteDeferralCounts {
+    uint64_t held = 0, switched = 0;
+};
+SpriteDeferralCounts GetSpriteDeferralCounts();
+void NoteSpriteDrawHeld();
+void NoteSpriteDrawSwitched();
+// World draws of guests, staff and vehicles run inside one of these: only they defer. Buildings and scenery draw planes that must not
+// fall out of step, and the GUI has no previous frame to keep.
+class SpriteDeferralScope {
+public:
+    SpriteDeferralScope();
+    ~SpriteDeferralScope();
+    SpriteDeferralScope(const SpriteDeferralScope&) = delete;
+    SpriteDeferralScope& operator=(const SpriteDeferralScope&) = delete;
+    static bool Active();
+};
+// For tests: frees the frames of `anim`, loaded or prepared, so its next draw finds it cold.
+void CoolSpriteAnim(SpriteAnim* anim);
+// Off while a screenshot is taken, which must show the current animations.
+void SetSpriteDeferralEnabled(bool enabled);
 // Records the start of a rendered frame so idle-mode prefetch can use the frame's remaining time instead of overrunning slow frames.
 void MarkSpritePrefetchFrameStart();
 // Idle-mode prefetch pauses after camera motion and gives a new zoom level longer to finish its foreground decodes.
