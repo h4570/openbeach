@@ -98,15 +98,16 @@ void TrackCamera(const MapView* view, const renderer_ops::VisibleView& visible)
     const auto now = std::chrono::steady_clock::now();
     const float seconds = std::chrono::duration<float>(now - track.time).count();
     const int dx = view->m_cameraX - track.x, dy = view->m_cameraY - track.y;
+    const bool zoomChanged = track.zoomLevel != visible.zoomLevel;
     // A jump (a minimap click, a script, a zoom re-centring) gives no direction of travel.
-    const bool jump = !track.valid || track.zoomLevel != visible.zoomLevel || std::abs(dx) > visible.width || std::abs(dy) > visible.height;
+    const bool jump = !track.valid || zoomChanged || std::abs(dx) > visible.width || std::abs(dy) > visible.height;
     if (jump || !(seconds > 0)) {
         track.vx = track.vy = 0;
     } else {
         track.vx = track.vx * 0.6f + static_cast<float>(dx) / seconds * 0.4f;
         track.vy = track.vy * 0.6f + static_cast<float>(dy) / seconds * 0.4f;
     }
-    if (track.valid && (dx != 0 || dy != 0 || track.zoomLevel != visible.zoomLevel)) NoteSpritePrefetchCameraMotion();
+    if (track.valid && (dx != 0 || dy != 0 || zoomChanged)) NoteSpritePrefetchCameraMotion(zoomChanged);
     track.x = view->m_cameraX;
     track.y = view->m_cameraY;
     track.zoomLevel = visible.zoomLevel;

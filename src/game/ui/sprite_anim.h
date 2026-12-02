@@ -26,8 +26,8 @@ bool SpritePrefetchEnabled();
 void PumpSpritePrefetch(std::chrono::microseconds budget);
 // Records the start of a rendered frame so idle-mode prefetch can use the frame's remaining time instead of overrunning slow frames.
 void MarkSpritePrefetchFrameStart();
-// The camera moved or zoomed: idle-mode prefetch pauses for a few frames so panning and zooming keep their frame time.
-void NoteSpritePrefetchCameraMotion();
+// Idle-mode prefetch pauses after camera motion and gives a new zoom level longer to finish its foreground decodes.
+void NoteSpritePrefetchCameraMotion(bool zoomChanged);
 std::chrono::microseconds SpritePrefetchFrameBudget();
 // Near: may come into view next. Warm: speculative (the rest of the map), decoded only while nothing nearer waits and the prepared
 // frames leave room.
