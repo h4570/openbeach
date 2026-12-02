@@ -14,6 +14,7 @@ the schemas for recipes and object vocabulary patches.
 - [credits](../../../data/schemas/credits.schema.json)
 - [desire slot](../../../data/schemas/desire_slot.schema.json)
 - [desire](../../../data/schemas/desire.schema.json)
+- [disaster](../../../data/schemas/disaster.schema.json)
 - [event](../../../data/schemas/event.schema.json)
 - [feedback vocabulary](../../../data/schemas/feedback_vocabulary.schema.json)
 - [fine](../../../data/schemas/fine.schema.json)

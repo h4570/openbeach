@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "obl.disaster",
+  "title": "Disaster kind (catalog/disasters/<key>.json)",
+  "description": "A disaster kind a mod adds: world scripts schedule it with `Disaster <key>` and react to its events (docs/modding/reference/disasters.md).",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "obl.disaster"
+    },
+    "version": {
+      "const": 1
+    },
+    "key": {
+      "$ref": "obl.common#/$defs/key"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Text key of the disaster's name, added to the message list when it starts."
+    },
+    "warning": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Text key of the warning dialog shown when it starts."
+    },
+    "duration": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 720,
+      "description": "Game hours it lasts when the schedule line gives no Duration."
+    }
+  },
+  "required": [
+    "format",
+    "version",
+    "key",
+    "name",
+    "warning",
+    "duration"
+  ],
+  "additionalProperties": false
+}

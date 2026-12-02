@@ -66,6 +66,23 @@ struct Env {
     }
 };
 } // namespace
+OBL_TEST_CASE("event_manager.mod_kind_may_precede_an_unstarted_schedule")
+{
+    Env env;
+    env.Add(1, 12, 1, 1);
+    env.Add(5, 9, 1, 0);
+    OBL_CHECK(env.state.numEvents == 2);
+    OBL_CHECK(env.state.schedule[0].type == 5);
+    env.state.nextEvent = 1;
+    bool refused = false;
+    try {
+        env.Add(5, 8, 1, 0);
+    } catch (int) {
+        refused = true;
+    }
+    OBL_CHECK(refused);
+}
+
 OBL_TEST_CASE("event_manager.stable_append_and_middle_insertion_failure")
 {
     Env env;

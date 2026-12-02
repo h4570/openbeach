@@ -1,3 +1,4 @@
+#include "game/events/event_manager.h"
 #include "game/mods/game_queries.h"
 
 #include "game/construction/construction_queries.h"
@@ -185,7 +186,10 @@ ScriptData QueryResort()
         for (const int index : events->active)
             if (index >= 0 && index < static_cast<int>(events->schedule.size())) {
                 const int type = events->schedule[static_cast<size_t>(index)].type;
-                disasters.Add(D::Text(type >= 0 && type < static_cast<int>(std::size(kDisasters)) ? kDisasters[type] : "other"));
+                const char* mod = disaster::event_facade::KindKey(type);
+                disasters.Add(D::Text(type >= 0 && type < static_cast<int>(std::size(kDisasters)) ? kDisasters[type]
+                                : *mod                                                            ? mod
+                                                                                                  : "other"));
             }
     map.Set("disasters", std::move(disasters));
     D objectives = D::List();

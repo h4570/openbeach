@@ -63,6 +63,11 @@
       "$ref": "obl.common#/$defs/key_list",
       "uniqueItems": true
     },
+    "disasters": {
+      "description": "Optional: disaster kinds beyond the built-in ones (catalog/disasters/<key>.json); mods add them with catalog/index.patch.json.",
+      "$ref": "obl.common#/$defs/key_list",
+      "uniqueItems": true
+    },
     "guest_needs": {
       "description": "Optional: guest needs beyond the 26 desires (catalog/guest_needs/<key>.json); mods add them with catalog/index.patch.json.",
       "$ref": "obl.common#/$defs/key_list",

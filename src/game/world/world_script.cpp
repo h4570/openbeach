@@ -888,9 +888,20 @@ void ExecuteBoatEvent(World& world, const world_script::WorldScriptBoatEventData
 }
 
 // `Disaster ...;`: the EventManager copies the target's name into the event it keeps.
-void ExecuteDisaster(const world_script::WorldScriptDisasterData& data)
+void ExecuteDisaster(World& world, const world_script::WorldScriptDisasterData& data)
 {
-    disaster::event_facade::AddEvent(disaster::event_facade::Current(), script::DisasterEventRecord(data));
+    disaster::Event event = script::DisasterEventRecord(data);
+    if (event.type >= tables::kFirstModDisaster) {
+        // A save keeps the running events by their place in the schedule, which a load rebuilds from the start-up state alone.
+        const auto* running =
+                g_activeMod.mod ? g_activeMod.mod->script.get() : static_cast<world_script::WorldScript*>(world.m_worldScript);
+        if (!running || static_cast<int>(running->m_currentState) != WorldScriptFindState(*running, "STATE_WORLD_STARTUP"))
+            game::FatalError(
+                    "A world script schedules the disaster %s outside STATE_WORLD_STARTUP", disaster::event_facade::KindKey(event.type));
+        const auto& kind = game::GetWorldParams()->m_disasters.at(static_cast<size_t>(event.type - tables::kFirstModDisaster));
+        if (event.duration <= 0) event.duration = kind.m_duration;
+    }
+    disaster::event_facade::AddEvent(disaster::event_facade::Current(), event);
 }
 
 // `Weather ...;`
@@ -1063,7 +1074,7 @@ void Execute(World& world, script::ScriptCommand& command)
         ExecuteCircuitPoint(world, *static_cast<const world_script::WorldScriptCircuitData*>(command.m_data));
         break;
     case world_script::kScriptOpDisaster:
-        ExecuteDisaster(*static_cast<const world_script::WorldScriptDisasterData*>(command.m_data));
+        ExecuteDisaster(world, *static_cast<const world_script::WorldScriptDisasterData*>(command.m_data));
         break;
     case world_script::kScriptOpWeather: ExecuteWeather(*static_cast<const world_script::WorldScriptWeatherData*>(command.m_data)); break;
     case world_script::kScriptOpShowMenu: ExecuteShowMenu(*static_cast<const world_script::ScriptMenuData*>(command.m_data)); break;

@@ -83,7 +83,7 @@ Inside an `OnEvent` block, three read-only values carry the event's arguments (o
 | `GuestDrowned` | A guest drowns. | Guest type key | Guest id | `0` |
 | `GuestEaten` | A guest is eaten by a shark. | Guest type key | Guest id | `0` |
 | `WeatherChanged` | The weather schedule switches to another weather. | Weather kind (`HeatWave`, `Normal`, `Overcast`, `LightRain`, `HeavyRain`, `ThunderStorm`) | `-1` | Weather index |
-| `DisasterStarted` | A scheduled disaster starts. | Disaster kind (`Sharks`, `WaterContamination`, `BeerShortage`, `Lightning`, `Strike`) | `-1` | Disaster index |
+| `DisasterStarted` | A scheduled disaster starts. | Disaster kind (`Sharks`, `WaterContamination`, `BeerShortage`, `Lightning`, `Strike`, or a [mod kind](disasters.md)'s key) | `-1` | Disaster index |
 | `DisasterFinished` | An active disaster finishes. | Disaster kind | `-1` | Disaster index |
 | `StaffHired` | A staff member is hired at a home building. | Building key | Building id | `0` |
 | `StaffFired` | A staff member is dismissed from a home building. | Building key | Staff id | `0` |
@@ -174,6 +174,11 @@ End
 | `NotifyPlayer` | Arg1: text key, Arg2: object id (optional) | none | A line in the game's message list; with an object the player can jump to it. |
 | `CreateObject` | Arg1: guest type key, Arg2: tile column, Arg3: tile row (both optional) | the new id | Creates a guest of a mod type (a type with its own `script`) on that tile, or at the arrival point (where the bus or ferry guests step off) when no tile is given. |
 | `CountGuests` | Arg1: guest type key (optional) | guests | The guests in the resort, or of that type. |
+| `SelectGuestsInWater` | Arg1: guest type key (optional) | none | Experimental: selects the guests on a sea tile ([disasters](disasters.md#effects-in-the-world)). |
+| `PlayEffect` | Arg1: sprite, Arg2: column, Arg3: row, Arg4: minutes | none | Experimental: a [sprite effect](disasters.md#effects-in-the-world) at a tile. |
+| `PlayEffectOn` | Arg1: sprite, Arg2: object id, Arg3: minutes | none | Experimental: a sprite effect on an object. |
+| `TintScreen` | Arg1: colour, Arg2: strength, Arg3: minutes | none | Experimental: a screen colour. |
+| `FlashScreen` | Arg1: colour, Arg2: strength, Arg3: minutes | none | Experimental: a screen colour that fades out. |
 
 A text key (of `PayMoney`, `ChargeMoney` and `NotifyPlayer`) is a key of the text table, with letters, digits and `_`; a mod adds it with a text patch.
 The selection of `SelectGuests` / `SelectGuestsAround` stays for the rest of the run; call one again to change it.

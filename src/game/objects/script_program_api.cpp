@@ -211,6 +211,7 @@ const NamedRow kFunctions[] = {
         {1017, "GroupSize"},
         {1018, "GroupMember"},
         {1019, "SendToGroup"},
+        {1020, "PlayEffect"},
 };
 
 const NamedRow kValues[] = {

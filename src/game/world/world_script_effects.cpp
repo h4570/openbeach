@@ -6,6 +6,7 @@
 #include "game/game/game_accessors.h"
 #include "game/game/rng.h"
 #include "game/map/grid_state.h"
+#include "game/map/path_tiles.h"
 #include "game/objects/building_methods.h"
 #include "game/objects/mod_script_functions.h"
 #include "game/objects/object_building.h"
@@ -16,6 +17,7 @@
 #include "game/tables/world_params_leaves.h"
 #include "game/tables/world_params_tables.h"
 #include "game/ui/text_table.h"
+#include "game/world/world_effects.h"
 #include "game/world/world_script_api.h"
 #include "game/world/world_state.h"
 
@@ -94,10 +96,21 @@ bool InRadius(const Base& object, int tx, int ty, int radius)
     return dx * dx + dy * dy <= static_cast<double>(radius) * radius;
 }
 
-std::string SelectGuests(Registers& r, bool around)
+bool InWater(const Base& object)
+{
+    const map::Grid& grid = *game::GetGrid();
+    const grid_math::TileXY tile = game::GetGrid()->WorldPointToTile(object.m_WorldXYZ[0], object.m_WorldXYZ[1]);
+    if (static_cast<uint32_t>(tile.x) >= static_cast<uint32_t>(grid.m_width) ||
+            static_cast<uint32_t>(tile.y) >= static_cast<uint32_t>(grid.m_height))
+        return false;
+    return obl::path::IsSeaTile(game::GetGrid()->Cell(tile.x, tile.y).m_flags);
+}
+
+std::string SelectGuests(Registers& r, bool around, bool inWater = false)
 {
     GuestSelection selection;
     selection.around = around;
+    selection.inWater = inWater;
     const int typeArg = around ? 3 : 0;
     if (around) {
         if (std::string error = ReadTile(r.arg[0], r.arg[1], "Arg1", "Arg2", selection.x, selection.y); !error.empty()) return error;
@@ -118,6 +131,7 @@ template<class Change> int32_t ForSelectedGuests(const GuestSelection& selection
     int32_t changed = 0;
     for (Base* object : game::GetObjectManager()->m_guests) {
         if (!IsType(*object, selection.type)) continue;
+        if (selection.inWater && !InWater(*object)) continue;
         if (selection.around && !InRadius(*object, selection.x, selection.y, selection.radius)) continue;
         if (change(*static_cast<object::Guest*>(object))) ++changed;
     }
@@ -306,6 +320,20 @@ std::string Count(World& world, Registers& r)
     return {};
 }
 
+std::string PlayAtTile(Registers& r)
+{
+    int tx = 0, ty = 0;
+    if (std::string error = ReadTile(r.arg[1], r.arg[2], "Arg2", "Arg3", tx, ty); !error.empty()) return error;
+    return world_effects::StartAtTile(r.arg[0], tx, ty, r.arg[3], "Arg4");
+}
+
+std::string PlayOnObject(Registers& r)
+{
+    const Base* object = ObjectOf(r.arg[1]);
+    if (!object) return "Arg2 is not an object";
+    return world_effects::StartOnObject(r.arg[0], *object, r.arg[2], "Arg3");
+}
+
 } // namespace
 
 std::string Call(World& world, world_script::ModWorldScript& mod, int id, Registers& registers)
@@ -322,6 +350,11 @@ std::string Call(World& world, world_script::ModWorldScript& mod, int id, Regist
     case api::kNotifyPlayer: return Notify(world, registers);
     case api::kCreateObject: return Create(registers);
     case api::kCountGuests: return Count(world, registers);
+    case api::kSelectGuestsInWater: return SelectGuests(registers, false, true);
+    case api::kPlayEffect: return PlayAtTile(registers);
+    case api::kPlayEffectOn: return PlayOnObject(registers);
+    case api::kTintScreen: return world_effects::StartScreen(false, registers.arg[0], registers.arg[1], registers.arg[2]);
+    case api::kFlashScreen: return world_effects::StartScreen(true, registers.arg[0], registers.arg[1], registers.arg[2]);
     default: return "no such function";
     }
 }

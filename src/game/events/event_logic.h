@@ -1,6 +1,7 @@
 #pragma once
 
 #include "event_state.h"
+#include "game/tables/disaster_kinds.h"
 
 namespace obl::disaster {
 
@@ -13,7 +14,9 @@ template<class Env> void AddEvent(Env& env, const Event& event)
         if (event.day < existing.day || (event.day == existing.day && event.time < existing.time)) break;
         ++index;
     }
-    if (index < static_cast<uint32_t>(m.numEvents)) {
+    // A mod kind may go before later events while nothing has started: a mod's script adds its schedule after the scenario's.
+    const bool unstarted = m.nextEvent == 0 && m.numCurEvents == 0;
+    if (index < static_cast<uint32_t>(m.numEvents) && !(unstarted && event.type >= tables::kFirstModDisaster)) {
         env.InvalidInsertion();
         return;
     }
@@ -47,6 +50,9 @@ template<class Env> void Start(Env& env, const Event& event, int index)
         env.Area(event.rect);
         break;
     case 4: env.Target(event.target ? event.target->c_str() : nullptr); break;
+    default:
+        if constexpr (requires { env.ModDisaster(event.type); }) env.ModDisaster(event.type);
+        break;
     }
 }
 

@@ -23,6 +23,8 @@ struct Memory {
 };
 // Beer names are resolved by the owner of WorldParams.
 using BeerId = int (*)(const char*);
+// The index of a disaster kind a mod added (tables::DisasterDef), or -1; also resolved by the owner of WorldParams.
+using DisasterId = int (*)(const char*);
 // Optional fields the source actually set (BoatEvent/Disaster/Weather leave others unset).
 // This lets the oracle compare every explicit option even when its type ignores it.
 struct ParseDetails {
@@ -36,9 +38,10 @@ public:
 // Appends to a constructed WorldScript. Text is decoded XOR-FF data, with `size`
 // readable bytes. No globals or game heap; all owned blocks use Memory.
 // On failure every allocation from this invocation is rolled back.
-// When `validateModifiers` is false (start-up check before WorldParams loads), unknown Weather desire modifiers are skipped.
+// When `validateModifiers` is false (start-up check before WorldParams loads), unknown Weather desire modifiers are skipped and an
+// unknown Disaster kind is taken for a mod kind.
 void Parse(world_script::WorldScript& script, const char* text, size_t size, const Vocabulary& vocabulary, const Memory& memory,
-        BeerId beerId, ParseDetails* details = nullptr, bool validateModifiers = true);
+        BeerId beerId, ParseDetails* details = nullptr, bool validateModifiers = true, DisasterId disasterId = nullptr);
 void Destroy(world_script::WorldScript& script, const Memory& memory);
 
 // Checks that a parsed mod world script has STATE_WORLD_STARTUP and makes no refused scenario-outcome calls

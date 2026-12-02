@@ -429,6 +429,65 @@
             "additionalProperties": false
           }
         },
+        "effects": {
+          "description": "Effects mod scripts started that still run (PlayEffect, TintScreen, FlashScreen). Absent when none run.",
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2,
+                "description": "0 sprite, 1 screen tint, 2 screen flash."
+              },
+              "sprite": {
+                "type": "string"
+              },
+              "object": {
+                "type": "integer",
+                "minimum": -1
+              },
+              "position": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "color": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 16777215
+              },
+              "strength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "start": {
+                "type": "number",
+                "description": "Game minutes since day 0, 0:00."
+              },
+              "end": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "sprite",
+              "object",
+              "position",
+              "color",
+              "strength",
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          }
+        },
         "arrival_weights": {
           "description": "Per-guest-type arrival weight overrides set by world scripts (canonical guest type key to integer weight 0..1000). Absent when none are set.",
           "type": "object",

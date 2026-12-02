@@ -1,0 +1,63 @@
+# A mod disaster (tests/mods/l0_jellyfish, docs/modding/reference/disasters.md): the warning, DisasterStarted with the mod kind,
+# guests in the water lose happiness, effect sprites in the sea and screen colours, a save during the disaster reloads with it, and it ends.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_jellyfish
+# @timeout 300
+# @gameini Language.Language=5
+# @gameini Sound.PlayListCount=0
+# @gameini Video.ResWidth=800
+# @gameini Video.ResHeight=600
+# @gameini Video.LightEffects=1
+# @check python tools/gui_image_check.py {run} --pack l0 --script l0_mod_jellyfish.txt --golden tests/golden-images/l0-mod-jellyfish
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+world-script-change STATE_WORLD_AFTERGAME
+step 5
+command mod-action mod=l0_jellyfish action=swimmers value=1
+step 5
+mod-world-script-report l0_jellyfish/jellyfish.wsc
+log ids wet=$wet dry=$dry
+object-report $wet
+expect-last happiness 1
+effects-report
+expect-last count 0
+feedback-report before
+expect-last history 0
+set-hour 9.49
+step 100
+mod-world-script-report l0_jellyfish/jellyfish.wsc
+expect-last started 1
+expect-last stung 1
+# The name is shown at once, the warning waits for the balloon.
+feedback-report jelly
+expect-last history 1
+expect-last pending 1
+camera 34% 45%
+step 5
+shot l0_jellyfish_sea
+await frames 1
+object-report $wet
+expect-last happiness 0.5
+object-report $dry
+expect-last happiness 1
+effects-report
+expect-last sprites 3
+expect-last tints 1
+save-obl testlogs/l0_mod_jellyfish.obl.save
+load-obl-save testlogs/l0_mod_jellyfish.obl.save
+await world-loaded
+effects-report
+expect-last sprites 3
+expect-last tints 1
+mod-world-script-report l0_jellyfish/jellyfish.wsc
+expect-last started 1
+set-hour 10.6
+step 100
+mod-world-script-report l0_jellyfish/jellyfish.wsc
+expect-last started 1
+expect-last finished 1
+effects-report
+expect-last count 0
+quit

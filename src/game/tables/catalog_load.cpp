@@ -49,7 +49,8 @@ constexpr Kind kKinds[] = {{"commodity_families", "obl.commodity_family", WorldP
         {"tables", "obl.table", WorldParams::kMaxTables, WorldParams::kMaxTables + WorldParams::kModTables},
         {"scenery", "obl.scenery", WorldParams::kMaxScenery, WorldParams::kMaxScenery + WorldParams::kModScenery},
         {"buildings", "obl.building", WorldParams::kMaxBuildings, WorldParams::kMaxBuildings + WorldParams::kModBuildings},
-        {"guest_needs", "obl.guest_need", tables::kMaxGuestNeeds, 0, true}};
+        {"guest_needs", "obl.guest_need", tables::kMaxGuestNeeds, 0, true},
+        {"disasters", "obl.disaster", tables::kMaxDisasterKinds, 0, true}};
 
 // A refused mod patch: the message names the mod and the record already, so LoadPack reports it as it is.
 struct PatchFailure : std::runtime_error {
@@ -280,6 +281,7 @@ private:
     }
     void Populate();
     void GuestNeeds();
+    void Disasters();
     void Table(tables::TableDef& t, const json& d);
     void Building(tables::BuildingDef& b, const json& d);
     void Footprint(tables::BuildingDef& b, const json& d);
@@ -316,6 +318,7 @@ void Reader::Populate()
     int desireSlots = 0;
     Records("desire_slots", p.m_desireSlots, desireSlots, [&](auto& r, const auto& d) { String(r.m_scriptName, d, "/script_name"); });
     GuestNeeds();
+    Disasters();
     Records("staff", p.m_staff, p.m_numStaff, [&](auto& r, const auto& d) {
         String(r.m_Name, d, "/name");
         String(r.m_Sprite, d, "/sprite");
@@ -420,6 +423,20 @@ void Reader::GuestNeeds()
             if (p.m_guestNeeds[other].m_family == r.m_family)
                 throw std::runtime_error(
                         "guest need " + r.m_key + ": family " + r.m_familyKey + " already serves the need " + p.m_guestNeeds[other].m_key);
+    });
+}
+
+// The disaster kinds mods add (disaster_kinds.h). A key must not hide a built-in kind.
+void Reader::Disasters()
+{
+    int count = 0;
+    Records("disasters", m_params->m_disasters, count, [&](tables::DisasterDef& r, const json& d) {
+        for (const char* builtin : {"Sharks", "WaterContamination", "BeerShortage", "Lightning", "Strike"})
+            if (ascii::EqualsNoCase(r.m_key.c_str(), builtin))
+                throw std::runtime_error("disaster " + r.m_key + ": a built-in kind has that key");
+        String(r.m_name, d, "/name");
+        String(r.m_warning, d, "/warning");
+        Number(r.m_duration, d.at("duration"));
     });
 }
 

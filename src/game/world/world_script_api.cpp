@@ -80,6 +80,11 @@ const NamedRow kModFunctions[] = {
         {kNotifyPlayer, "NotifyPlayer"},
         {kCreateObject, "CreateObject"},
         {kCountGuests, "CountGuests"},
+        {kSelectGuestsInWater, "SelectGuestsInWater"},
+        {kPlayEffect, "PlayEffect"},
+        {kPlayEffectOn, "PlayEffectOn"},
+        {kTintScreen, "TintScreen"},
+        {kFlashScreen, "FlashScreen"},
 };
 
 const NamedRow kModValues[] = {

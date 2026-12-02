@@ -22,6 +22,7 @@ namespace obl::world_script_effects {
 // The guests the effect functions change: all of them, or the ones of one type, or the ones around a tile (SelectGuests, SelectGuestsAround).
 struct GuestSelection {
     bool around = false;
+    bool inWater = false; // only guests on a sea tile (SelectGuestsInWater)
     int x = 0, y = 0; // the tile
     int radius = 0; // tiles
     std::string type; // a guest type key, empty for every type

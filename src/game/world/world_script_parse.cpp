@@ -1,3 +1,4 @@
+#include "game/tables/disaster_kinds.h"
 #include "game/world/world_script_parse.h"
 
 #include "core/ascii_case.h"
@@ -55,13 +56,14 @@ bool IsEventCommandKeyword(std::string_view token)
 class Parser {
 public:
     Parser(WorldScript& script, const char* text, size_t size, const Vocabulary& vocabulary, const Memory& memory, BeerId beer,
-            ParseDetails* details, bool validateModifiers)
+            ParseDetails* details, bool validateModifiers, DisasterId disaster)
         : m_script(script),
           m_before(script),
           m_text(text, size),
           m_vocabulary(vocabulary),
           m_memory(memory),
           m_beer(beer),
+          m_disaster(disaster),
           m_outDetails(details),
           m_validateModifiers(validateModifiers)
     {}
@@ -93,6 +95,7 @@ private:
     const Vocabulary& m_vocabulary;
     const Memory& m_memory;
     BeerId m_beer;
+    DisasterId m_disaster;
     ParseDetails* m_outDetails;
     ParseDetails m_details;
     bool m_validateModifiers = true;
@@ -591,8 +594,14 @@ private:
         constexpr const char* types[] = {"Sharks", "WaterContamination", "BeerShortage", "Lightning", "Strike"};
         std::string type = Read();
         auto it = std::find(std::begin(types), std::end(types), type);
-        if (it == std::end(types)) Fail("unrecognized disaster type: " + type);
-        data->m_kind = static_cast<int>(it - std::begin(types));
+        if (it != std::end(types))
+            data->m_kind = static_cast<int>(it - std::begin(types));
+        else {
+            int mod = m_disaster ? m_disaster(type.c_str()) : -1;
+            if (mod < 0 && !m_validateModifiers) mod = 0; // the start-up check runs before the catalog is loaded
+            if (mod < 0) Fail("unrecognized disaster type: " + type);
+            data->m_kind = tables::kFirstModDisaster + mod;
+        }
         for (std::string token = Read(); token != ";"; token = Read()) {
             if (token == "Day") {
                 data->m_day = Integer();
@@ -1087,10 +1096,10 @@ std::string Compare(const WorldScript& a, const WorldScript& b, ListStats* stats
 } // namespace
 
 void Parse(world_script::WorldScript& script, const char* text, size_t size, const Vocabulary& vocabulary, const Memory& memory,
-        BeerId beerId, ParseDetails* details, bool validateModifiers)
+        BeerId beerId, ParseDetails* details, bool validateModifiers, DisasterId disasterId)
 {
     if (details) *details = {};
-    Parser parser(script, text, size, vocabulary, memory, beerId, details, validateModifiers);
+    Parser parser(script, text, size, vocabulary, memory, beerId, details, validateModifiers, disasterId);
     parser.Load();
 }
 void Destroy(world_script::WorldScript& script, const Memory& memory)

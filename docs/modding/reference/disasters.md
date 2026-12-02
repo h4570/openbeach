@@ -1,0 +1,44 @@
+# Disasters and effects of mods
+
+> **Experimental:** the `obl.disaster` record, mod kinds in `Disaster`, the effect functions, `SelectGuestsInWater`, the object
+> function `PlayEffect` and the saved `world.effects` may change before stabilizing, until a real mod (official or ported) uses them.
+
+## A disaster kind
+A world mod adds a kind with `catalog/disasters/<key>.json` and names it in its `catalog/index.patch.json` (`"add": {"disasters":
+["jellyfish"]}`, [mods.md](mods.md)). At most 32 kinds; a key may not be a built-in kind's.
+```json
+{ "format": "obl.disaster", "version": 1, "key": "jellyfish", "name": "JF_NAME", "warning": "JF_WARNING", "duration": 1 }
+```
+`name` and `warning` are text keys; `duration` is in game hours (above 0, up to 720).
+
+## Scheduling and what happens
+`Disaster jellyfish Day 0 Time 9.5;` schedules it like a built-in one; `Duration` overrides the record's. A mod kind may only be
+scheduled in `STATE_WORLD_STARTUP` (a load rebuilds the schedule from it; anywhere else stops the game). Unlike a built-in kind it may
+be added with an earlier time than lines already in the schedule, so a mod can add to a scenario that has disasters.
+
+When it starts, the message list gets the name and the warning, and the warning also opens in the message box of the built-in beer
+shortage (a pack without a `MessageOKBox` dialog, such as L0, shows only the lines). The engine does nothing else: a world script reacts
+to `OnEvent DisasterStarted jellyfish` and `OnEvent DisasterFinished jellyfish` ([world events](world-scripts.md#world-events)) with the
+[resort effects](world-scripts.md#effects-on-the-resort). `obl.game.resort().disasters` lists a running mod kind by its key.
+
+## Effects in the world
+Mod world scripts call these functions (registers and limits as for the other [resort effects](world-scripts.md#effects-on-the-resort)).
+Durations are game minutes, above 0 and up to 10080; at most 64 effects run at once. A sprite is the name of a sprite of the pack or of
+an active mod.
+
+| Function | Arguments | What it does |
+|---|---|---|
+| `PlayEffect` | Arg1: sprite (text), Arg2: tile column, Arg3: tile row, Arg4: minutes | The sprite's first animation at the tile. |
+| `PlayEffectOn` | Arg1: sprite, Arg2: object id, Arg3: minutes | The same following an object; it ends when the object is gone. |
+| `TintScreen` | Arg1: colour (text, `"RRGGBB"`), Arg2: strength above 0 up to 1, Arg3: minutes | Colours the world under the GUI. |
+| `FlashScreen` | as `TintScreen` | The colour fades out over the time. |
+| `SelectGuestsInWater` | Arg1: guest type key (optional) | Selects the guests on a sea tile for the next effect functions. |
+
+An [object script](object-scripts.md) has `PlayEffect` too: Arg1 sprite, Arg2 minutes, on the caller.
+
+That an effect runs is simulation: it starts and ends on a tick, is saved (`world.effects`) and is part of the world hash while it
+runs. How it is drawn is presentation and changes nothing. A world without effects writes no key and hashes as before.
+
+## Tests
+`tests/l0_mod_jellyfish.txt` (`tests/mods/l0_jellyfish`): the warning lines, swimmers losing happiness, effects in the sea with a
+golden image, a save during the disaster, and its end. `effects-report` gives `count= sprites= tints= flashes=`.

@@ -21,7 +21,8 @@ namespace obl::world_script_parse {
 constexpr int kFirstModFunction = 1000;
 constexpr int kSelectGuests = 1000, kSelectGuestsAround = 1001, kChangeGuestsHappiness = 1002, kChangeGuestsDesire = 1003,
               kBreakBuilding = 1004, kDamageBuildings = 1005, kPayMoney = 1006, kChargeMoney = 1007, kNotifyPlayer = 1008,
-              kCreateObject = 1009, kCountGuests = 1010, kLastModFunction = 1010;
+              kCreateObject = 1009, kCountGuests = 1010, kSelectGuestsInWater = 1011, kPlayEffect = 1012, kPlayEffectOn = 1013,
+              kTintScreen = 1014, kFlashScreen = 1015, kLastModFunction = 1015;
 // The register values (read and written like a variable).
 constexpr int kScriptValueArg1 = 0xf8, kScriptValueArg4 = 0xfb, kScriptValueResult = 0xfc;
 inline bool IsModFunction(int id)

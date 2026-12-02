@@ -1,3 +1,4 @@
+#include "core/ascii_case.h"
 #include "core/char16.h"
 #include "core/pack_path.h"
 #include "game/world/world_script_types.h"
@@ -42,6 +43,13 @@ int BeerId(const char* name)
 {
     return world_params::GetBeerId(game::GetWorldParams(), name);
 }
+int DisasterId(const char* name)
+{
+    const auto& kinds = game::GetWorldParams()->m_disasters;
+    for (size_t i = 0; i < kinds.size(); ++i)
+        if (ascii::EqualsNoCase(kinds[i].m_key.c_str(), name)) return static_cast<int>(i);
+    return -1;
+}
 bool IsFromActiveMod(const std::filesystem::path& resolved)
 {
     const auto norm = resolved.lexically_normal();
@@ -63,7 +71,7 @@ bool TryParse(WorldScript& script, const char* logicalPath, const ws::Memory& me
         auto vocabulary = g_vocabulary;
         for (const auto& beer : game::GetWorldParams()->m_beers) vocabulary.beers.push_back({beer.m_id, beer.m_key});
         AddCatalogModifiers(*game::GetWorldParams(), vocabulary);
-        ws::Parse(script, text.data(), size, vocabulary, memory, &BeerId);
+        ws::Parse(script, text.data(), size, vocabulary, memory, &BeerId, nullptr, true, &DisasterId);
     } catch (const std::exception& failure) {
         error = failure.what();
         return false;
@@ -182,7 +190,9 @@ bool ParseAndValidateModScript(WorldScript& script, const ModWorldScriptFile& fi
     const uint32_t size = static_cast<uint32_t>(text.size());
     text.push_back(static_cast<char>(file_io::kTerminator));
     try {
-        ws::Parse(script, text.data(), size, vocabulary, kMemory, beerId, nullptr, validateModifiers);
+        // The start-up check (validateModifiers false) has no catalog to resolve disaster kinds against.
+        ws::Parse(script, text.data(), size, vocabulary, kMemory, beerId, nullptr, validateModifiers,
+                validateModifiers ? &DisasterId : nullptr);
     } catch (const std::exception& failure) {
         error = "mod \"" + file.modId + "\" (scripts/world/" + file.scriptName + "): " + failure.what();
         return false;

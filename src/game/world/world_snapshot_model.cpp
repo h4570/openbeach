@@ -91,6 +91,20 @@ void EmitWorldFields(WorldSnapshot& s, const world::World& w, uint32_t scriptSta
         s.Class("GuestGroups");
         s.Int("next_group_id", w.m_nextGroupId);
     }
+    if (w.m_worldScriptHost && !w.m_worldScriptHost->Effects().empty()) {
+        // That an effect runs is simulation state (not how it is drawn); only a world with one emits the class.
+        s.Class("WorldEffects");
+        for (const world_effects::Effect& effect : w.m_worldScriptHost->Effects()) {
+            s.Int("kind", static_cast<int32_t>(effect.kind));
+            s.String("sprite", effect.sprite.c_str());
+            s.Int("object", effect.object);
+            s.Floats("position", effect.position, 3);
+            s.Int("color", static_cast<int32_t>(effect.color));
+            s.Float("strength", effect.strength);
+            s.Float("start", static_cast<float>(effect.start));
+            s.Float("end", static_cast<float>(effect.end));
+        }
+    }
     if (w.m_worldScriptHost && w.m_worldScriptHost->ModWorldScriptCount() > 0) {
         s.Class("ModWorldScripts");
         for (size_t i = 0; i < w.m_worldScriptHost->ModWorldScriptCount(); ++i) {

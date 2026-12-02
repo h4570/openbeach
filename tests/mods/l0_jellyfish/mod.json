@@ -1,0 +1,12 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_jellyfish",
+  "title": "L0 jellyfish",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "world",
+  "world_actions": [
+    { "id": "swimmers", "min": 1, "max": 1 }
+  ]
+}

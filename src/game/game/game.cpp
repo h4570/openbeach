@@ -46,6 +46,7 @@
 #include "core/log.h"
 #include "core/frame_profiler.h"
 #include "game/game/progress_file.h"
+#include "game/world/world_effects.h"
 #include "game/world/world_script_host.h"
 #include "game/ui/sound_types.h"
 #include "game/game/game_parameters.h"
@@ -698,6 +699,8 @@ void Render(Game* game)
         ui::renderer::PresentWorld(renderer);
     ui::renderer::RecoverUnavailableSurfaces(renderer);
     game->m_currentState->PostRender();
+    // The screen colours of running effects, under the mods' layers.
+    world_effects::DrawScreen();
     // The mods' world layer: over the world, under the dialogs and the cursor.
     mods::DrawPresentationWorldOverlay();
     if (!g_staleGameplayGui) {

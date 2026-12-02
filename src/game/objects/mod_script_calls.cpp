@@ -19,6 +19,7 @@
 #include "game/tables/world_params_tables.h"
 #include "game/ui/map_view.h"
 #include "game/world/world_create.h"
+#include "game/world/world_effects.h"
 #include "game/world/world_state.h"
 
 #include <algorithm>
@@ -489,6 +490,7 @@ std::string Call(Base& self, int32_t id, Registers& registers)
     case kGroupSize: return GroupSize(self, registers);
     case kGroupMember: return GroupMember(self, registers);
     case kSendToGroup: return SendToGroup(self, registers);
+    case kPlayEffect: return world_effects::StartOnObject(registers.arg[0], self, registers.arg[1], "Arg2");
     default: return "unknown function";
     }
 }

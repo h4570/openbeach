@@ -2,6 +2,7 @@
 #include "game/ui/gui_trivial_slots.h"
 #include "game/game/game_api.h"
 #include "game/ui/input.h"
+#include "game/world/world_effects.h"
 #include "game/world/world_script.h"
 #include "game/world/world_step.h"
 #include "game/events/event_manager.h"
@@ -48,7 +49,11 @@ public:
     }
     void UpdateBuildingTotals() { world::UpdateBuildingTotals(*m_world); }
     void UpdateWeather() { weather::runtime::UpdateSchedule(m_world->m_weather); }
-    void UpdateEvents() { disaster::event_facade::Update(m_world->m_eventManager); }
+    void UpdateEvents()
+    {
+        disaster::event_facade::Update(m_world->m_eventManager);
+        world_effects::Update();
+    }
     void RebuildProviders() { object::commodity_providers::Rebuild(m_world->m_commodityProviders); }
     void UpdateObjects() { world::UpdateObjects(*m_world); }
     void CheckMissingStaffFeedback() { world::CheckMissingStaffFeedback(*m_world); }

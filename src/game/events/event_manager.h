@@ -21,6 +21,8 @@ disaster::Manager* Current();
 void SetCurrent(disaster::Manager* value);
 
 void AddEvent(disaster::Manager* manager, disaster::Event event);
+// The key of a disaster type: a built-in kind's name or a mod kind's catalog key, "" for an unknown number.
+const char* KindKey(int type);
 void Update(disaster::Manager* manager);
 
 } // namespace event_facade
