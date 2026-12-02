@@ -99,6 +99,7 @@ l0_mod_jellyfish.txt @l0
 l0_mod_finance_lines.txt @l0
 l0_mod_arrival_steering.txt @l0
 l0_mod_guest_groups.txt @l0
+l0_mod_guest_groups_leave_hotel.txt @l0
 l0_mod_world_effects_bad_chance.txt @l0
 l0_mod_world_effects_bad_key.txt @l0
 l0_mod_world_effects_bad_radius.txt @l0

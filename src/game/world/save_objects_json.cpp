@@ -144,6 +144,7 @@ void GuestExtras(const object::Guest& guest, ordered_json& out, const JsonContex
         group["leader"] = guest.m_groupLeaderId;
         group["order"] = guest.m_groupOrder;
         group["shared_room"] = guest.m_groupSharedRoom != 0;
+        if (guest.m_groupRoomReleased != 0) group["room_released"] = true;
     }
 }
 
