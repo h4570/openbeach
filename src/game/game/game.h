@@ -105,6 +105,9 @@ struct Game {
     Member<ui::SoftwareCursor> m_cursor; // GetCursor
     Member<ui::Input> m_input; // GetInput
     GameClock m_clock; // GetGameClock
+    // Per-world frame clock reset on LoadGame (and direct WorldTest entry) and ticked with m_clock; feeds World::m_gameStartTime
+    // so new worlds start from zero without moving m_clock backwards for GUI timers.
+    GameClock m_worldClock; // GetWorldClock
     ProfileTimer m_profileTimer; // times WinMain's update and render
     Member<ui::Renderer> m_renderer; // GetRenderer
     Member<void> m_debugFont; // GdiFont

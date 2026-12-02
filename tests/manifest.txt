@@ -102,6 +102,7 @@ l0_mod_loan_gui.txt @l0
 l0_mod_object_params.txt @l0
 l0_mod_custom_staff.txt @l0
 l0_mod_custom_staff_replay.txt @l0
+l0_mod_custom_staff_reload_replay.txt @l0
 l0_mod_crlf.txt @l0
 l0_mod_screen.txt @hidden @l0
 l0_mod_screen_switch.txt @hidden @l0

@@ -1,0 +1,39 @@
+# Save and reload a custom-staff world (after placing SPA_HUT, hiring a second attendant and changing wages/shifts),
+# then play l0_mod_custom_staff.replay in the same process: all checkpoints must match a fresh process.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_custom_staff
+# @timeout 120
+# @expect-log replay ticks=.* commands=10 .* applied=10 rejected=0 ignored=0 mismatches=0
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 2
+await gameplay
+step 50
+place-find building SPA_HUT
+command place-building key=SPA_HUT x=$x y=$y dir=0
+step 3500
+object-find staff CustomStaff
+expect-last count 2
+object-find staff CustomStaff 1
+log spa1 spa1=$id
+command hire-staff profession=spa_attendant
+step 10
+object-find staff CustomStaff
+expect-last count 3
+command set-staff-wage staff=$spa1 wage=42
+step 2
+command set-staff-shift staff=$spa1 start=10 end=18
+step 20
+save-obl testlogs/l0_mod_custom_staff_reload_replay.obl.save
+seed 1
+load-obl-save testlogs/l0_mod_custom_staff_reload_replay.obl.save
+await world-loaded
+object-find staff CustomStaff
+expect-last count 3
+object-report $spa1
+expect-last wage 42
+expect-last start 10
+expect-last end 18
+step 50
+replay replays/l0_mod_custom_staff.replay
+quit
