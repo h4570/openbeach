@@ -650,6 +650,9 @@ bool PresentationMayShip(std::string_view relative, std::string_view patchFormat
     // rule as a recipe's output, which is checked for recipes below).
     if (relative.starts_with("images/screens/") && relative.find('/', 15) == std::string_view::npos && relative.ends_with(".png"))
         return true;
+    // The placement of a wide backdrop (docs/modding/reference/screen-backdrops.md): only the presenter reads it.
+    if (relative.starts_with("images/screens/") && relative.find('/', 15) == std::string_view::npos && relative.ends_with("_wide.json"))
+        return true;
     // Screen pictures and overlay PNGs cannot reach the simulation.
     if (IsRecipePath(relative)) return PresentationRecipeOutputAllowed(recipeText);
     if (relative.find('/') == std::string::npos) {

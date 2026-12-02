@@ -29,6 +29,9 @@ add_library(obl_common STATIC
     mods/script_runtime.h
     ui/palette_modifiers.cpp
     ui/palette_modifiers.h
+    ui/screen_backdrop.cpp
+    ui/screen_backdrop.h
+    ui/screen_backdrop_logic.h
     game/rng.cpp
     ui/gui_widget_virtual.h
     ui/renderer_api.h

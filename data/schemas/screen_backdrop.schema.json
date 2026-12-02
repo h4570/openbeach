@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "obl.screen_backdrop",
+  "title": "Placement of a wide front-end backdrop (images/screens/<key>_wide.json)",
+  "description": "Where the 800x600 frame lies on the wide picture, in the picture's pixels (docs/modding/reference/screen-backdrops.md).",
+  "type": "object",
+  "properties": {
+    "format": { "const": "obl.screen_backdrop" },
+    "version": { "const": 1 },
+    "frame": {
+      "type": "object",
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number", "minimum": 1 },
+        "height": { "type": "number", "minimum": 1 }
+      },
+      "required": ["x", "y", "width", "height"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["format", "version", "frame"],
+  "additionalProperties": false
+}

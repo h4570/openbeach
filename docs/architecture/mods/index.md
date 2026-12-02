@@ -135,7 +135,8 @@ GUI, overlay and game-state calls, each with a do-nothing default), so its unit 
   allows it only a list of files: `mod.json`, `scripts/presentation/`, documents at the top, `overlay/<name>.png` (images only
   the overlay draws), `images/screens/<name>.png` (a screen picture only the UI draws, one level down), `recipes/<name>.json`
   whose `output` is `overlay/<name>.png` or `images/screens/<name>.png` (screen and overlay pictures never reach the
-  simulation), `gui/<name>.patch.json` (a GUI
+  simulation), `images/screens/<name>_wide.json` (the placement of a
+  [wide backdrop](../../modding/reference/screen-backdrops.md)), `gui/<name>.patch.json` (a GUI
   layout patch, or a JSON data patch of a presentation file), and text patches that only add keys
   (feedback messages keep their formatted text in the world hash, so a changed text would reach it). Sprites, sounds and other pack
   files are not on the list, since a frame count or the size of a sound bank can steer the simulation.

@@ -11,6 +11,7 @@
 #include "game/ui/music_player.h"
 #include "game/ui/playlist_services.h"
 #include "game/ui/renderer_api.h"
+#include "game/ui/screen_backdrop.h"
 #include "game/ui/cursor.h"
 #include "game/game/diagnostics.h"
 #include "game/game/game_host.h"
@@ -358,6 +359,7 @@ void DrawFullscreenTga(Game*, const char* path)
     int position[2] = {0, 0};
     int rect[4] = {0, 0, 800, 600};
     ui::renderer::DrawImage(GetRenderer(), position, rect, image, 0, 0, 0);
+    ui::screen_backdrop::NoteFullscreenPicture(path);
     if (image) {
         ui::images::Destruct(image);
         ::operator delete(image);
@@ -705,6 +707,7 @@ void Render(Game* game)
     }
     // The mods' overlay over everything the game drew; nothing in the game reads it back.
     mods::DrawPresentationOverlay();
+    ui::screen_backdrop::NoteRenderedFrame(CurrentStateIndex(*game) == static_cast<int>(GameStateId::WorldTest));
     ui::renderer::Present(renderer);
     // Only this present: the loading bar's presents are not captured.
     if (g_renderPresentObserver) g_renderPresentObserver(renderer);
