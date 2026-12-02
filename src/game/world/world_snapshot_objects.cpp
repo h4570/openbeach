@@ -200,6 +200,7 @@ void EmitGuest(WorldSnapshot& s, const object::Guest& o)
         s.Int("guest.group.leader", o.m_groupLeaderId);
         s.Byte("guest.group.order", o.m_groupOrder);
         s.Bool("guest.group.shared_room", o.m_groupSharedRoom);
+        if (o.m_groupRoomReleased != 0) s.Bool("guest.group.room_released", o.m_groupRoomReleased);
     }
     EmitMoving(s, o);
 }

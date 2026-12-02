@@ -75,7 +75,8 @@ void SyncGroupStayFromLeader(const Guest& leader)
     for (Guest* member : GroupMembers(leader.m_groupId)) {
         if (member == &leader) continue;
         member->m_StayingAt = leader.m_StayingAt;
-        member->m_groupSharedRoom = leader.m_StayingAt != -1 ? 1 : 0;
+        member->m_groupSharedRoom = leader.m_StayingAt != -1 && leader.m_groupRoomReleased == 0 ? 1 : 0;
+        member->m_groupRoomReleased = leader.m_groupRoomReleased;
         member->m_NightsToStay = leader.m_NightsToStay;
         member->m_BedTime = leader.m_BedTime;
         member->m_WakeTime = leader.m_WakeTime;
@@ -100,12 +101,18 @@ bool ReleaseGroupHotelSlot(Guest& guest)
 {
     if (guest.m_StayingAt == -1) return false;
     if (guest.m_groupId <= 0) return true;
-    if (guest.m_groupSharedRoom != 0) return false;
+    if (guest.m_groupRoomReleased != 0) return false;
+    // Mark this member as having left the room before scanning, so LeaveHotel (which keeps m_StayingAt set)
+    // cannot hand ownership back to a member who has already left or release the slot twice.
+    guest.m_groupRoomReleased = 1;
+    if (guest.m_groupSharedRoom != 0) {
+        guest.m_groupSharedRoom = 0;
+        return false;
+    }
     for (Guest* member : GroupMembers(guest.m_groupId)) {
         if (member == &guest) continue;
-        if (member->m_StayingAt == guest.m_StayingAt && member->m_groupSharedRoom != 0) {
+        if (member->m_StayingAt == guest.m_StayingAt && member->m_groupSharedRoom != 0 && member->m_groupRoomReleased == 0) {
             member->m_groupSharedRoom = 0;
-            guest.m_groupSharedRoom = 1;
             return false;
         }
     }
@@ -122,11 +129,11 @@ void OnGuestRemovedFromGroup(Guest& leaving)
     if (survivors.empty()) return;
 
     const int32_t leavingId = static_cast<int32_t>(leaving.m_id);
-    if (leaving.m_StayingAt != -1 && leaving.m_groupSharedRoom == 0) {
+    if (leaving.m_StayingAt != -1 && leaving.m_groupSharedRoom == 0 && leaving.m_groupRoomReleased == 0) {
         for (Guest* member : survivors) {
-            if (member->m_StayingAt == leaving.m_StayingAt && member->m_groupSharedRoom != 0) {
+            if (member->m_StayingAt == leaving.m_StayingAt && member->m_groupSharedRoom != 0 && member->m_groupRoomReleased == 0) {
                 member->m_groupSharedRoom = 0;
-                leaving.m_groupSharedRoom = 1;
+                leaving.m_groupRoomReleased = 1;
                 break;
             }
         }

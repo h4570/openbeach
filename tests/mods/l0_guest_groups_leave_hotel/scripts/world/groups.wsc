@@ -1,0 +1,23 @@
+#obl-script 1 world
+State STATE_WORLD_STARTUP
+	OnEntry
+		ChangeState STATE_RUN;
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End
+
+State STATE_RUN
+	OnEntry
+		Set ArrivalWeightvisitor 0;
+	End
+	OnUpdate
+	End
+	OnEvent ModAction spawn_family
+		BoatEvent Now 3;
+	End
+	OnExit
+	End
+End

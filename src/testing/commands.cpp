@@ -210,8 +210,9 @@ void ReportObject(const std::vector<std::string>& args)
                 guest->m_missedDesireLast, guest->m_souvenirsDecided);
         if (guest->m_groupId > 0) {
             used += std::snprintf(line + used, sizeof(line) - used,
-                    " group-id=%d group-leader=%d group-order=%u group-shared-room=%u following=%u follow-id=%d", guest->m_groupId,
-                    guest->m_groupLeaderId, guest->m_groupOrder, guest->m_groupSharedRoom, guest->m_followObject, guest->m_followId);
+                    " group-id=%d group-leader=%d group-order=%u group-shared-room=%u group-room-released=%u following=%u follow-id=%d",
+                    guest->m_groupId, guest->m_groupLeaderId, guest->m_groupOrder, guest->m_groupSharedRoom, guest->m_groupRoomReleased,
+                    guest->m_followObject, guest->m_followId);
         }
         for (size_t i = 0; def && i < def->m_Needs.size() && i < static_cast<size_t>(tables::kMaxGuestNeeds) && used < 1900; ++i)
             used += std::snprintf(line + used, sizeof(line) - used, " need-%s=%.9g rate-%s=%.9g", def->m_Needs[i].m_key.c_str(),

@@ -1,0 +1,99 @@
+# Guest groups leaving through LeaveHotel (#337, tests/mods/l0_guest_groups_leave_hotel):
+# A family of three (1 parent + 2 kids) claims a single shared room in a 1-capacity hotel, survives save/reload
+# mid-stay, and leaves through LeaveHotel (which keeps StayingAt set, like the stock guest script). All three
+# call LeaveHotel while still alive, and the hotel's guest count drops to 0. A second family checks that a
+# sharer leaving early through LeaveHotel does not free the room while others stay and cannot receive ownership
+# back when the remaining members leave.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_guest_groups_leave_hotel
+# @timeout 300
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 20
+place-find building FAMILY_HOTEL
+command place-building key=FAMILY_HOTEL x=$x y=$y dir=0
+step 10
+object-find building FAMILY_HOTEL
+expect-last count 1
+log hotel hotel=$id
+object-report $hotel
+expect-last state 0
+expect-last guests 0
+# Spawn a family of 3: all three share the single room of FAMILY_HOTEL (guests=1).
+command mod-action mod=l0_guest_groups_leave_hotel action=spawn_family value=1
+step 200
+expect guests 3
+object-find guest parent
+expect-last count 1
+log parent parent=$id
+object-find guest kid
+expect-last count 2
+log kid kid=$id
+object-report $hotel
+expect-last guests 1
+object-report $parent
+expect-last group-id 1
+expect-last group-shared-room 0
+expect-last group-room-released 0
+expect-last staying-at $hotel
+object-report $kid
+expect-last group-id 1
+expect-last group-shared-room 1
+expect-last group-room-released 0
+expect-last staying-at $hotel
+# Save mid-stay and reload: group state persists and replays deterministically.
+save-obl testlogs/l0_mod_guest_groups_leave_hotel.obl.save
+seed 1
+load-obl-save testlogs/l0_mod_guest_groups_leave_hotel.obl.save
+await world-loaded
+object-report $hotel
+expect-last guests 1
+object-report $parent
+expect-last group-id 1
+expect-last group-shared-room 0
+expect-last staying-at $hotel
+# Advance through sleep and departure via LeaveHotel: the hotel room is freed once and guest count returns to 0.
+step 1000
+expect guests 0
+expect guests-departed-total 3
+object-report $hotel
+expect-last guests 0
+world-hash
+# Reload the same save a second time and confirm the world hash matches.
+seed 1
+load-obl-save testlogs/l0_mod_guest_groups_leave_hotel.obl.save
+await world-loaded
+step 1000
+world-hash expect-same
+# Second family: one sharer leaves early via LeaveHotel (keeping StayingAt set) while the other two stay.
+command mod-action mod=l0_guest_groups_leave_hotel action=spawn_family value=1
+step 200
+expect guests 3
+object-find guest parent
+expect-last count 1
+log parent2 parent2=$id
+object-find guest kid
+expect-last count 2
+log kid2 kid2=$id
+object-report $hotel
+expect-last guests 1
+command set-object-param object=$kid2 mod=l0_guest_groups_leave_hotel key=leave_now value=1
+step 10
+# The early-leaving kid called LeaveHotel (StayingAt stays set, room-released=1) while the hotel still has 1 guest.
+object-report $kid2
+expect-last staying-at $hotel
+expect-last group-shared-room 0
+expect-last group-room-released 1
+object-report $hotel
+expect-last guests 1
+object-report $parent2
+expect-last group-shared-room 0
+expect-last group-room-released 0
+# Let the early-leaving kid despawn, then the remaining two stay and leave via LeaveHotel.
+step 1000
+expect guests 0
+object-report $hotel
+expect-last guests 0
+quit

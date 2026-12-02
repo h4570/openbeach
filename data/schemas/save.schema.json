@@ -4656,6 +4656,9 @@
             },
             "shared_room": {
               "type": "boolean"
+            },
+            "room_released": {
+              "type": "boolean"
             }
           },
           "required": [

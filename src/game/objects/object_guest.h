@@ -213,6 +213,7 @@ struct Guest : Person {
     int32_t m_groupLeaderId = -1; // current leader's object id (-1 if solo; equals m_id if this guest is the leader)
     uint8_t m_groupOrder = 0; // 0-based order within the group (0 = first leader)
     uint8_t m_groupSharedRoom = 0; // 1 = shares the leader's hotel room (does not claim its own m_NumGuests slot)
+    uint8_t m_groupRoomReleased = 0; // 1 = already left/released the group's hotel room (keeps LeaveHotel from handing it back)
 };
 
 // Maximum game seconds a guest may stay inside a building's guest_use_script or a guest extend_script takeover before being returned.

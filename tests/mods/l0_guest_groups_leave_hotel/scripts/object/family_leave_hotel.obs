@@ -1,0 +1,149 @@
+#obl-script 1 object
+// Family member script that leaves through LeaveHotel (which keeps StayingAt set, like the stock guest script).
+
+State STATE_NULL
+	OnUpdate
+	End
+	OnEntry
+		Set WalkAnimation "D_WALK_NORMAL";
+		Set StandAnimation "D_STAND_NORMAL";
+		Set WalkSpeed 60;
+		ChangeState STATE_STARTUP;
+	End
+End
+
+State STATE_STARTUP
+	OnUpdate
+	End
+	OnEntry
+		If (WorldStarted)
+			ChangeState STATE_GUEST_ENTERING_WORLD;
+		Else
+			Function SetupStartValues;
+			ChangeState STATE_GUEST_ENTERING_WORLD;
+		End
+	End
+End
+
+State STATE_GUEST_ENTERING_WORLD
+	OnEntry
+		Function FindSomeWhereToStay;
+		Function GroupSize;
+		If (Result > 0)
+			Set Arg1 0;
+			Function GroupMember;
+			If (Result == Me)
+				ChangeState STATE_FAMILY_LEAD;
+			Else
+				ChangeState STATE_FAMILY_FOLLOW;
+			End
+		Else
+			ChangeState STATE_FAMILY_LEAD;
+		End
+	End
+End
+
+State STATE_FAMILY_LEAD
+	OnEntry
+		PlayAnimation WalkAnimation;
+		If (StayingAt != NO_OBJECT)
+			Set Arg1 StayingAt;
+			Function WalkToObject;
+		End
+		Message MT_FAMILY_STEP Me 0 0 Time 8;
+	End
+	Message MT_FAMILY_STEP
+		OnReceipt
+			Set Arg1 MT_FAMILY_SLEEP;
+			Set Arg2 StayingAt;
+			Set Arg3 0;
+			Function SendToGroup;
+			ChangeState STATE_FAMILY_SLEEP;
+		End
+	End
+End
+
+State STATE_FAMILY_FOLLOW
+	OnUpdate
+		Set Arg1 -1;
+		Set Arg2 "l0_guest_groups_leave_hotel";
+		Set Arg3 "leave_now";
+		Function GetObjectParam;
+		If (Result == 1)
+			ChangeState STATE_GUEST_LEAVING_WORLD;
+		Else
+			Function GroupLeader;
+			If (Result == Me)
+				ChangeState STATE_FAMILY_LEAD;
+			End
+		End
+	End
+	OnEntry
+		PlayAnimation WalkAnimation;
+		Function GroupLeader;
+		If (Result == Me)
+			ChangeState STATE_FAMILY_LEAD;
+		Else
+			If (Result != NO_OBJECT)
+				Set Arg1 Result;
+				Set Arg2 48;
+				Function FollowObject;
+			Else
+				ChangeState STATE_FAMILY_LEAD;
+			End
+		End
+	End
+	Message MT_FAMILY_SLEEP
+		OnReceipt
+			ChangeState STATE_FAMILY_SLEEP;
+		End
+	End
+	Message MT_MOVEIMHERE
+		OnReceipt
+			Function GroupLeader;
+			If (Result == Me)
+				ChangeState STATE_FAMILY_LEAD;
+			Else
+				If (Result != NO_OBJECT)
+					Set Arg1 Result;
+					Set Arg2 48;
+					Function FollowObject;
+				End
+			End
+		End
+	End
+End
+
+State STATE_FAMILY_SLEEP
+	OnEntry
+		PlayAnimation WalkAnimation;
+		If (StayingAt != NO_OBJECT)
+			Set Arg1 StayingAt;
+			Function WalkToObject;
+		End
+		Function GroupLeader;
+		If (Result == Me)
+			Message MT_FAMILY_STEP Me 0 0 Time 6;
+		End
+	End
+	Message MT_FAMILY_STEP
+		OnReceipt
+			ChangeState STATE_GUEST_LEAVING_WORLD;
+		End
+	End
+End
+
+State STATE_GUEST_LEAVING_WORLD
+	OnEntry
+		Function ClearMyDelayedMsgs;
+		If (StayingAt != NO_OBJECT)
+			Function LeaveHotel;
+		End
+		Message MT_FAMILY_STEP Me 0 0 Time 2;
+	End
+	Message MT_FAMILY_STEP
+		OnReceipt
+			Message MT_KILLOBJECT -2 Me 0;
+		End
+	End
+End

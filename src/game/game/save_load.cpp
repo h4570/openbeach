@@ -261,6 +261,8 @@ void ApplyDroppedFields(const DroppedFields& fields)
             Put(*group, "order", guest->m_groupOrder);
             if (const auto shared = group->find("shared_room"); shared != group->end() && shared->is_boolean())
                 guest->m_groupSharedRoom = shared->get<bool>() ? 1 : 0;
+            if (const auto released = group->find("room_released"); released != group->end() && released->is_boolean())
+                guest->m_groupRoomReleased = released->get<bool>() ? 1 : 0;
         }
     }
     for (const auto& [id, section] : fields.staff) {

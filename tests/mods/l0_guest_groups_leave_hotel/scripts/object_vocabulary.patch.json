@@ -1,0 +1,13 @@
+{
+  "format": "obl.object_script_vocabulary_patch",
+  "version": 1,
+  "states": [
+    "STATE_FAMILY_LEAD",
+    "STATE_FAMILY_FOLLOW",
+    "STATE_FAMILY_SLEEP"
+  ],
+  "messages": [
+    "MT_FAMILY_SLEEP",
+    "MT_FAMILY_STEP"
+  ]
+}

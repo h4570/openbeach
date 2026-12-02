@@ -129,6 +129,7 @@ void ClaimRoomForOne(Guest& guest)
 {
     guest.m_StayingAt = -1;
     guest.m_groupSharedRoom = 0;
+    guest.m_groupRoomReleased = 0;
     if (guest.m_NightsToStay != 0) {
         object::Manager* manager = GetObjectManager();
         const auto hotels = om::FindBuildingsByAccommodation(*manager, AccommodationKind::Hotel);
