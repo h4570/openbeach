@@ -8,7 +8,9 @@
 #include "game/ui/renderer_types.h"
 
 #include <cstring>
+#include <optional>
 #include <unordered_map>
+#include <utility>
 
 namespace obl::gui_patch_runtime {
 namespace {
@@ -24,6 +26,19 @@ struct BoundControl {
 
 std::unordered_map<std::string, BoundControl> g_controlsById;
 std::unordered_map<const ui::GuiWidget*, std::string> g_controlNames;
+
+// What scripts did to MainItem's controls since the last full load: ReloadBar builds those widgets anew.
+struct BarControlState {
+    std::optional<bool> visible;
+    std::optional<std::pair<int, int>> position;
+};
+
+std::unordered_map<std::string, BarControlState> g_barStates;
+
+bool OnBar(const BoundControl& control)
+{
+    return control.containerName == "MainItem" || control.containerName == "MainItem640";
+}
 
 ui::GuiWidget* ChildAt(ui::GuiContainerChildNode* sentinel, size_t index)
 {
@@ -98,15 +113,44 @@ void ClearBindings()
 {
     g_controlsById.clear();
     g_controlNames.clear();
+    g_barStates.clear();
 }
 
-void BindLayout(ui::GuiManager* manager, std::span<const gui_patch::ControlBinding> bindings)
+void EraseWidgetNames(ui::GuiWidget& widget)
 {
-    ClearBindings();
+    g_controlNames.erase(&widget);
+    using ui::GuiType;
+    switch (static_cast<GuiType>(widget.m_type)) {
+    case GuiType::MainItem:
+        if (auto* head = static_cast<ui::GuiMainItemData&>(widget).m_children)
+            for (auto* node = head->m_next; node != head; node = node->m_next)
+                if (node->m_widget) EraseWidgetNames(*node->m_widget);
+        break;
+    case GuiType::TabWindow:
+        for (auto* node = static_cast<ui::GuiTabWindowData&>(widget).m_tabs; node; node = node->m_next)
+            if (node->m_widget) EraseWidgetNames(*node->m_widget);
+        break;
+    case GuiType::Tab:
+        if (auto* head = static_cast<ui::GuiTabData&>(widget).m_children)
+            for (auto* node = head->m_next; node != head; node = node->m_next)
+                if (node->m_widget) EraseWidgetNames(*node->m_widget);
+        break;
+    case GuiType::RadioGroup:
+        if (auto* head = static_cast<ui::GuiRadioGroupData&>(widget).m_children)
+            for (auto* node = head->m_next; node != head; node = node->m_next)
+                if (node->m_widget) EraseWidgetNames(*node->m_widget);
+        break;
+    default: break;
+    }
+}
+
+void BindEntries(ui::GuiManager* manager, std::span<const gui_patch::ControlBinding> bindings, bool mainItemOnly)
+{
     if (!manager || bindings.empty()) return;
     for (const auto& b : bindings) {
         ui::GuiWidget* widget = nullptr;
         const bool hud = b.containerName == "MainItem" || b.containerName == "MainItem640";
+        if (mainItemOnly && !hud) continue;
         if (hud) {
             if (manager->m_mainItem) {
                 auto* mainItem = static_cast<ui::GuiMainItemData*>(manager->m_mainItem);
@@ -128,6 +172,32 @@ void BindLayout(ui::GuiManager* manager, std::span<const gui_patch::ControlBindi
     }
 }
 
+void ClearMainItemBindings(ui::GuiManager* manager)
+{
+    for (auto it = g_controlsById.begin(); it != g_controlsById.end();) {
+        if (OnBar(it->second))
+            it = g_controlsById.erase(it);
+        else
+            ++it;
+    }
+    if (manager && manager->m_mainItem) EraseWidgetNames(*manager->m_mainItem);
+}
+
+void BindMainItem(ui::GuiManager* manager, std::span<const gui_patch::ControlBinding> bindings)
+{
+    BindEntries(manager, bindings, true);
+    for (const auto& [id, state] : g_barStates) {
+        if (state.position) MoveControl(manager, id, state.position->first, state.position->second);
+        if (state.visible) SetControlVisible(manager, id, *state.visible);
+    }
+}
+
+void BindLayout(ui::GuiManager* manager, std::span<const gui_patch::ControlBinding> bindings)
+{
+    ClearBindings();
+    BindEntries(manager, bindings, false);
+}
+
 std::string_view ControlName(const ui::GuiWidget& widget)
 {
     const auto it = g_controlNames.find(&widget);
@@ -147,8 +217,9 @@ bool SetControlVisible(ui::GuiManager* manager, std::string_view id, bool visibl
     ui::GuiWidget* widget = it->second.widget;
     widget->m_modHidden = visible ? 0 : 1;
     widget->SetVisible(visible ? 1 : 0);
+    if (OnBar(it->second)) g_barStates[it->first].visible = visible;
     if (manager) {
-        if (it->second.containerName == "MainItem" || it->second.containerName == "MainItem640") {
+        if (OnBar(it->second)) {
             if (manager->m_mainItem) manager->m_mainItem->Invalidate();
         } else {
             manager->InvalidateDialog(it->second.containerName.c_str(), 1);
@@ -170,8 +241,9 @@ bool MoveControl(ui::GuiManager* manager, std::string_view id, int x, int y)
     widget->m_baseY0 += dy;
     widget->m_baseY1 += dy;
     widget->Invalidate();
+    if (OnBar(it->second)) g_barStates[it->first].position = std::pair{x, y};
     if (manager) {
-        if (it->second.containerName == "MainItem" || it->second.containerName == "MainItem640") {
+        if (OnBar(it->second)) {
             if (manager->m_mainItem) manager->m_mainItem->Invalidate();
         } else {
             manager->InvalidateDialog(it->second.containerName.c_str(), 1);

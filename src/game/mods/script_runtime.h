@@ -83,6 +83,7 @@ struct GuiRequest {
         CancelTool,
         SetBarOffset, // x, y: the offset of the bottom bar from its layout position
         SetBarVisible, // x: 0 hides the bottom bar
+        SetBarWidth, // x: anchor width for the bottom bar (0 restores the screen width)
     };
     Op op = Op::ShowControl;
     std::string name; // the control id, the dialog name, or the building/scenery key of Place

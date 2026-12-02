@@ -462,14 +462,21 @@ public:
         using Op = GuiRequest::Op;
         switch (request.op) {
         case Op::SetBarOffset:
-        case Op::SetBarVisible: {
+        case Op::SetBarVisible:
+        case Op::SetBarWidth: {
             bar_layout::State& bar = bar_layout::Current();
+            const int screenW = manager->m_renderer ? manager->m_renderer->m_width : 0;
+            const int before = screenW > 0 ? bar_layout::LayoutWidth(screenW) : bar.width;
             if (request.op == Op::SetBarOffset) {
                 bar.dx = request.x;
                 bar.dy = request.y;
-            } else
+            } else if (request.op == Op::SetBarVisible)
                 bar.hidden = !request.x;
+            else
+                bar.width = request.x;
             bar.owner = request.mod;
+            const int after = screenW > 0 ? bar_layout::LayoutWidth(screenW) : bar.width;
+            if (request.op == Op::SetBarWidth && before != after) manager->ReloadBar();
             return true;
         }
         case Op::ShowControl: return gui::SetControlVisible(manager, request.name, true);
@@ -645,7 +652,12 @@ void SyncAreas()
     // A mod that stopped gives the bottom bar back.
     if (const std::string& owner = bar_layout::Current().owner; !owner.empty()) {
         const auto running = g_runtime ? g_runtime->RunningMods() : std::vector<std::string>{};
-        if (std::find(running.begin(), running.end(), owner) == running.end()) bar_layout::Reset();
+        if (std::find(running.begin(), running.end(), owner) == running.end()) {
+            const bool hadWidth = bar_layout::Current().width != 0;
+            bar_layout::Reset();
+            if (hadWidth)
+                if (auto* manager = game::GetGuiManager()) manager->ReloadBar();
+        }
     }
     // A mod that stopped frees its keys.
     if (g_runtime && g_runtime->RunningMods().size() != g_keyRunning) RebuildKeys(false);
@@ -890,7 +902,10 @@ void StopPresentationScripts()
     g_runtime.reset();
     SetTouchHandler(nullptr);
     gui_patch_runtime::SetModActionHandler(nullptr);
+    const bool hadWidth = bar_layout::Current().width != 0;
     bar_layout::Reset();
+    if (hadWidth)
+        if (auto* manager = game::GetGuiManager()) manager->ReloadBar();
     SyncAreas();
     g_events.Reset();
     g_synthetic.clear();

@@ -1,0 +1,24 @@
+{
+  "format": "obl.gui_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "add_control",
+      "dialog": "MainItem",
+      "id": "mod_right_btn",
+      "control": "Button(BR108, 32, 8, 8, l0_play_button, L0_PLAY_SHOWGOAL, ShowGoal, None, L0_PLAY_SHOWGOAL)"
+    },
+    {
+      "op": "add_control",
+      "dialog": "MainItem",
+      "id": "mod_hide_btn",
+      "control": "Button(B330, 80, 430, 56, l0_play_button, L0_PLAY_SHOWGOAL, ShowGoal, None, L0_PLAY_SHOWGOAL)"
+    },
+    {
+      "op": "add_control",
+      "dialog": "MainItem",
+      "id": "mod_move_btn",
+      "control": "Button(B440, 80, 540, 56, l0_play_button, L0_PLAY_SHOWGOAL, ShowGoal, None, L0_PLAY_SHOWGOAL)"
+    }
+  ]
+}

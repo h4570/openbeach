@@ -11,4 +11,6 @@
 namespace obl::gui {
 // The GUI manager calls the parser directly.
 void GuiScriptParse(ui::GuiScript& script, const char* text, uint32_t size);
+// Parses only Define and MainItem/MainItem640 blocks, leaving fonts and dialogs untouched.
+void GuiScriptParseMainItem(ui::GuiScript& script, const char* text, uint32_t size);
 } // namespace obl::gui

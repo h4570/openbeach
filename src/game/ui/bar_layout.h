@@ -4,13 +4,15 @@
 #include <optional>
 #include <string>
 
-// Where a presentation mod put the bottom bar (obl.gui.set_bar_offset and set_bar_visible). The bar's widgets keep their layout
-// positions: the picture is moved when it is drawn, and the pointer is moved back before the bar reads it. With nothing set,
-// every function here leaves the game as it is. Presentation only; the simulation never reads it.
+// Where a presentation mod put the bottom bar (obl.gui.set_bar_offset, set_bar_visible and set_bar_width). The bar's widgets
+// keep their layout positions when only offset is set: the picture is moved when it is drawn, and the pointer is moved back
+// before the bar reads it. When width is set, MainItem's anchors are resolved for that width (clamped to the screen width).
+// With nothing set, every function here leaves the game as it is. Presentation only; the simulation never reads it.
 namespace obl::bar_layout {
 
 struct State {
     int dx = 0, dy = 0;
+    int width = 0; // 0: screen width; > 0: anchor width for MainItem (clamped to screen width)
     bool hidden = false;
     std::string owner; // the mod that set it last; the bar returns when that mod stops
 };
@@ -29,7 +31,21 @@ inline void Reset()
 inline bool Overridden()
 {
     const State& state = Current();
-    return state.dx || state.dy || state.hidden;
+    return state.dx || state.dy || state.hidden || state.width > 0;
+}
+
+// The width MainItem's anchors resolve against: the requested width (never wider than the screen) or the screen width.
+inline int LayoutWidth(int screenWidth)
+{
+    const int w = Current().width;
+    return w > 0 ? std::min(w, screenWidth) : screenWidth;
+}
+
+// How far a message balloon follows the ticker strip when a new width moves it: a scrolling one keeps its distance to the
+// edge it entered from, a resting one stays at the left edge.
+inline int BalloonShift(int oldLeft, int oldRight, int newLeft, int newRight, bool scrolling)
+{
+    return scrolling ? newRight - oldRight : newLeft - oldLeft;
 }
 
 // A point no widget of the bar contains.

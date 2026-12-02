@@ -189,6 +189,7 @@ struct GuiManager {
     void OpenVideoOptions();
     void DrawSurfaces();
     void LoadScript(const char* path);
+    void ReloadBar();
     void Update(float dt);
     GuiManager* Construct();
     void Destruct();

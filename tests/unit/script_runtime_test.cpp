@@ -745,6 +745,9 @@ OBL_TEST_CASE("script_runtime.input_camera_gui_and_overlay_calls_reach_the_host"
           obl.gui.cancel()
           obl.gui.set_bar_offset(240.5, -3)
           obl.gui.set_bar_visible(false)
+          obl.gui.set_bar_width(800.9)
+          obl.gui.set_bar_width(nil)
+          print("negwidth " .. tostring(pcall(obl.gui.set_bar_width, -1)))
           print("bar " .. tostring(obl.gui.bar_bounds()))
         end
         function on_frame(dt)
@@ -781,7 +784,7 @@ OBL_TEST_CASE("script_runtime.input_camera_gui_and_overlay_calls_reach_the_host"
     OBL_CHECK(host.Logged("mod calls: pointer touch"));
     OBL_CHECK(host.Logged("mod calls: camera nil")); // outside a world
     OBL_CHECK(host.Logged("mod calls: missing false"));
-    OBL_REQUIRE(host.gui.size() == 8);
+    OBL_REQUIRE(host.gui.size() == 10);
     using Op = mods::GuiRequest::Op;
     OBL_CHECK(host.gui[0].op == Op::OpenDialog && host.gui[0].name == "BuildPanel");
     OBL_CHECK(host.gui[1].op == Op::MoveControl && host.gui[1].x == 3 && host.gui[1].y == 4);
@@ -790,6 +793,9 @@ OBL_TEST_CASE("script_runtime.input_camera_gui_and_overlay_calls_reach_the_host"
     OBL_CHECK(host.gui[5].op == Op::CancelTool);
     OBL_CHECK(host.gui[6].op == Op::SetBarOffset && host.gui[6].x == 240 && host.gui[6].y == -3 && host.gui[6].mod == "calls");
     OBL_CHECK(host.gui[7].op == Op::SetBarVisible && host.gui[7].x == 0 && host.gui[7].mod == "calls");
+    OBL_CHECK(host.gui[8].op == Op::SetBarWidth && host.gui[8].x == 800 && host.gui[8].mod == "calls");
+    OBL_CHECK(host.gui[9].op == Op::SetBarWidth && host.gui[9].x == 0 && host.gui[9].mod == "calls");
+    OBL_CHECK(host.Logged("mod calls: negwidth false"));
     OBL_CHECK(host.Logged("mod calls: bar nil"));
 
     host.camera = mods::CameraView{30, 40, 1};
