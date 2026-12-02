@@ -6,6 +6,7 @@
 #include "gui_layouts_runtime.h"
 
 #include "game/game/diagnostics.h"
+#include "game/ui/bar_layout.h"
 #include "game/ui/gui_layouts.h"
 #include "game/ui/gui_patch.h"
 #include "game/ui/extra_scenarios_screen.h"
@@ -108,7 +109,8 @@ std::string ReadPatchedScript(const char* file, int screenWidth, int screenHeigh
     obl::gui_patch::ApplyResult result;
     std::string error;
     const auto& mods = obl::pack_path::ActiveMods();
-    if (!obl::gui_patch::ApplyPackPatches(g_pack, layout, base, mods, screenWidth, screenHeight, result, error, own)) {
+    const int barWidth = obl::bar_layout::Current().width;
+    if (!obl::gui_patch::ApplyPackPatches(g_pack, layout, base, mods, screenWidth, screenHeight, result, error, own, nullptr, barWidth)) {
         if (own.empty()) Require(error);
         // A pack whose menu the own layer does not fit (no MainMenu dialog, a dialog of the same name) still starts, without the
         // mods screen; a mod's own error stops the game as before.
@@ -117,7 +119,8 @@ std::string ReadPatchedScript(const char* file, int screenWidth, int screenHeigh
             obl::gui_patch::ReadControlNames(base, bindings);
             return base;
         }
-        if (!obl::gui_patch::ApplyPackPatches(g_pack, layout, base, mods, screenWidth, screenHeight, result, error)) Require(error);
+        if (!obl::gui_patch::ApplyPackPatches(g_pack, layout, base, mods, screenWidth, screenHeight, result, error, {}, nullptr, barWidth))
+            Require(error);
     }
     bindings = std::move(result.bindings);
     return result.scriptText;

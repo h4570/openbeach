@@ -665,6 +665,19 @@ int ApiGuiSetBarVisible(lua_State* L)
     return RunGui(L, request);
 }
 
+int ApiGuiSetBarWidth(lua_State* L)
+{
+    GuiRequest request;
+    request.op = GuiRequest::Op::SetBarWidth;
+    if (!lua_isnoneornil(L, 1)) {
+        const int width = CheckCoordinate(L, 1);
+        if (width < 0) return luaL_argerror(L, 1, "a width must not be negative");
+        request.x = width;
+    }
+    request.mod = Of(L).id;
+    return RunGui(L, request);
+}
+
 int ApiGuiBarBounds(lua_State* L)
 {
     if (const auto bar = Of(L).host->BarBounds()) {
@@ -1172,7 +1185,8 @@ void RegisterApi(lua_State* L)
             {{"show", ApiGuiShow}, {"hide", ApiGuiHide}, {"move", ApiGuiMove}, {"open", ApiGuiOpen}, {"close", ApiGuiClose},
                     {"move_dialog", ApiGuiMoveDialog}, {"select", ApiGuiSelect}, {"place", ApiGuiPlace}, {"cancel", ApiGuiCancel},
                     {"placement", ApiGuiPlacement}, {"nearest_control", ApiGuiNearestControl}, {"front_dialog", ApiGuiFrontDialog},
-                    {"set_bar_offset", ApiGuiSetBarOffset}, {"set_bar_visible", ApiGuiSetBarVisible}, {"bar_bounds", ApiGuiBarBounds}});
+                    {"set_bar_offset", ApiGuiSetBarOffset}, {"set_bar_visible", ApiGuiSetBarVisible}, {"set_bar_width", ApiGuiSetBarWidth},
+                    {"bar_bounds", ApiGuiBarBounds}});
     SetTable(L, "overlay",
             {{"rect", ApiOverlayRect}, {"frame", ApiOverlayFrame}, {"text", ApiOverlayText}, {"measure", ApiOverlayMeasure},
                     {"image", ApiOverlayImage}, {"view", ApiOverlayView}, {"tile", ApiOverlayTile}, {"layer", ApiOverlayLayer}});

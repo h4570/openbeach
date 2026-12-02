@@ -102,9 +102,29 @@ void ParseClose(GuiScript& s)
     ++s.m_cursor;
 }
 
+void SkipParen(GuiScript& s, uint32_t size)
+{
+    while (s.m_cursor < size && s.m_text[s.m_cursor] != ')') ++s.m_cursor;
+    if (s.m_cursor < size) ++s.m_cursor;
+}
+
+void SkipBlock(GuiScript& s, uint32_t size)
+{
+    while (s.m_cursor < size && s.m_text[s.m_cursor] != '{') ++s.m_cursor;
+    if (s.m_cursor >= size) return;
+    ++s.m_cursor;
+    int depth = 1;
+    while (s.m_cursor < size && depth > 0) {
+        const char c = s.m_text[s.m_cursor];
+        if (c == '{') ++depth;
+        if (c == '}') --depth;
+        ++s.m_cursor;
+    }
+}
+
 // Any other word: a command of the table, else the use of a Define template (which goes under the current parent as it stands).
 // Returns what ParseCommand returned (true: StartDebug).
-bool ParseWord(GuiScript& s)
+bool ParseWord(GuiScript& s, uint32_t size, bool mainItemOnly)
 {
     const char* text = s.m_text;
     char name[kNameChars + 1];
@@ -116,6 +136,16 @@ bool ParseWord(GuiScript& s)
         ++s.m_cursor;
     } while (text[s.m_cursor] != ' ');
     name[length] = 0;
+    if (mainItemOnly && !s.m_parent) {
+        if (std::strcmp(name, "DialogItem") == 0) {
+            SkipBlock(s, size);
+            return false;
+        }
+        if (std::strcmp(name, "Font") == 0) {
+            SkipParen(s, size);
+            return false;
+        }
+    }
     for (uint32_t id = 0; id < kCommandNames.size(); ++id) {
         if (std::strcmp(name, kCommandNames[id]) == 0) return gui_script_leaves::ParseCommand(&s, static_cast<int32_t>(id));
     }
@@ -135,7 +165,7 @@ bool ParseWord(GuiScript& s)
     return false;
 }
 
-void Parse(GuiScript& s, const char* text, uint32_t size)
+void Parse(GuiScript& s, const char* text, uint32_t size, bool mainItemOnly)
 {
     s.m_parent = s.m_tab = s.m_column = nullptr;
     s.m_parentStack = nullptr;
@@ -162,7 +192,7 @@ void Parse(GuiScript& s, const char* text, uint32_t size)
                 } else if (c == '(') {
                     ++s.m_cursor;
                 } else {
-                    finished = ParseWord(s);
+                    finished = ParseWord(s, size, mainItemOnly);
                 }
             }
         } while (s.m_cursor < size);
@@ -176,7 +206,13 @@ void Parse(GuiScript& s, const char* text, uint32_t size)
 void GuiScriptParse(GuiScript& script, const char* text, uint32_t size)
 {
     g_counter.Count();
-    Parse(script, text, size);
+    Parse(script, text, size, false);
+}
+
+void GuiScriptParseMainItem(GuiScript& script, const char* text, uint32_t size)
+{
+    g_counter.Count();
+    Parse(script, text, size, true);
 }
 
 } // namespace obl::gui

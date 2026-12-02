@@ -1166,7 +1166,7 @@ bool ApplySinglePatch(
     return true;
 }
 
-void ResolveSlotsAndAnchors(Document& doc, int32_t screenWidth, int32_t screenHeight)
+void ResolveSlotsAndAnchors(Document& doc, int32_t screenWidth, int32_t screenHeight, int32_t barWidth)
 {
     for (auto& c : doc.containers) {
         if (c.kind == ContainerNode::Kind::Define) continue;
@@ -1199,7 +1199,9 @@ void ResolveSlotsAndAnchors(Document& doc, int32_t screenWidth, int32_t screenHe
         int32_t refH = kReferenceHeight;
         int32_t targetW = screenWidth;
         int32_t targetH = screenHeight;
-        if (c.kind == ContainerNode::Kind::Dialog) {
+        if (c.kind == ContainerNode::Kind::MainItem || c.kind == ContainerNode::Kind::MainItem640) {
+            if (barWidth > 0) targetW = std::min(barWidth, screenWidth);
+        } else if (c.kind == ContainerNode::Kind::Dialog) {
             const int32_t baseW = c.bounds.rect.x1 - c.bounds.rect.x0;
             const int32_t baseH = c.bounds.rect.y1 - c.bounds.rect.y0;
             if (c.anchor != Anchor::None) {
@@ -1630,7 +1632,7 @@ void ReadControlNames(std::string_view scriptText, std::vector<ControlBinding>& 
 }
 
 bool ApplyPatches(std::string_view baseScriptText, std::span<const PatchSource> patches, std::span<const std::string> activeMods,
-        int32_t screenWidth, int32_t screenHeight, ApplyResult& out, std::string& error, std::vector<std::string>* errors)
+        int32_t screenWidth, int32_t screenHeight, ApplyResult& out, std::string& error, std::vector<std::string>* errors, int32_t barWidth)
 {
     error.clear();
     out = {};
@@ -1660,7 +1662,7 @@ bool ApplyPatches(std::string_view baseScriptText, std::span<const PatchSource> 
             errors->push_back(error);
         }
     }
-    ResolveSlotsAndAnchors(doc, screenWidth, screenHeight);
+    ResolveSlotsAndAnchors(doc, screenWidth, screenHeight, barWidth);
     EmitDocument(doc, out);
     return true;
 }
@@ -1680,7 +1682,7 @@ std::vector<std::filesystem::path> FindPatchFiles(const std::filesystem::path& p
 
 bool ApplyPackPatches(const std::filesystem::path& pack, std::string_view layout, std::string_view baseScriptText,
         std::span<const std::string> activeMods, int32_t screenWidth, int32_t screenHeight, ApplyResult& out, std::string& error,
-        std::span<const PatchSource> leading, std::vector<std::string>* errors)
+        std::span<const PatchSource> leading, std::vector<std::string>* errors, int32_t barWidth)
 {
     error.clear();
     out = {};
@@ -1703,7 +1705,7 @@ bool ApplyPackPatches(const std::filesystem::path& pack, std::string_view layout
         src.jsonText.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
         sources.push_back(std::move(src));
     }
-    return ApplyPatches(baseScriptText, sources, activeMods, screenWidth, screenHeight, out, error, errors);
+    return ApplyPatches(baseScriptText, sources, activeMods, screenWidth, screenHeight, out, error, errors, barWidth);
 }
 
 } // namespace obl::gui_patch

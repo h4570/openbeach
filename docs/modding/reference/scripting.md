@@ -182,6 +182,7 @@ GUI state that is not a game command: nothing here reaches the simulation or a r
 | `obl.gui.front_dialog()` | reads the front visible dialog, or `nil` when none is open. Returns `{name, x, y, w, h}`. **Experimental** |
 | `obl.gui.set_bar_offset(dx, dy)` | draws the [bottom bar](#bottom-bar) `(dx, dy)` pixels from its layout position; `(0, 0)` puts it back. **Experimental** |
 | `obl.gui.set_bar_visible(visible)` | `false` hides the bottom bar, `true` shows it. **Experimental** |
+| `obl.gui.set_bar_width(width)` | lays out the [bottom bar](#bottom-bar)'s anchors as if the screen were `width` pixels wide (clamped to the screen width); `0` or `nil` restores the screen width. **Experimental** |
 | `obl.gui.bar_bounds()` | reads the bottom bar, or `nil` when the game shows none (outside a world, in the camera view). Returns `{name, x, y, w, h, visible}`. **Experimental** |
 
 Both queries are read-only and use the game pixel coordinates of `obl.input.click`. The control query measures
@@ -191,24 +192,29 @@ individual clicks. A control's `name` is its layout ID when available, with the 
 otherwise. The dialog query includes the current position of a moving dialog.
 
 #### Bottom bar
-**Experimental.** The three bar calls move or hide the in-game bottom panel (`MainItem`, or `MainItem640` at 640 pixels of
+**Experimental.** The four bar calls lay out, move or hide the in-game bottom panel (`MainItem`, or `MainItem640` at 640 pixels of
 width) with its controls and the message ticker. The radar, the progress panel and dialogs stay where they are.
 
-- `bar_bounds()` is the rectangle around the bar's shown controls: its natural size, usually narrower than a widescreen. Its
-  position includes the offset, also while the bar is hidden; `visible` is what `set_bar_visible` set.
-- Input follows the picture: a moved bar takes clicks where it is drawn. Where it is not, and everywhere while it is hidden or
-  off the screen, clicks reach the map. `nearest_control` agrees.
-- While the bar has an offset or is hidden, the map is drawn down to the bottom of the screen and the camera stops at the map's
-  edge as if there were no bar.
-- The game gets the bar back when the mod that last set it stops. The settings outlast a GUI reload and a resolution change,
-  so a mod that centres the bar computes the offset again when `obl.screen.size()` changes.
+- `set_bar_width(width)` re-runs the bar's layout anchors (and GUI patch anchors inside `MainItem` / `MainItem640`) for that
+  width instead of the full screen width, so right-anchored controls pull in and stretched fillers shrink. Passing `0` or `nil`
+  returns to the screen width. The bar's controls are built anew: what scripts hid, showed or moved there stays so (`move`
+  keeps the position it was given), and the current ticker message stays.
+- `bar_bounds()` is the rectangle around the bar's shown controls after any width layout. Its position includes the offset, also
+  while the bar is hidden; `visible` is what `set_bar_visible` set.
+- Input follows the picture: a moved or narrowed bar takes clicks where it is drawn. Where it is not, and everywhere while it is
+  hidden or off the screen, clicks reach the map. `nearest_control` agrees.
+- While the bar has a width override, an offset or is hidden, the map is drawn down to the bottom of the screen and the camera
+  stops at the map's edge as if there were no bar.
+- The game gets the bar back (width, offset and visibility) when the mod that last set it stops. The settings outlast a GUI
+  reload and a resolution change, so a mod that centres the bar computes the offset again when `obl.screen.size()` changes.
 
 ```lua
 function on_frame()
   local bar = obl.gui.bar_bounds()
   if not bar then return end
   local width = obl.screen.size()
-  -- The bar starts at the left edge of the layout and bar.w is its natural width.
+  obl.gui.set_bar_width(800)
+  bar = obl.gui.bar_bounds()
   obl.gui.set_bar_offset(math.max(0, (width - bar.w) // 2), 0)
 end
 ```

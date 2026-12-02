@@ -499,3 +499,35 @@ OBL_TEST_CASE("gui_patch.own_layer_adds_mods_button_and_screen_under_mods")
     OBL_REQUIRE(gp::ApplyPatches(kSampleMenu, both, active, 800, 600, out, error));
     OBL_CHECK(Contains(out.scriptText, "OwnButton(10, 20, 250, 58, OBL_MENU_MODS, ModsScreen)"));
 }
+
+OBL_TEST_CASE("gui_patch.bar_width_resolves_main_item_anchors_without_moving_dialogs")
+{
+    constexpr const char* kHudScript = "MainItem {\n"
+                                       "\tImage(B0, 88, 800, 0, l0_play_bar, None)\n"
+                                       "}\n"
+                                       "DialogItem HudDialog(0, 0, 400, 300, l0_play_panel, 0, 0) {\n"
+                                       "\tButton(10, 10, 110, 34, l0_play_button, L0_PLAY_SHOWGOAL, ShowGoal, None, L0_PLAY_SHOWGOAL)\n"
+                                       "}\n";
+    const std::vector<gp::PatchSource> patches = {{
+            "bar_mod",
+            "in_game.patch.json",
+            R"json({"format":"obl.gui_patch","version":1,"ops":[
+                {"op":"add_control","dialog":"MainItem","id":"bar_right","anchor":"bottom_right",
+                 "control":"Button(692, 568, 792, 592, l0_play_button, L0_PLAY_SHOWGOAL, ShowGoal, None, L0_PLAY_SHOWGOAL)"},
+                {"op":"set_anchor","dialog":"HudDialog","anchor":"bottom_right"}
+            ]})json",
+    }};
+    const std::vector<std::string> active = {"bar_mod"};
+    gp::ApplyResult wideOut, barOut;
+    std::string error;
+
+    // Without barWidth, MainItem anchors resolve against 1280x720.
+    OBL_REQUIRE(gp::ApplyPatches(kHudScript, patches, active, 1280, 720, wideOut, error));
+    OBL_CHECK(Contains(wideOut.scriptText, "Button(1172, 688, 1272, 712, l0_play_button"));
+    OBL_CHECK(Contains(wideOut.scriptText, "DialogItem HudDialog(480, 120, 880, 420,"));
+
+    // With barWidth = 800, MainItem anchors resolve against 800x720 while dialogs keep 1280x720.
+    OBL_REQUIRE(gp::ApplyPatches(kHudScript, patches, active, 1280, 720, barOut, error, nullptr, 800));
+    OBL_CHECK(Contains(barOut.scriptText, "Button(692, 688, 792, 712, l0_play_button"));
+    OBL_CHECK(Contains(barOut.scriptText, "DialogItem HudDialog(480, 120, 880, 420,"));
+}

@@ -1,0 +1,10 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_gui_bar_width",
+  "title": "L0 GUI bottom bar width test mod",
+  "mod_version": "1.0.0",
+  "packs": ["l0"],
+  "scope": "presentation",
+  "api": 1
+}

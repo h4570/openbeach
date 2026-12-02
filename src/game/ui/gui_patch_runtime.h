@@ -34,6 +34,8 @@ void ResetModActionStats();
 
 // Binds the emitted control IDs from the most recent patched LoadScript to the live GuiManager widget tree.
 void BindLayout(ui::GuiManager* manager, std::span<const gui_patch::ControlBinding> bindings);
+void ClearMainItemBindings(ui::GuiManager* manager);
+void BindMainItem(ui::GuiManager* manager, std::span<const gui_patch::ControlBinding> bindings);
 void ClearBindings();
 std::string_view ControlName(const ui::GuiWidget& widget);
 

@@ -1,0 +1,18 @@
+# A presentation mod lays out a stretched bottom bar at 800px on a 1280x720 screen, centres it, clicks its right-anchored button and restores it.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_gui_bar_width
+# @env OBL_WINDOWED=1
+# @gameini Sound.PlayListCount=0
+# @timeout 120
+# @expect-log mod l0_gui_bar_width: right-anchored button answered at centred 800px layout
+# @expect-log mod l0_gui_bar_width: bar width restored to screen width
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+expect cash 20000
+res 1280 720
+await frames 120
+expect cash 20000
+expect gui-open-dialogs 0
+quit

@@ -34,6 +34,7 @@
 #include "game/ui/map_view_access.h"
 #include "game/ui/gui_content_runtime.h"
 #include "game/ui/gui_layouts_runtime.h"
+#include "game/ui/bar_layout.h"
 #include "game/ui/gui_patch_runtime.h"
 #include "game/ui/gui_definitions.h"
 #include "game/tables/building_behavior.h"
@@ -61,6 +62,7 @@
 #include <string>
 #include <tuple>
 #include <type_traits>
+#include <unordered_set>
 #include <vector>
 #include "game/ui/map_view_math.h"
 
@@ -73,6 +75,7 @@ using Entry = ui::GuiManagerDialogEntry;
 
 // Call counters (`call-report ui.gui-manager-frame`).
 test::CallCounter g_counter("ui.gui-manager-frame");
+std::string g_lastScript;
 
 View* Gui()
 {
@@ -541,6 +544,98 @@ void SyncBarSurfacesBody(View* manager)
     gui_manager_frame::SyncBarSurfaces(env, manager);
 }
 
+void CollectOwnedBarWidgets(ui::GuiWidget& widget, std::unordered_set<ui::GuiWidget*>& out)
+{
+    using ui::GuiType;
+    const auto type = static_cast<GuiType>(widget.m_type);
+    if (type == GuiType::Define) return;
+    if (type != GuiType::MainItem) out.insert(&widget);
+    switch (type) {
+    case GuiType::MainItem:
+        if (auto* head = static_cast<ui::GuiMainItemData&>(widget).m_children)
+            for (auto* node = head->m_next; node != head; node = node->m_next)
+                if (node->m_widget) CollectOwnedBarWidgets(*node->m_widget, out);
+        break;
+    case GuiType::TabWindow:
+        for (auto* node = static_cast<ui::GuiTabWindowData&>(widget).m_tabs; node; node = node->m_next)
+            if (node->m_widget) CollectOwnedBarWidgets(*node->m_widget, out);
+        break;
+    case GuiType::Tab:
+        if (auto* head = static_cast<ui::GuiTabData&>(widget).m_children)
+            for (auto* node = head->m_next; node != head; node = node->m_next)
+                if (node->m_widget) CollectOwnedBarWidgets(*node->m_widget, out);
+        break;
+    case GuiType::RadioGroup:
+        if (auto* head = static_cast<ui::GuiRadioGroupData&>(widget).m_children)
+            for (auto* node = head->m_next; node != head; node = node->m_next)
+                if (node->m_widget) CollectOwnedBarWidgets(*node->m_widget, out);
+        break;
+    default: break;
+    }
+}
+
+void ReloadBarBody(ui::GuiManager* manager)
+{
+    if (!manager || !manager->m_mainItem || g_lastScript.empty()) return;
+    GameEnv env;
+    std::unordered_set<ui::GuiWidget*> oldWidgets;
+    CollectOwnedBarWidgets(*manager->m_mainItem, oldWidgets);
+    if (manager->m_tooltipOwner && oldWidgets.count(manager->m_tooltipOwner)) manager->m_tooltipOwner->HideTooltip();
+    gui_patch_runtime::ClearMainItemBindings(manager);
+
+    ui::GuiManagerWidgetNode** link = &manager->m_widgets;
+    while (*link) {
+        ui::GuiManagerWidgetNode* node = *link;
+        if (oldWidgets.count(node->m_widget)) {
+            *link = node->m_next;
+            env.DestroyListNode(node);
+            env.Delete(node);
+        } else {
+            link = &node->m_next;
+        }
+    }
+    env.DeleteWidget(manager->m_mainItem);
+    manager->m_mainItem = nullptr;
+
+    // The balloon is not part of MainItem: the current message stays and follows the strip the new layout sets.
+    const int oldTickerLeft = manager->m_tickerLeft;
+    const int oldTickerRight = manager->m_tickerRight;
+
+    uint32_t size = 0;
+    void* text = env.ReadLayout(g_lastScript.c_str(), size);
+    void* script = env.NewScript(manager);
+    GuiScriptParseMainItem(*static_cast<ui::GuiScript*>(script), static_cast<const char*>(text), size);
+    auto* newWidgets = static_cast<ui::GuiManagerWidgetNode*>(env.ScriptWidgets(script));
+    while (*link) link = &(*link)->m_next;
+    *link = newWidgets;
+    if (script) env.Delete(script);
+    env.Delete(text);
+
+    if (manager->m_mainItem) {
+        env.SetDialogOpen(manager->m_mainItem, true);
+        env.WidgetRedraw(manager->m_mainItem);
+    }
+    env.ClearSurface(manager->m_renderer, manager->m_barSurface);
+    if (env.HasWorld()) {
+        for (const uint8_t staffClass : kStaffClasses) env.UpdateStaffButtons(manager, staffClass, env.CountByClass(staffClass) != 0);
+        const bool ship = env.CountBuildings(BuildingBehavior::ShipStop) != 0;
+        const bool small = env.ScreenWidth() < kSmallScreenWidth;
+        const char* sprite =
+                ship ? (small ? "UI2_bar_blob_ship" : "UI3_bar_blob_ship") : (small ? "UI2_bar_blob_coach" : "UI3_bar_blob_coach");
+        for (auto* node = newWidgets; node; node = node->m_next)
+            if (node->m_widget->m_type == kButtonType) env.SetButtonGraphic(node->m_widget, kFerryPanelAction, sprite);
+    }
+    if (manager->m_balloon) {
+        int32_t bounds[4];
+        manager->m_balloon->GetBounds(bounds);
+        const int dx = bar_layout::BalloonShift(
+                oldTickerLeft, oldTickerRight, manager->m_tickerLeft, manager->m_tickerRight, manager->m_balloonActive != 0);
+        manager->m_balloon->Translate(dx, manager->m_tickerTop - bounds[1]);
+        env.WidgetRedraw(manager->m_balloon);
+    }
+    gui_patch_runtime::BindMainItem(manager, env.pendingBindings);
+}
+
 } // namespace
 } // namespace obl::gui
 namespace obl::ui {
@@ -592,9 +687,15 @@ void GuiManager::DrawSurfaces()
 void GuiManager::LoadScript(const char* path)
 {
     gui::g_counter.Count();
+    gui::g_lastScript = path ? path : "";
     gui::GameEnv env;
     gui_manager_frame::LoadScript(env, this, path);
     gui_patch_runtime::BindLayout(this, env.pendingBindings);
+}
+void GuiManager::ReloadBar()
+{
+    gui::g_counter.Count();
+    gui::ReloadBarBody(this);
 }
 void GuiManager::Update(float dt)
 {
@@ -612,6 +713,7 @@ GuiManager* GuiManager::Construct()
 void GuiManager::Destruct()
 {
     gui::g_counter.Count();
+    gui::g_lastScript.clear();
     gui::GameEnv env;
     gui_manager_frame::Destruct(env, this);
 }
