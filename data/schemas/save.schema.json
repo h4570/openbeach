@@ -4565,6 +4565,10 @@
             },
             "time_remaining": {
               "$ref": "#/$defs/f32"
+            },
+            "pending_arrival_vehicle": {
+              "type": "integer",
+              "minimum": 0
             }
           },
           "required": [

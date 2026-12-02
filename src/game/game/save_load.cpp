@@ -253,6 +253,7 @@ void ApplyDroppedFields(const DroppedFields& fields)
             Put(*takeover, "pending_missed", guest->m_pendingMissedTakeover);
             readObjectState(*takeover, "return_state", guest->m_takeoverReturnState);
             Put(*takeover, "time_remaining", guest->m_takeoverTimeRemaining);
+            Put(*takeover, "pending_arrival_vehicle", guest->m_pendingArrivalVehicleId);
         }
         if (const auto group = section.find("group"); group != section.end() && group->is_object()) {
             Put(*group, "id", guest->m_groupId);

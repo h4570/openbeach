@@ -154,6 +154,12 @@ struct ReceiveEnv {
         }
         if (guest.m_extendScript && ScriptProgramRunOnReceipt(*guest.m_extendScript, &guest, message) != 0) return true;
         if (guest.m_script && ScriptProgramRunOnReceipt(*guest.m_script, &guest, message) != 0) return true;
+        if (guest.m_takeoverKind == kGuestTakeoverArrival && message.type == messages::MT_LEAVE_VEHICLE && message.sender >= 0 &&
+                message.sender == guest.m_VehicleID) {
+            // The vehicle waits for this passenger's acknowledgement before unloading the next one.
+            guest.m_pendingArrivalVehicleId = message.sender;
+            return true;
+        }
         return guest.m_takeoverKind != kGuestTakeoverNone && RunTakeoverFallback(message);
     }
     bool RunTakeoverFallback(const Message& message)
@@ -281,9 +287,11 @@ bool EndGuestScriptTakeover(Guest& guest, bool timedOut)
     const uint8_t kind = guest.m_takeoverKind;
     const int32_t returnState = guest.m_takeoverReturnState;
     guest.OnExitState();
+    const int32_t arrivalVehicleId = guest.m_pendingArrivalVehicleId;
     guest.m_takeoverKind = kGuestTakeoverNone;
     guest.m_takeoverReturnState = 0;
     guest.m_takeoverTimeRemaining = 0.0f;
+    guest.m_pendingArrivalVehicleId = -1;
     if (kind == kGuestTakeoverArrival || kind == kGuestTakeoverBeforeLeaving) guest.m_takeoverDoneMask |= static_cast<uint8_t>(1u << kind);
     if (timedOut) {
         if (guest.m_attachedSprite) {
@@ -302,6 +310,13 @@ bool EndGuestScriptTakeover(Guest& guest, bool timedOut)
         guest.SearchDesire();
     } else {
         guest.OnEnterState(returnState);
+    }
+    if (arrivalVehicleId >= 0) {
+        Message leave{};
+        leave.sender = arrivalVehicleId;
+        leave.receiver = static_cast<int32_t>(guest.m_id);
+        leave.type = messages::MT_LEAVE_VEHICLE;
+        PostMessage(leave);
     }
     return true;
 }

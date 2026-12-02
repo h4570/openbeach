@@ -224,7 +224,7 @@ To add new behaviors to a guest type without replacing `GuestLogic`, set `"exten
 - `"extend_script"` and `"script"` are mutually exclusive; setting both is refused at load time. `"script_takeovers"` requires `"extend_script"`.
 - Every mod state defined in `extend_script` is added to the guest alongside `GuestLogic`'s states. Message handlers defined in `extend_script` on a `GuestLogic` state take precedence for that message type while leaving all other handlers and state lists of `GuestLogic` intact.
 - **Takeover points (`script_takeovers`):** each optional key names a state in `extend_script` that the engine enters at that lifecycle point:
-  - `arrival`: entered once when the guest first enters `STATE_GUEST_ENTERING_WORLD`. Calling `Function EndGuestTakeover;` resumes `STATE_GUEST_ENTERING_WORLD`'s default entry.
+  - `arrival`: entered once when the guest first enters `STATE_GUEST_ENTERING_WORLD`. Calling `Function EndGuestTakeover;` resumes `STATE_GUEST_ENTERING_WORLD`'s default entry. If the takeover leaves the vehicle's `MT_LEAVE_VEHICLE` unhandled, the engine delivers it after that entry.
   - `idle`: entered when the guest is idle in `STATE_GUEST_SEARCH_DESIRE` and about to choose a desire (`MT_DO_NEXT_ACTION`). Calling `Function EndGuestTakeover;` returns to `STATE_GUEST_SEARCH_DESIRE` and runs `SearchDesire`.
   - `missed_desire`: entered when the guest returns to `STATE_GUEST_SEARCH_DESIRE` after a desire was missed (`MissedDesire`). Calling `Function EndGuestTakeover;` resumes `STATE_GUEST_SEARCH_DESIRE`.
   - `before_leaving`: entered once before `STATE_GUEST_LEAVING_WORLD` removes the guest. Calling `Function EndGuestTakeover;` resumes `STATE_GUEST_LEAVING_WORLD` so the guest departs and is counted normally.

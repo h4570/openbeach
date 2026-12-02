@@ -135,6 +135,7 @@ void GuestExtras(const object::Guest& guest, ordered_json& out, const JsonContex
         takeover["return_state"] =
                 formats::SaveStateValue(formats::SaveStateSet::ObjectState, guest.m_takeoverReturnState, &context.objectStates);
         takeover["time_remaining"] = world_save::Float(guest.m_takeoverTimeRemaining);
+        if (guest.m_pendingArrivalVehicleId >= 0) takeover["pending_arrival_vehicle"] = guest.m_pendingArrivalVehicleId;
     }
     if (guest.m_groupId > 0) {
         ordered_json& group = out["group"];
