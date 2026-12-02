@@ -1,13 +1,15 @@
 #pragma once
 
 #include "core/char16.h"
+#include "game/ui/display_geometry.h"
 #include <span>
 
 namespace obl::ui {
 
 // Extends Options > Video > resolution with widescreen/native sizes (windowed mode). The platform measures the monitor
-// (platform/window_placement.h) and places the window; this list only knows sizes.
-void BuildResolutionTable(int monitorWidth, int monitorHeight);
+// (platform/window_placement.h) and places the window; this list only knows sizes. `scheme` picks the list
+// (display_geometry.h): the desktop sizes, or on phones the intermediate heights at the screen's aspect ratio.
+void BuildResolutionTable(int monitorWidth, int monitorHeight, ResolutionScheme scheme);
 
 // The label of an extended resolution when `key` is one of the list's own key pointers (compared by address, as the GUI
 // passes them back), else null. ui::text_table::Lookup asks this before the language table.

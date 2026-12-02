@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cwchar>
+#include <vector>
 
 #include "core/text16.h"
 #include "core/rect.h"
@@ -17,6 +18,45 @@ struct DisplayPoint {
 struct DisplaySize {
     int cx, cy;
 };
+
+// Which windowed Options > Video list the platform gets. Desktop is the fixed 4:3 and 16:9 sizes plus the monitor's own.
+// DisplayAspect (phones) adds the intermediate heights at the screen's landscape aspect ratio, see ResolutionListSizes.
+enum class ResolutionScheme { Desktop, DisplayAspect };
+
+// The sizes of the windowed resolution list, ascending by width then height, every one at most `monitor` in both directions,
+// with one entry per height: the list selects a size by its height, so a second size of the same height would be unreachable.
+// The monitor's own size is always last, and it replaces an entry of the same height. A pure function of its arguments, so the
+// phone list is testable without an Android build.
+inline std::vector<DisplaySize> ResolutionListSizes(DisplaySize monitor, ResolutionScheme scheme)
+{
+    static const DisplaySize kCandidates[] = {
+            {640, 480}, {800, 600}, {1024, 768}, {1280, 720}, {1280, 960}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3840, 2160}};
+    // Phone heights added at the screen's own aspect ratio. 600 is left out: its 800x600 entry is the safe first-start default.
+    static const int kAspectHeights[] = {360, 480, 768};
+
+    std::vector<DisplaySize> sizes;
+    for (DisplaySize s : kCandidates) {
+        if (s.cx <= monitor.cx && s.cy <= monitor.cy) sizes.push_back(s);
+    }
+    const int longSide = std::max(monitor.cx, monitor.cy), shortSide = std::min(monitor.cx, monitor.cy);
+    if (scheme == ResolutionScheme::DisplayAspect && shortSide > 0) {
+        for (int h : kAspectHeights) {
+            if (h > monitor.cy) continue;
+            // Even widths, as the fixed sizes all are; nearest even number of the exact scaled width.
+            const int w = 2 * static_cast<int>(std::lround(static_cast<double>(h) * longSide / shortSide / 2.0));
+            if (w > monitor.cx) continue;
+            std::erase_if(sizes, [&](DisplaySize s) { return s.cy == h; });
+            sizes.push_back({w, h});
+        }
+    }
+    // Native size (borderless). It replaces a same-height entry.
+    std::erase_if(sizes, [&](DisplaySize s) { return s.cy == monitor.cy; });
+    sizes.push_back(monitor);
+    std::sort(sizes.begin(), sizes.end(), [](DisplaySize a, DisplaySize b) { return a.cx != b.cx ? a.cx < b.cx : a.cy < b.cy; });
+    sizes.erase(std::unique(sizes.begin(), sizes.end(), [](DisplaySize a, DisplaySize b) { return a.cx == b.cx && a.cy == b.cy; }),
+            sizes.end());
+    return sizes;
+}
 
 // Integer bounds keep the presenter, cursor and GDI fallback on the same pixel edges.
 inline screen::Rect ImageRect(int width, int height, int outputWidth, int outputHeight)

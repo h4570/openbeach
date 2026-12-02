@@ -5,6 +5,9 @@
 
 #include "game/ui/display_geometry.h"
 
+#include <initializer_list>
+#include <vector>
+
 using namespace obl::ui;
 
 OBL_TEST_CASE("geometry.image_rect_exact_scale")
@@ -172,4 +175,71 @@ OBL_TEST_CASE("geometry.sharp_multiple_fractional_scales_use_the_next_whole_mult
     OBL_CHECK_EQ(SharpMultiple(800, 600, ImageRect(800, 600, 2000, 1500)), 3); // 2.5x
     OBL_CHECK_EQ(SharpMultiple(800, 600, ImageRect(800, 600, 1920, 1080)), 2); // letterboxed 1.8x
     OBL_CHECK_EQ(SharpMultiple(800, 600, ImageRect(800, 600, 8200, 6150)), 8); // capped
+}
+
+// The windowed resolution list is compared by width and height, in its order.
+static void CheckResolutionList(DisplaySize monitor, ResolutionScheme scheme, std::initializer_list<DisplaySize> want)
+{
+    std::vector<DisplaySize> got = ResolutionListSizes(monitor, scheme);
+    OBL_CHECK_EQ(got.size(), want.size());
+    if (got.size() != want.size()) return;
+    size_t i = 0;
+    for (DisplaySize w : want) {
+        OBL_CHECK_EQ(got[i].cx, w.cx);
+        OBL_CHECK_EQ(got[i].cy, w.cy);
+        ++i;
+    }
+}
+
+OBL_TEST_CASE("geometry.resolution_list_desktop_1080p")
+{
+    // The desktop list is unchanged: the fixed 4:3 and 16:9 sizes that fit, then the monitor's own size in place of 1080 high.
+    CheckResolutionList({1920, 1080}, ResolutionScheme::Desktop,
+            {{640, 480}, {800, 600}, {1024, 768}, {1280, 720}, {1280, 960}, {1600, 900}, {1920, 1080}});
+}
+
+OBL_TEST_CASE("geometry.resolution_list_desktop_ignores_aspect")
+{
+    // The Desktop scheme never adds the phone heights, whatever the monitor's shape.
+    CheckResolutionList({2400, 1080}, ResolutionScheme::Desktop,
+            {{640, 480}, {800, 600}, {1024, 768}, {1280, 720}, {1280, 960}, {1600, 900}, {2400, 1080}});
+}
+
+OBL_TEST_CASE("geometry.resolution_list_phone_20_9")
+{
+    // 2400x1080 is 20:9: 360, 480 and 768 high at that ratio (480 and 768 replace the 4:3 sizes of their height); 600 keeps 800x600.
+    CheckResolutionList({2400, 1080}, ResolutionScheme::DisplayAspect,
+            {{800, 360}, {800, 600}, {1066, 480}, {1280, 720}, {1280, 960}, {1600, 900}, {1706, 768}, {2400, 1080}});
+}
+
+OBL_TEST_CASE("geometry.resolution_list_phone_21_9")
+{
+    CheckResolutionList({2520, 1080}, ResolutionScheme::DisplayAspect,
+            {{800, 600}, {840, 360}, {1120, 480}, {1280, 720}, {1280, 960}, {1600, 900}, {1792, 768}, {2520, 1080}});
+}
+
+OBL_TEST_CASE("geometry.resolution_list_phone_invariants")
+{
+    // Every phone list: nothing larger than the screen, even widths, one size per height, 800x600 kept as the first-start default,
+    // and the screen's own size last. The 1080p and 21:9 cases cover a 16:9 and a wider screen.
+    const DisplaySize screens[] = {{2400, 1080}, {2520, 1080}, {1920, 1080}, {2340, 1080}, {1280, 800}};
+    for (DisplaySize screen : screens) {
+        std::vector<DisplaySize> list = ResolutionListSizes(screen, ResolutionScheme::DisplayAspect);
+        bool has800x600 = false;
+        for (size_t i = 0; i < list.size(); ++i) {
+            OBL_CHECK(list[i].cx <= screen.cx && list[i].cy <= screen.cy);
+            OBL_CHECK(list[i].cx % 2 == 0);
+            has800x600 = has800x600 || (list[i].cx == 800 && list[i].cy == 600);
+            for (size_t j = i + 1; j < list.size(); ++j) OBL_CHECK(list[i].cy != list[j].cy);
+        }
+        OBL_CHECK(has800x600 || screen.cy < 600);
+        OBL_CHECK_EQ(list.back().cx, screen.cx);
+        OBL_CHECK_EQ(list.back().cy, screen.cy);
+    }
+}
+
+OBL_TEST_CASE("geometry.resolution_list_degenerate_monitor")
+{
+    // A monitor reporting no size yields the native entry only, and the phone scheme adds nothing without a height.
+    CheckResolutionList({0, 0}, ResolutionScheme::DisplayAspect, {{0, 0}});
 }
