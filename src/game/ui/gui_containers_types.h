@@ -144,6 +144,7 @@ struct GuiDialogData : GuiWidget {
     int32_t m_minimized = 0; // 1 while the window is rolled out; zeroed by the constructor and by showing
     GuiContainerChildNode* m_children = nullptr; // sentinel of the child list
     int32_t m_positionKey = 0; // constructor argument 8, the key under which GuiManager remembers the window position
+    int m_financePage = 0;
 };
 
 // gui_containers.cpp
@@ -166,6 +167,10 @@ struct GuiDialog final : GuiLeaf<GuiDialogData> {
     void SelectTab(int index) override;
     void AddChild(GuiWidget* child) override;
     const char* ClassName() const override { return "GuiDialog"; }
+
+private:
+    void DrawFinanceLines();
+    bool TurnFinancePage(int x, int y);
 };
 static_assert(sizeof(GuiDialog) == sizeof(GuiDialogData));
 

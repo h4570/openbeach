@@ -1,0 +1,10 @@
+{
+  "format": "obl.gui_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "add_dialog",
+      "dialog": "DialogItem MoneyPanel(210, 120, 590, 380, l0_play_panel, 0, 1) { TabWindow(0, 0, 380, 260, 0) { <TABIncome(260, 45, 360, 69, l0_play_button)> { Text(24, 45, 210, 69, L0_FINANCE_INCOME, 1, 16777215, 2) Text(24, 83, 171, 101, L0_FINANCE_TODAY, 0, 16777215, 2) Variable(185, 83, 250, 101, WORLD_INCOME_$, 0, 16777215, 2) Text(24, 101, 171, 119, L0_FINANCE_AVERAGE, 0, 16777215, 2) Variable(185, 101, 250, 119, WORLD_INCOME_AVG_$, 0, 16777215, 2) } <TABCosts(260, 85, 360, 109, l0_play_button)> { Text(24, 45, 210, 69, L0_FINANCE_COSTS, 1, 16777215, 2) Text(24, 83, 171, 101, L0_FINANCE_TODAY, 0, 16777215, 2) Variable(185, 83, 250, 101, WORLD_COST_$, 0, 16777215, 2) Text(24, 101, 171, 119, L0_FINANCE_AVERAGE, 0, 16777215, 2) Variable(185, 101, 250, 119, WORLD_COST_AVG_$, 0, 16777215, 2) } } Button(260, 210, 360, 234, l0_play_button, L0_PLAY_EXITDIALOG, ExitDialog, None, L0_PLAY_EXITDIALOG) }"
+    }
+  ]
+}

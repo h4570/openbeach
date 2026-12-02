@@ -650,6 +650,7 @@ GuiDialog::~GuiDialog()
 void GuiDialog::SetVisible(uint32_t visible)
 {
     gui::g_counter.Count();
+    m_financePage = 0;
     GameEnv env;
     gui_dialog::DialogSetVisible(*this, visible, env);
 }
@@ -705,6 +706,7 @@ void GuiDialog::DrawOverlay()
     gui::g_counter.Count();
     GameEnv env;
     gui_dialog::DialogDrawOverlay(*this, env);
+    DrawFinanceLines();
 }
 
 void GuiDialog::Invalidate()
@@ -731,6 +733,7 @@ bool GuiDialog::HitTest(int x, int y)
 bool GuiDialog::MouseLeft(int x, int y, int state)
 {
     gui::g_counter.Count();
+    if (state == 1 && !m_animating && TurnFinancePage(x, y)) return true;
     GameEnv env;
     return gui_dialog::DialogOnMouseLeft(*this, x, y, state, env) != 0;
 }

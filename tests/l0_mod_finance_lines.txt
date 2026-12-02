@@ -1,0 +1,68 @@
+# The L0 fixture gives the world-effects mod a finances panel with native Income and Costs tabs.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_world_effects,l0_finance_panel
+# @gameini Video.ResWidth=800
+# @gameini Video.ResHeight=600
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+set-cash 0
+gui-open MoneyPanel
+await gui-open-dialogs == 1
+await gui-animating == 0
+step 2
+# The panel background fills the future label and amount cells.
+screen-pixel 244 239
+expect-last r 57
+screen-pixel 403 239
+expect-last r 57
+shot l0_finance_no_lines
+step 2
+command mod-action mod=l0_world_effects action=pay value=1
+step 5
+command mod-action mod=l0_world_effects action=pay value=1
+step 5
+command mod-action mod=l0_world_effects action=charge value=1
+step 5
+expect cash 160
+expect income-today 200
+expect costs-today 40
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last fin.i.FX_LINE_BONUS 20000
+expect-last fin.c.FX_LINE_TAX 4000
+shot l0_finance_income
+step 2
+gui-close MoneyPanel
+await gui-open-dialogs == 0
+save-obl testlogs/l0_mod_finance_lines.obl.save
+load-obl-save testlogs/l0_mod_finance_lines.obl.save
+await world-loaded
+step 5
+expect cash 160
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last fin.i.FX_LINE_BONUS 20000
+expect-last fin.c.FX_LINE_TAX 4000
+gui-open MoneyPanel
+await gui-open-dialogs == 1
+await gui-animating == 0
+step 2
+# The localized label and amount both appear again after reloading the save.
+expect-text FX_LINE_BONUS Bonus
+screen-pixel 244 239
+expect-last r 255
+screen-pixel 403 239
+expect-last r 255
+shot l0_finance_income_reloaded
+step 2
+gui-click MoneyPanel Tab 1
+step 2
+expect-text FX_LINE_TAX Tax
+screen-pixel 244 239
+expect-last r 255
+screen-pixel 406 239
+expect-last r 255
+shot l0_finance_costs_reloaded
+step 2
+quit
