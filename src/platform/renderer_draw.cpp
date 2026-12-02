@@ -1,4 +1,5 @@
 #include "game/game/startup_tables.h"
+#include "game/ui/bar_layout.h"
 #include "game/ui/renderer_api.h"
 #include "game/ui/blit.h"
 
@@ -34,7 +35,7 @@ void World(Renderer* r)
     if (!bits) return;
     const auto* surface = SurfaceAt(*r, 0);
     const int pitch = (surface->m_pitch & ~3) / 2;
-    const int height = r->m_height - r->m_bottomTrim;
+    const int height = r->m_height - obl::bar_layout::MapTrim(r->m_bottomTrim);
     if (r->m_zoomLevel == 0) {
         const uint16_t half = game::GetBlitHalfMask();
         for (int y = 0; y < height / 2; ++y) {

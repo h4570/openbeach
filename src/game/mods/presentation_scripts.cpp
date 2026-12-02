@@ -25,6 +25,7 @@
 #include "game/objects/object_registry_api.h"
 #include "game/tables/world_params_leaves.h"
 #include "game/tables/world_params_tables.h"
+#include "game/ui/bar_layout.h"
 #include "game/ui/display_geometry.h"
 #include "game/ui/gui_actions.h"
 #include "game/ui/gui_controls.h"
@@ -175,6 +176,13 @@ public:
                 m_kind};
     }
 
+    // The controls visited from here on are drawn moved by (dx, dy).
+    void Offset(int dx, int dy)
+    {
+        m_dx = dx;
+        m_dy = dy;
+    }
+
     void Cover(const ui::GuiDialogData& dialog)
     {
         m_cover.push_back(dialog.m_sprite ? SpriteBounds(dialog, *dialog.m_sprite) : gui_widgets::GetBounds(dialog));
@@ -198,8 +206,9 @@ private:
         if (sprite) Consider(widget, kind, SpriteBounds(widget, *sprite));
     }
 
-    void Consider(const ui::GuiWidget& widget, const char* kind, const gui_widgets::Rect& bounds)
+    void Consider(const ui::GuiWidget& widget, const char* kind, const gui_widgets::Rect& layout)
     {
+        const gui_widgets::Rect bounds{layout.x0 + m_dx, layout.y0 + m_dy, layout.x1 + m_dx, layout.y1 + m_dy};
         const gui_widgets::Rect visible{
                 std::max(0, bounds.x0), std::max(0, bounds.y0), std::min(m_width - 1, bounds.x1), std::min(m_height - 1, bounds.y1)};
         const double distance = VisibleDistance(visible);
@@ -233,11 +242,17 @@ private:
     int m_x, m_y;
     double m_distanceSquared;
     int m_width, m_height;
+    int m_dx = 0, m_dy = 0;
     const ui::GuiWidget* m_widget = nullptr;
     const char* m_kind = nullptr;
     gui_widgets::Rect m_bounds{};
     std::vector<gui_widgets::Rect> m_cover;
 };
+
+bool HasBar(const ui::GuiManager& manager)
+{
+    return manager.m_mainItem && manager.m_mode != gui_manager_frame::kCameraMode && manager.m_mode != gui_manager_frame::kNoGuiMode;
+}
 
 bool PlaceTool(const GuiRequest& request)
 {
@@ -397,8 +412,11 @@ public:
             if (dialog.m_modal) return nearest.Result();
             nearest.Cover(dialog);
         }
-        if (manager->m_mainItem && manager->m_mode != gui_manager_frame::kCameraMode && manager->m_mode != gui_manager_frame::kNoGuiMode)
+        const bar_layout::State& bar = bar_layout::Current();
+        if (HasBar(*manager) && !bar.hidden) {
+            nearest.Offset(bar.dx, bar.dy);
             nearest.Visit(*manager->m_mainItem);
+        }
         return nearest.Result();
     }
 
@@ -415,6 +433,27 @@ public:
         return std::nullopt;
     }
 
+    std::optional<GuiBarView> BarBounds() const override
+    {
+        const auto* manager = game::GetGuiManager();
+        if (!manager || !manager->m_renderer || !HasBar(*manager)) return std::nullopt;
+        const auto& children = static_cast<const ui::GuiMainItemData*>(manager->m_mainItem)->m_children;
+        if (!children) return std::nullopt;
+        std::optional<gui_widgets::Rect> all;
+        for (const auto* child = children->m_next; child != children; child = child->m_next) {
+            const ui::GuiWidget& widget = *child->m_widget;
+            if (widget.m_modHidden || !widget.m_visible) continue;
+            const auto bounds = gui_widgets::GetBounds(widget);
+            if (!all) all = bounds;
+            all = gui_widgets::Rect{
+                    std::min(all->x0, bounds.x0), std::min(all->y0, bounds.y0), std::max(all->x1, bounds.x1), std::max(all->y1, bounds.y1)};
+        }
+        if (!all) return std::nullopt;
+        const bar_layout::State& bar = bar_layout::Current();
+        const char* name = manager->m_renderer->m_width == 640 ? "MainItem640" : "MainItem";
+        return GuiBarView{{name, all->x0 + bar.dx, all->y0 + bar.dy, all->x1 - all->x0, all->y1 - all->y0}, !bar.hidden};
+    }
+
     bool Gui(const GuiRequest& request) override
     {
         namespace gui = gui_patch_runtime;
@@ -422,6 +461,17 @@ public:
         if (!manager) return false;
         using Op = GuiRequest::Op;
         switch (request.op) {
+        case Op::SetBarOffset:
+        case Op::SetBarVisible: {
+            bar_layout::State& bar = bar_layout::Current();
+            if (request.op == Op::SetBarOffset) {
+                bar.dx = request.x;
+                bar.dy = request.y;
+            } else
+                bar.hidden = !request.x;
+            bar.owner = request.mod;
+            return true;
+        }
         case Op::ShowControl: return gui::SetControlVisible(manager, request.name, true);
         case Op::HideControl: return gui::SetControlVisible(manager, request.name, false);
         case Op::MoveControl: return gui::MoveControl(manager, request.name, request.x, request.y);
@@ -591,6 +641,11 @@ void SyncAreas()
             OBL_LOG("presentation scripts: \"%s\" is the engine's again (mod \"%s\" stopped)", name.c_str(), g_actionOwners[i].c_str());
         g_actionOwners[i] = owner;
         key_actions::SetTakenOver(static_cast<key_actions::Engine>(i), !owner.empty());
+    }
+    // A mod that stopped gives the bottom bar back.
+    if (const std::string& owner = bar_layout::Current().owner; !owner.empty()) {
+        const auto running = g_runtime ? g_runtime->RunningMods() : std::vector<std::string>{};
+        if (std::find(running.begin(), running.end(), owner) == running.end()) bar_layout::Reset();
     }
     // A mod that stopped frees its keys.
     if (g_runtime && g_runtime->RunningMods().size() != g_keyRunning) RebuildKeys(false);
@@ -835,6 +890,7 @@ void StopPresentationScripts()
     g_runtime.reset();
     SetTouchHandler(nullptr);
     gui_patch_runtime::SetModActionHandler(nullptr);
+    bar_layout::Reset();
     SyncAreas();
     g_events.Reset();
     g_synthetic.clear();

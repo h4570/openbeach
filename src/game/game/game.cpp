@@ -5,6 +5,7 @@
 #include "game/ui/gui_widget_virtual.h"
 #include "game/ui/gui_modes_types.h"
 #include "game/ui/gui_manager_dialogs.h"
+#include "game/ui/bar_layout.h"
 #include "game/ui/gui_manager_frame.h"
 #include "game/ui/gui_radar.h"
 #include "game/ui/palette_modifiers.h"
@@ -735,6 +736,43 @@ void __cdecl ClipBlitRect(int* dst, int* src)
     }
 }
 
+// The bottom bar with its widgets and the message balloon on the surface `target` (0: the back buffer).
+void DrawBar(ui::GuiManager* gui, int target)
+{
+    const int top = gui->m_renderer->m_height - gui->m_barHeight;
+    if (target == 0)
+        ui::renderer::BlitSurface(gui->m_renderer, 0, top, gui->m_barSurface);
+    else
+        ui::renderer::BlitSurfaceKeyed(gui->m_renderer, 0, top, target, gui->m_barSurface);
+    if (gui->m_mainItem) (static_cast<ui::GuiWidget*>(gui->m_mainItem))->DrawOverlay();
+    if (gui->m_balloon) {
+        int ticker[4] = {
+                gui->m_tickerLeft, gui->m_tickerTop, gui->m_tickerRight - gui->m_tickerLeft, gui->m_tickerBottom - gui->m_tickerTop};
+        ui::renderer::SetViewport(gui->m_renderer, ticker);
+        (static_cast<ui::GuiWidget*>(gui->m_balloon))->Invalidate();
+        (static_cast<ui::GuiWidget*>(gui->m_balloon))->Draw();
+        int full[4] = {0, 0, gui->m_renderer->m_width, gui->m_renderer->m_height};
+        ui::renderer::SetViewport(gui->m_renderer, full);
+    }
+}
+
+// A bar a mod moved: the widgets draw at their layout positions on a screen-sized layer, and the part of the layer that stays on
+// the screen is copied to the moved place. Neither the widgets nor the blits clip, so the widgets never see the offset.
+void DrawMovedBar(ui::GuiManager* gui)
+{
+    const bar_layout::State& state = bar_layout::Current();
+    const int width = gui->m_renderer->m_width, height = gui->m_renderer->m_height;
+    auto blit = bar_layout::Clip(width, height, state.dx, state.dy);
+    if (state.hidden || !blit) return;
+    const int layer = ui::renderer::CreateSurface(gui->m_renderer, width, height, 0);
+    ui::renderer::SetSurfaceScreenOrigin(gui->m_renderer, layer, 0, 0);
+    ui::renderer::ClearSurface(gui->m_renderer, layer);
+    ui::renderer::SetActiveSurface(gui->m_renderer, layer);
+    DrawBar(gui, layer);
+    ui::renderer::BlitSurfaceRect(gui->m_renderer, blit->dst, blit->src, layer);
+    ui::renderer::ReleaseSurface(gui->m_renderer, layer);
+}
+
 // Everything the GUI draws over the presented world, in direct mode on the back buffer: an optional background capture, the mode's
 // overlay, the HUD bar with its widgets and the message balloon, radar, progress bar, the open dialogs from the last to the first, the
 // software cursor (clipped at the right and bottom edges), credits and tooltip. Mode 6 keeps only the cursor, credits and tooltip.
@@ -752,17 +790,10 @@ void DrawOverlay(ui::GuiManager* gui)
     if (gui->m_modeObject) gui->m_modeObject->DrawScreen();
     if (gui->m_mode != 6) {
         if (gui->m_mode != 2) {
-            ui::renderer::BlitSurface(gui->m_renderer, 0, height - gui->m_barHeight, gui->m_barSurface);
-            if (gui->m_mainItem) (static_cast<ui::GuiWidget*>(gui->m_mainItem))->DrawOverlay();
-            if (gui->m_balloon) {
-                int ticker[4] = {gui->m_tickerLeft, gui->m_tickerTop, gui->m_tickerRight - gui->m_tickerLeft,
-                        gui->m_tickerBottom - gui->m_tickerTop};
-                ui::renderer::SetViewport(gui->m_renderer, ticker);
-                (static_cast<ui::GuiWidget*>(gui->m_balloon))->Invalidate();
-                (static_cast<ui::GuiWidget*>(gui->m_balloon))->Draw();
-                int full[4] = {0, 0, gui->m_renderer->m_width, gui->m_renderer->m_height};
-                ui::renderer::SetViewport(gui->m_renderer, full);
-            }
+            if (bar_layout::Overridden())
+                DrawMovedBar(gui);
+            else
+                DrawBar(gui, 0);
         }
         if (gui->m_radarEnabled) {
             ui::renderer::BlitSurface(gui->m_renderer, gui->m_panelX0, gui->m_panelY0, gui->m_radarSurface);

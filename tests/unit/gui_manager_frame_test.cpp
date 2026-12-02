@@ -58,6 +58,7 @@ struct Env {
     std::vector<std::string> log;
     bool hovered[4]{}, takes[4]{}, mainHovered{}, mainTakes{}, touch{};
     int x = 50, y = 60, wheel = 0, left = 1, right = 0;
+    int mainX{}, mainY{};
     int Index(Dialog* d)
     {
         for (int i = 0; i < 4; ++i)
@@ -85,8 +86,10 @@ struct Env {
         log.push_back("mainH");
         return mainHovered;
     }
-    bool WidgetMouseLeft(Widget*, int, int, int s)
+    bool WidgetMouseLeft(Widget*, int atX, int atY, int s)
     {
+        mainX = atX;
+        mainY = atY;
         log.push_back("mainL:" + std::to_string(s));
         return mainTakes;
     }
@@ -169,6 +172,27 @@ OBL_TEST_CASE("UpdateMouse forces state 3 below a hovered dialog and moves the t
     OBL_CHECK(env.log == expected);
     OBL_CHECK(f.view->m_dialogs->m_next == &f.nodes[2]);
     OBL_CHECK(f.view->m_variableProvider == f.entries[2].m_provider);
+}
+
+OBL_TEST_CASE("UpdateMouse gives a moved bar the pointer in its layout and a hidden bar none")
+{
+    Fixture f;
+    Env env{f};
+    f.view->m_mainItem = reinterpret_cast<Widget*>(&env); // the fake never reads it
+    f.view->m_mode = 4;
+    env.mainHovered = true;
+    obl::bar_layout::Current().dx = 40;
+    obl::bar_layout::Current().dy = -5;
+    UpdateMouse(env, f.view);
+    OBL_CHECK(env.mainX == 10 && env.mainY == 65);
+    OBL_CHECK(IsMainItemHovered(env, f.view));
+    obl::bar_layout::Current().hidden = true;
+    UpdateMouse(env, f.view);
+    OBL_CHECK(env.mainX == obl::bar_layout::kNowhere && env.mainY == obl::bar_layout::kNowhere);
+    OBL_CHECK(!IsMainItemHovered(env, f.view));
+    obl::bar_layout::Reset();
+    UpdateMouse(env, f.view);
+    OBL_CHECK(env.mainX == 50 && env.mainY == 60);
 }
 
 OBL_TEST_CASE("UpdateMouse keeps the order while any dialog is modal and gives the rest to the HUD and the mode")

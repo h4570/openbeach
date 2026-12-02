@@ -1,4 +1,5 @@
 #include "game/ui/renderer_api.h"
+#include "game/ui/bar_layout.h"
 #include "game/ui/day_night_present_runtime.h"
 #include "game/game/settings_store.h"
 
@@ -55,7 +56,7 @@ Plan MakePlan(const Renderer* renderer)
     day_night::Frame& f = plan.frame;
     f.width = renderer->m_width;
     f.height = renderer->m_height;
-    f.bottomTrim = renderer->m_bottomTrim;
+    f.bottomTrim = bar_layout::MapTrim(renderer->m_bottomTrim);
     f.rgb555 = renderer->m_rgb555 == 1;
     f.doubled = renderer->m_zoomLevel == 0;
     f.scene = renderer->m_workBuffer;

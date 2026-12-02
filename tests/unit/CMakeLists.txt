@@ -19,6 +19,7 @@ add_executable(obl_unit_tests
     gui_manager_messages_test.cpp
     gui_radar_test.cpp
     gui_manager_frame_test.cpp
+    bar_layout_test.cpp
     scripted_sound_test.cpp
     loop_sounds_test.cpp
     float_to_int_test.cpp

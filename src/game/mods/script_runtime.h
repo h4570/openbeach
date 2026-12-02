@@ -51,6 +51,12 @@ struct GuiBoundsView {
     int x, y, w, h;
 };
 
+// The bottom bar's controls as one rectangle, where they are on the screen (or would be, while the bar is hidden).
+struct GuiBarView {
+    GuiBoundsView bounds;
+    bool visible;
+};
+
 struct GuiControlView {
     GuiBoundsView bounds;
     const char* kind;
@@ -65,13 +71,26 @@ struct CameraView {
 
 // A GUI call (obl.gui): dialogs and controls by name, the object selection and the build tool.
 struct GuiRequest {
-    enum class Op { ShowControl, HideControl, MoveControl, OpenDialog, CloseDialog, MoveDialog, Select, Place, CancelTool };
+    enum class Op {
+        ShowControl,
+        HideControl,
+        MoveControl,
+        OpenDialog,
+        CloseDialog,
+        MoveDialog,
+        Select,
+        Place,
+        CancelTool,
+        SetBarOffset, // x, y: the offset of the bottom bar from its layout position
+        SetBarVisible, // x: 0 hides the bottom bar
+    };
     Op op = Op::ShowControl;
     std::string name; // the control id, the dialog name, or the building/scenery key of Place
     std::string kind; // Place: "building" or "scenery"
     int x = 0;
     int y = 0;
     uint32_t id = 0; // Select: the object id
+    std::string mod{}; // the calling mod (the bar calls)
 };
 
 // One drawing call of the overlay, in game pixels. Colors are 0xAARRGGBB.
@@ -244,6 +263,7 @@ public:
     virtual std::optional<PlacementView> Placement() const { return std::nullopt; }
     virtual std::optional<GuiControlView> NearestControl(int, int, double) const { return std::nullopt; }
     virtual std::optional<GuiBoundsView> FrontDialog() const { return std::nullopt; }
+    virtual std::optional<GuiBarView> BarBounds() const { return std::nullopt; }
     virtual void Draw(const OverlayOp&) {}
     // The projection of the map view (obl.camera): the centre of a tile at its terrain height, the tile under a screen point, and
     // an object's position; nullopt outside a world, off the map or (objects) off the screen.

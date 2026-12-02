@@ -50,6 +50,10 @@ Supported anchor names:
 | `stretch_x` | Stretch horizontally | Keep top coordinate |
 | `stretch_y` | Keep left coordinate | Stretch vertically |
 
+Anchors do not move the in-game bottom panel (`MainItem`, `MainItem640`) as a whole. **Experimental:** a presentation
+script centres, slides or hides it with `obl.gui.set_bar_offset` and `obl.gui.set_bar_visible`
+([scripting.md](scripting.md#bottom-bar)); patches keep editing its controls.
+
 ## Patch file format
 
 ```json
@@ -103,4 +107,4 @@ which includes the localized caption offset and only draws entries listed in the
 ## Tests
 
 - Unit tests: `gui_patch_test` (`tests/unit/gui_patch_test.cpp`) covers every operation, slot ordering across two mods, 4:3 and 16:9 anchors, every error condition, deterministic ID derivation and collision refusal on all L0 layouts, and byte-identical pass-through when no patches are active.
-- Game test: `tests/l0_mod_gui_patch.txt` loads test mods `tests/mods/l0_gui_patch` and `tests/mods/l0_gui_patch_second`, opens the patched main menu, clicks a mod-added button that fires `Mod:l0_gui_patch.ping`, and verifies the dispatch. `tests/l0_mod_loan_gui.txt` clicks `ModWorld:` buttons of the mod `tests/mods/l0_loan` (see world-scripts.md).
+- Game test: `tests/l0_mod_gui_patch.txt` loads test mods `tests/mods/l0_gui_patch` and `tests/mods/l0_gui_patch_second`, opens the patched main menu, clicks a mod-added button that fires `Mod:l0_gui_patch.ping`, and verifies the dispatch. `tests/l0_mod_gui_bar.txt` centres, hides and slides the bottom bar from a script. `tests/l0_mod_loan_gui.txt` clicks `ModWorld:` buttons of the mod `tests/mods/l0_loan` (see world-scripts.md).

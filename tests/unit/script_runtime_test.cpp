@@ -743,6 +743,9 @@ OBL_TEST_CASE("script_runtime.input_camera_gui_and_overlay_calls_reach_the_host"
           obl.gui.select(42)
           obl.gui.place("building", "kiosk")
           obl.gui.cancel()
+          obl.gui.set_bar_offset(240.5, -3)
+          obl.gui.set_bar_visible(false)
+          print("bar " .. tostring(obl.gui.bar_bounds()))
         end
         function on_frame(dt)
           local x, y = obl.camera.position()
@@ -778,13 +781,16 @@ OBL_TEST_CASE("script_runtime.input_camera_gui_and_overlay_calls_reach_the_host"
     OBL_CHECK(host.Logged("mod calls: pointer touch"));
     OBL_CHECK(host.Logged("mod calls: camera nil")); // outside a world
     OBL_CHECK(host.Logged("mod calls: missing false"));
-    OBL_REQUIRE(host.gui.size() == 6);
+    OBL_REQUIRE(host.gui.size() == 8);
     using Op = mods::GuiRequest::Op;
     OBL_CHECK(host.gui[0].op == Op::OpenDialog && host.gui[0].name == "BuildPanel");
     OBL_CHECK(host.gui[1].op == Op::MoveControl && host.gui[1].x == 3 && host.gui[1].y == 4);
     OBL_CHECK(host.gui[3].op == Op::Select && host.gui[3].id == 42);
     OBL_CHECK(host.gui[4].op == Op::Place && host.gui[4].kind == "building" && host.gui[4].name == "kiosk");
     OBL_CHECK(host.gui[5].op == Op::CancelTool);
+    OBL_CHECK(host.gui[6].op == Op::SetBarOffset && host.gui[6].x == 240 && host.gui[6].y == -3 && host.gui[6].mod == "calls");
+    OBL_CHECK(host.gui[7].op == Op::SetBarVisible && host.gui[7].x == 0 && host.gui[7].mod == "calls");
+    OBL_CHECK(host.Logged("mod calls: bar nil"));
 
     host.camera = mods::CameraView{30, 40, 1};
     runtime.Frame(0.02f);

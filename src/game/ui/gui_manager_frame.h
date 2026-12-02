@@ -2,6 +2,7 @@
 
 #include "game/tables/building_behavior.h"
 #include "core/float_to_int.h"
+#include "game/ui/bar_layout.h"
 #include "game/ui/gui_manager_types.h"
 #include "game/ui/gui_containers_types.h"
 #include "game/ui/renderer_types.h"
@@ -80,7 +81,7 @@ inline void HideProgressBar(View* manager)
 
 template<class Env> bool IsMainItemHovered(Env& env, View* manager)
 {
-    return manager->m_mainItem && manager->m_mode != kCameraMode && env.WidgetHovered(manager->m_mainItem);
+    return manager->m_mainItem && manager->m_mode != kCameraMode && !bar_layout::Current().hidden && env.WidgetHovered(manager->m_mainItem);
 }
 
 // Any active dialog under the cursor, then the HUD bar (not in camera mode), then the radar panel (only when asked) and the progress bar.
@@ -249,8 +250,10 @@ template<class Env> void DispatchMouse(Env& env, View* manager, int x, int y, in
         if (!anyModal) env.MoveDialogToFront(manager, hit);
     }
 
-    if (manager->m_mode != kCameraMode && manager->m_mainItem && !taken) taken = env.WidgetMouseLeft(manager->m_mainItem, x, y, left);
-    if (manager->m_mode != kCameraMode && manager->m_mainItem) env.WidgetMouseRight(manager->m_mainItem, x, y, right);
+    int barX = x, barY = y;
+    bar_layout::ToBar(barX, barY);
+    if (manager->m_mode != kCameraMode && manager->m_mainItem && !taken) taken = env.WidgetMouseLeft(manager->m_mainItem, barX, barY, left);
+    if (manager->m_mode != kCameraMode && manager->m_mainItem) env.WidgetMouseRight(manager->m_mainItem, barX, barY, right);
     env.RadarMouse(manager, x, y, left);
     env.ProgressBarMouse(manager, x, y, left);
     if (manager->m_modeObject && !taken) env.ModeMouse(manager->m_modeObject.get(), x, y, left, right);
