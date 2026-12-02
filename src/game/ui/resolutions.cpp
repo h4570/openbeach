@@ -43,21 +43,9 @@ std::vector<Resolution> g_resolutions;
 std::vector<TableEntry> g_table;
 int g_lastScreenHeight;
 
-void BuildTable(int monitorW, int monitorH)
+void BuildTable(DisplaySize monitor, ResolutionScheme scheme)
 {
-    static const ui::DisplaySize kCandidates[] = {
-            {640, 480}, {800, 600}, {1024, 768}, {1280, 720}, {1280, 960}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3840, 2160}};
-
-    std::vector<ui::DisplaySize> sizes;
-    for (ui::DisplaySize s : kCandidates) {
-        if (s.cx <= monitorW && s.cy <= monitorH) sizes.push_back(s);
-    }
-    // Native size (borderless). The list selects by height, so it replaces a same-height entry.
-    std::erase_if(sizes, [&](ui::DisplaySize s) { return s.cy == monitorH; });
-    sizes.push_back({monitorW, monitorH});
-    std::sort(sizes.begin(), sizes.end(), [](ui::DisplaySize a, ui::DisplaySize b) { return a.cx != b.cx ? a.cx < b.cx : a.cy < b.cy; });
-
-    for (ui::DisplaySize s : sizes) {
+    for (ui::DisplaySize s : ResolutionListSizes(monitor, scheme)) {
         Resolution r{s.cx, s.cy, std::to_string(s.cx) + "_" + std::to_string(s.cy), text16::Decimal(s.cx) + u"x" + text16::Decimal(s.cy)};
         g_resolutions.push_back(std::move(r));
     }
@@ -84,9 +72,9 @@ bool IsListedResolutionWidth(int width)
     return false;
 }
 
-void BuildResolutionTable(int monitorWidth, int monitorHeight)
+void BuildResolutionTable(int monitorWidth, int monitorHeight, ResolutionScheme scheme)
 {
-    BuildTable(monitorWidth, monitorHeight);
+    BuildTable({monitorWidth, monitorHeight}, scheme);
     std::string list;
     for (const auto& r : g_resolutions) list += r.key + " ";
     OBL_LOG("resolutions: %s", list.c_str());

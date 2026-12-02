@@ -18,6 +18,10 @@
 #ifdef __EMSCRIPTEN__
 #include <emscripten/em_js.h>
 #endif
+#ifdef __ANDROID__
+#include <SDL3/SDL_system.h>
+#include <jni.h>
+#endif
 
 #include <algorithm>
 #include <cstring>
@@ -136,10 +140,52 @@ void PlaceGameWindow(void* window, int width, int height)
     PlaceSdlWindow(sdl, x + left, y + top, width, height, false);
 }
 
+#ifdef __ANDROID__
+namespace {
+
+// The phone's own size, from the activity's DisplayMetrics: PrimaryMonitorSize has no monitor to ask on Android, and the
+// list is built before SDL video runs. The app is landscape-locked, so the metrics are the landscape size. {0, 0} when a
+// lookup fails; the caller then keeps the desktop list.
+ui::DisplaySize AndroidScreenSize()
+{
+    JNIEnv* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+    jobject activity = static_cast<jobject>(SDL_GetAndroidActivity());
+    if (!env || !activity) return {};
+    // A failed lookup leaves a Java exception pending; clear it and report the size as unknown.
+    auto unknown = [&] {
+        env->ExceptionClear();
+        return ui::DisplaySize{0, 0};
+    };
+    jmethodID getResources = env->GetMethodID(env->GetObjectClass(activity), "getResources", "()Landroid/content/res/Resources;");
+    if (!getResources) return unknown();
+    jobject resources = env->CallObjectMethod(activity, getResources);
+    if (!resources) return unknown();
+    jmethodID getMetrics = env->GetMethodID(env->GetObjectClass(resources), "getDisplayMetrics", "()Landroid/util/DisplayMetrics;");
+    if (!getMetrics) return unknown();
+    jobject metrics = env->CallObjectMethod(resources, getMetrics);
+    if (!metrics) return unknown();
+    jclass metricsClass = env->GetObjectClass(metrics);
+    jfieldID widthField = env->GetFieldID(metricsClass, "widthPixels", "I");
+    jfieldID heightField = env->GetFieldID(metricsClass, "heightPixels", "I");
+    if (!widthField || !heightField) return unknown();
+    return {static_cast<int>(env->GetIntField(metrics, widthField)), static_cast<int>(env->GetIntField(metrics, heightField))};
+}
+
+} // namespace
+#endif
+
 bool InitializeResolutions()
 {
+#ifdef __ANDROID__
+    // A phone gets the intermediate heights at its own aspect ratio (display_geometry.h); the desktop list is the fallback.
+    const ui::DisplaySize screen = AndroidScreenSize();
+    if (screen.cx > 0 && screen.cy > 0) {
+        ui::BuildResolutionTable(screen.cx, screen.cy, ui::ResolutionScheme::DisplayAspect);
+        return true;
+    }
+#endif
     const ui::DisplaySize monitor = platform::PrimaryMonitorSize();
-    ui::BuildResolutionTable(monitor.cx, monitor.cy);
+    ui::BuildResolutionTable(monitor.cx, monitor.cy, ui::ResolutionScheme::Desktop);
     return true;
 }
 
