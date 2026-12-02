@@ -3,6 +3,7 @@
 #include "core/pack_path.h"
 #include "game/ui/sprite_anim.h"
 #include "game/ui/sprite_bank.h"
+#include "game/ui/sprite_prefetch_pause.h"
 
 #include "game/game/diagnostics.h"
 #include "game/game/game_accessors.h"
@@ -174,12 +175,11 @@ constexpr size_t kPreparedBytesIdle = 64u << 20;
 // Idle-mode prefetch only spends spare time: a small slice per frame, none once the frame is long or while the camera moves.
 constexpr std::chrono::microseconds kPrefetchMaxBudget{800};
 constexpr std::chrono::microseconds kPrefetchFrameCeiling{10000};
-constexpr int kPrefetchMotionHoldFrames = 8;
 constexpr size_t kMaxWorkers = 3; // one core stays with the game's thread
 bool g_prefetch; // set once by EnableSpritePrefetch, on the game's thread
 bool g_idleMode; // no worker thread (the browser has none): PumpSpritePrefetch drains the queue on the game's thread
 std::optional<std::chrono::steady_clock::time_point> g_frameStart;
-int g_motionHold; // frames left before the pump may run again after the camera moved
+SpritePrefetchPause g_prefetchPause;
 std::atomic<uint64_t> g_drawnJobs, g_warmJobs; // for SpritePrefetchCounts
 
 // The visible animations still to decode, kept between frames for the capacity.
@@ -365,6 +365,7 @@ bool TakePrepared(const Anim* a, Prepared& out)
         pf.pending.erase(job.index);
         lock.unlock();
         {
+            g_prefetchPause.NoteForegroundDecode();
             OBL_PROFILE_SCOPE("sprite.decode");
             job.encoder.Finish(job.prepared.data, job.prepared.offsets, job.prepared.error);
         }
@@ -451,6 +452,7 @@ uint8_t* GetFrame(Anim* a, int frame, int d)
         Prepared prepared;
         if (TakePrepared(a, prepared)) Install(a, Pack(*a), prepared);
         if (!a->m_loaded || (!a->m_allLoaded && !a->m_directionData[d])) {
+            if (g_idleMode) g_prefetchPause.NoteForegroundDecode();
             if (a->m_dataSize < kDirectionalSize)
                 LoadAll(a);
             else
@@ -685,9 +687,9 @@ void EnableSpritePrefetch(PrefetchMode mode)
     for (size_t i = 0; i < workers; ++i) std::thread(PrefetchWorker).detach(); // they run for the rest of the process
 }
 
-void NoteSpritePrefetchCameraMotion()
+void NoteSpritePrefetchCameraMotion(bool zoomChanged)
 {
-    if (g_idleMode) g_motionHold = kPrefetchMotionHoldFrames;
+    if (g_idleMode) g_prefetchPause.NoteCameraMotion(zoomChanged);
 }
 
 void MarkSpritePrefetchFrameStart()
@@ -698,8 +700,7 @@ void MarkSpritePrefetchFrameStart()
 std::chrono::microseconds SpritePrefetchFrameBudget()
 {
     if (!g_idleMode) return std::chrono::microseconds::zero();
-    if (g_motionHold > 0) {
-        --g_motionHold;
+    if (g_prefetchPause.AdvanceFrame()) {
         g_frameStart.reset();
         return std::chrono::microseconds::zero();
     }
