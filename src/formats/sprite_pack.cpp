@@ -7,10 +7,10 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstring>
 #include <fstream>
-#include <iterator>
 #include <system_error>
 
 namespace obl::sprite_pack {
@@ -25,7 +25,19 @@ bool ReadFile(const std::filesystem::path& file, std::vector<uint8_t>& bytes, st
         error = file.string() + ": cannot open (Import the game data again)";
         return false;
     }
-    bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    // One read of the whole size: stream iterators take a sheet a byte at a time, which costs tens of milliseconds a megabyte
+    // in the browser, on the game's thread.
+    in.seekg(0, std::ios::end);
+    const std::streamoff size = in.tellg();
+    in.seekg(0);
+    if (size >= 0) {
+        bytes.resize(static_cast<size_t>(size));
+        in.read(reinterpret_cast<char*>(bytes.data()), size);
+    }
+    if (size < 0 || in.gcount() != size) {
+        error = file.string() + ": cannot read (Import the game data again)";
+        return false;
+    }
     return true;
 }
 
@@ -96,23 +108,72 @@ uint16_t PaletteColor(uint8_t r, uint8_t g, uint8_t b, bool is555)
     return static_cast<uint16_t>(is555 ? ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3) : ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
 }
 
+namespace {
+
+// Four gray + alpha pixels as one word, the gray bytes in the even lanes.
+constexpr uint64_t kGrayLanes = 0x00ff00ff00ff00ffull;
+static_assert(std::bit_cast<std::array<uint8_t, 2>>(uint16_t{1})[0] == 1, "the word arithmetic needs a little-endian host");
+
+uint64_t FourPixels(const uint8_t* at)
+{
+    uint64_t word;
+    std::memcpy(&word, at, sizeof(word));
+    return word;
+}
+
+// The end of the run of pixels from `x` that are all opaque, or all transparent.
+int RunEnd(const uint8_t* row, int x, int width, bool opaque)
+{
+    for (; x + 4 <= width; x += 4) {
+        const uint64_t word = FourPixels(row + x * 2);
+        if (opaque) {
+            // With the gray lanes filled, a zero byte is a zero alpha.
+            const uint64_t filled = word | kGrayLanes;
+            if ((filled - 0x0101010101010101ull) & ~filled & 0x8080808080808080ull) break;
+        } else if (word & ~kGrayLanes) {
+            break;
+        }
+    }
+    while (x < width && (row[x * 2 + 1] != 0) == opaque) ++x;
+    return x;
+}
+
+// Copies the gray bytes of `count` pixels to `to`; returns the end of what it wrote.
+uint8_t* CopyGray(const uint8_t* from, int count, uint8_t* to)
+{
+    int i = 0;
+    for (; i + 4 <= count; i += 4, to += 4) {
+        uint64_t word = FourPixels(from + i * 2) & kGrayLanes;
+        word = (word | (word >> 8)) & 0x0000ffff0000ffffull;
+        const auto packed = static_cast<uint32_t>(word | (word >> 16));
+        std::memcpy(to, &packed, sizeof(packed));
+    }
+    for (; i < count; ++i) *to++ = from[i * 2];
+    return to;
+}
+
+} // namespace
+
 void EncodeFrame(const uint8_t* pixels, int width, int height, size_t rowStrideBytes, bool mask, int runLength, std::vector<uint8_t>& out)
 {
+    // A row is written through a pointer and appended whole: a push_back per pixel costs more than finding the runs. At worst
+    // every pixel is a run of its own, two bytes.
+    std::vector<uint8_t> encoded(static_cast<size_t>(std::max(width, 0)) * 2);
     for (int y = 0; y < height; ++y) {
         const uint8_t* row = pixels + static_cast<size_t>(y) * rowStrideBytes;
+        uint8_t* to = encoded.data();
         int x = 0;
         while (x < width) {
             const bool opaque = row[x * 2 + 1] != 0;
-            int end = x;
-            while (end < width && (row[end * 2 + 1] != 0) == opaque) ++end;
+            const int end = RunEnd(row, x + 1, width, opaque);
             for (int start = x; start < end; start += runLength) {
                 const int length = std::min(runLength, end - start);
-                out.push_back(static_cast<uint8_t>(opaque ? length : -length));
-                if (opaque && !mask)
-                    for (int i = start; i < start + length; ++i) out.push_back(row[i * 2]);
+                *to++ = static_cast<uint8_t>(opaque ? length : -length);
+                if (opaque && !mask) to = CopyGray(row + start * 2, length, to);
             }
             x = end;
         }
+        out.insert(out.end(), encoded.data(), to);
     }
 }
 
