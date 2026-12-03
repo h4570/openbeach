@@ -44,6 +44,11 @@ struct GameEnv {
         const auto* host = game::GetWorld()->m_worldScriptHost.get();
         return host ? host->ArrivalBonus() : 0;
     }
+    int32_t ArrivalGenderBias() const
+    {
+        const auto* host = game::GetWorld()->m_worldScriptHost.get();
+        return host ? host->ArrivalGenderBias() : 0;
+    }
     int GroupCount() const { return static_cast<int>(game::GetWorldParams()->m_guestGroups.size()); }
     int32_t GroupWeight(int group) const { return game::GetWorldParams()->m_guestGroups[group].m_weight; }
     int GroupMemberSlotCount(int group) const { return static_cast<int>(game::GetWorldParams()->m_guestGroups[group].m_members.size()); }

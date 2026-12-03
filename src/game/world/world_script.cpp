@@ -377,6 +377,8 @@ ScriptValue GetScriptValue(World& world, int key, const int32_t* data)
         }
         return {kInt, 0};
     }
+    case world_script::kScriptValueArrivalGenderBias:
+        return {kInt, world.m_worldScriptHost ? world.m_worldScriptHost->ArrivalGenderBias() : 0};
     case world_script::kScriptValueArrivalBonus: return {kInt, world.m_worldScriptHost ? world.m_worldScriptHost->ArrivalBonus() : 0};
     default: return {key, static_cast<int32_t>(reinterpret_cast<uintptr_t>(data))};
     }
@@ -538,6 +540,11 @@ void SetScriptValue(World& world, int key, const void* index, int type, int32_t 
         world.m_worldScriptHost->SetArrivalBonus(clamped);
         break;
     }
+    case world_script::kScriptValueArrivalGenderBias:
+        if (world.m_worldScriptHost)
+            world.m_worldScriptHost->SetArrivalGenderBias(
+                    std::clamp(ToInt(type, bits), -ferry::kMaxArrivalGenderBias, ferry::kMaxArrivalGenderBias));
+        break;
     default: break;
     }
 }

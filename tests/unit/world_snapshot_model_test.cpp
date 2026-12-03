@@ -217,8 +217,14 @@ OBL_TEST_CASE("world_snapshot_model.arrival_steering_is_sparse")
     ws::EmitWorldFields(withBoth, *world, 2);
     OBL_CHECK(withBoth.Text() != withWeight.Text());
 
+    host.SetArrivalGenderBias(-25);
+    WorldSnapshot withBias;
+    ws::EmitWorldFields(withBias, *world, 2);
+    OBL_CHECK(withBias.Text() != withBoth.Text());
+
     host.SetArrivalWeight("vip", 100, 100);
     host.SetArrivalBonus(0);
+    host.SetArrivalGenderBias(0);
     WorldSnapshot cleared;
     ws::EmitWorldFields(cleared, *world, 2);
     OBL_CHECK_EQ(cleared.Text(), without.Text());

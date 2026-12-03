@@ -12,6 +12,7 @@ constexpr int32_t kDefaultArrivalWeight = 100; // default relative arrival weigh
 constexpr int32_t kMaxArrivalWeight = 1000; // cap so 20 types stay under the 15-bit RNG range (20 * 1000 < 32768)
 constexpr int32_t kMinArrivalBonus = -100; // -100% reduces a vehicle's guest count to 0
 constexpr int32_t kMaxArrivalBonus = 500; // +500% scales up to 6x, still capped by kMaxArrivalGuests
+constexpr int32_t kMaxArrivalGenderBias = 100; // signed percent: negative favors men, positive favors women
 constexpr int kMaxArrivalGuests = 300; // matches object::Vehicle::kMaxGuests
 
 // One ferry arrival; the schedule and the pending performances hold the same record. Keywords stay fixed buffers because the save and the

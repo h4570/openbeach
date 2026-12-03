@@ -78,11 +78,16 @@ depends on the rating and on how happy the previous visitors were.
       capacity; `ferry_arrivals.arrival_bonus_scales_counts_and_caps`). Keyword boats apply the bonus to the running total in
       slot order, carrying fractional guests into the next slot. Performance boats scale the crowd before splitting it.
       Both settings stay in effect until a script writes a new value.
+    - `ArrivalGenderBias` (clamped to `-100`..`100`, default `0`, saved like the others) scales the solo weight of the male types
+      by `100 - bias` percent when positive, and of the female types by `100 + bias` percent when negative (rounded up, so a
+      weight only reaches zero at the end of the range). A rating boat splits its crowd by the gender intensities scaled the same
+      way; groups and keyword boats keep their configured types (`ferry_arrivals.gender_bias_excludes_the_other_gender_at_its_ends`,
+      `ferry_arrivals.gender_bias_shifts_the_rating_split`).
     - Right after a boat is confirmed due and before its guest count and types are chosen, `OnEvent VehicleLoading` fires with
       `EventKey` `"FERRY"` or `"BUS"`, `EventObjectId` `-1`, and `EventValue` the boat's base `NumGuests` (`0` for keyword boats),
-      so a script can adjust `ArrivalWeight<TYPE>` or `ArrivalBonus` for that vehicle (`ferry_arrivals.before_arrival_adjusts_next_boat`,
+      so a script can adjust `ArrivalWeight<TYPE>`, `ArrivalBonus` or `ArrivalGenderBias` for that vehicle (`ferry_arrivals.before_arrival_adjusts_next_boat`,
       `tests/l0_mod_arrival_steering.txt`).
-    - Overrides are sparse in saves (`world.arrival_weights`, `world.arrival_bonus`) and in the world hash (`ArrivalSteering`),
+    - Overrides are sparse in saves (`world.arrival_weights`, `world.arrival_bonus`, `world.arrival_gender_bias`) and in the world hash (`ArrivalSteering`),
       omitted whenever unset so unmodded saves, replays and hashes stay unchanged (`world_script_host.arrival_steering_is_sparse`,
       `world_snapshot_model.arrival_steering_is_sparse`).
 

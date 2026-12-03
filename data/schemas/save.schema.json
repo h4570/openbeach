@@ -497,6 +497,11 @@
             "maximum": 1000
           }
         },
+        "arrival_gender_bias": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100
+        },
         "arrival_bonus": {
           "description": "Percent bonus on the number of guests brought by each arriving vehicle (-100..500). Absent when 0.",
           "type": "integer",

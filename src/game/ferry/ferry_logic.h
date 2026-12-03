@@ -170,12 +170,22 @@ template<class Env> bool PopDueBoat(Manager& manager, Env& env, Arrival& out)
     const int types = std::clamp(env.GuestCount(), 0, kGuestTypes);
     int bonus = 0;
     if constexpr (requires { env.ArrivalBonus(); }) bonus = env.ArrivalBonus();
+    int bias = 0;
+    if constexpr (requires { env.ArrivalGenderBias(); }) bias = env.ArrivalGenderBias();
+    const int genderScale[] = {100 - std::max(bias, 0), 100 + std::min(bias, 0)};
+    uint32_t genderWeights[2]{};
     int32_t weights[kGuestTypes]{};
     bool equalPositiveWeights = true;
     uint32_t totalWeight = 0;
     for (int i = 0; i < types; ++i) {
         int32_t weight = kDefaultArrivalWeight;
         if constexpr (requires { env.ArrivalWeight(i); }) weight = std::clamp(env.ArrivalWeight(i), 0, kMaxArrivalWeight);
+        if (bias != 0) {
+            const int gender = env.Gender(i) == 0 ? 0 : 1;
+            // Keep the existing weight bound and preserve small nonzero weights until their gender is excluded.
+            if (weight > 0) weight = (weight * genderScale[gender] + 99) / 100;
+            genderWeights[gender] += static_cast<uint32_t>(weight);
+        }
         weights[i] = weight;
         totalWeight += static_cast<uint32_t>(weight);
         if (weight == 0 || weight != weights[0]) equalPositiveWeights = false;
@@ -269,6 +279,19 @@ template<class Env> bool PopDueBoat(Manager& manager, Env& env, Arrival& out)
         float maleIntensity = 0, femaleIntensity = 0;
         env.Intensities(maleIntensity, femaleIntensity);
         int maleCount = Truncate(static_cast<double>(maleIntensity) / (static_cast<double>(maleIntensity) + femaleIntensity) * count);
+        if (bias != 0) {
+            const double male = static_cast<double>(maleIntensity) * genderScale[0];
+            const double female = static_cast<double>(femaleIntensity) * genderScale[1];
+            if (genderWeights[0] == 0 && genderWeights[1] == 0) {
+                count = 0;
+                maleCount = 0;
+            } else if (genderWeights[1] == 0)
+                maleCount = count;
+            else if (genderWeights[0] == 0)
+                maleCount = 0;
+            else if (male + female > 0.0)
+                maleCount = Truncate(male / (male + female) * count);
+        }
         int femaleCount = static_cast<int>(static_cast<uint32_t>(count) - static_cast<uint32_t>(maleCount));
         float sums[2]{};
         for (int i = 0; i < types; ++i) {

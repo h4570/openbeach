@@ -77,10 +77,13 @@ void EmitWorldFields(WorldSnapshot& s, const world::World& w, uint32_t scriptSta
             }
         }
     }
-    if (w.m_worldScriptHost && (!w.m_worldScriptHost->ArrivalWeights().empty() || w.m_worldScriptHost->ArrivalBonus() != 0)) {
-        // Only a world with active arrival weight or bonus overrides emits the class, so other worlds hash as before.
+    if (w.m_worldScriptHost &&
+            (!w.m_worldScriptHost->ArrivalWeights().empty() || w.m_worldScriptHost->ArrivalBonus() != 0 ||
+                    w.m_worldScriptHost->ArrivalGenderBias() != 0)) {
+        // Only a world with active arrival overrides emits the class, so other worlds hash as before.
         s.Class("ArrivalSteering");
         if (w.m_worldScriptHost->ArrivalBonus() != 0) s.Int("bonus", w.m_worldScriptHost->ArrivalBonus());
+        if (w.m_worldScriptHost->ArrivalGenderBias() != 0) s.Int("gender_bias", w.m_worldScriptHost->ArrivalGenderBias());
         for (const auto& [key, weight] : w.m_worldScriptHost->ArrivalWeights()) {
             s.String("key", key.c_str());
             s.Int("weight", weight);

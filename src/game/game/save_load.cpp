@@ -452,6 +452,8 @@ bool WriteDocument(
     }
     if (live.m_worldScriptHost && live.m_worldScriptHost->ArrivalBonus() != 0)
         document["world"]["arrival_bonus"] = live.m_worldScriptHost->ArrivalBonus();
+    if (live.m_worldScriptHost && live.m_worldScriptHost->ArrivalGenderBias() != 0)
+        document["world"]["arrival_gender_bias"] = live.m_worldScriptHost->ArrivalGenderBias();
     if (live.m_nextGroupId > 1) document["world"]["next_group_id"] = live.m_nextGroupId;
     if (live.m_worldScriptHost && !live.m_worldScriptHost->Effects().empty()) {
         // Running effects of mod scripts; a world without one writes no key.
@@ -774,6 +776,11 @@ uint32_t ReadWorld(obl::world::World& world)
         if (const auto it = worldJson.find("arrival_bonus"); it != worldJson.end() && it->is_number_integer())
             arrivalBonus = std::clamp(it->get<int32_t>(), ferry::kMinArrivalBonus, ferry::kMaxArrivalBonus);
         world.m_worldScriptHost->SetArrivalBonus(arrivalBonus);
+        int32_t genderBias = 0;
+        if (const auto it = worldJson.find("arrival_gender_bias"); it != worldJson.end() && it->is_number_integer())
+            genderBias = static_cast<int32_t>(
+                    std::clamp<int64_t>(it->get<int64_t>(), -ferry::kMaxArrivalGenderBias, ferry::kMaxArrivalGenderBias));
+        world.m_worldScriptHost->SetArrivalGenderBias(genderBias);
         world.m_worldScriptHost->Effects().clear();
         if (const auto it = worldJson.find("effects"); it != worldJson.end() && it->is_array()) {
             // The save schema fixes the shape of the entries.

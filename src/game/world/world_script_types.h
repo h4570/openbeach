@@ -96,6 +96,7 @@ constexpr int kScriptValueSetVar = 0xf5;
 // Arrival steering values: `ArrivalWeight<TYPE>` (per-guest-type weight override) and `ArrivalBonus` (percent guest count bonus).
 constexpr int kScriptValueArrivalWeight = 0xf6;
 constexpr int kScriptValueArrivalBonus = 0xf7;
+constexpr int kScriptValueArrivalGenderBias = 0xfd;
 
 // World events that mod world scripts can handle with `OnEvent <Name> [Filter] ... End` inside a state.
 // Each fires at a fixed point of the simulation tick in mod load order.
