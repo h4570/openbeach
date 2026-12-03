@@ -12,7 +12,8 @@
   animations of the frame itself to the workers when two or more are cold (a camera jump, the first frame of a save), so they decode
   alongside the game's thread. While nothing nearer waits, it puts the current animations of the rest of the map in a warm lane, every
   30 frames (a large converted park warms about 50 MB). `GetFrame` also queues the other directions of an animation that just loaded.
-  On Windows, Linux and the handheld up to three worker threads decode (one core fewer than the machine has).
+  On Windows, Linux and the handheld up to three worker threads decode (one core fewer than the machine has), and at most one
+  of them takes warm jobs at a time (`sprite_warm_slots.h`): warming on all of them made calm frames slower.
   At shutdown they finish any in-flight sheet, discard queued work and join before the game tears down. In the browser,
   `PumpSpritePrefetch` (called after presentation in `renderer_display.cpp`) decodes on the game's thread in incremental slices
   (`png_read::StreamDecoder` and `sprite_pack::FrameEncoder`) in spare time only (at most 0.8 ms a frame, none once the frame

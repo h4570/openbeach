@@ -1,6 +1,7 @@
 #include "unit_test.h"
 
 #include "game/ui/sprite_prefetch_pause.h"
+#include "game/ui/sprite_warm_slots.h"
 
 OBL_TEST_CASE("sprite_prefetch.zoom_pause_extends_while_foreground_decodes")
 {
@@ -28,4 +29,14 @@ OBL_TEST_CASE("sprite_prefetch.pan_keeps_its_short_pause")
     }
     pause.NoteForegroundDecode();
     OBL_CHECK(!pause.AdvanceFrame());
+}
+
+OBL_TEST_CASE("sprite_prefetch.one_worker_warms_at_a_time")
+{
+    obl::ui::SpriteWarmSlots slots;
+    OBL_CHECK(slots.Free());
+    slots.Take();
+    OBL_CHECK(!slots.Free());
+    slots.Release();
+    OBL_CHECK(slots.Free());
 }

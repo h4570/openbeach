@@ -5,6 +5,7 @@
 #include "game/ui/sprite_bank.h"
 #include "game/ui/sprite_deferral.h"
 #include "game/ui/sprite_prefetch_pause.h"
+#include "game/ui/sprite_warm_slots.h"
 
 #include "game/game/diagnostics.h"
 #include "game/game/game_accessors.h"
@@ -168,6 +169,7 @@ struct Prefetch {
     std::vector<std::thread> workers;
     bool stopping = false; // under mutex
 #endif
+    SpriteWarmSlots warmSlots; // under mutex; the workers' share of speculative decoding
     std::mutex mutex;
     std::condition_variable wake, decoded;
     std::deque<Job> queue; // the animations of the frame being drawn at the front, the near ones behind
@@ -241,7 +243,7 @@ bool NextJob(Prefetch& pf, Job& job)
     std::deque<Job>* lane = nullptr;
     if (!pf.queue.empty())
         lane = &pf.queue;
-    else if (!pf.warm.empty() && pf.resultBytes < WarmCap())
+    else if (!pf.warm.empty() && pf.warmSlots.Free() && pf.resultBytes < WarmCap())
         lane = &pf.warm;
     if (!lane) return false;
     job = std::move(lane->front());
@@ -290,9 +292,11 @@ void Prefetch::RunWorker()
         Job job;
         wake.wait(lock, [&] { return stopping || NextJob(*this, job); });
         if (stopping) return;
+        if (job.warm) warmSlots.Take();
         lock.unlock();
         Prepared prepared = Decode(job);
         lock.lock();
+        if (job.warm) warmSlots.Release(); // this worker takes the next warm job itself, unless nearer ones wait
         if (stopping) return;
         Store(*this, job.index, std::move(prepared));
     }
