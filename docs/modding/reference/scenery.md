@@ -6,6 +6,8 @@ test mod `tests/mods/l0_scenery_icon` is a worked example.
 
 ## Icon fields
 
+Scenery icon lists scroll when they have more rows than the panel can show.
+
 | Field | Type | Meaning |
 |---|---|---|
 | `icon` | integer >= 0 | Frame index in the icon sheet (default `0`). |

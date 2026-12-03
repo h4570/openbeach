@@ -1,0 +1,62 @@
+# Scroll the overflowing BuildPanel and place a building from a lower row.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_image_list_scroll
+# @timeout 120
+# @gameini Language.Language=5
+# @gameini Sound.PlayListCount=0
+# @gameini Video.ResWidth=800
+# @gameini Video.ResHeight=600
+# @gameini Video.LightEffects=1
+# @check python tools/gui_image_check.py {run} --pack l0 --script l0_mod_image_list_scroll.txt --golden tests/golden-images/l0-mod-image-list-scroll
+seed 1
+fixed-dt 0.02
+move 400 300
+boot-gameplay scenario 1
+await gameplay
+step 50
+expect cash 20000
+force-pause 1
+gui-open BuildPanel
+await gui-open-dialogs == 1 5000
+await gui-animating == 0
+await frames 2
+shot l0_image_list_top
+move 363 209
+await frames 3
+down 0
+await frames 2
+up 0
+await frames 2
+move 247 179
+await frames 2
+down 0
+await frames 2
+up 0
+await frames 2
+expect gui-context-0 9
+shot l0_image_list_scrolled
+await frames 1
+gui-move BuildPanel tip L0_PLAY_PLACEBUILDING
+await frames 3
+down 0
+await frames 6
+up 0
+await gui-mode == 5 5000
+gui-move CancelBuildMode tip L0_PLAY_EXITBUILDMODE
+await frames 3
+down 0
+await frames 6
+up 0
+await gui-mode == 4 5000
+await gui-open-dialogs == 0 5000
+force-pause 0
+place-find building SCROLL_KIOSK_ONE
+expect-last found 1
+command place-building key=SCROLL_KIOSK_ONE x=$x y=$y dir=0
+step 1
+command-report
+expect-last applied 1
+object-find building SCROLL_KIOSK_ONE
+expect-last count 1
+expect cash 19300
+quit

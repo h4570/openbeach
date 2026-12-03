@@ -39,6 +39,11 @@ struct ImageWidgetEnv : ImageEnv {
     template<class T> void ReleaseStorage(T* begin, T* cap) { ImgDeallocWordsCall(begin, static_cast<uint32_t>(cap - begin)); }
     void InvalidateDialogs() { ImgDialogs(game::GetGuiManager(), 0); }
     void ClickSound() { ImgSound(audio::CurrentSound(), gui_data::kButtonClickSound, 1, 0.0f); }
+    void ResetTooltip(Widget& w)
+    {
+        w.HideTooltip();
+        w.m_hoverTime = 0.0f;
+    }
     void UpdateImage(Widget& w, float dt) { w.Update(dt); }
     void UpdateList(ImageList& list, float dt) { UpdateImage(list, dt); }
     void CreateImages(ImageList& list) { ImgCreateCall(&list); }

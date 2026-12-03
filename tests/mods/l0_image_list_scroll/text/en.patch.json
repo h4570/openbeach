@@ -1,0 +1,15 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "SCROLL_KIOSK_ONE": "Scroll Kiosk 1",
+    "BUILDING_NAME_SCROLL_KIOSK_ONE": "Scroll Kiosk 1",
+    "BUILD_TIPTEXT_SCROLL_KIOSK_ONE": "Scroll Kiosk 1",
+    "SCROLL_KIOSK_TWO": "Scroll Kiosk 2",
+    "BUILDING_NAME_SCROLL_KIOSK_TWO": "Scroll Kiosk 2",
+    "BUILD_TIPTEXT_SCROLL_KIOSK_TWO": "Scroll Kiosk 2",
+    "SCROLL_KIOSK_THREE": "Scroll Kiosk 3",
+    "BUILDING_NAME_SCROLL_KIOSK_THREE": "Scroll Kiosk 3",
+    "BUILD_TIPTEXT_SCROLL_KIOSK_THREE": "Scroll Kiosk 3"
+  }
+}

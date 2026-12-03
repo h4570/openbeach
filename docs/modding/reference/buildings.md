@@ -55,6 +55,8 @@ Validated against `data/schemas/building.schema.json`. Required fields are marke
 
 ## Build panel and tooltips
 
+Building icon lists scroll when they have more rows than the panel can show.
+
 The build panel (`BuildPanel` in `gui/in_game.gui`) automatically populates its `BUILD_HOTEL_SMALL`, `BUILD_FOOD_SMALL`, and `BUILD_LEISURE_SMALL` image lists from all buildings in the catalog whose `category` matches and whose key is listed in the active scenario's `available_buildings`. Use `scenarios/<id>/scenario.patch.json` to add a building to specific scenarios, or set `"scenarios": "all"` in the building record to append it to every scenario pool in catalog order. Buildings already in a pool keep their position. Build-tree rules still apply.
 
 For each building, the engine looks up `BUILDING_NAME_<KEY>` for the build-panel title and `BUILD_TIPTEXT_<KEY>` (both uppercase) for the icon tooltip in the text table.

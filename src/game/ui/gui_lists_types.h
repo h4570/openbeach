@@ -93,6 +93,12 @@ struct GuiImageListData : GuiWidget {
     void CreateImageWidgets();
     void RefreshImagesAndCounts();
 
+    GuiScrollBarData* m_scroll = nullptr;
+    uint32_t m_columns = 0;
+    uint32_t m_scrollTop = 0;
+    int32_t m_rowPitch = 0;
+    bool m_imagesCreated = false;
+
     int32_t m_kind =
             0; // 0..2 building categories, 3 furniture, 4 surfaces (paths and grass), 5..9 flowers, ornaments, trees, plants, billboards
     int32_t m_spacingX = 0; // gap between two icons of a row
@@ -125,6 +131,7 @@ struct GuiImageList final : GuiLeaf<GuiImageListData> {
     void RefreshSelection() override;
     void Translate(int dx, int dy) override;
     bool MouseLeft(int x, int y, int state) override;
+    bool MouseWheel(int x, int y, int delta) override;
     const char* ClassName() const override { return "GuiImageList"; }
 };
 

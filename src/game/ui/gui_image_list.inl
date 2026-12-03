@@ -73,6 +73,14 @@ struct ImageEnv : GameEnv {
     int32_t Finished(uint32_t id) { return ImgFinished(static_cast<void*>(game::GetWorld()), static_cast<int>(id)); }
     int32_t Total(uint32_t id) { return ImgTotal(static_cast<void*>(game::GetWorld()), static_cast<int>(id)); }
     int32_t Tileset() { return game::GetPathTiles()->GetTilesetNumber(); }
+    int ScrollBarWidth()
+    {
+        auto* sprite = ui::GetSpriteBank()->CreateInstance("UI3_scrollbar_up");
+        const auto* data = sprite->m_sprite;
+        const int width = data->LogicalWidth(data->m_anims[sprite->m_animIndex]);
+        ReleaseSprite(sprite);
+        return (std::max)(14, width); // the scrollbar track is 14 pixels wide
+    }
     const char* ThumbPath() { return gui_data::kGuiImageListThumbNames[3]; }
     const char* ThumbGrass() { return gui_data::kGuiImageListThumbNames[4]; }
     void FormatCount(obl::Char16* out, int value)

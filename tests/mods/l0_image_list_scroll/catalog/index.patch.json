@@ -1,0 +1,11 @@
+{
+  "format": "obl.catalog_index_patch",
+  "version": 1,
+  "add": {
+    "buildings": [
+      "scroll_kiosk_one",
+      "scroll_kiosk_two",
+      "scroll_kiosk_three"
+    ]
+  }
+}

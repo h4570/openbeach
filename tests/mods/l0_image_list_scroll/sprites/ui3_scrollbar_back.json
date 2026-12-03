@@ -1,0 +1,30 @@
+{
+  "format": "obl.sprite",
+  "version": 1,
+  "name": "ui3_scrollbar_back",
+  "kind": "ui",
+  "pixels": "indexed",
+  "palettes": "ui3_scrollbar_back.palettes.png",
+  "palette_colors": 256,
+  "palette_count": 1,
+  "animations": [
+    {
+      "name": "ui3_scrollbar_back",
+      "directions": 1,
+      "frames": 2,
+      "size": [
+        14,
+        2
+      ],
+      "hotspot": [
+        0,
+        0
+      ],
+      "columns": 2,
+      "unique_frames": 2,
+      "sheets": [
+        "ui3_scrollbar_back/sheet.png"
+      ]
+    }
+  ]
+}
