@@ -25,7 +25,7 @@ constexpr int kSelectGuests = 1000, kSelectGuestsAround = 1001, kChangeGuestsHap
               kTintScreen = 1014, kFlashScreen = 1015, kChangeGuestsOpinion = 1016, kGetGuestHappiness = 1017, kGetGuestOpinion = 1018,
               kGetObjectParam = 1019, kMakeGuestsIll = 1020, kSpawnLitter = 1021, kFindBuildingByKey = 1022, kDamageRandomBuildings = 1023,
               kSetBuildingPrice = 1024, kSetBeerPrice = 1025, kAllowBuilding = 1026, kUnlockAllBuildings = 1027, kDisableBuildTree = 1028,
-              kLastModFunction = kDisableBuildTree;
+              kPlayMusic = 1029, kLastModFunction = kPlayMusic;
 // The register values (read and written like a variable).
 constexpr int kScriptValueArg1 = 0xf8, kScriptValueArg4 = 0xfb, kScriptValueResult = 0xfc;
 inline bool IsModFunction(int id)

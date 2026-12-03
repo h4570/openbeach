@@ -99,6 +99,7 @@ const NamedRow kModFunctions[] = {
         {kAllowBuilding, "AllowBuilding"},
         {kUnlockAllBuildings, "UnlockAllBuildings"},
         {kDisableBuildTree, "DisableBuildTree"},
+        {kPlayMusic, "PlayMusic"},
 };
 
 const NamedRow kModValues[] = {

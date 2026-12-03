@@ -89,6 +89,7 @@ l0_mod_screen_picture_rgba.txt @hidden @l0
 l0_mod_script_state.txt @l0
 l0_mod_script_world_state.txt @l0
 l0_mod_presentation_queries.txt @l0
+l0_mod_music_control.txt @l0
 l0_mod_script_mod_var.txt @l0
 l0_mods_mixed.txt @l0
 l0_mods_world_scripts.txt @l0
@@ -104,6 +105,7 @@ l0_mod_action_takeover.txt @l0
 l0_key_binding.txt @l0
 l0_mod_keys.txt @l0
 l0_mod_world_script.txt @l0
+l0_world_music_hint.txt @l0
 l0_mod_world_events.txt @l0
 l0_mod_world_events_ext.txt @l0
 l0_mod_disaster_order.txt @l0

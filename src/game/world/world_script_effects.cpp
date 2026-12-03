@@ -19,6 +19,7 @@
 #include "game/objects/scenery_names.h"
 #include "game/objects/script_text.h"
 #include "game/objects/script_value_convert.h"
+#include "game/mods/script_runtime.h"
 #include "game/tables/world_params_leaves.h"
 #include "game/tables/world_params_tables.h"
 #include "game/ui/gui_manager_types.h"
@@ -52,6 +53,7 @@ using world::World;
 constexpr int32_t kTypeText = 1, kTypeInt = 2, kTypeFloat = 3;
 constexpr int kMaxScriptLitter = 20;
 constexpr int kMaxRandomBreakdowns = 16;
+mods::MusicControl* g_musicControl = nullptr;
 
 bool IsCount(double value, int max)
 {
@@ -589,7 +591,28 @@ std::string PlayOnObject(Registers& r)
     return world_effects::StartOnObject(r.arg[0], *object, r.arg[2], "Arg3");
 }
 
+std::string PlayMusic(Registers& r)
+{
+    const char* name = Text(r.arg[0]);
+    if (!name) return "Arg1 must be a track filename";
+    if (!g_musicControl || !g_musicControl->Current()) return {};
+    const std::string_view trackName(name);
+    const std::vector<mods::MusicTrack> tracks = g_musicControl->Tracks();
+    if (tracks.empty()) return {};
+    const size_t matches = static_cast<size_t>(
+            std::count_if(tracks.begin(), tracks.end(), [&](const mods::MusicTrack& track) { return track.name == trackName; }));
+    // An unknown or ambiguous name is ignored rather than an error: the playlist exists only with audio, and a script must run
+    // the same way headless, in replays and with sound.
+    if (matches == 1) g_musicControl->Play(trackName);
+    return {};
+}
+
 } // namespace
+
+void SetMusicControl(mods::MusicControl* music)
+{
+    g_musicControl = music;
+}
 
 std::string Call(World& world, world_script::ModWorldScript& mod, int id, Registers& registers)
 {
@@ -611,6 +634,7 @@ std::string Call(World& world, world_script::ModWorldScript& mod, int id, Regist
     case api::kAllowBuilding: return AllowBuilding(world, registers);
     case api::kUnlockAllBuildings: return UnlockAllBuildings(world, registers);
     case api::kDisableBuildTree: return DisableBuildTree(world, registers);
+    case api::kPlayMusic: return PlayMusic(registers);
     case api::kBreakBuilding: return BreakBuilding(registers);
     case api::kDamageBuildings: return DamageBuildings(registers);
     case api::kPayMoney: return Pay(world, mod, registers, true);

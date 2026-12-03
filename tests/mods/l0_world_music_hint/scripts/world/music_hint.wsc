@@ -1,0 +1,18 @@
+#obl-script 1 world
+// Cue one of the L0 pack's synthetic tracks without changing the world.
+State STATE_WORLD_STARTUP
+	OnEntry
+		Set Arg1 "day1.mp3";
+		Function PlayMusic;
+		ChangeState STATE_MUSIC_HINT_DONE;
+	End
+	OnUpdate
+	End
+End
+
+State STATE_MUSIC_HINT_DONE
+	OnEntry
+	End
+	OnUpdate
+	End
+End
