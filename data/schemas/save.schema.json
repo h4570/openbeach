@@ -4638,6 +4638,10 @@
           ],
           "additionalProperties": false
         },
+        "script_created": {
+          "description": "Experimental: a script created this guest of an extend_script type, so it counts toward the creation limits.",
+          "type": "boolean"
+        },
         "group": {
           "description": "Experimental: guest group membership. Absent for solo guests.",
           "type": "object",

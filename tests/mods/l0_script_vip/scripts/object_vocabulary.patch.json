@@ -1,0 +1,14 @@
+{
+  "format": "obl.object_script_vocabulary_patch",
+  "version": 1,
+  "states": [
+    "STATE_SLIDE_RIDE",
+    "STATE_STUCK_RIDE",
+    "STATE_VIP_ARRIVE",
+    "STATE_VIP_FAREWELL"
+  ],
+  "messages": [
+    "MT_SLIDE_DONE",
+    "MT_VIP_DONE"
+  ]
+}

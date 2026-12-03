@@ -172,7 +172,7 @@ End
 | `PayMoney` | Arg1: amount, Arg2: text key of the line | none | Adds resort income and shows the labelled amount on the Income tab. |
 | `ChargeMoney` | Arg1: amount, Arg2: text key of the line | none | Adds a resort cost and shows the labelled amount on the Costs tab. |
 | `NotifyPlayer` | Arg1: text key, Arg2: object id (optional) | none | A line in the game's message list; with an object the player can jump to it. |
-| `CreateObject` | Arg1: guest type key, Arg2: tile column, Arg3: tile row (both optional) | the new id | Creates a guest of a mod type (a type with its own `script`) on that tile, or at the arrival point (where the bus or ferry guests step off) when no tile is given. |
+| `CreateObject` | Arg1: guest type key, Arg2: tile column, Arg3: tile row (both optional) | the new id | Creates a guest of a type with `script` or `extend_script` (experimental) on that tile, or at the arrival point (where the bus or ferry guests step off) when no tile is given. |
 | `CountGuests` | Arg1: guest type key (optional) | guests | The guests in the resort, or of that type. |
 | `SelectGuestsInWater` | Arg1: guest type key (optional) | none | Experimental: selects the guests on a sea tile ([disasters](disasters.md#effects-in-the-world)). |
 | `PlayEffect` | Arg1: sprite, Arg2: column, Arg3: row, Arg4: minutes | none | Experimental: a [sprite effect](disasters.md#effects-in-the-world) at a tile. |
@@ -200,7 +200,7 @@ more than one page. The amounts are included in the existing attraction income a
 | Change of a happiness or desire | -1 to 1 |
 | Chance of `DamageBuildings` | 0 to 1 |
 | Different money lines of one script in a day | 16 |
-| Objects of mod types created a day, and of one mod type | 20 and 40, as for the object functions |
+| Objects of mod types created a day, and of one mod type | 20 and 40, counted as for the [object functions](object-scripts.md#limits) |
 
 The L0 test mod `tests/mods/l0_world_effects` runs every function.
 
