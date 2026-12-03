@@ -32,6 +32,12 @@ expect-last last_bus_count 45
 expect-last arrived_visitor 9
 expect-last arrived_vip 36
 expect-last vip_weight 200
+command mod-action mod=l0_arrival_steering action=arm_gender value=100
+command mod-action mod=l0_arrival_steering action=spawn_boat value=1
+step 5
+mod-world-script-report l0_arrival_steering/arrivals.wsc
+expect-last arrived_visitor 0
+expect-last arrived_vip 45
 # Save and reload: ArrivalWeightvip and ArrivalBonus persist.
 save-obl testlogs/l0_mod_arrival_steering.obl.save
 load-obl-save testlogs/l0_mod_arrival_steering.obl.save
@@ -42,4 +48,11 @@ step 2
 mod-world-script-report l0_arrival_steering/arrivals.wsc
 expect-last vip_weight 200
 expect-last bonus 50
+expect-last bias 100
+command mod-action mod=l0_arrival_steering action=arm_gender value=-100
+command mod-action mod=l0_arrival_steering action=spawn_boat value=1
+step 5
+mod-world-script-report l0_arrival_steering/arrivals.wsc
+expect-last arrived_visitor 45
+expect-last arrived_vip 0
 quit

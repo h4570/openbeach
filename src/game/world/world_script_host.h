@@ -197,6 +197,8 @@ public:
 
     int32_t ArrivalBonus() const { return m_arrivalBonus; }
     void SetArrivalBonus(int32_t bonus) { m_arrivalBonus = bonus; }
+    int32_t ArrivalGenderBias() const { return m_arrivalGenderBias; }
+    void SetArrivalGenderBias(int32_t bias) { m_arrivalGenderBias = bias; }
 
     // The effects scripts started and that still run, in start order (world_effect.h). Empty in a world without such mods.
     std::vector<world_effects::Effect>& Effects() { return m_effects; }
@@ -226,6 +228,7 @@ private:
         m_sharedModVars.clear();
         m_arrivalWeights.clear();
         m_arrivalBonus = 0;
+        m_arrivalGenderBias = 0;
         m_effects.clear();
     }
 
@@ -239,6 +242,7 @@ private:
     ObjectParamMap m_objectParams;
     ArrivalWeightMap m_arrivalWeights;
     int32_t m_arrivalBonus = 0;
+    int32_t m_arrivalGenderBias = 0;
     std::vector<world_effects::Effect> m_effects;
 };
 

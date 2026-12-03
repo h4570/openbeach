@@ -66,6 +66,7 @@ const NamedRow kValues[] = {
         {world_script::kScriptValueEventObjectId, "EventObjectId"},
         {world_script::kScriptValueEventValue, "EventValue"},
         {world_script::kScriptValueArrivalBonus, "ArrivalBonus"},
+        {world_script::kScriptValueArrivalGenderBias, "ArrivalGenderBias"},
 };
 
 const NamedRow kModFunctions[] = {

@@ -10,6 +10,7 @@
     { "id": "spawn_boat", "min": 1, "max": 1 },
     { "id": "double_vip", "min": 1, "max": 1 },
     { "id": "arm_boost", "min": 1, "max": 1 },
+    { "id": "arm_gender", "min": -100, "max": 100 },
     { "id": "read_state", "min": 1, "max": 1 }
   ]
 }

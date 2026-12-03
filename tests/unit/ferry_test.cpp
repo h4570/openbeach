@@ -308,6 +308,8 @@ struct WeightedEnv : Env {
     int Gender(int i) { return i < 2 ? 0 : 1; }
     int32_t ArrivalWeight(int i) const { return weights[i]; }
     int32_t ArrivalBonus() const { return bonus; }
+    int32_t genderBias = 0;
+    int32_t ArrivalGenderBias() const { return genderBias; }
     void BeforeArrival(const obl::ferry::Boat& boat)
     {
         ++beforeCalls;
@@ -443,6 +445,49 @@ OBL_TEST_CASE("ferry_arrivals.arrival_bonus_scales_counts_and_caps")
         OBL_CHECK_EQ(out.guestTypes[1], 2);
         OBL_CHECK_EQ(out.numGuests, 3);
     }
+}
+
+namespace {
+// Two types, one man and one woman.
+struct MixedEnv : WeightedEnv {
+    int Gender(int i) { return i == 0 ? 0 : 1; }
+};
+} // namespace
+
+OBL_TEST_CASE("ferry_arrivals.gender_bias_excludes_the_other_gender_at_its_ends")
+{
+    // A plain boat draws solo guests; a rating boat splits the crowd by the resort's gender intensities.
+    for (const int kind : {1, 3}) {
+        for (const int bias : {100, -100}) {
+            obl::ferry::Manager m;
+            m.cursor = m.schedule.end();
+            MixedEnv env;
+            env.genderBias = bias;
+            m.guests.fAvgHapp[0] = 1;
+            m.guests.fAvgHapp[1] = 1;
+            obl::ferry::AddBoatEvent(m, env, Boat(kind, 100));
+            obl::ferry::Arrival out{};
+            OBL_REQUIRE(obl::ferry::PopDueBoat(m, env, out));
+            OBL_CHECK(out.numGuests > 0);
+            OBL_CHECK_EQ(out.guestTypes[bias > 0 ? 0 : 1], 0);
+            OBL_CHECK_EQ(out.guestTypes[bias > 0 ? 1 : 0], out.numGuests);
+        }
+    }
+}
+
+OBL_TEST_CASE("ferry_arrivals.gender_bias_shifts_the_rating_split")
+{
+    obl::ferry::Manager m;
+    m.cursor = m.schedule.end();
+    MixedEnv env;
+    env.genderBias = 50; // men count half: the 3:1 male intensity becomes 3:2
+    m.guests.fAvgHapp[0] = 1;
+    m.guests.fAvgHapp[1] = 1;
+    obl::ferry::AddBoatEvent(m, env, Boat(3, 100));
+    obl::ferry::Arrival out{};
+    OBL_REQUIRE(obl::ferry::PopDueBoat(m, env, out));
+    OBL_CHECK(out.guestTypes[1] * 3 >= out.guestTypes[0] * 2 - 3);
+    OBL_CHECK(out.guestTypes[1] * 3 <= out.guestTypes[0] * 2 + 3);
 }
 
 OBL_TEST_CASE("ferry_arrivals.before_arrival_adjusts_next_boat")

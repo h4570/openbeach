@@ -17,6 +17,10 @@ State STATE_RUN
 	OnEvent VehicleLoading
 		Add ModVar.loading_events 1;
 		Set ModVar.last_load_base EventValue;
+		If (ModVar.gender_armed == 1)
+			Set ArrivalGenderBias ModVar.next_gender;
+			Set ModVar.gender_armed 0;
+		End
 		Set ModVar.arrived_visitor 0;
 		Set ModVar.arrived_vip 0;
 		If ( EventKey == "BUS" )
@@ -46,9 +50,14 @@ State STATE_RUN
 	OnEvent ModAction arm_boost
 		Set ModVar.next_boat_boost 1;
 	End
+	OnEvent ModAction arm_gender
+		Set ModVar.gender_armed 1;
+		Set ModVar.next_gender EventValue;
+	End
 	OnEvent ModAction read_state
 		Set ModVar.vip_weight ArrivalWeightvip;
 		Set ModVar.bonus ArrivalBonus;
+		Set ModVar.bias ArrivalGenderBias;
 	End
 	OnExit
 	End
