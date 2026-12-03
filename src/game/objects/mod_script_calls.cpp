@@ -9,6 +9,7 @@
 #include "game/objects/object_create_params.h"
 #include "game/objects/guest.h"
 #include "game/objects/guest_group.h"
+#include "game/objects/guest_walk_targets.h"
 #include "game/objects/object_guest.h"
 #include "game/objects/object_registry_api.h"
 #include "game/objects/object_staff.h"
@@ -147,9 +148,10 @@ std::string WalkToObject(Base& self, Registers& r)
 {
     const Base* target = Find(Number(r.arg[0]));
     if (!target) return "Arg1 is not an object";
-    int tile[2] = {};
-    TileOf(ReachPoint(*target), tile);
-    Post(static_cast<int>(self.m_id), static_cast<int>(self.m_id), messages::MT_MOVE2POINT, tile[0], tile[1]);
+    // A walk message carries the point in world coordinates, x in flags and y in data.
+    const float* point = ReachPoint(*target);
+    const guest_walk::Goal goal = guest_walk::TruncatedGoal(point[0], point[1]);
+    Post(static_cast<int>(self.m_id), static_cast<int>(self.m_id), messages::MT_MOVE2POINT, goal.y, goal.x);
     return {};
 }
 

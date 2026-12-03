@@ -14,9 +14,9 @@ spawn-guests 4
 expect guests 4
 expect income-today 0
 step 1000
-expect income-today 0
+expect income-today 48
 step 3000
-expect income-today 16
+expect income-today 91
 log busker income=$income-today costs=$costs-today guests=$guests happy=$guests-happiness-sum
 save-obl testlogs/l0_mod_object_functions_busker.obl.save
 seed 1

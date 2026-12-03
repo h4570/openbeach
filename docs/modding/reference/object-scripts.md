@@ -135,7 +135,7 @@ End
 | SendToGroup | Arg1: message, Arg2: data, Arg3: flags (optional) | members reached | Experimental: sends the message from the caller to every other live member of its guest group. |
 | PlayEffect | Arg1: sprite (text), Arg2: game minutes | none | Experimental: a [sprite effect](disasters.md#effects-in-the-world) on the caller. |
 
-Waiting is not a function: send a message to yourself with `Time`, or use `ChangeState ... Time`. Walking to a fixed point stays `Message MT_MOVE2POINT Me <tile x> <tile y>`.
+Waiting is not a function: send a message to yourself with `Time`, or use `ChangeState ... Time`. Walking to a fixed point stays `Message MT_MOVE2POINT Me <y> <x>` (world coordinates, such as a guest's `WalkPointY WalkPointX`).
 
 ### Limits
 

@@ -1,0 +1,23 @@
+# WalkToObject takes a mod character to the object it names: the busker of l0_busker_show walks to the scenario's kiosk and plays beside it
+# (at 2112, 3871), not at the point that the kiosk's tile numbers make as world coordinates.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_busker_show
+# @timeout 180
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+object-find building KIOSK
+expect-last count 1
+object-report $id
+expect-last pos-x 2112
+expect-last pos-y 3871
+spawn-guests 1
+step 900
+object-find guest visitor
+expect-last count 1
+object-report $id
+expect-last-range pos-x 2100 2124
+expect-last-range pos-y 3860 3884
+quit
