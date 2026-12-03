@@ -196,6 +196,7 @@ struct SceneryDef {
     int m_Capacity{}; // users at once (bench seats)
     std::string m_Menu;
     int m_Icon{};
+    std::string m_IconSprite; // own sprite (kind ui) of the panel icon and preview; empty = the shared sheet
     float m_Rating{};
     uint8_t m_clean{};
     uint8_t m_repair{};

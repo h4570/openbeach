@@ -143,6 +143,11 @@ public:
         return nullptr;
     }
     int SceneryIcon(int scenery) const override { return SceneryAt(scenery)->m_Icon; }
+    const char* ScenerySpritePreview(int scenery) const override
+    {
+        const tables::SceneryDef* def = SceneryAt(scenery);
+        return def->m_IconSprite.empty() ? nullptr : def->m_IconSprite.c_str();
+    }
     float SceneryRating(int scenery) const override { return SceneryAt(scenery)->m_Rating; }
     int BuildingCommodityCount(int building) const override { return BuildingAt(building)->m_NumCommodities; }
     float BuildingAppeal(int building, int slot, bool female) const override

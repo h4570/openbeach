@@ -39,7 +39,12 @@
     },
     "icon": {
       "type": "integer",
-      "minimum": 0
+      "minimum": 0,
+      "description": "Frame of the icon sprite sheet (the shared scenery sheet, or `icon_sprite` when set); 0 when omitted."
+    },
+    "icon_sprite": {
+      "$ref": "obl.common#/$defs/key",
+      "description": "Experimental: own sprite (kind ui) for the scenery panel icon and the large preview, drawn at frame `icon`; omitted to use the pack's shared scenery sheet."
     },
     "menu": {
       "type": "string",

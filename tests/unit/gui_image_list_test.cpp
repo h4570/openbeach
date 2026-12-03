@@ -322,6 +322,36 @@ OBL_TEST_CASE("gui_image_list: surfaces choose path or grass by the path flag an
     OBL_CHECK_EQ(scenery.m_refresh, 0);
 }
 
+OBL_TEST_CASE("gui_image_list: scenery own icon_sprite replaces the shared sheet in the scenery and surface lists")
+{
+    Env env;
+    env.sceneries[0].m_Category = 2;
+    env.sceneries[0].m_Icon = 3;
+    env.sceneries[0].m_IconSprite = "mod_plant_icon";
+    env.sceneries[0].m_key = "mod_plant";
+    env.sceneries[1].m_Category = 2; // no own sprite: the caller's sheet, at its icon frame
+    env.sceneries[1].m_Icon = 5;
+    env.sceneries[1].m_key = "plant";
+    env.sceneries[2].m_Category = 1; // a path with its own sprite: that sprite, not the path thumbnail
+    env.sceneries[2].m_PathFlag = 0;
+    env.sceneries[2].m_Icon = 2;
+    env.sceneries[2].m_IconSprite = "mod_path_icon";
+    env.sceneries[2].m_key = "mod_path";
+    env.sceneries[3].m_Category = 0;
+    List scenery{};
+    gui_image_list::PopulateScenery(scenery, 2, "orn", env);
+    OBL_REQUIRE(scenery.m_entriesEnd - scenery.m_entriesBegin == 2);
+    OBL_CHECK_EQ(std::string(scenery.m_entriesBegin[0]->m_sprite), "mod_plant_icon");
+    OBL_CHECK_EQ(scenery.m_entriesBegin[0]->m_frame, 3);
+    OBL_CHECK_EQ(std::string(scenery.m_entriesBegin[1]->m_sprite), "orn");
+    OBL_CHECK_EQ(scenery.m_entriesBegin[1]->m_frame, 5);
+    List surfaces{};
+    gui_image_list::PopulateSurfaces(surfaces, env);
+    OBL_REQUIRE(surfaces.m_entriesEnd - surfaces.m_entriesBegin == 1);
+    OBL_CHECK_EQ(std::string(surfaces.m_entriesBegin[0]->m_sprite), "mod_path_icon");
+    OBL_CHECK_EQ(surfaces.m_entriesBegin[0]->m_frame, 2);
+}
+
 OBL_TEST_CASE("gui_image_list: icons wrap at the right edge and keep the first row's bottom")
 {
     Env env;

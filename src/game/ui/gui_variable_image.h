@@ -84,6 +84,7 @@ public:
     virtual int BuildingIcon(int building) const = 0; // BuildingDef::m_Icon, the frame of the build pictures
     virtual const char* BuildingPreviewSprite(int /*building*/) const { return nullptr; } // optional own preview sprite
     virtual int SceneryIcon(int scenery) const = 0; // SceneryDef::m_Icon
+    virtual const char* ScenerySpritePreview(int /*scenery*/) const { return nullptr; } // optional own icon_sprite for the large preview
     virtual float SceneryRating(int scenery) const = 0; // SceneryDef::m_Rating
     virtual int BuildingCommodityCount(int building) const = 0; // BuildingDef::m_NumCommodities
     virtual float BuildingAppeal(int building, int slot, bool female) const = 0; // BuildingDef::m_CommodityAB[slot][female], unchecked slot

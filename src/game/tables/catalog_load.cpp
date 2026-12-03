@@ -382,11 +382,12 @@ void Reader::Populate()
         String(r.m_Sprite, d, "/sprite");
         String(r.m_Anim, d, "/anim");
         String(r.m_Menu, d, "/menu");
+        String(r.m_IconSprite, d, "/icon_sprite", 0x100);
         r.m_Category = Enum(d.at("category"), {"furniture", "paths", "plants", "ornaments", "trees", "shrubs", "billboard", "other"});
         Number(r.m_GridWidth, d.at("size").at(0));
         Number(r.m_GridHeight, d.at("size").at(1));
         Number(r.m_Cost2Build, d.at("cost"));
-        Number(r.m_Icon, d.at("icon"));
+        if (d.contains("icon")) Number(r.m_Icon, d.at("icon")); // optional in obl.scenery v2: the frame of the icon sheet, 0 when omitted
         Number(r.m_Capacity, d.at("capacity"));
         Number(r.m_Rating, d.at("rating"));
         Number(r.m_PathFlag, d.at("path_flag"));

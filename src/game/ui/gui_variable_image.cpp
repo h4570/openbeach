@@ -415,7 +415,10 @@ Result DrawWidget(const Widget& widget, const Env& env, Canvas& canvas)
         const char* sprite = ownSprite && *ownSprite ? ownSprite : env.SpriteName(NameSlot::BpPreview);
         FramePicture(widget, canvas, sprite, CreateCall::Sprite, env.BuildingIcon(selected));
     } else if (Is(key, "BUILD_SCENERY_PREVIEW")) {
-        FramePicture(widget, canvas, env.SpriteName(NameSlot::BpPreview), CreateCall::Sprite, env.SceneryIcon(env.SelectedScenery()));
+        const int selected = env.SelectedScenery();
+        const char* ownSprite = env.ScenerySpritePreview(selected);
+        const char* sprite = ownSprite && *ownSprite ? ownSprite : env.SpriteName(NameSlot::BpPreview);
+        FramePicture(widget, canvas, sprite, CreateCall::Sprite, env.SceneryIcon(selected));
     } else if (Is(key, "BUILD_THUMB")) {
         const void* building = env.Provider();
         if (!building) return Result::Undefined;
