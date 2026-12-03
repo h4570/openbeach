@@ -3,6 +3,7 @@
 # Hidden-only: it reads the presented frame.
 # @env OBL_PACK=l0
 # @env OBL_MODS=l0_overlay
+# @check python tools/gui_image_check.py {run} --script l0_mod_script_overlay.txt --golden {repo}/tests/golden-images/l0-presentation
 # @timeout 120
 # @gameini Video.ResWidth=800
 # @gameini Video.ResHeight=600
@@ -38,6 +39,9 @@ expect-last b 255
 screen-pixel 120 10
 expect-last r 0
 expect-last g 255
+expect-last b 0
+screen-pixel 100 145
+expect-last r 255
 expect-last b 0
 expect-shot l0_mod_script_overlay
 mod-overlay off

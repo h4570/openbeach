@@ -1,5 +1,7 @@
 #pragma once
 
+#include "formats/sprite_pack.h"
+
 #include "formats/key_actions.h"
 #include "core/engine_version.h"
 #include "core/settings_schema.h"
@@ -97,6 +99,7 @@ struct ActiveMod {
     Manifest manifest;
     std::string hash; // pack_path::ModContentHash, computed once
     std::filesystem::path directory; // `<game dir>/mods/<id>`
+    std::vector<sprite_pack::TextureOverride> spriteTextures;
 };
 
 // Whether saves and replays record the mod: only world mods change what the simulation computes.

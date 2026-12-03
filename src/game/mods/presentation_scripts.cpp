@@ -1033,6 +1033,7 @@ void StopPresentationScripts()
     g_events.Reset();
     g_synthetic.clear();
     g_overlay.clear();
+    g_worldOverlay.clear();
     ReleaseOverlayResources();
 }
 

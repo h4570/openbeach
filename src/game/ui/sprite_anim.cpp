@@ -45,6 +45,7 @@ constexpr uint32_t kDirectionalSize = 0x1f400;
 struct PackAnim {
     sprite_pack::Anim anim;
     bool metadataOnly = false;
+    std::vector<uint32_t> rgba;
     bool directional = false; // the unique frames of each direction are a range of their own, in direction order
     std::array<int, 9> first{}; // first unique frame of each direction; first[directions] = uniqueFrames
     std::array<uint32_t, 8> base{}; // offset of each direction's frames in the animation's (virtual) frame data
@@ -684,7 +685,7 @@ void SpriteAnim::Unload()
     ::obl::ui::Unload(this);
 }
 
-void AttachPackAnim(Anim* a, sprite_pack::Anim pack, bool metadataOnly)
+void AttachPackAnim(Anim* a, sprite_pack::Anim pack, bool metadataOnly, std::vector<uint32_t> rgba)
 {
     if (pack.directions > 8) Failure("more than eight directions");
     a->m_name = Copy(pack.name.c_str(), pack.name.size() + 1);
@@ -696,7 +697,8 @@ void AttachPackAnim(Anim* a, sprite_pack::Anim pack, bool metadataOnly)
     a->m_hotspotY = pack.hotspotY;
     a->m_uniqueFrames = pack.uniqueFrames;
     auto p = std::make_unique<PackAnim>();
-    p->metadataOnly = metadataOnly;
+    p->metadataOnly = metadataOnly || !rgba.empty();
+    p->rgba = std::move(rgba);
     // Direction d may load alone when its frames are the unique frames [first[d], first[d + 1]). Its data then sits at a
     // fixed base of two bytes per pixel and frame before it, the most a frame can encode to.
     bool ranges = true;
@@ -717,6 +719,15 @@ void AttachPackAnim(Anim* a, sprite_pack::Anim pack, bool metadataOnly)
     a->m_dataOffset = static_cast<uint32_t>(g_anims.size());
     p->anim = std::move(pack);
     g_anims.push_back(std::move(p));
+}
+
+const uint32_t* GetRgbaFrame(const Anim* anim, int frame, int direction)
+{
+    const auto& pack = Pack(*anim);
+    if (pack.rgba.empty()) return nullptr;
+    const auto& a = pack.anim;
+    const size_t index = static_cast<size_t>(std::clamp(direction, 0, a.directions - 1)) * a.frames + std::clamp(frame, 0, a.frames - 1);
+    return pack.rgba.data() + static_cast<size_t>(a.frameMap[index]) * a.width * a.height;
 }
 
 void EnableSpritePrefetch(PrefetchMode mode)

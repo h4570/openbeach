@@ -52,6 +52,7 @@ struct Anim {
 };
 
 struct Autotile {
+    bool operator==(const Autotile&) const = default;
     std::array<uint8_t, 256> masks{}; // 255 is the no-frame sentinel (-1 in JSON)
     int full = 0;
 };
@@ -81,6 +82,15 @@ bool ReadSprite(const std::filesystem::path& spritesDir, std::string_view key, b
 // Reuse the filtered layer list when reading a whole bank.
 bool ReadSprite(const pack_path::DirectoryResolver& directory, std::string_view key, bool is555, Sprite& sprite, std::string& error,
         ReadMode mode = ReadMode::Palettes);
+
+struct TextureOverride {
+    Sprite sprite;
+    // Color plane pixels, stored in unique-frame order. Empty for indexed planes.
+    std::vector<std::vector<uint32_t>> rgba;
+};
+
+bool ReadTextureOverride(const std::filesystem::path& directory, const pack_path::DirectoryResolver& underlying, std::string_view key,
+        TextureOverride& result, std::string& error);
 
 // Encodes the unique frames [first, end) of `anim` from its sheets: appends them to `data` and stores the offset of frame u
 // (relative to the start of `data` plus `base`) in offsets[u] (`offsets` holds uniqueFrames entries). Only the pages holding

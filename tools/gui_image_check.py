@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The post-run oracle of tests/m6_gui_golden*.txt (docs/testing/golden-images.md): every `shot` of the script, in
+"""The post-run oracle of tests/m6_gui_golden*.txt (docs/testing/golden-images.md): every `shot` or `expect-shot` of the script, in
 <game dir>/captures, equals its reference pixel for pixel. Recording stays in tools/gui_image_golden.ps1.
 
     python tools/gui_image_check.py GAME_DIR [--pack private|l0] [--golden DIR]
@@ -18,7 +18,7 @@ from pathlib import Path
 from PIL import Image
 
 REPO = Path(__file__).resolve().parents[1]
-SHOT = re.compile(r"^shot (\S+)\s*$", re.MULTILINE)
+SHOT = re.compile(r"^(?:shot|expect-shot) (\S+)(?: [^\r\n]*)?$", re.MULTILINE)
 
 
 def pixels(path: Path) -> tuple[tuple[int, int], bytes]:

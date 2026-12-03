@@ -1,0 +1,28 @@
+{
+  "format": "obl.sprite",
+  "version": 1,
+  "name": "l0_play_bar",
+  "kind": "ui",
+  "pixels": "rgba",
+  "animations": [
+    {
+      "name": "l0_play_bar",
+      "directions": 1,
+      "frames": 1,
+      "size": [
+        1600,
+        176
+      ],
+      "hotspot": [
+        0,
+        0
+      ],
+      "columns": 1,
+      "unique_frames": 1,
+      "sheets": [
+        "l0_play_bar/texture.png"
+      ]
+    }
+  ],
+  "scale": 2
+}

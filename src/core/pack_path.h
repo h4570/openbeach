@@ -53,7 +53,7 @@ std::vector<std::string> ParseModList(std::string_view list);
 
 // The mods the game runs with, first to last in load order. The start-up sets them once (the `[Mods] Active` setting, or
 // OBL_MODS when it is set) and stops the game when the check (mod_pack::CheckActive) refuses them; the default is none.
-void SetActiveMods(std::vector<std::string> ids);
+void SetActiveMods(std::vector<std::string> ids, std::vector<std::string> presentation = {});
 const std::vector<std::string>& ActiveMods();
 
 // Every layer directory of `pack`, the one that wins first: active mods from last to first, the legacy `mod/`, then `pack`.
@@ -76,6 +76,7 @@ std::filesystem::path ResolveIn(const std::filesystem::path& directory, const st
 class DirectoryResolver {
 public:
     explicit DirectoryResolver(std::filesystem::path directory);
+    DirectoryResolver(std::filesystem::path directory, std::span<const std::string> mods);
     std::filesystem::path Resolve(const std::filesystem::path& file) const;
 
 private:

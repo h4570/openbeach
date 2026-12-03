@@ -6,8 +6,16 @@
 
 namespace obl::blit {
 
+struct ColorTexture {
+    const uint32_t* pixels = nullptr;
+    bool rgb555 = false;
+
+    uint16_t Blend(uint32_t argb, uint16_t background, bool half = false) const;
+};
+
 struct RleRect {
     int pitch, x, y, width, height, left, top, right, bottom;
+    ColorTexture rgba;
 };
 
 struct Masks {

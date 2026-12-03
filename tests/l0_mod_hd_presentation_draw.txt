@@ -1,0 +1,29 @@
+# The HUD renders a synthetic indexed 2x button and a synthetic RGBA 2x bar.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_presentation_hd
+# @check python tools/gui_image_check.py {run} --script l0_mod_hd_presentation_draw.txt --golden {repo}/tests/golden-images/l0-presentation
+# @timeout 90
+# @gameini Language.Language=5
+# @gameini Video.ResWidth=800
+# @gameini Video.ResHeight=600
+# @gameini Video.NudgeScroll=0
+# @gameini Video.SeaEffects=1
+# @gameini Video.LightEffects=1
+# @gameini Video.Keyline=0
+seed 1
+fixed-dt 0.02
+move 400 300
+boot-gameplay scenario 1
+await gameplay
+step 5
+# The rendered button is indexed and the bar uses RGBA.
+screen-pixel 28 576
+expect-last r 66
+expect-last g 99
+expect-last b 115
+screen-pixel 763 583
+expect-last r 239
+expect-last g 57
+expect-last b 165
+expect-shot l0_mod_hd_presentation
+quit

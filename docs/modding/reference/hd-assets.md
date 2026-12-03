@@ -54,12 +54,14 @@ A UI sprite (`--kind ui`) has the one `color` animation. The build-panel icon an
 
 ## Presentation mods and world hashes
 
-A presentation mod (`"scope": "presentation"`) ships only the files listed in [scripting.md](scripting.md#scope), and sprites are
-not among them: the start-up check refuses a presentation mod with a `sprites/` file. An HD sprite therefore ships in a world
-mod, which is the default scope. Its `scale` changes only how the sprite is drawn and hit-tested, so the world hashes of the same game stay the same:
-`tests/l0_mod_hd_sprites.txt` plays the L0 fixture with a 2x sprite and compares its trace with the unmodded one (checked for
-a UI sprite). Keep the animations and frame counts of the replaced sprite, as above.
+Presentation-scoped sprite overrides are experimental. A `"scope": "presentation"` mod may ship
+`sprites/<key>.json` with `scale` greater than 1 and its own sheet PNGs under `sprites/`. The startup check
+requires an existing sprite with matching kind, animation keys and planes, frame counts, directions,
+logical sizes and hotspots. Indexed planes inherit the underlying palette colors and variants.
 
-The mod in that test is `tests/mods/l0_hd_sprites/`: it replaces the L0 play button (`l0_play_button`) with a 2x sprite made by
-`make_sprite.py --scale 2` from synthetic PNGs. The mod's manifest and its files are in [mods.md](mods.md), the checker
-in [check-mods.md](check-mods.md).
+Set `"pixels": "rgba"` to use 8-bit-per-channel RGBA PNGs for color planes. Omit the palette and tone
+fields from this document. Other planes still use gray + alpha PNGs. The simulation, hit tests and saves
+use the underlying sprite. An invalid override produces a mod-load error.
+
+See `tests/mods/l0_presentation_hd/` for synthetic indexed and RGBA examples and
+[check-mods.md](check-mods.md) for the checker.

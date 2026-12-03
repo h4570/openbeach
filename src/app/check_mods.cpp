@@ -111,6 +111,8 @@ ModFiles CheckDocuments(const json_schema::Registry& schemas, Messages& errors)
             if (schemas.Find(kind)) {
                 for (const auto& failure : schemas.Validate(kind, doc)) errors.push_back(path.string() + ": " + failure);
             }
+            // The startup check already validates presentation sprites against the world sprite and decodes their sheets.
+            if (!mod_pack::Recorded(mod) && logical.parent_path() == "sprites") continue;
             if (!patch)
                 files.documents.insert(logical);
             else if (kind == "obl.json_patch")

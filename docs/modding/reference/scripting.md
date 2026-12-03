@@ -29,10 +29,12 @@ version. After that, a breaking change raises the version, and the old one keeps
   globals. Precompiled chunks are refused.
 
 ## Scope
+
 A `"presentation"` mod changes nothing the simulation reads, so saves and replays leave it out. The start-up check refuses a
 presentation mod that ships anything but:
 - `mod.json` (with `settings`, [mods.md](mods.md#settings), which a world mod may not declare), the files under `scripts/presentation/`, documents at the top (`README.md`, `LICENSE`, `*.txt`);
 - `images/screens/<name>_wide.json`: the placement of a wide backdrop ([screen-backdrops.md](screen-backdrops.md));
+- experimental [HD sprite texture overrides](hd-assets.md#presentation-mods-and-world-hashes) under `sprites/`;
 - `overlay/<name>.png`: images for `obl.overlay.image`. No pack has an `overlay/` directory, so they shadow nothing;
 - `images/screens/<name>.png`: a menu or screen picture the UI draws in place of the pack's. Only the UI draws it, so it may
   replace the pack's picture; a PNG one level down, as a recipe's output may be;
@@ -42,7 +44,7 @@ presentation mod that ships anything but:
   ([data-patches.md](data-patches.md), such as `gui/object_browser.patch.json`).
 
 Asset recipes whose output is an overlay or screen picture are on the list too ([recipes.md](recipes.md#scope-rule)). Catalog
-records, rules, scenarios, world and object scripts, sprites, sounds and whole files of the pack are for world mods.
+records, rules, scenarios, world and object scripts, new sprites, sounds and whole files of the pack are for world mods.
 
 ## Lifecycle
 The runtime starts with the first game frame after the start-up check. Every function is an optional global of the mod.
@@ -237,6 +239,8 @@ per frame.
 |---|---|
 | `obl.overlay.rect(x, y, w, h, color)` | a filled rectangle |
 | `obl.overlay.frame(x, y, w, h, color)` | the outline of a rectangle, one pixel wide |
+| `obl.overlay.line(x1, y1, x2, y2, color)` | experimental, a one-pixel line in the current layer, including both endpoints |
+| `obl.overlay.tint(color)` | experimental, a screen-wide color blended over the world before the GUI |
 | `obl.overlay.text(x, y, text, font, color)` | UTF-8 text in a font of the pack (`guifont8`, `guifont8b`: the names under the pack's `fonts/`); `color` defaults to white; a font the pack lacks is an error |
 | `obl.overlay.measure(text, font)` | the text's width and height in pixels |
 | `obl.overlay.image(x, y, name, w, h)` | a PNG (8-bit RGB or RGBA, at most 1024 pixels a side) from the mod's `overlay/`, at its size or scaled to `w` x `h` |

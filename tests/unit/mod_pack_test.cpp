@@ -214,7 +214,7 @@ OBL_TEST_CASE("mod_pack.a_presentation_mod_ships_no_simulation_data")
     refused("rules/world.json");
     refused("scenarios/1/scenario.json");
     refused("scripts/world/x.wsc");
-    refused("sprites/kiosk.json");
+    refused("sprites/kiosk.patch.json");
     refused("text/en.json"); // a whole table could change existing texts
     refused("text/sub/en.patch.json");
     refused("gui/sim_list.patch.json"); // a JSON data patch of a gui/ file that is not on the presentation list

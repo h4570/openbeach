@@ -14,6 +14,7 @@
 #include "game/ui/text_renderer.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iterator>
@@ -189,6 +190,29 @@ void DrawFrame(Pixels& pixels, const OverlayOp& op)
     if (op.w > 1) FillRect(pixels, op.x + op.w - 1, op.y + 1, 1, op.h - 2, op.color);
 }
 
+void DrawLine(Pixels& pixels, const OverlayOp& op)
+{
+    int x1 = op.x, y1 = op.y, x2 = op.w, y2 = op.h;
+    const bool steep = std::abs(y2 - y1) > std::abs(x2 - x1);
+    if (steep) {
+        std::swap(x1, y1);
+        std::swap(x2, y2);
+    }
+    if (x1 > x2) {
+        std::swap(x1, x2);
+        std::swap(y1, y2);
+    }
+    const int dx = x2 - x1, dy = std::abs(y2 - y1);
+    const int sign = y1 <= y2 ? 1 : -1;
+    const int first = std::max(x1, 0), last = std::min(x2, (steep ? pixels.Height() : pixels.Width()) - 1);
+    // Evaluate the rasterized line only over the visible part of its major axis.
+    for (int x = first; x <= last; ++x) {
+        const int offset = dx ? static_cast<int>((int64_t{x - x1} * dy + dx / 2) / dx) : 0;
+        const int y = y1 + sign * offset;
+        pixels.Blend(steep ? y : x, steep ? x : y, op.color);
+    }
+}
+
 // A diamond with its top corner at (x, y), `w` wide and `h` high.
 void DrawTile(Pixels& pixels, const OverlayOp& op)
 {
@@ -280,6 +304,8 @@ void DrawOverlayOps(ui::Renderer& renderer, std::span<const OverlayOp> ops)
         switch (op.kind) {
         case OverlayOp::Kind::Rect: FillRect(pixels, op.x, op.y, op.w, op.h, op.color); break;
         case OverlayOp::Kind::Frame: DrawFrame(pixels, op); break;
+        case OverlayOp::Kind::Line: DrawLine(pixels, op); break;
+        case OverlayOp::Kind::Tint: FillRect(pixels, 0, 0, pixels.Width(), pixels.Height(), op.color); break;
         case OverlayOp::Kind::Tile: DrawTile(pixels, op); break;
         case OverlayOp::Kind::Image: DrawImage(pixels, op); break;
         case OverlayOp::Kind::View: DrawView(pixels, op, frame); break;

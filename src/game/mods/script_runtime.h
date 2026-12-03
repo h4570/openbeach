@@ -97,7 +97,7 @@ struct GuiRequest {
 // One drawing call of the overlay, in game pixels. Colors are 0xAARRGGBB.
 struct OverlayOp {
     // Tile: a filled tile. The script gives the tile in x, y; the host turns it into the diamond's top corner (x, y) and size (w, h).
-    enum class Kind { Rect, Frame, Text, Image, View, Tile };
+    enum class Kind { Rect, Frame, Line, Tint, Text, Image, View, Tile };
     Kind kind = Kind::Rect;
     bool world = false; // drawn after the world and before the GUI instead of over everything
     int x = 0, y = 0, w = 0, h = 0; // the destination

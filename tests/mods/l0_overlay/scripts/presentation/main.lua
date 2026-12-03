@@ -4,6 +4,8 @@ function on_frame(dt)
   if not obl.game.in_world() then
     return
   end
+  obl.overlay.tint(0x301C0850)
+  obl.overlay.line(-20, 85, 100, 145, 0xFFFF8800)
   obl.overlay.rect(10, 10, 40, 30, 0xFFFF0000)
   obl.overlay.rect(60, 10, 40, 30, 0x800000FF)
   obl.overlay.frame(110, 10, 40, 30, 0xFF00FF00)

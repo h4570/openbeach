@@ -797,7 +797,7 @@ void Draw(lua_State* L, const OverlayOp& op)
     Mod& mod = Of(L);
     if (++mod.overlayOps > kMaxOverlayOps) luaL_error(L, "obl.overlay: more than %d drawing calls in one frame", kMaxOverlayOps);
     OverlayOp placed = op;
-    placed.world = mod.worldLayer;
+    placed.world = op.kind == OverlayOp::Kind::Tint || mod.worldLayer;
     mod.host->Draw(placed);
 }
 
@@ -822,6 +822,17 @@ int ApiOverlayRect(lua_State* L)
 int ApiOverlayFrame(lua_State* L)
 {
     return Box(L, OverlayOp::Kind::Frame);
+}
+
+int ApiOverlayLine(lua_State* L)
+{
+    return Box(L, OverlayOp::Kind::Line);
+}
+
+int ApiOverlayTint(lua_State* L)
+{
+    Draw(L, {.kind = OverlayOp::Kind::Tint, .color = CheckColor(L, 1)});
+    return 0;
 }
 
 int ApiOverlayText(lua_State* L)
@@ -1312,8 +1323,9 @@ void RegisterApi(lua_State* L)
                     {"set_bar_offset", ApiGuiSetBarOffset}, {"set_bar_visible", ApiGuiSetBarVisible}, {"set_bar_width", ApiGuiSetBarWidth},
                     {"bar_bounds", ApiGuiBarBounds}});
     SetTable(L, "overlay",
-            {{"rect", ApiOverlayRect}, {"frame", ApiOverlayFrame}, {"text", ApiOverlayText}, {"measure", ApiOverlayMeasure},
-                    {"image", ApiOverlayImage}, {"view", ApiOverlayView}, {"tile", ApiOverlayTile}, {"layer", ApiOverlayLayer}});
+            {{"rect", ApiOverlayRect}, {"frame", ApiOverlayFrame}, {"line", ApiOverlayLine}, {"tint", ApiOverlayTint},
+                    {"text", ApiOverlayText}, {"measure", ApiOverlayMeasure}, {"image", ApiOverlayImage}, {"view", ApiOverlayView},
+                    {"tile", ApiOverlayTile}, {"layer", ApiOverlayLayer}});
     SetTable(L, "screen", {{"size", ApiScreenSize}, {"aspect", ApiScreenAspect}, {"safe_area", ApiScreenSafeArea}});
     SetTable(L, "stats", {{"frame_ms", ApiStatsFrameMs}, {"fps", ApiStatsFps}});
     lua_setglobal(L, "obl");

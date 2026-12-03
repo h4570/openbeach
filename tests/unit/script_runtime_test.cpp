@@ -951,6 +951,10 @@ OBL_TEST_CASE("script_runtime.world_projection_calls_and_the_overlay_layer_reach
           obl.overlay.rect(1, 1, 2, 2, 0xFF000000)
           obl.overlay.layer("screen")
           obl.overlay.rect(2, 2, 3, 3, 0xFF000000)
+          obl.overlay.tint(0x40102030)
+          obl.overlay.line(-1, 2, 10, 20, 0xFFFFFFFF)
+          obl.overlay.layer("world")
+          obl.overlay.line(10, 20, -1, 2, 0x80FFFFFF)
         end)";
     const std::vector<mods::ScriptMod> list = {Mod(game.path, "world", script)};
     FakeHost host;
@@ -969,12 +973,16 @@ OBL_TEST_CASE("script_runtime.world_projection_calls_and_the_overlay_layer_reach
     OBL_CHECK(host.Logged("mod world: off nil"));
     OBL_CHECK(host.Logged("mod world: object 300,200"));
     OBL_CHECK(host.Logged("mod world: gone nil"));
-    OBL_REQUIRE(host.overlay.size() == 4);
+    OBL_REQUIRE(host.overlay.size() == 7);
     OBL_CHECK(!host.overlay[0].world); // the screen layer is the default each frame
     OBL_CHECK(host.overlay[1].kind == mods::OverlayOp::Kind::Tile && host.overlay[1].world && host.overlay[1].x == 3 &&
             host.overlay[1].y == 4);
     OBL_CHECK(host.overlay[2].world);
     OBL_CHECK(!host.overlay[3].world);
+    OBL_CHECK(host.overlay[4].kind == mods::OverlayOp::Kind::Tint && host.overlay[4].world && host.overlay[4].color == 0x40102030u);
+    OBL_CHECK(host.overlay[5].kind == mods::OverlayOp::Kind::Line && !host.overlay[5].world && host.overlay[5].x == -1 &&
+            host.overlay[5].y == 2 && host.overlay[5].w == 10 && host.overlay[5].h == 20);
+    OBL_CHECK(host.overlay[6].kind == mods::OverlayOp::Kind::Line && host.overlay[6].world);
 }
 
 OBL_TEST_CASE("script_runtime.synthesizes_named_keys_and_reads_placement_state")
@@ -1069,6 +1077,8 @@ OBL_TEST_CASE("script_runtime.bad_overlay_input_and_gui_arguments_are_errors")
     fails("obl.overlay.rect(0, 0, 1, 1, -1)", "0xAARRGGBB");
     fails("for i = 1, 5000 do obl.overlay.rect(0, 0, 1, 1, 0) end", "more than 4096 drawing calls");
     fails("obl.camera.set_zoom(0)", "above 0");
+    fails("obl.overlay.tint(-1)", "0xAARRGGBB");
+    fails("obl.overlay.line(0, 0, 1, 1, -1)", "0xAARRGGBB");
     fails("obl.overlay.layer('gui')", "\"screen\" or \"world\"");
     fails("obl.camera.object_to_screen(-1)", "not an object id");
 }
