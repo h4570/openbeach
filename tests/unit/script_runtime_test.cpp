@@ -4,14 +4,23 @@
 #include "unit_test.h"
 
 #include "core/key_code.h"
+#include "game/events/event_state.h"
 #include "game/game/command.h"
+#include "game/game/game_accessors.h"
 #include "game/game/start_settings.h"
 #include "core/key_names.h"
+#include "game/map/grid_math.h"
+#include "game/mods/game_queries.h"
 #include "game/mods/mod_settings_file.h"
 #include "game/mods/script_runtime.h"
+#include "game/objects/object_building.h"
+#include "game/objects/object_guest.h"
+#include "game/objects/object_scenery.h"
+#include "game/objects/object_shark.h"
 #include "temp_dir.h"
 
 #include <algorithm>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -20,6 +29,7 @@
 #include <regex>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace obl;
@@ -1020,13 +1030,178 @@ OBL_TEST_CASE("script_runtime.scripts_read_the_world_queries")
     OBL_CHECK(host.Logged("mod reader: finances resort 2.5 true 2 a"));
     OBL_CHECK(host.Logged("mod reader: guests 1 1"));
     OBL_CHECK_EQ(host.lastGuestQuery.offset, 4);
-    OBL_CHECK_EQ(host.lastGuestQuery.limit, mods::kMaxGuestPage); // a page is capped
+    OBL_CHECK_EQ(host.lastGuestQuery.limit, mods::kMaxQueryPage); // a page is capped
     OBL_CHECK(host.lastGuestQuery.ill && host.lastGuestQuery.leaving && !host.lastGuestQuery.drunk);
     OBL_CHECK(host.Logged("mod reader: guest guest nil"));
     OBL_CHECK(host.Logged("mod reader: staff staff"));
     OBL_CHECK(host.Logged("mod reader: mod_var 41 nil"));
     OBL_CHECK(host.Logged("mod reader: object_param 2 nil nil"));
     OBL_CHECK(runtime.RunningMods().size() == 1);
+}
+
+OBL_TEST_CASE("script_runtime.reads_presentation_objects_from_the_world")
+{
+    struct QueryHost : FakeHost {
+        mods::ScriptData QueryResort() override { return mods::QueryResort(); }
+        mods::ScriptData QueryBuilding(uint32_t id) override { return mods::QueryBuilding(id); }
+        mods::ScriptData QueryGuests(const mods::GuestQuery& query) override { return mods::QueryGuests(query); }
+        mods::ScriptData QueryGuest(uint32_t id) override { return mods::QueryGuest(id); }
+        mods::ScriptData QuerySharks() override { return mods::QuerySharks(); }
+        mods::ScriptData QueryLitter(const mods::QueryPage& page) override { return mods::QueryLitter(page); }
+        mods::ScriptData QueryScenery(const mods::QueryPage& page) override { return mods::QueryScenery(page); }
+    } host;
+
+    test::TempPath gameDir("scripts-presentation-objects");
+    const auto list = std::vector{Mod(gameDir.path, "reader", R"(
+        function on_frame()
+          local r = obl.game.resort()
+          if r == nil then
+            assert(obl.game.sharks() == nil and obl.game.litter() == nil and obl.game.scenery() == nil)
+            print("no world")
+            return
+          end
+          assert(r.gender_counts.male == 1 and r.gender_counts.female == 2)
+          assert(#r.shortage_beers == 1 and r.shortage_beers[1] == "ALE")
+          assert(r.disasters[1] == "beer_shortage" and r.disasters[3] == "festival")
+          local post = obl.game.building(10)
+          assert(post.repair_interval == 32 and post.beach_open and post.swimming_area == 1)
+          assert(post.beer_key == nil and post.beer_strength == nil and post.beer_price == nil)
+          local bar = obl.game.building(11)
+          assert(bar.repair_interval == 20 and bar.beach_open == nil and bar.swimming_area == nil)
+          assert(bar.beer_key == "CIDER" and bar.beer_strength == 0.75 and bar.beer_price == 9.5)
+          assert(obl.game.building(12).swimming_area == -1 and obl.game.building(12).beach_open == false)
+
+          local guests = obl.game.guests()
+          assert(#guests == 3 and guests[1].gender == "m" and guests[2].gender == "f")
+          assert(obl.game.guest(21).gender == "f")
+          local sharks = obl.game.sharks()
+          assert(#sharks == 1)
+          local shark = sharks[1]
+          assert(shark.id == 31 and shark.x == 4 and shark.y == 5)
+          assert(shark.area.left == 2 and shark.area.top == 3 and shark.area.right == 9 and shark.area.bottom == 10)
+
+          local litter = obl.game.litter({ offset = 1, limit = 1 })
+          assert(#litter == 1 and litter[1].id == 35 and litter[1].x == 8 and litter[1].y == 9)
+          assert(#obl.game.litter({ offset = -1, limit = 2 }) == 2 and #obl.game.litter({ limit = -1 }) == 0)
+          local scenery = obl.game.scenery({ limit = 2 })
+          assert(#scenery == 2 and #obl.game.scenery(nil) == 100)
+          local bin = scenery[1]
+          assert(bin.id == 30 and bin.key == "BIN" and bin.x == 6 and bin.y == 7 and bin.vandalised and bin.full)
+          assert(scenery[2].key == "LAMP" and scenery[2].vandalised == false and scenery[2].full == false)
+          assert(#obl.game.scenery({ offset = 9999 }) == 0)
+          assert(#obl.game.scenery({ limit = 9999 }) == 500 and #obl.game.litter({ limit = 9999 }) == 500)
+          print("checked presentation objects")
+        end)")};
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(list);
+    runtime.Frame(0.02f);
+    OBL_CHECK(host.Logged("mod reader: no world"));
+
+    world::World world{};
+    tables::WorldParams params{};
+    params.m_beers.resize(3);
+    params.m_beers[0].m_key = "ALE";
+    params.m_beers[1].m_key = "CIDER";
+    params.m_beers[2].m_key = "STOUT";
+    params.m_commodities.resize(2);
+    params.m_commodities[0].m_name = "Snack";
+    params.m_commodities[1].m_name = "Beer";
+    params.m_disasters.resize(1);
+    params.m_disasters[0].m_key = "festival";
+    disaster::Manager events;
+    events.schedule = {
+            {.type = 2, .beerType = 0}, {.type = 2, .beerType = 0}, {.type = tables::kFirstModDisaster}, {.type = 2, .beerType = 2}};
+    events.active = {0, 1, 2, 99};
+    world.m_eventManager.reset(&events);
+    world.m_worldParams.reset(&params);
+
+    map::Grid grid{};
+    grid.m_tileSize = 64;
+    grid.m_width = grid.m_height = 64;
+    grid.m_beachAreas.resize(2);
+    grid.m_seaAreas.resize(2);
+    grid.m_seaAreas[0].m_shut = true;
+    const auto place = [&](object::Base& obj, unsigned x, unsigned y) {
+        const auto tile = grid_math::TileToWorldCenter(grid.m_tileSize, x, y);
+        obj.m_WorldXYZ[0] = tile.x;
+        obj.m_WorldXYZ[1] = tile.y;
+    };
+
+    tables::BuildingDef postDef{}, barDef{};
+    postDef.m_Traits.ownsSwimmingArea = true;
+    barDef.m_NumCommodities = 2;
+    barDef.m_Commodity[1] = 1;
+    object::Building post{}, bar{}, unfinished{};
+    post.m_id = 10;
+    post.m_definition = &postDef;
+    post.m_InfluenceArea = 1;
+    post.m_RepairInterval = 32;
+    bar.m_id = 11;
+    bar.m_definition = &barDef;
+    bar.m_RepairInterval = 20;
+    bar.m_BeerType = 1;
+    bar.m_BeerStrength = 0.75f;
+    bar.m_Commod_Price[1] = 9.5f;
+    unfinished.m_id = 12;
+    unfinished.m_definition = &postDef;
+    unfinished.m_InfluenceArea = -1;
+    tables::GuestDef maleDef{}, femaleDef{};
+    femaleDef.m_Gender = 1;
+    object::Guest male{}, female{}, otherGuest{};
+    male.m_id = 20;
+    male.m_definition = &maleDef;
+    female.m_id = 21;
+    female.m_definition = otherGuest.m_definition = &femaleDef;
+    otherGuest.m_id = 22;
+
+    tables::SceneryDef binDef{}, lampDef{};
+    binDef.m_key = "BIN";
+    binDef.m_Capacity = 4;
+    lampDef.m_key = "LAMP";
+    object::Scenery bin{}, lamp{}, firstLitter{}, secondLitter{};
+    bin.m_type = lamp.m_type = firstLitter.m_type = secondLitter.m_type = object::ObjectType::Scenery;
+    bin.m_id = 30;
+    bin.m_definition = &binDef;
+    std::strcpy(bin.m_Name, "Bin");
+    bin.m_NumItems = 4;
+    bin.m_vandalised = 1;
+    place(bin, 6, 7);
+    lamp.m_id = 32;
+    lamp.m_definition = &lampDef;
+    firstLitter.m_id = 33;
+    secondLitter.m_id = 35;
+    std::strcpy(firstLitter.m_Name, "Litter");
+    std::strcpy(secondLitter.m_Name, "litter");
+    place(secondLitter, 8, 9);
+    object::Shark shark{};
+    shark.m_type = object::ObjectType::Shark;
+    shark.m_id = 31;
+    shark.m_SwimCircleRect[0] = 2;
+    shark.m_SwimCircleRect[1] = 3;
+    shark.m_SwimCircleRect[2] = 9;
+    shark.m_SwimCircleRect[3] = 10;
+    place(shark, 4, 5);
+
+    object::Manager manager;
+    manager.m_buildings = {&post, &bar, &unfinished};
+    manager.m_guests = {&male, &female, &otherGuest};
+    manager.m_others = {&bin, &shark, &firstLitter, nullptr, &lamp, &secondLitter};
+    // Populate more than one maximum-size page to check the Lua cap.
+    manager.m_others.insert(manager.m_others.end(), 501, &lamp);
+    manager.m_others.insert(manager.m_others.end(), 501, &secondLitter);
+    world.m_objectManager.reset(&manager);
+
+    auto& context = game::GetContext();
+    const auto previousWorld = std::exchange(context.world, &world);
+    const auto previousGrid = std::exchange(context.grid, &grid);
+    const auto previousManager = std::exchange(context.objectManager, &manager);
+    runtime.Frame(0.02f);
+    context.objectManager = previousManager;
+    context.grid = previousGrid;
+    context.world = previousWorld;
+
+    for (const auto& error : runtime.Failures()) unit::ReportFailure(__FILE__, __LINE__, error);
+    OBL_CHECK(host.Logged("mod reader: checked presentation objects"));
 }
 
 OBL_TEST_CASE("script_runtime.bad_world_query_arguments_are_errors")
@@ -1048,4 +1223,7 @@ OBL_TEST_CASE("script_runtime.bad_world_query_arguments_are_errors")
     fails("obl.game.object_param(7, 'wm')", "string expected");
     fails("obl.game.guests(5)", "table expected");
     fails("obl.game.guests({ limit = 'many' })", "'limit' must be an integer");
+    fails("obl.game.litter(5)", "table expected");
+    fails("obl.game.litter({ limit = 'many' })", "obl.game.litter: 'limit' must be an integer");
+    fails("obl.game.scenery({ offset = 1.5 })", "obl.game.scenery: 'offset' must be an integer");
 }

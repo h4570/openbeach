@@ -266,6 +266,9 @@ A copy taken after the simulation's tick: reading it cannot change the simulatio
 | `obl.game.guests(filter)` | a page of guests, see below |
 | `obl.game.guest(id)` | one guest, or `nil` |
 | `obl.game.staff()` | every staff member |
+| `obl.game.sharks()` | active sharks and their swimming bounds |
+| `obl.game.litter(filter)` | a page of litter on the ground |
+| `obl.game.scenery(filter)` | a page of scenery objects |
 | `obl.game.mod_var(mod, name)` | a world mod's shared variable `ModVar.<mod>.<name>`, or `nil` |
 | `obl.game.object_param(object_id, mod_id, key)` | a mod's integer parameter of one object, or `nil` |
 
@@ -283,27 +286,39 @@ Outside a world every call answers `nil`. Whole numbers (ids, counts, hours) are
   `attractions`, `retail`) and `costs_by` (`construction`, `scenery`, `wages`, `stock`). The engine keeps the categories only for
   the running day and the totals of the finished one, and its day-by-day history repeats yesterday's value, so there is no history
   beyond `yesterday` and the averages.
-- `obl.game.resort()` gives `{rating, guests, opinions, litter, unhappy_leavers, disasters, objectives}`. `rating` is 0 to 100;
+- `obl.game.resort()` gives `{rating, guests, gender_counts, opinions, litter, unhappy_leavers, disasters, shortage_beers, objectives}`. `rating` is 0 to 100;
   `opinions` is the guests' mean of each opinion (0 to 1: `beauty`, `crowding` (queues and crowds), `totty`, `price`, `variety`,
   `cleanliness`, `safety`); `unhappy_leavers` holds `today` and `total`; `disasters` lists the running ones (`"sharks"`,
   `"water_contamination"`, `"beer_shortage"`, `"lightning"`, `"strike"`, the key of a [mod kind](disasters.md), or `"other"` for a kind the game does not name); `objectives` is the four objective marks the player sees
-  (`true` when done).
-- `obl.game.building(id)` gives `{id, key, x, y, state, open, closed_by_player, closed_for_power, construction, repair_state, broken,
+  (`true` when done). `gender_counts` holds the current `male` and `female` guest counts. `shortage_beers` lists the distinct
+  catalog keys targeted by active beer shortages.
+- `obl.game.building(id)` gives `{id, key, x, y, state, open, closed_by_player, closed_for_power, construction, repair_state, repair_interval, broken,
   queue, guests_inside, prices, income_today, costs_today, profit_today, power, staff}`, or `nil` for an id that is no building.
   `construction` is 0 to 1 (1 once built); `repair_state` is 0 to 3 and `broken` means 3; `queue` is the number of guests waiting;
   `prices` lists the price of each of the building's commodities in the catalog's order; `power` is the catalog's figure, negative
-  for a generator; `staff` lists the ids of the staff that serve and look after the building.
+  for a generator. `staff` lists the ids of the staff that serve and look after the building. `repair_interval` is the current
+  preventive inspection interval in game hours. Lifeguard posts also have `swimming_area` (the zero-based paired beach and sea
+  area index, or `-1` when unassigned) and `beach_open` (true when both areas are open). Buildings selling beer with a selected
+  beer also have `beer_key` (its catalog key), `beer_strength` (the building's strength setting) and `beer_price`
+  (the building's current sale price).
 - `obl.game.guests(filter)` gives a list of guests, never more than 500 a call. `filter` is an optional table: `offset` (guests to
   skip), `limit` (default 100), and `ill`, `drunk`, `leaving`, each of which keeps only the guests with that flag. Guests come in
   the object list's order, so a mod that needs all of them reads pages (`offset = 100`, ...) over several frames.
-- `obl.game.guest(id)` gives one guest, or `nil`. A guest is `{id, type, x, y, happiness, desire, desire_value, opinions, drunk, ill,
-  leaving, cash}`: `type` the catalog key, `desire` the strongest of the guest's desires (the engine's name, such as `"SNACKS"`; absent
+- `obl.game.guest(id)` gives one guest, or `nil`. A guest is `{id, type, gender, x, y, happiness, desire, desire_value, opinions, drunk, ill,
+  leaving, cash}`. `type` is the catalog key and `gender` is `"m"` or `"f"`. `desire` is the strongest of the guest's desires
+  (the engine's name, such as `"SNACKS"`; absent
   while none is above zero), `opinions` the seven opinions as in `resort()`, `leaving` set for a guest who goes early.
 - `obl.game.staff()` gives a list of `{id, profession, key, name, x, y, home, shift_start, shift_end, wage, happiness, state,
   directed_to}`: `profession` is `"service"`, `"lifeguard"`, `"mechanic"`, `"rep"`, `"builder"`, `"cleaner"` or `"security"`;
   `home` the id of the building the member belongs to (-1 for none); the shift hours are whole hours (a shift past midnight has
   `shift_start` above `shift_end`); `state` the engine's state number; `directed_to` the object the player sent the member to, 0
   for none. The engine has no field for what a member is doing beyond `state`.
+- `obl.game.sharks()` gives a list of active sharks as `{id, x, y, area}`. `x` and `y` are tile coordinates. `area` gives
+  the shark's swimming rectangle as `{left, top, right, bottom}` in world coordinates.
+- `obl.game.litter(filter)` gives litter on the ground as `{id, x, y}`. `obl.game.scenery(filter)` gives other placed scenery
+  as `{id, key, x, y, vandalised, full}`. Coordinates are tiles, `key` is the scenery's catalog key, and `full` is true for
+  bins at capacity. Both calls take an optional table with integer `offset` (default 0) and `limit` (default 100, capped at 500).
+  Pages follow the object list's order after selecting the requested kind of object.
 - `obl.game.mod_var(mod, name)` gives the number of `ModVar.<mod>.<name>` that world scripts of the mod `mod` have set, or `nil`
   while none has (a world script reads an unset one as 0). Presentation scripts only read: they cannot set one.
 - `obl.game.object_param(object_id, mod_id, key)` (experimental) gives the integer a world mod's `object_params` entry holds for one building,
@@ -358,7 +373,9 @@ scope check, `packs`, the API version, `takes_over`. Game tests on L0 with the t
   HUD, the camera projection calls, at the three zoom levels and on a wide screen, with `expect-shot`s;
 - `tests/l0_mod_script_state.txt` (`l0_state`): a mod reading the game state every frame keeps the world hash of the run
   without it;
-- `tests/l0_mod_script_world_state.txt` (`l0_state_world`): a mod reading every [world query](#world-queries) every frame keeps
+- `tests/l0_mod_presentation_queries.txt` (`l0_presentation_queries`): a mod reading the resort, buildings, guests, sharks, litter
+  and scenery every frame keeps the world hashes of a replay recorded without the mod.
+- `tests/l0_mod_script_world_state.txt` (`l0_state_world`): a mod reading [world queries](#world-queries) every frame keeps
   the world hashes of a replay recorded without it;
 - `tests/l0_mod_script_mod_var.txt`: `obl.game.mod_var` reads a variable the world scripts of `l0_world_vars_a` set.
 - `tests/l0_mod_object_params.txt` (`l0_object_params`): `obl.game.object_param` and the `set-object-param` command ([object parameters](object-scripts.md#object-parameters)).

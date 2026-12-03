@@ -23,6 +23,7 @@
 #include "game/mods/script_runtime.h"
 #include "game/objects/object_base.h"
 #include "game/objects/object_registry_api.h"
+#include "game/world/object_params.h"
 #include "game/tables/world_params_leaves.h"
 #include "game/tables/world_params_tables.h"
 #include "game/ui/bar_layout.h"
@@ -581,10 +582,18 @@ public:
     ScriptData QueryGuests(const GuestQuery& query) override { return mods::QueryGuests(query); }
     ScriptData QueryGuest(uint32_t id) override { return mods::QueryGuest(id); }
     ScriptData QueryStaff() override { return mods::QueryStaff(); }
+    ScriptData QuerySharks() override { return mods::QuerySharks(); }
+    ScriptData QueryLitter(const QueryPage& page) override { return mods::QueryLitter(page); }
+    ScriptData QueryScenery(const QueryPage& page) override { return mods::QueryScenery(page); }
     ScriptData QueryModVar(const std::string& mod, const std::string& name) override { return mods::QueryModVar(mod, name); }
     ScriptData QueryObjectParam(uint32_t object, const std::string& mod, const std::string& key) override
     {
-        return mods::QueryObjectParam(object, mod, key);
+        object::Manager* manager = game::GetObjectManager();
+        if (!manager) return {};
+        const object::Base* found = object::object_manager::ObjectById(manager, object);
+        if (!found) return {};
+        const auto value = object_params::Get(*found, mod, key);
+        return value ? ScriptData::Number(*value) : ScriptData{};
     }
 };
 

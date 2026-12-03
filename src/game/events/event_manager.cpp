@@ -24,6 +24,7 @@
 #include "game/world/world_receive.h"
 #include "game/world/world_script.h"
 #include "game/world/world_script_api.h"
+#include "game/world/world_params_queries.h"
 #include <algorithm>
 #include <cstddef>
 #include <cstring>
@@ -42,9 +43,7 @@ using weather::Weather;
 
 const tables::DisasterDef* ModKind(int type)
 {
-    const auto& kinds = game::GetWorldParams()->m_disasters;
-    const int index = type - tables::kFirstModDisaster;
-    return index >= 0 && index < static_cast<int>(kinds.size()) ? &kinds[static_cast<size_t>(index)] : nullptr;
+    return world_params_queries::FindModDisaster(*game::GetWorldParams(), type);
 }
 
 struct GameEnv {

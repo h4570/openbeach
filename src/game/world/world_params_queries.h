@@ -119,6 +119,13 @@ inline const tables::EventDef* GetEventDefinition(const WorldParams& p, int id)
 {
     return RecordAt(p.m_events, id);
 }
+inline const tables::DisasterDef* FindModDisaster(const WorldParams& p, int type)
+{
+    if (type < tables::kFirstModDisaster) return nullptr;
+    const auto index = static_cast<size_t>(type - tables::kFirstModDisaster);
+    return index < p.m_disasters.size() ? &p.m_disasters[index] : nullptr;
+}
+
 inline const tables::BeerDef* GetBeerDefinition(const WorldParams& p, int id)
 {
     return RecordAt(p.m_beers, id);
