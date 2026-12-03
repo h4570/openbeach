@@ -6,6 +6,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -38,6 +39,23 @@ OBL_TEST_CASE("screen_backdrop.placement_lays_the_frame_on_the_presented_screen"
     OBL_CHECK_EQ(offset.y, -180.0f);
     OBL_CHECK_EQ(offset.width, 3600.0f);
     OBL_CHECK_EQ(offset.height, 1440.0f);
+}
+
+OBL_TEST_CASE("screen_backdrop.browser_canvas_extends_one_axis")
+{
+    const auto wide = BrowserCanvasSize(16.0 / 9);
+    OBL_CHECK_EQ(wide.cx, 1066);
+    OBL_CHECK_EQ(wide.cy, 600);
+    const auto tall = BrowserCanvasSize(1);
+    OBL_CHECK_EQ(tall.cx, 800);
+    OBL_CHECK_EQ(tall.cy, 800);
+    for (double aspect : {4.0 / 3, 0.0, std::numeric_limits<double>::quiet_NaN()}) {
+        const auto frame = BrowserCanvasSize(aspect);
+        OBL_CHECK_EQ(frame.cx, 800);
+        OBL_CHECK_EQ(frame.cy, 600);
+    }
+    OBL_CHECK_EQ(BrowserCanvasSize(100).cx, 4096);
+    OBL_CHECK_EQ(BrowserCanvasSize(0.01).cy, 4096);
 }
 
 OBL_TEST_CASE("screen_backdrop.descriptor")

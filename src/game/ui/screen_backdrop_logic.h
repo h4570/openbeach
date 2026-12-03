@@ -2,6 +2,7 @@
 
 #include "core/ascii_case.h"
 #include "core/pack_path.h"
+#include "game/ui/display_geometry.h"
 
 #include <nlohmann/json.hpp>
 
@@ -90,6 +91,18 @@ inline std::string ScreenKey(std::string_view picture)
 inline bool AllowedOnBuffer(int width, int height)
 {
     return width == kScreenWidth && height == kScreenHeight;
+}
+
+// The browser fits this canvas into the tab. Keep the 800x600 frame at native pixels and extend just one axis.
+inline DisplaySize BrowserCanvasSize(double viewportAspect)
+{
+    if (!std::isfinite(viewportAspect) || viewportAspect <= 0) return {kScreenWidth, kScreenHeight};
+    constexpr double kFrameAspect = static_cast<double>(kScreenWidth) / kScreenHeight;
+    constexpr double kMaxCanvasSide = 4096; // bound the drawing surface in unusually shaped viewports
+    // Round to even sizes so the two bars have exactly the same width or height.
+    const auto evenPixels = [=](double pixels) { return 2 * static_cast<int>(std::lround(std::min(pixels, kMaxCanvasSide) / 2)); };
+    if (viewportAspect >= kFrameAspect) return {evenPixels(kScreenHeight * viewportAspect), kScreenHeight};
+    return {kScreenWidth, evenPixels(kScreenWidth / viewportAspect)};
 }
 
 struct ModFiles {

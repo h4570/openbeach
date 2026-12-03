@@ -32,6 +32,9 @@
 #include "game/ui/mods_screen.h"
 
 #include <SDL3/SDL.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten/em_js.h>
+#endif
 #ifdef _WIN32
 #define SDL_MAIN_HANDLED // only SDL_RegisterApp: no main() of SDL's here
 #include <SDL3/SDL_main.h>
@@ -60,6 +63,9 @@ SDL_Texture* g_sharp; // nearest-enlarged copy of g_texture for fractional scale
 int g_sharpMultiple;
 SDL_Texture* g_backdrop; // the front-end screen's wide picture from a mod (screen_backdrop.h)
 unsigned g_backdropId;
+#ifdef __EMSCRIPTEN__
+bool g_browserCanvasExpanded;
+#endif
 int g_probeX = -1, g_probeY = -1; // the output pixel the next verification reports
 // SDL's software renderer scales with linear filtering on the CPU: at 1.5x that pass costs several times the frame, so it
 // keeps the direct nearest path. OBL_SHARP_SCALE=1 forces the sharp path there (tests); 0 turns it off everywhere.
@@ -134,10 +140,8 @@ void DestroyBackdrop()
 
 // Drawn before the frame, which then covers `frame`: the bars show what reaches past it. A texture SDL refuses leaves the
 // bars black.
-void DrawBackdrop(int width, int height, const SDL_FRect& frame)
+void DrawBackdrop(const ui::screen_backdrop::Picture* picture, const SDL_FRect& frame)
 {
-    if (!ui::screen_backdrop::AllowedOnBuffer(width, height)) return;
-    const ui::screen_backdrop::Picture* picture = ui::screen_backdrop::Current();
     if (!picture) return;
     if (picture->id != g_backdropId) {
         DestroyBackdrop();
@@ -367,9 +371,29 @@ void Verify(const uint16_t* bits, int pitch, int width, int height, const SDL_FR
             dst.h, pixels, mismatches);
 }
 
+#ifdef __EMSCRIPTEN__
+EM_JS(double, BrowserViewportAspect, (), { return globalThis.innerHeight > 0 ? globalThis.innerWidth / globalThis.innerHeight : 0; });
+
+void FitBrowserCanvas(int width, int height, bool hasBackdrop)
+{
+    if (!hasBackdrop && !g_browserCanvasExpanded) return;
+    const ui::DisplaySize canvas =
+            hasBackdrop ? ui::screen_backdrop::BrowserCanvasSize(BrowserViewportAspect()) : ui::DisplaySize{width, height};
+    // SDL owns the backing size and input coordinates. The site already fits its CSS box to the backing aspect.
+    int windowWidth = 0, windowHeight = 0;
+    SDL_GetWindowSize(g_window, &windowWidth, &windowHeight);
+    if ((windowWidth == canvas.cx && windowHeight == canvas.cy) || SDL_SetWindowSize(g_window, canvas.cx, canvas.cy))
+        g_browserCanvasExpanded = canvas.cx != width || canvas.cy != height;
+}
+#endif
+
 bool Present(const uint16_t* bits, int pitch, int width, int height, SDL_PixelFormat format)
 {
     if (!Attach() || !EnsureTexture(format, width, height)) return false;
+    const auto* backdrop = ui::screen_backdrop::AllowedOnBuffer(width, height) ? ui::screen_backdrop::Current() : nullptr;
+#ifdef __EMSCRIPTEN__
+    FitBrowserCanvas(width, height, backdrop != nullptr);
+#endif
     if (!SDL_UpdateTexture(g_texture, nullptr, bits, pitch)) return Fail("SDL_UpdateTexture");
     int outW = 0, outH = 0;
     SDL_GetCurrentRenderOutputSize(g_renderer, &outW, &outH);
@@ -390,7 +414,7 @@ bool Present(const uint16_t* bits, int pitch, int width, int height, SDL_PixelFo
         source = g_sharp;
     }
     g_stats.sharpMultiple = source == g_sharp ? multiple : 1;
-    DrawBackdrop(width, height, dst);
+    DrawBackdrop(backdrop, dst);
     SDL_RenderTexture(g_renderer, source, nullptr, &dst);
     if (g_verifyRequested) {
         g_verifyRequested = false;
@@ -463,6 +487,9 @@ SDL_Window* CreateSdlGameWindow(void* instance, int clientWidth, int clientHeigh
         return nullptr;
     }
     g_window = window;
+#ifdef __EMSCRIPTEN__
+    g_browserCanvasExpanded = false;
+#endif
     g_created = true;
     g_stats.created = true;
 #ifndef __ANDROID__

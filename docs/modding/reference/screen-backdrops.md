@@ -41,7 +41,8 @@ rectangle: for a picture wider than 4:3, one of its whole height.
 ## Hosts
 - Windows and Linux: wherever the window is wider or taller than the frame (full screen, or a resized window).
 - Android: the same presenter, over the whole display; the picture is sampled linearly like the frame.
-- Browser: no bars yet. The canvas has the frame's size and the page letterboxes it, so the backdrop is not visible.
+- Browser: while the current screen has a backdrop, the canvas takes the tab's aspect (or the fullscreen viewport's aspect)
+  and centres the 800x600 frame. The canvas returns to the game's frame size on screens without a backdrop and during gameplay.
 - Handheld builds that hand frames to their own panel code do not draw it.
 
 ## Tests
