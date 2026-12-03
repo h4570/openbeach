@@ -245,18 +245,18 @@ std::string Pay(Registers& r, bool income)
     return {};
 }
 
-// A guest type a mod added carries its own script; only those can be created and removed by a script.
+// Only a guest type with a script of a mod can be created by a script.
 const tables::GuestDef* ModGuestType(const char* key)
 {
     for (const auto& row : game::GetWorldParams()->m_guests)
-        if (ascii::EqualsNoCase(row.m_key, key) && !row.m_Script.empty()) return &row;
+        if (ascii::EqualsNoCase(row.m_key, key) && (!row.m_Script.empty() || !row.m_ExtendScript.empty())) return &row;
     return nullptr;
 }
 
 std::string Create(Base& self, Registers& r)
 {
     const char* key = Text(r.arg[0]);
-    if (!key || !ModGuestType(key)) return "Arg1 must be the key of a guest type with its own script";
+    if (!key || !ModGuestType(key)) return "Arg1 must be the key of a guest type with script or extend_script";
     const Base* at = &self;
     if (r.arg[1].type != 2 || r.arg[1].bits != 0) {
         at = Find(Number(r.arg[1]));
@@ -445,13 +445,13 @@ std::string SendToGroup(Base& object, Registers& r)
 std::string CreateModGuest(const char* key, const float* point, int32_t& id)
 {
     const tables::GuestDef* type = key ? ModGuestType(key) : nullptr;
-    if (!type) return "Arg1 must be the key of a guest type with its own script";
+    if (!type) return "Arg1 must be the key of a guest type with script or extend_script";
     // Both limits are counted from the guests in the resort, so they need no saved state and a reload counts the same.
     const int today = game::GetWorld()->m_gameDay;
     int sameType = 0, arrivedToday = 0;
     for (const Base* object : game::GetObjectManager()->m_guests) {
         const auto& guest = *static_cast<const object::Guest*>(object);
-        if (!guest.m_definition || guest.m_definition->m_Script.empty()) continue;
+        if (!guest.m_definition || (guest.m_definition->m_Script.empty() && guest.m_createdByScript == 0)) continue;
         sameType += guest.m_definition->m_key == type->m_key;
         arrivedToday += guest.m_DayArrived == today;
     }
@@ -462,7 +462,8 @@ std::string CreateModGuest(const char* key, const float* point, int32_t& id)
     object::GuestCreateParams params{};
     std::strncpy(params.m_key, type->m_key.c_str(), sizeof(params.m_key) - 1);
     for (int i = 0; i < 3; ++i) params.m_pos[i] = point[i];
-    const Base* created = world::CreateObject(*game::GetWorld(), object::ObjectType::Guest, &params);
+    Base* created = world::CreateObject(*game::GetWorld(), object::ObjectType::Guest, &params);
+    if (created && type->m_Script.empty()) static_cast<object::Guest*>(created)->m_createdByScript = 1;
     id = created ? static_cast<int32_t>(created->m_id) : -1;
     return {};
 }

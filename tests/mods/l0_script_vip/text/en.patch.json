@@ -1,0 +1,14 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "SLIDE_RIDE": "Slide Ride",
+    "BUILDING_NAME_SLIDE_RIDE": "Slide Ride",
+    "BUILD_TIPTEXT_SLIDE_RIDE": "Slide Ride",
+    "STUCK_RIDE": "Stuck Ride",
+    "BUILDING_NAME_STUCK_RIDE": "Stuck Ride",
+    "BUILD_TIPTEXT_STUCK_RIDE": "Stuck Ride",
+    "RIDER_GUEST": "Rider",
+    "VIP_VISITOR": "VIP Visitor"
+  }
+}

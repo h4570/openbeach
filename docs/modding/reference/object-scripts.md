@@ -119,7 +119,7 @@ End
 | ChangeGuestsDesire | Arg1: radius, Arg2: desire or need key (text), Arg3: change | guests changed | The same for one desire (such as "SNACKS") or an experimental mod [guest need](guest-needs.md) (only guests whose type names the need). |
 | PayMoney | Arg1: amount | none | Income of the resort, shown in the finances as an attraction income. |
 | ChargeMoney | Arg1: amount | none | A cost of the resort, shown in the finances as a cost. |
-| CreateObject | Arg1: guest type key (text), Arg2: object id (optional, default the caller) | the new id | Creates a guest of a mod type (a type with its own `script`) at the place of the object. |
+| CreateObject | Arg1: guest type key (text), Arg2: object id (optional, default the caller) | the new id | Creates a guest of a type with `script` or `extend_script` at the object. Support for `extend_script` is experimental. |
 | RemoveObject | Arg1: object id | none | Removes a guest of a mod type, like the message that kills an object. |
 | SendToNearby | Arg1: radius, Arg2: message, Arg3: data | objects reached | Sends the message from the caller to the guests and staff around it, the caller excluded. |
 | GetGuestDesire | Arg1: guest id, Arg2: desire or need key (text) | float value (0 for unnamed needs) | Experimental: reads one pack desire or mod [guest need](guest-needs.md) of the given guest. |
@@ -146,6 +146,7 @@ Waiting is not a function: send a message to yourself with `Time`, or use `Chang
 | Change of a happiness or desire | -1 to 1 |
 | Objects of mod types created a day | 20 (counted among the ones that arrived today and are still in the resort) |
 | Objects of one mod type | 40 |
+| Counting of `extend_script` types | experimental: only the guests a script created count toward both limits, not those that arrived on their own |
 | Building use script / guest takeover time limit | 60 seconds of game time |
 
 A mod that needs another function asks for it in an issue; the function comes with a test. The worked example is the busker show in [first-busker.md](../guides/first-busker.md).

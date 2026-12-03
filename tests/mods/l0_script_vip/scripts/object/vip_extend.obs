@@ -1,0 +1,28 @@
+#obl-script 1 object
+State STATE_VIP_ARRIVE
+	OnEntry
+		PlayAnimation StandAnimation;
+		Set Arg1 25;
+		Function PayMoney;
+		Message MT_VIP_DONE Me 0 0 Time 1;
+	End
+	Message MT_VIP_DONE
+		OnReceipt
+			Function EndGuestTakeover;
+		End
+	End
+End
+
+State STATE_VIP_FAREWELL
+	OnEntry
+		PlayAnimation StandAnimation;
+		Set Arg1 15;
+		Function PayMoney;
+		Message MT_VIP_DONE Me 0 0 Time 1;
+	End
+	Message MT_VIP_DONE
+		OnReceipt
+			Function EndGuestTakeover;
+		End
+	End
+End

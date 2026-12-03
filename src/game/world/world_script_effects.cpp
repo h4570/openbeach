@@ -283,7 +283,7 @@ const float* ArrivalPoint()
 std::string Create(Registers& r)
 {
     const std::string key = GuestTypeKey(r.arg[0]);
-    if (key.empty()) return "Arg1 must be the key of a guest type with its own script";
+    if (key.empty()) return "Arg1 must be the key of a guest type with script or extend_script";
     float point[3] = {};
     if (!Given(r.arg[1]) && !Given(r.arg[2])) {
         const float* arrival = ArrivalPoint();

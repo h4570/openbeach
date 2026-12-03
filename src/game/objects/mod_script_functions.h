@@ -65,7 +65,7 @@ int DesireNumber(const char* key);
 // The guest's field for a desire number; null for a need its type does not name (such a guest never wants it).
 float* DesireField(object::Guest& guest, int number);
 constexpr const char* kDesireKeyError = "must be the key of a desire (for example \"SNACKS\") or of a guest need";
-// Creates a guest of the mod guest type `key` (a type with its own `script`) at the world point, under the limits above. Returns "" and the new
+// Creates a guest of the mod guest type `key` (a type with `script` or `extend_script`) at the world point, under the limits above. Returns "" and the new
 // id in `id`, or the text of the error (naming Arg1, the type, like the object function).
 std::string CreateModGuest(const char* key, const float* point, int32_t& id);
 

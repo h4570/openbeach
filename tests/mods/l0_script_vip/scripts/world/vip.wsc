@@ -1,0 +1,14 @@
+#obl-script 1 world
+State STATE_WORLD_STARTUP
+	OnEntry
+	End
+	OnUpdate
+	End
+	OnEvent ModAction invite
+		Set Arg1 "vip_visitor";
+		Function CreateObject;
+		Set ModVar.visitor Result;
+	End
+	OnExit
+	End
+End

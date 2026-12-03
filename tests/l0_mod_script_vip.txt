@@ -1,0 +1,17 @@
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_script_vip
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+command mod-action mod=l0_script_vip action=invite value=1
+step 5
+object-find guest vip_visitor
+expect-last count 1
+log vip vip=$id
+mod-world-script-report l0_script_vip/vip.wsc
+expect-last visitor $vip
+object-report $vip
+expect-last state 103
+quit
