@@ -55,6 +55,10 @@
                 "type": "string",
                 "minLength": 1
               },
+              "after_visit": {
+                "type": "string",
+                "minLength": 1
+              },
               "before_leaving": {
                 "type": "string",
                 "minLength": 1

@@ -202,9 +202,10 @@ struct Guest : Person {
     // Guest script extension (extend_script): m_extendScript overlays m_script without replacing it. Takeover state is saved and hashed
     // only while a takeover is active or a one-shot takeover has run (outside VisitFields).
     script::ScriptProgram* m_extendScript = nullptr;
-    uint8_t m_takeoverKind = 0; // 0 = none, 1 = arrival, 2 = idle, 3 = missed_desire, 4 = before_leaving
+    uint8_t m_takeoverKind = 0; // 0 = none, 1 = arrival, 2 = idle, 3 = missed_desire, 4 = before_leaving, 5 = after_visit
     uint8_t m_takeoverDoneMask = 0; // bitmask (1 << kind) for one-shot takeovers (arrival, before_leaving)
     uint8_t m_pendingMissedTakeover = 0; // set by OnUnmetDesire, consumed on entering STATE_GUEST_SEARCH_DESIRE
+    bool m_finishingVisit = false; // set only during synchronous dispatch of the visit's final state change
     int32_t m_takeoverReturnState = 0;
     float m_takeoverTimeRemaining = 0.0f;
     int32_t m_pendingArrivalVehicleId = -1; // vehicle awaiting this guest's disembark acknowledgement
@@ -226,6 +227,7 @@ inline constexpr uint8_t kGuestTakeoverArrival = 1;
 inline constexpr uint8_t kGuestTakeoverIdle = 2;
 inline constexpr uint8_t kGuestTakeoverMissedDesire = 3;
 inline constexpr uint8_t kGuestTakeoverBeforeLeaving = 4;
+inline constexpr uint8_t kGuestTakeoverAfterVisit = 5;
 
 // The guest's save records in the one order Save and Load share, then Person's (the caller). Two oddities of the format are kept:
 // `m_DayArrived` is written twice (at its place and again after `m_AmountLoition`) and `m_TimeToLeave` follows `m_timeArrived`. Visitor:

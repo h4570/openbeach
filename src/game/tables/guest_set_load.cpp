@@ -155,6 +155,7 @@ void Guest(GuestDef& d, int index, const json& type, const std::vector<tables::G
         readTakeover("idle", d.m_TakeoverIdle);
         readTakeover("missed_desire", d.m_TakeoverMissedDesire);
         readTakeover("before_leaving", d.m_TakeoverBeforeLeaving);
+        readTakeover("after_visit", d.m_TakeoverAfterVisit);
     }
     d.m_Gender = type["gender"] == "f" ? 1 : 0;
     d.m_DefSprite = type.value("default_sprite", 0);

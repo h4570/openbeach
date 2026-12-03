@@ -5,7 +5,8 @@
     "STATE_SLIDE_RIDE",
     "STATE_STUCK_RIDE",
     "STATE_VIP_ARRIVE",
-    "STATE_VIP_FAREWELL"
+    "STATE_VIP_FAREWELL",
+    "STATE_VIP_REVIEW"
   ],
   "messages": [
     "MT_SLIDE_DONE",

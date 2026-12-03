@@ -250,7 +250,7 @@ OBL_TEST_CASE("guest_set.optional_extend_script_and_takeovers")
     ordered_json doc = DocumentOfTypes(2);
     doc["types"][1]["extend_script"] = "vip_extra";
     doc["types"][1]["script_takeovers"] = {{"arrival", "STATE_VIP_ARRIVE"}, {"idle", "STATE_VIP_IDLE"},
-            {"missed_desire", "STATE_VIP_GRUMBLE"}, {"before_leaving", "STATE_VIP_FAREWELL"}};
+            {"missed_desire", "STATE_VIP_GRUMBLE"}, {"before_leaving", "STATE_VIP_FAREWELL"}, {"after_visit", "STATE_VIP_REVIEW"}};
     WriteSet(tmp.path, "l0", doc);
 
     auto loaded = Zeroed();
@@ -263,6 +263,7 @@ OBL_TEST_CASE("guest_set.optional_extend_script_and_takeovers")
     OBL_CHECK(loaded->m_guests[1].m_TakeoverIdle == "STATE_VIP_IDLE");
     OBL_CHECK(loaded->m_guests[1].m_TakeoverMissedDesire == "STATE_VIP_GRUMBLE");
     OBL_CHECK(loaded->m_guests[1].m_TakeoverBeforeLeaving == "STATE_VIP_FAREWELL");
+    OBL_CHECK(loaded->m_guests[1].m_TakeoverAfterVisit == "STATE_VIP_REVIEW");
 
     // script + extend_script together are refused.
     ordered_json both = DocumentOfTypes(1);

@@ -50,6 +50,7 @@ using script::ScriptProgram;
 
 constexpr auto kReleaseSprite = [](auto* owner, void* instance) { static_cast<ui::SpriteBank*>(owner)->ReleaseInstance(instance); };
 constexpr int32_t kStateSearchDesire = 12;
+constexpr int32_t kStateExitBuilding = 28;
 constexpr int32_t kStateEnteringWorld = 40;
 constexpr int32_t kStateLeavingWorld = 41;
 
@@ -169,14 +170,31 @@ struct ReceiveEnv {
         guest.UpdateOpinions();
         return true;
     }
-    bool Movement(const Message& message) { return guest.Person::ReceiveMessage(const_cast<Message*>(&message)); }
+    bool Movement(const Message& message)
+    {
+        if (guest.m_state == kStateExitBuilding && guest.m_extendScript && !guest.m_useScript &&
+                guest.m_takeoverKind == kGuestTakeoverNone && guest.m_definition && !guest.m_definition->m_TakeoverAfterVisit.empty() &&
+                message.type == messages::MT_STATECHANGE && message.sender == static_cast<int32_t>(guest.m_id) &&
+                message.data != kStateExitBuilding) {
+            // Let the usual exit handler run before the takeover intercepts the next state's entry.
+            guest.m_finishingVisit = true;
+            const bool handled = guest.Person::ReceiveMessage(const_cast<Message*>(&message));
+            guest.m_finishingVisit = false;
+            return handled;
+        }
+        return guest.Person::ReceiveMessage(const_cast<Message*>(&message));
+    }
 };
 
 struct ScriptEnv {
     Guest& guest;
     void RunOnEntry(int32_t state)
     {
+        const bool finishingVisit = guest.m_finishingVisit;
+        guest.m_finishingVisit = false;
         if (!guest.m_useScript && guest.m_extendScript && guest.m_takeoverKind == kGuestTakeoverNone && guest.m_definition) {
+            if (finishingVisit && TryEnterTakeover(guest, kGuestTakeoverAfterVisit, guest.m_definition->m_TakeoverAfterVisit, state))
+                return;
             if (state == kStateEnteringWorld && !(guest.m_takeoverDoneMask & (1u << kGuestTakeoverArrival)) &&
                     TryEnterTakeover(guest, kGuestTakeoverArrival, guest.m_definition->m_TakeoverArrival, kStateEnteringWorld))
                 return;
