@@ -95,6 +95,7 @@ class ModChecker(unittest.TestCase):
             "bad_lua_memory", "the memory cap",
             "bad_reference", "ABSENT_TEXT_KEY", "absent_building",
             "bad_schema", "bad_sprite.json",
+            "bad_presentation_sprite", 'animation structure differs from the underlying sprite at "l0_play_button"',
             "l0_world_refused", "may not call ShowMenu ScenarioWon",
             "bad_recipe_schema", "obl.asset_recipe schema",
             "bad_recipe_operation", "crop",
@@ -130,6 +131,23 @@ class ModChecker(unittest.TestCase):
             path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
         code, output = self.run_checker([mod])
         self.assertEqual(code, 0, output)
+
+    def test_presentation_sprite_is_checked_against_world_patches(self):
+        visual = self.install(FIXTURES / "l0_presentation_hd")
+        world = "l0_sprite_structure_patch"
+        directory = self.game / "mods" / world / "sprites"
+        directory.mkdir(parents=True)
+        (directory.parent / "mod.json").write_text(json.dumps({
+            "format": "obl.mod", "version": 1, "id": world, "title": "World sprite patch",
+            "mod_version": "1.0.0", "pack": "l0", "scope": "world"}), encoding="utf-8")
+        (directory / "l0_play_button.patch.json").write_text(json.dumps({
+            "format": "obl.json_patch", "version": 1,
+            "ops": [{"op": "set", "path": "/scale", "value": 2}]}), encoding="utf-8")
+        code, output = self.run_checker([world])
+        self.assertEqual(code, 0, output)
+        code, output = self.run_checker([world, visual])
+        self.assertNotEqual(code, 0, output)
+        self.assertIn('animation structure differs from the underlying sprite at "l0_play_button"', output)
 
     def test_explicit_directory_ignores_active_settings(self):
         source = self.game / "source with spaces"

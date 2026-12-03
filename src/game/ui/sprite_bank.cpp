@@ -9,6 +9,7 @@
 #include "core/log.h"
 #include "game/ui/sprite_anim.h"
 #include "formats/sprite_pack.h"
+#include "formats/mod_pack.h"
 #include "game/ui/sprite_observer.h"
 #include "core/call_counter.h"
 #include "core/os.h"
@@ -59,7 +60,7 @@ template<class T> T* Copy(const T* data, size_t count)
 void ConstructSprite(Sprite* s);
 void DestructSpriteInGame(Sprite* s);
 
-void Apply(Sprite* instance, sprite_pack::Sprite& h, bool metadataOnly)
+void Apply(Sprite* instance, sprite_pack::Sprite& h, bool metadataOnly, const std::vector<std::vector<uint32_t>>* rgba = nullptr)
 {
     instance->m_name = Copy(h.name.c_str(), h.name.size() + 1);
     instance->m_type = static_cast<int32_t>(h.type);
@@ -78,7 +79,7 @@ void Apply(Sprite* instance, sprite_pack::Sprite& h, bool metadataOnly)
     for (size_t a = 0; a < h.anims.size(); ++a) {
         auto* anim = new Anim;
         anim->Construct();
-        AttachPackAnim(anim, std::move(h.anims[a]), metadataOnly);
+        AttachPackAnim(anim, std::move(h.anims[a]), metadataOnly, rgba ? (*rgba)[a] : std::vector<uint32_t>{});
         instance->m_anims[a] = anim;
     }
 }
@@ -107,6 +108,19 @@ bool Load(Bank* b, sprite_pack::ReadMode mode, bool (*keepLoading)() = nullptr)
         if (!sprite_pack::ReadSprite(directory, key, is555, converted, error, mode)) Failure(error.c_str());
         auto* s = new Sprite;
         ConstructSprite(s);
+        if (mode == sprite_pack::ReadMode::Palettes) {
+            for (auto mod = mod_pack::Active().rbegin(); mod != mod_pack::Active().rend(); ++mod) {
+                const auto texture = std::find_if(mod->spriteTextures.begin(), mod->spriteTextures.end(),
+                        [&](const auto& candidate) { return candidate.sprite.name == key; });
+                if (texture == mod->spriteTextures.end()) continue;
+                auto visual = texture->sprite;
+                visual.palettes = converted.palettes;
+                s->m_visual = new Sprite;
+                ConstructSprite(s->m_visual);
+                Apply(s->m_visual, visual, false, &texture->rgba);
+                break;
+            }
+        }
         Apply(s, converted, mode == sprite_pack::ReadMode::Metadata);
         // Teardown owns the completed prefix if the next event pump cancels the load.
         b->m_sprites[b->m_spriteCount++] = s;
@@ -178,6 +192,7 @@ void ConstructSprite(Sprite* s)
     s->m_type = 1;
     s->m_paletteModifierId = 0;
     s->m_scale = 1.0;
+    s->m_visual = nullptr;
 }
 
 // Deleter and anim destructor are parameters so the driver can record the exact order of releases.
@@ -197,6 +212,10 @@ template<class Delete, class DestructAnim> void DestructSprite(Sprite* s, Delete
 
 void DestructSpriteInGame(Sprite* s)
 {
+    if (s->m_visual) {
+        DestructSpriteInGame(s->m_visual);
+        delete s->m_visual;
+    }
     DestructSprite(s, [](auto* p) { delete[] p; }, [](Anim* a) { a->Destruct(); });
 }
 

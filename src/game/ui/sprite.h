@@ -47,6 +47,7 @@ struct Sprite {
     int32_t m_paletteModifierId;
     uint8_t m_buildingExtra[4];
     double m_scale;
+    Sprite* m_visual; // optional draw-only sprite, owned by this bank entry
 
     bool IsScaled() const { return m_scale != 1.0 && m_scale > 0.0; }
 

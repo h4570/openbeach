@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstring>
 #include <fstream>
+#include <limits>
 #include <system_error>
 
 namespace obl::sprite_pack {
@@ -51,27 +52,36 @@ uint32_t TypeOf(const std::string& kind)
     return 0;
 }
 
+template<class T> T Integer(const json& value)
+{
+    if (!value.is_number_integer() || value.get<double>() < std::numeric_limits<T>::min() ||
+            value.get<double>() > std::numeric_limits<T>::max())
+        throw std::runtime_error("sprite has a non-integer or out-of-range field");
+    return value.get<T>();
+}
+
 void ReadAnim(const json& a, Anim& anim)
 {
     anim.name = a.at("name").get<std::string>();
     anim.plane = a.value("plane", std::string());
-    anim.frames = a.at("frames").get<uint16_t>();
-    anim.directions = a.at("directions").get<uint8_t>();
-    anim.width = a.at("size").at(0).get<uint16_t>();
-    anim.height = a.at("size").at(1).get<uint16_t>();
-    anim.hotspotX = a.at("hotspot").at(0).get<int16_t>();
-    anim.hotspotY = a.at("hotspot").at(1).get<int16_t>();
-    anim.uniqueFrames = a.at("unique_frames").get<uint16_t>();
-    anim.columns = a.at("columns").get<int>();
+    anim.frames = Integer<uint16_t>(a.at("frames"));
+    anim.directions = Integer<uint8_t>(a.at("directions"));
+    anim.width = Integer<uint16_t>(a.at("size").at(0));
+    anim.height = Integer<uint16_t>(a.at("size").at(1));
+    anim.hotspotX = Integer<int16_t>(a.at("hotspot").at(0));
+    anim.hotspotY = Integer<int16_t>(a.at("hotspot").at(1));
+    anim.uniqueFrames = Integer<uint16_t>(a.at("unique_frames"));
+    anim.columns = Integer<int>(a.at("columns"));
     anim.runLength = a.value("run_length", kDefaultRunLength);
     anim.sheets = a.at("sheets").get<std::vector<std::string>>();
     if (anim.frames == 0 || anim.directions == 0 || anim.width == 0 || anim.height == 0 || anim.uniqueFrames == 0 || anim.columns <= 0 ||
             anim.runLength < 1 || anim.runLength > 127)
         throw std::runtime_error("animation " + anim.name + ": empty or out-of-range counts");
-    const int totalRows = (anim.uniqueFrames + anim.columns - 1) / anim.columns;
-    anim.framesPerPage = anim.columns * a.value("rows", totalRows);
-    if (anim.framesPerPage <= 0) throw std::runtime_error("animation " + anim.name + ": empty sheet page");
-    const size_t pages = (anim.uniqueFrames + anim.framesPerPage - 1) / anim.framesPerPage;
+    const int totalRows = 1 + (anim.uniqueFrames - 1) / anim.columns;
+    const int64_t pageSize = int64_t{anim.columns} * a.value("rows", totalRows);
+    if (pageSize <= 0 || pageSize > INT32_MAX) throw std::runtime_error("animation " + anim.name + ": empty sheet page");
+    anim.framesPerPage = static_cast<int>(pageSize);
+    const size_t pages = 1 + (anim.uniqueFrames - 1) / anim.framesPerPage;
     if (anim.sheets.size() != pages)
         throw std::runtime_error(
                 "animation " + anim.name + ": " + std::to_string(anim.sheets.size()) + " sheets for " + std::to_string(pages) + " pages");
@@ -203,7 +213,8 @@ bool ListSprites(const std::filesystem::path& spritesDir, std::vector<std::strin
 namespace {
 
 template<class Resolve>
-bool ReadSpriteWith(Resolve resolve, std::string_view key, bool is555, Sprite& sprite, std::string& error, ReadMode mode)
+bool ReadSpriteWith(
+        Resolve resolve, std::string_view key, bool is555, Sprite& sprite, std::string& error, ReadMode mode, bool allowRgba = false)
 {
     const std::filesystem::path file = resolve(std::string(key) + ".json");
     std::vector<uint8_t> bytes;
@@ -212,12 +223,14 @@ bool ReadSpriteWith(Resolve resolve, std::string_view key, bool is555, Sprite& s
         const json doc = json::parse(bytes.begin(), bytes.end());
         if (doc.at("format").get<std::string>() != "obl.sprite" || doc.at("version").get<int>() != 1)
             throw std::runtime_error("not an obl.sprite version 1 document");
-        if (doc.at("pixels").get<std::string>() != "indexed") throw std::runtime_error("only indexed sprites are supported");
+        const std::string pixels = doc.at("pixels").get<std::string>();
+        const bool rgba = allowRgba && pixels == "rgba";
+        if (!rgba && pixels != "indexed") throw std::runtime_error("only indexed sprites are supported");
         sprite = {};
         sprite.name = doc.at("name").get<std::string>();
         sprite.type = TypeOf(doc.at("kind").get<std::string>());
         if (!sprite.type) throw std::runtime_error("unrecognized kind");
-        sprite.toneGroup = doc.value("tone_group", 0);
+        sprite.toneGroup = doc.contains("tone_group") ? Integer<int>(doc.at("tone_group")) : 0;
         if (const auto scale = doc.find("scale"); scale != doc.end()) {
             if (!scale->is_number()) throw std::runtime_error("scale must be a positive finite number");
             sprite.m_scale = scale->get<double>();
@@ -235,12 +248,15 @@ bool ReadSpriteWith(Resolve resolve, std::string_view key, bool is555, Sprite& s
             if (tiles.full < 0 || tiles.full > 255) throw std::runtime_error("autotile full frame outside 0..255");
         }
         if (doc.contains("depth_extents")) sprite.depthExtents = doc.at("depth_extents").get<std::array<uint8_t, 4>>();
-        const int colors = doc.at("palette_colors").get<int>();
+        const int colors = rgba ? static_cast<int>(PaletteSize(sprite.type)) : Integer<int>(doc.at("palette_colors"));
         if (static_cast<size_t>(colors) != PaletteSize(sprite.type)) throw std::runtime_error("palette_colors does not fit the kind");
-        sprite.paletteCount = doc.value("palette_count", 0);
-        if (sprite.paletteCount < 0 || (mode == ReadMode::Metadata && sprite.paletteCount == 0))
+        if (rgba &&
+                (doc.contains("palettes") || doc.contains("palette_colors") || doc.contains("palette_count") || doc.contains("tone_group")))
+            throw std::runtime_error("RGBA color planes inherit the underlying palette structure");
+        sprite.paletteCount = doc.contains("palette_count") ? Integer<int>(doc.at("palette_count")) : 0;
+        if (sprite.paletteCount < 0 || (mode == ReadMode::Metadata && !rgba && sprite.paletteCount == 0))
             throw std::runtime_error("metadata requires a positive palette_count (Import the game data again)");
-        if (mode == ReadMode::Palettes) {
+        if (mode == ReadMode::Palettes && !rgba) {
             const std::filesystem::path paletteFile = resolve(doc.at("palettes").get<std::string>());
             std::vector<uint8_t> png;
             png_read::Image image;
@@ -283,15 +299,89 @@ bool ReadSprite(
     return ReadSpriteWith([&](const std::filesystem::path& file) { return directory.Resolve(file); }, key, is555, sprite, error, mode);
 }
 
-bool ValidateSheetPage(const std::filesystem::path& file, const Anim& anim, int pageIndex, const png_read::Image& page, std::string& error)
+bool ValidateSheetPage(const std::filesystem::path& file, const Anim& anim, int pageIndex, const png_read::Image& page, std::string& error,
+        bool rgba = false)
 {
     const int count = std::min(anim.framesPerPage, anim.uniqueFrames - pageIndex * anim.framesPerPage);
-    const int rows = (count + anim.columns - 1) / anim.columns;
-    if (page.channels != 2 || page.bitDepth != 8 || static_cast<size_t>(page.width) != static_cast<size_t>(anim.columns) * anim.width ||
+    const int rows = 1 + (count - 1) / anim.columns;
+    if (page.indexed || page.channels != (rgba ? 4 : 2) || page.bitDepth != 8 ||
+            static_cast<size_t>(page.width) != static_cast<size_t>(anim.columns) * anim.width ||
             static_cast<size_t>(page.height) != static_cast<size_t>(rows) * anim.height) {
-        error = file.string() + ": not a gray + alpha sheet of " + std::to_string(rows) + " rows of " + std::to_string(anim.columns) +
-                " frames";
+        error = file.string() + (rgba ? ": not an RGBA sheet of " : ": not a gray + alpha sheet of ") + std::to_string(rows) + " rows of " +
+                std::to_string(anim.columns) + " frames";
         return false;
+    }
+    return true;
+}
+
+bool ReadTextureOverride(const std::filesystem::path& directory, const pack_path::DirectoryResolver& underlying, std::string_view key,
+        TextureOverride& result, std::string& error)
+{
+    Sprite base;
+    if (!ReadSprite(underlying, key, false, base, error, ReadMode::Metadata)) {
+        error = "presentation sprite \"" + std::string(key) + "\" has no readable underlying sprite: " + error;
+        return false;
+    }
+    const auto local = [&](const std::filesystem::path& file) {
+        if (file.empty() || file.has_root_path()) throw std::runtime_error("sprite assets must be under sprites/");
+        for (const auto& part : file)
+            if (part == "." || part == ".." || part.string().find(':') != std::string::npos)
+                throw std::runtime_error("sprite assets must be under sprites/");
+        return directory / file;
+    };
+    Sprite& visual = result.sprite;
+    const auto fail = [&](const std::string& reason) {
+        error = "presentation sprite \"" + std::string(key) + "\": " + reason;
+        return false;
+    };
+    try {
+        if (!ReadSpriteWith(local, key, false, visual, error, ReadMode::Metadata, true)) return false;
+        const bool rgba = visual.paletteCount == 0;
+        if (visual.m_scale <= 1.0) return fail("scale must be greater than 1");
+        if (visual.name != key || visual.name != base.name || visual.type != base.type || visual.anims.size() != base.anims.size() ||
+                visual.depthExtents != base.depthExtents || visual.autotile != base.autotile ||
+                (!rgba && (visual.paletteCount != base.paletteCount || visual.toneGroup != base.toneGroup)))
+            return fail("sprite structure differs from the underlying sprite");
+        result.rgba.resize(visual.anims.size());
+        for (size_t i = 0; i < visual.anims.size(); ++i) {
+            Anim& a = visual.anims[i];
+            const Anim& b = base.anims[i];
+            const auto logical = [](int v, double scale) { return std::round(v / scale); };
+            const auto size = [&](int v, double scale) { return std::max(1.0, logical(v, scale)); };
+            if (a.name != b.name || a.plane != b.plane || a.frames != b.frames || a.directions != b.directions ||
+                    size(a.width, visual.m_scale) != size(b.width, base.m_scale) ||
+                    size(a.height, visual.m_scale) != size(b.height, base.m_scale) ||
+                    logical(a.hotspotX, visual.m_scale) != logical(b.hotspotX, base.m_scale) ||
+                    logical(a.hotspotY, visual.m_scale) != logical(b.hotspotY, base.m_scale))
+                return fail("animation structure differs from the underlying sprite at \"" + b.name + "\"");
+            const bool color = rgba && (a.plane.empty() || a.plane == "color");
+            auto& pixels = result.rgba[i];
+            for (size_t pageIndex = 0; pageIndex < a.sheets.size(); ++pageIndex) {
+                const auto file = local(a.sheets[pageIndex]);
+                std::vector<uint8_t> bytes;
+                png_read::Image page;
+                if (!ReadFile(file, bytes, error)) return false;
+                if (!png_read::Decode(bytes, page, error)) return fail(file.string() + ": " + error);
+                if (!ValidateSheetPage(file, a, static_cast<int>(pageIndex), page, error, color)) return false;
+                if (color) {
+                    const int count = std::min(a.framesPerPage, a.uniqueFrames - static_cast<int>(pageIndex) * a.framesPerPage);
+                    for (int u = 0; u < count; ++u) {
+                        const int x0 = (u % a.columns) * a.width, y0 = (u / a.columns) * a.height;
+                        for (int y = 0; y < a.height; ++y)
+                            for (int x = 0; x < a.width; ++x) {
+                                const uint8_t* p = page.bytes.data() + (static_cast<size_t>(y0 + y) * page.width + x0 + x) * 4;
+                                pixels.push_back(uint32_t{p[3]} << 24 | uint32_t{p[0]} << 16 | uint32_t{p[1]} << 8 | p[2]);
+                            }
+                    }
+                }
+                a.sheets[pageIndex] = std::filesystem::absolute(file).generic_string();
+            }
+        }
+        // Palette variants and toning are inherited even when the color plane supplies its own RGB.
+        visual.paletteCount = base.paletteCount;
+        visual.toneGroup = base.toneGroup;
+    } catch (const std::exception& e) {
+        return fail(e.what());
     }
     return true;
 }
@@ -306,7 +396,8 @@ bool EncodeFrames(const std::filesystem::path& spritesDir, const Anim& anim, int
     for (int u = first; u < end; ++u) {
         const int pageIndex = u / anim.framesPerPage, i = u % anim.framesPerPage;
         if (pageIndex != loaded) {
-            const std::filesystem::path file = pack_path::ResolveIn(spritesDir, anim.sheets[pageIndex]);
+            const std::filesystem::path sheet = anim.sheets[pageIndex];
+            const auto file = sheet.is_absolute() ? sheet : pack_path::ResolveIn(spritesDir, sheet);
             if (!ReadFile(file, png, error)) return false;
             if (!png_read::Decode(png, page, error)) {
                 error = file.string() + ": " + error;
@@ -362,7 +453,8 @@ EncodeStep FrameEncoder::Step(
     while (s.u < s.end) {
         const int pageIndex = s.u / s.anim.framesPerPage;
         if (pageIndex != s.loadedPage) {
-            s.pageFile = pack_path::ResolveIn(s.spritesDir, s.anim.sheets[pageIndex]);
+            const std::filesystem::path sheet = s.anim.sheets[pageIndex];
+            s.pageFile = sheet.is_absolute() ? sheet : pack_path::ResolveIn(s.spritesDir, sheet);
             std::vector<uint8_t> png;
             if (!ReadFile(s.pageFile, png, error)) return EncodeStep::Error;
             if (!s.decoder.Start(png, s.page, error)) {

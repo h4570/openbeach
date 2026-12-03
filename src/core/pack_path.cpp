@@ -110,8 +110,13 @@ std::vector<std::string> ParseModList(std::string_view list)
     return ids;
 }
 
-void SetActiveMods(std::vector<std::string> ids)
+static std::vector<std::string> g_spriteMods;
+
+void SetActiveMods(std::vector<std::string> ids, std::vector<std::string> presentation)
 {
+    g_spriteMods = ids;
+    std::erase_if(g_spriteMods,
+            [&](const std::string& id) { return std::find(presentation.begin(), presentation.end(), id) != presentation.end(); });
     g_activeMods = std::move(ids);
 }
 
@@ -197,7 +202,7 @@ std::filesystem::path Resolve(const std::filesystem::path& pack, const std::file
 
 std::filesystem::path Resolve(const std::filesystem::path& pack, const std::filesystem::path& logical)
 {
-    return Resolve(pack, logical, g_activeMods);
+    return Resolve(pack, logical, logical.begin() != logical.end() && *logical.begin() == "sprites" ? g_spriteMods : g_activeMods);
 }
 
 std::filesystem::path ResolveIn(const std::filesystem::path& directory, const std::filesystem::path& file)
@@ -208,10 +213,15 @@ std::filesystem::path ResolveIn(const std::filesystem::path& directory, const st
 }
 
 DirectoryResolver::DirectoryResolver(std::filesystem::path directory)
+    : DirectoryResolver(directory,
+              (directory.has_filename() ? directory : directory.parent_path()).filename() == "sprites" ? g_spriteMods : g_activeMods)
+{}
+
+DirectoryResolver::DirectoryResolver(std::filesystem::path directory, std::span<const std::string> mods)
     : m_directory(directory.has_filename() ? std::move(directory) : directory.parent_path())
 {
     const auto pack = m_directory.parent_path();
-    auto layers = Layers(pack);
+    auto layers = Layers(pack, mods);
     layers.pop_back(); // The pack path can be returned directly when no override supplies the file.
     for (const auto& layer : layers) {
         auto candidate = layer / m_directory.filename();
@@ -236,7 +246,7 @@ std::vector<std::string> ListStems(const std::filesystem::path& pack, const std:
 {
     // A std::set keeps the names sorted and drops the duplicates a mod file shares with the pack.
     std::set<std::string> stems;
-    for (const auto& base : Layers(pack)) {
+    for (const auto& base : Layers(pack, directory == "sprites" ? g_spriteMods : g_activeMods)) {
         const auto layer = base / directory;
         std::error_code ec;
         for (std::filesystem::directory_iterator it(layer, ec), end; !ec && it != end; it.increment(ec)) {

@@ -633,6 +633,9 @@ bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error
 bool PresentationMayShip(std::string_view relative, std::string_view patchFormat, std::string_view recipeText)
 {
     if (relative == "mod.json") return true;
+    if (relative.starts_with("sprites/"))
+        return relative.ends_with(".png") ||
+                (relative.find('/', 8) == std::string_view::npos && relative.ends_with(".json") && !relative.ends_with(".patch.json"));
     if (relative.starts_with("music/") && relative.find('/', 6) == std::string_view::npos && relative.size() > 10 &&
             relative.ends_with(".mp3"))
         return true;
@@ -692,7 +695,8 @@ bool CheckManifestContent(
         return fail("a presentation mod may not declare \"world_options\" (only a world mod is recorded in saves and replays)");
     if (!refusedFile.empty())
         return fail("a presentation mod may not ship \"" + std::string(refusedFile) +
-                "\" (only scripts/presentation/, overlay/<name>.png, images/screens/<name>.png, text/<lang>.patch.json, "
+                "\" (only validated sprites/, scripts/presentation/, overlay/<name>.png, images/screens/<name>.png, "
+                "text/<lang>.patch.json, "
                 "gui/<name>.patch.json and recipes of presentation data and documents at the top)");
     if (manifest.api > kPresentationApi)
         return fail("needs the presentation script API " + std::to_string(manifest.api) + ", this game has " +
@@ -1022,6 +1026,50 @@ bool Activate(const std::filesystem::path& gameDirectory, std::string_view packI
     return ActivateList(gameDirectory, packId, ids, error, errors);
 }
 
+static bool CheckTextureOverrides(
+        const std::filesystem::path& pack, std::vector<ActiveMod>& mods, std::string& error, std::vector<std::string>* errors)
+{
+    bool valid = true;
+    std::vector<std::string> world;
+    for (const auto& mod : mods)
+        if (Recorded(mod)) world.push_back(mod.manifest.id);
+    const pack_path::DirectoryResolver underlying(pack / "sprites", world);
+    for (auto it = mods.begin(); it != mods.end();) {
+        bool accepted = true;
+        if (!Recorded(*it)) {
+            const auto directory = it->directory / "sprites";
+            std::error_code ec;
+            if (std::filesystem::is_directory(directory, ec)) {
+                for (std::filesystem::directory_iterator file(directory, ec), end; !ec && file != end; file.increment(ec)) {
+                    if (file->path().extension() != ".json") continue;
+                    sprite_pack::TextureOverride texture;
+                    if (sprite_pack::ReadTextureOverride(directory, underlying, file->path().stem().string(), texture, error)) {
+                        it->spriteTextures.push_back(std::move(texture));
+                    } else {
+                        error = "mod \"" + it->manifest.id + "\": " + error;
+                        if (!errors) return false;
+                        errors->push_back(error);
+                        accepted = false;
+                    }
+                }
+                if (ec) {
+                    error = "mod \"" + it->manifest.id + "\": " + directory.string() + ": " + ec.message();
+                    if (!errors) return false;
+                    errors->push_back(error);
+                    accepted = false;
+                }
+            }
+        }
+        if (accepted)
+            ++it;
+        else {
+            it = mods.erase(it);
+            valid = false;
+        }
+    }
+    return valid;
+}
+
 bool ActivateList(const std::filesystem::path& gameDirectory, std::string_view packId, std::span<const std::string> requested,
         std::string& error, std::vector<std::string>* errors)
 {
@@ -1039,14 +1087,25 @@ bool ActivateList(const std::filesystem::path& gameDirectory, std::string_view p
         error = "invalid pack id";
         return false;
     }
-    const bool patched = data_patch::Prepare(gameDirectory / *pack, ids, conflicts, error, errors);
+    std::vector<std::string> presentation;
+    for (const auto& mod : mods)
+        if (!Recorded(mod)) presentation.push_back(mod.manifest.id);
+    bool texturesValid = true;
+    const bool patched = data_patch::Prepare(gameDirectory / *pack, ids, conflicts, error, errors, presentation, [&] {
+        texturesValid = CheckTextureOverrides(gameDirectory / *pack, mods, error, errors);
+        return texturesValid || errors != nullptr;
+    });
     if (!patched && !errors) return false;
     for (const auto& conflict : conflicts) OBL_LOG("mod patch: %s", conflict.c_str());
     for (const auto& conflict : TakeOverConflicts(mods)) OBL_LOG("mod takes_over: %s", conflict.c_str());
+    if (!texturesValid) {
+        ids.clear();
+        for (const auto& mod : mods) ids.push_back(mod.manifest.id);
+    }
     g_active = std::move(mods);
-    pack_path::SetActiveMods(ids);
+    pack_path::SetActiveMods(ids, std::move(presentation));
     error.clear();
-    return valid && patched;
+    return valid && patched && texturesValid;
 }
 
 } // namespace obl::mod_pack

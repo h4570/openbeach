@@ -211,7 +211,7 @@ namespace {
 
 // Applies the patches of the active mods and checks the results before publishing them.
 bool Build(const fs::path& pack, std::span<const std::string> mods, std::vector<Conflict>& conflicts, Files& files, std::string& error,
-        std::vector<std::string>* errors = nullptr)
+        std::vector<std::string>* errors = nullptr, std::span<const std::string> presentation = {})
 {
     std::map<fs::path, Document> documents;
     conflicts.clear();
@@ -222,6 +222,9 @@ bool Build(const fs::path& pack, std::span<const std::string> mods, std::vector<
         return errors != nullptr;
     };
     const auto game = pack_path::GameDirectory(pack);
+    std::vector<std::string> spriteMods(mods.begin(), mods.end());
+    std::erase_if(spriteMods,
+            [&](const std::string& id) { return std::find(presentation.begin(), presentation.end(), id) != presentation.end(); });
     for (const auto& mod : mods) {
         error = "mod " + mod;
         const auto directory = pack_path::ModDirectory(game, mod).value();
@@ -247,7 +250,8 @@ bool Build(const fs::path& pack, std::span<const std::string> mods, std::vector<
                 if (logical == "pack.json" || logical == "mod.json") throw std::runtime_error("cannot patch a manifest");
                 auto it = documents.find(logical);
                 if (it == documents.end()) {
-                    const auto source = pack_path::Resolve(pack, logical, mods);
+                    const auto source = pack_path::Resolve(
+                            pack, logical, *logical.begin() == "sprites" ? std::span<const std::string>(spriteMods) : mods);
                     auto value = Read(source);
                     const auto format = value.at("format").get<std::string>();
                     it = documents.emplace(logical, Document{std::move(value), format, source, {}, error, logical.generic_string()}).first;
@@ -288,15 +292,19 @@ bool Build(const fs::path& pack, std::span<const std::string> mods, std::vector<
 } // namespace
 
 bool Prepare(const fs::path& pack, std::span<const std::string> mods, std::vector<std::string>& conflicts, std::string& error,
-        std::vector<std::string>* errors)
+        std::vector<std::string>* errors, std::span<const std::string> presentation, const std::function<bool()>& validate)
 {
     std::vector<Conflict> found;
     Files files;
-    const bool valid = Build(pack, mods, found, files, error, errors);
+    const bool valid = Build(pack, mods, found, files, error, errors, presentation);
     if (!valid && !errors) return false;
     conflicts.clear();
     for (const Conflict& conflict : found) conflicts.push_back(conflict.text);
     g_files.swap(files);
+    if (validate && !validate()) {
+        g_files.swap(files);
+        return false;
+    }
     return valid;
 }
 

@@ -28,16 +28,18 @@ struct Frame {
     Anim* anim;
     const uint8_t* rle;
     const uint16_t* palette;
+    const uint32_t* rgba;
     int width, height;
 };
 
-Frame Gather(Instance* instance)
+Frame Gather(Instance* instance, bool hasVisual)
 {
     Anim* anim = instance->m_sprite->m_anims[instance->m_animIndex];
-    auto* rle = anim->GetFrame(instance->m_frameIndex, instance->m_direction);
+    const auto* rgba = hasVisual ? GetRgbaFrame(anim, instance->m_frameIndex, instance->m_direction) : nullptr;
+    auto* rle = rgba ? nullptr : anim->GetFrame(instance->m_frameIndex, instance->m_direction);
     const uint16_t* palette = instance->m_sprite->m_palettes[instance->m_paletteIndex];
     if (instance->m_overridePalette) palette = instance->m_overridePalette;
-    return {anim, rle, palette, anim->m_width, anim->m_height};
+    return {anim, rle, palette, rgba, anim->m_width, anim->m_height};
 }
 
 Blitter ChooseFor(const Instance* instance, const Anim* anim, const ui::Renderer* renderer)
@@ -49,7 +51,16 @@ Blitter ChooseFor(const Instance* instance, const Anim* anim, const ui::Renderer
 void Draw(Instance* instance, int x, int y, int left, int top, int right, int bottom, uint32_t depth)
 {
     ui::Renderer* renderer = game::GetRenderer();
-    const Frame f = Gather(instance);
+    Instance visual;
+    const bool hasVisual = instance->m_sprite->m_visual != nullptr;
+    if (hasVisual) {
+        visual = *instance;
+        visual.m_sprite = instance->m_sprite->m_visual;
+        instance->m_overridePalette = nullptr;
+        instance = &visual;
+    }
+    const Frame f = Gather(instance, hasVisual);
+    const blit::ColorTexture rgba{f.rgba, renderer->m_rgb555 != 0};
     uint32_t* dst = renderer->m_workBuffer;
     const int pitch = renderer->m_width;
     const Blitter blitter = ChooseFor(instance, f.anim, renderer);
@@ -66,7 +77,7 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
     switch (blitter) {
     case Blitter::Ui32:
         if (scaled)
-            blit::UiScaled(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom}, scale);
+            blit::UiScaled(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom, rgba}, scale);
         else
             ui::pixel_primitives::Ui32(dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right, bottom);
         break;
@@ -77,7 +88,8 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
             obl::ui::renderer::GetSurfaceOrigin(renderer, origin);
             if (scaled)
                 blit::UiScaled(bits, f.rle, f.palette,
-                        {static_cast<int>(pitchBytes >> 1), x - origin[0], y - origin[1], f.width, f.height, left, top, right, bottom},
+                        {static_cast<int>(pitchBytes >> 1), x - origin[0], y - origin[1], f.width, f.height, left, top, right, bottom,
+                                rgba},
                         scale, extent());
             else
                 ui::pixel_primitives::Ui16(bits, f.rle, f.palette, pitchBytes >> 1, x - origin[0], y - origin[1], f.width, f.height, left,
@@ -88,12 +100,12 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
     }
     case Blitter::Type2:
         if (scaled)
-            blit::Type2Scaled(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom}, scale);
+            blit::Type2Scaled(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom, rgba}, scale);
         else
             ui::pixel_primitives::Type2(dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right, bottom);
         break;
     case Blitter::Type2ZoomOut:
-        blit::Type2ZoomOut(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom}, scaled ? scale : 1.0);
+        blit::Type2ZoomOut(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom, rgba}, scaled ? scale : 1.0);
         break;
     case Blitter::Actor:
         if (scaled) {
@@ -102,7 +114,7 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
                     : zoom                    ? blit::DepthKind::Actor
                     : instance->m_keyline     ? blit::DepthKind::Keyline
                                               : blit::DepthKind::Actor;
-            blit::DepthScaled(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom}, depth,
+            blit::DepthScaled(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom, rgba}, depth,
                     instance->m_sprite->LogicalHotspotY(f.anim), masks(), kind, scale, zoom, game::GetBlitKeylineColor(),
                     kind == blit::DepthKind::Lit ? renderer->m_lightBuffer : nullptr, kind == blit::DepthKind::Lit ? renderer->m_width : 0);
         } else {
@@ -113,7 +125,7 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
     case Blitter::Shadow:
     case Blitter::ShadowZoomOut:
         if (scaled) {
-            blit::ShadowScaled(dst, f.rle, {pitch, x, y, f.width, f.height, left, top, right, bottom}, depth, masks(),
+            blit::ShadowScaled(dst, f.rle, {pitch, x, y, f.width, f.height, left, top, right, bottom, rgba}, depth, masks(),
                     blitter == Blitter::ShadowZoomOut, scale);
         } else {
             (blitter == Blitter::Shadow ? ui::pixel_primitives::DrawShadowRgb16Depth16
@@ -124,13 +136,15 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
     case Blitter::Translucent:
         if (scaled) {
             if (!renderer->m_directMode) {
-                blit::TranslucentScaled(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom}, masks(), scale);
+                blit::TranslucentScaled(
+                        dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom, rgba}, masks(), scale);
             } else if (auto* bits = obl::ui::renderer::GetBackBufferBits(renderer)) {
                 const uint32_t pitchBytes = obl::ui::renderer::GetSurfacePitch(renderer);
                 int origin[2];
                 obl::ui::renderer::GetSurfaceOrigin(renderer, origin);
                 blit::TranslucentScaled(bits, f.rle, f.palette,
-                        {static_cast<int>(pitchBytes >> 1), x - origin[0], y - origin[1], f.width, f.height, left, top, right, bottom},
+                        {static_cast<int>(pitchBytes >> 1), x - origin[0], y - origin[1], f.width, f.height, left, top, right, bottom,
+                                rgba},
                         masks(), scale, extent());
                 obl::ui::renderer::UnlockSurface(renderer);
             }
@@ -142,7 +156,7 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
     case Blitter::Type12:
     case Blitter::Type12ZoomOut:
         if (scaled) {
-            blit::DepthScaled(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom},
+            blit::DepthScaled(dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom, rgba},
                     depth + sprite_draw::kType12DepthBias, 0, masks(), blit::DepthKind::Type12, scale, blitter == Blitter::Type12ZoomOut);
         } else {
             (blitter == Blitter::Type12 ? ui::pixel_primitives::DrawDepthTestedFixedSlopeRgb16Depth16

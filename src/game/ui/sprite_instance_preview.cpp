@@ -122,18 +122,21 @@ struct Ramp {
 void BlitRamp(Instance* instance, const Target& t, uint32_t depth, float step, Ramp ramp)
 {
     ui::Renderer* renderer = game::GetRenderer();
-    const Sprite* sprite = instance->m_sprite;
+    const Sprite* base = instance->m_sprite;
+    const Sprite* sprite = base->m_visual ? base->m_visual : base;
     const uint16_t* palette = sprite->m_palettes[0];
     if (sprite->IsScaled()) {
         Anim* colorAnim = sprite->m_anims[0];
-        const uint8_t* colorFrame = FrameOf(instance, colorAnim);
+        const auto* rgba = base->m_visual ? GetRgbaFrame(colorAnim, instance->m_frameIndex, instance->m_direction) : nullptr;
+        const uint8_t* colorFrame = rgba ? nullptr : FrameOf(instance, colorAnim);
         Anim* depthAnim = sprite->m_animCount > 1 ? sprite->m_anims[1] : nullptr;
         const uint8_t* depthFrame = depthAnim ? FrameOf(instance, depthAnim) : nullptr;
         const blit::Masks masks{game::GetBlitHalfMask(), game::GetBlitQuarterMask()};
         blit::RampScaled(renderer->m_workBuffer, colorFrame, depthFrame, depthAnim ? depthAnim->m_width : 0,
                 depthAnim ? depthAnim->m_height : 0, palette,
-                {renderer->m_width, t.x, t.y, colorAnim->m_width, colorAnim->m_height, t.left, t.top, t.right, t.bottom}, depth, step,
-                masks, ramp.ghost, ramp.zoomOut, sprite->m_scale);
+                {renderer->m_width, t.x, t.y, colorAnim->m_width, colorAnim->m_height, t.left, t.top, t.right, t.bottom,
+                        {rgba, renderer->m_rgb555 != 0}},
+                depth, step, masks, ramp.ghost, ramp.zoomOut, sprite->m_scale);
         return;
     }
     const uint8_t* depthFrame = FrameOf(instance, sprite->m_anims[1]);
@@ -235,7 +238,13 @@ void AltImpl(Instance* instance, const float* world, int tilesDir6, int tilesDir
     t.bottom = t.height = sprite->LogicalHeight(anim);
     if (!obl::ui::renderer::ClipRect(renderer, &t.x, &t.y, &t.left, &t.top, &t.right, &t.bottom)) return;
     const uint32_t depth = GetMapView()->GetDepth(world) & 0xffff;
-    const uint8_t* frame = FrameOf(instance, anim);
+    const bool hasVisual = sprite->m_visual != nullptr;
+    if (hasVisual) {
+        sprite = sprite->m_visual;
+        anim = sprite->m_anims[instance->m_animIndex];
+    }
+    const auto* rgba = hasVisual ? GetRgbaFrame(anim, instance->m_frameIndex, instance->m_direction) : nullptr;
+    const uint8_t* frame = rgba ? nullptr : FrameOf(instance, anim);
     const uint16_t* palette = sprite->m_palettes[instance->m_paletteIndex];
     sprite_preview::Window window{t.y, t.top, t.bottom};
     sprite_preview::ClipFlat(&window, progress, t.height);
@@ -246,8 +255,9 @@ void AltImpl(Instance* instance, const float* world, int tilesDir6, int tilesDir
         if (sprite->IsScaled()) {
             const blit::Masks masks{game::GetBlitHalfMask(), game::GetBlitQuarterMask()};
             blit::DepthScaled(renderer->m_workBuffer, frame, palette,
-                    {renderer->m_width, t.x, t.y, anim->m_width, anim->m_height, t.left, t.top, t.right, t.bottom}, depth + 0x10,
-                    sprite->LogicalHotspotY(anim), masks, blit::DepthKind::Actor, sprite->m_scale);
+                    {renderer->m_width, t.x, t.y, anim->m_width, anim->m_height, t.left, t.top, t.right, t.bottom,
+                            {rgba, renderer->m_rgb555 != 0}},
+                    depth + 0x10, sprite->LogicalHotspotY(anim), masks, blit::DepthKind::Actor, sprite->m_scale);
         } else {
             ui::pixel_primitives::DrawActorSpriteRgb16Depth16(renderer->m_workBuffer, frame, palette, renderer->m_width, t.x, t.y, t.width,
                     t.height, t.left, t.top, t.right, t.bottom, depth + 0x10, anim->m_hotspotY, 0, 0, 0);

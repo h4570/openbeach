@@ -13,7 +13,8 @@ namespace obl::ui {
 bool ConfigureSpriteAnimations(const std::filesystem::path& gameDirectory);
 // Fills the header fields of `anim` (constructed, in the game heap) from the converted animation its frames come from.
 // Metadata-only animations provide transparent frames for presentation calls that still run headless.
-void AttachPackAnim(ui::SpriteAnim* anim, sprite_pack::Anim pack, bool metadataOnly = false);
+void AttachPackAnim(ui::SpriteAnim* anim, sprite_pack::Anim pack, bool metadataOnly = false, std::vector<uint32_t> rgba = {});
+const uint32_t* GetRgbaFrame(const SpriteAnim* anim, int frame, int direction);
 
 // Background decoding of animation frames, so a sheet is not decoded in the frame that first draws it. Once enabled, whole
 // animations are decoded ahead of time and GetFrame takes them; the frames stay byte for byte the same, only the moment they are
