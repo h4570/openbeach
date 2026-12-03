@@ -1,0 +1,29 @@
+{
+  "format": "obl.scenery",
+  "version": 2,
+  "key": "l0_litter",
+  "name": "Litter",
+  "category": "ornaments",
+  "sprite": "l0_wind_marker",
+  "anim": "idle",
+  "icon": 0,
+  "size": [
+    1,
+    1
+  ],
+  "cost": 0,
+  "build_on": [
+    "land",
+    "beach"
+  ],
+  "collide": false,
+  "capacity": 0,
+  "rating": 0,
+  "clean": true,
+  "repair": false,
+  "burn": false,
+  "user_remove": true,
+  "vegetation": false,
+  "water": false,
+  "path_flag": 0
+}

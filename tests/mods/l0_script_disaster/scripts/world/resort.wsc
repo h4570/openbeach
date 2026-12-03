@@ -1,0 +1,54 @@
+#obl-script 1 world
+State STATE_WORLD_STARTUP
+	OnEntry
+	End
+	OnUpdate
+	End
+	OnEvent ModAction find
+		Set Arg1 "beer_stall";
+		Function FindBuildingByKey;
+		Set ModVar.stall Result;
+		If (Result >= 0)
+			Set ModVar.stall_found 1;
+		End
+	End
+	OnEvent ModAction disaster
+		Set Arg1 1;
+		Set Arg2 "kiosk";
+		Function DamageRandomBuildings;
+		Set ModVar.broken Result;
+		Set Arg1 "kiosk";
+		Function FindBuildingByKey;
+		Set ModVar.working_kiosk Result;
+	End
+	OnEvent BuildingBroken kiosk
+		Add ModVar.broken_events 1;
+	End
+	OnEvent ModAction litter
+		Set Arg1 3;
+		Set Arg2 60;
+		Set Arg3 60;
+		Function SpawnLitter;
+		Set ModVar.litter Result;
+	End
+	OnEvent ModAction scatter
+		Set Arg1 5;
+		Set Arg4 "l0_litter";
+		Function SpawnLitter;
+		Set ModVar.scattered Result;
+	End
+	OnEvent ModAction storm
+		Set Arg1 16;
+		Function DamageRandomBuildings;
+		Set ModVar.swept Result;
+		Set Arg1 "beer_stall";
+		Function FindBuildingByKey;
+		Set ModVar.working_stall Result;
+		Set ModVar.no_stall 1;
+		If (Result >= 0)
+			Set ModVar.no_stall 0;
+		End
+	End
+	OnExit
+	End
+End

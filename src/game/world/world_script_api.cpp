@@ -91,6 +91,9 @@ const NamedRow kModFunctions[] = {
         {kGetGuestOpinion, "GetGuestOpinion"},
         {kGetObjectParam, "GetObjectParam"},
         {kMakeGuestsIll, "MakeGuestsIll"},
+        {kSpawnLitter, "SpawnLitter"},
+        {kFindBuildingByKey, "FindBuildingByKey"},
+        {kDamageRandomBuildings, "DamageRandomBuildings"},
 };
 
 const NamedRow kModValues[] = {

@@ -8,16 +8,20 @@
 #include "game/map/grid_state.h"
 #include "game/map/path_tiles.h"
 #include "game/objects/building_methods.h"
+#include "game/objects/guest_lookups.h"
 #include "game/objects/mod_script_functions.h"
 #include "game/objects/object_building.h"
+#include "game/objects/object_create_params.h"
 #include "game/objects/object_guest.h"
 #include "game/objects/object_registry_api.h"
+#include "game/objects/scenery_names.h"
 #include "game/objects/script_text.h"
 #include "game/objects/script_value_convert.h"
 #include "game/tables/world_params_leaves.h"
 #include "game/tables/world_params_tables.h"
 #include "game/ui/text_table.h"
 #include "game/world/object_params.h"
+#include "game/world/world_create.h"
 #include "game/world/world_effects.h"
 #include "game/world/world_script_api.h"
 #include "game/world/world_state.h"
@@ -26,6 +30,7 @@
 #include <bit>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -38,7 +43,14 @@ using object::Base;
 using script::ScriptValue;
 using world::World;
 
-constexpr int32_t kTypeText = 1, kTypeInt = 2;
+constexpr int32_t kTypeText = 1, kTypeInt = 2, kTypeFloat = 3;
+constexpr int kMaxScriptLitter = 20;
+constexpr int kMaxRandomBreakdowns = 16;
+
+bool IsCount(double value, int max)
+{
+    return value >= 0.0 && value <= max && std::floor(value) == value;
+}
 
 double Number(const ScriptValue& value)
 {
@@ -200,7 +212,7 @@ std::string ReadGuest(Registers& r, bool readOpinion)
         if (opinion < 0) return std::string("Arg2 ") + mod_script::kOpinionKeyError;
         value = guest.m_opinion[opinion];
     }
-    r.result = {3, std::bit_cast<int32_t>(value)};
+    r.result = {kTypeFloat, std::bit_cast<int32_t>(value)};
     return {};
 }
 
@@ -245,6 +257,122 @@ std::string DamageBuildings(Registers& r)
         if (hit && object::BuildingBreakDown(static_cast<object::Building*>(object))) ++broken;
     }
     r.result = Int(broken);
+    return {};
+}
+
+bool MatchesWorkingBuilding(const object::Building& building, const char* key)
+{
+    return building.m_definition && building.m_state == 0 && building.m_RepairState < 3 && !building.m_waitingForDeath &&
+            (!key || ascii::EqualsNoCase(building.m_definition->m_key, key));
+}
+
+bool IsBuildingKey(const char* key)
+{
+    if (!key || !*key) return false;
+    for (const auto& building : game::GetWorldParams()->m_buildings)
+        if (ascii::EqualsNoCase(building.m_key, key)) return true;
+    return false;
+}
+
+std::string FindBuildingByKey(Registers& r)
+{
+    const char* key = Text(r.arg[0]);
+    if (!IsBuildingKey(key)) return "Arg1 must be a building catalog key";
+    const Base* found = nullptr;
+    for (const Base* object : game::GetObjectManager()->m_buildings)
+        if (MatchesWorkingBuilding(static_cast<const object::Building&>(*object), key) && (!found || object->m_id < found->m_id))
+            found = object;
+    // A number, not a whole number: world scripts compare whole numbers unsigned, so only this -1 is below 0.
+    r.result = {kTypeFloat, std::bit_cast<int32_t>(found ? static_cast<float>(found->m_id) : -1.0f)};
+    return {};
+}
+
+std::string DamageRandomBuildings(Registers& r)
+{
+    const double count = Number(r.arg[0]);
+    if (!IsCount(count, kMaxRandomBreakdowns)) return "Arg1 must be a whole number from 0 to 16";
+    const char* key = nullptr;
+    if (Given(r.arg[1])) {
+        key = Text(r.arg[1]);
+        if (!IsBuildingKey(key)) return "Arg2 must be a building catalog key";
+    }
+    std::vector<object::Building*> buildings;
+    for (Base* object : game::GetObjectManager()->m_buildings) {
+        auto* building = static_cast<object::Building*>(object);
+        if (MatchesWorkingBuilding(*building, key)) buildings.push_back(building);
+    }
+    std::sort(buildings.begin(), buildings.end(), [](const Base* a, const Base* b) { return a->m_id < b->m_id; });
+    const auto attempts = std::min(static_cast<size_t>(count), buildings.size());
+    int32_t broken = 0;
+    for (size_t i = 0; i < attempts; ++i) {
+        const size_t selected = i + static_cast<size_t>(game::Rand()) % (buildings.size() - i);
+        std::swap(buildings[i], buildings[selected]);
+        if (object::BuildingBreakDown(buildings[i])) ++broken;
+    }
+    r.result = Int(broken);
+    return {};
+}
+
+std::string SpawnLitter(World& world, Registers& r)
+{
+    const double count = Number(r.arg[0]);
+    if (!IsCount(count, kMaxScriptLitter)) return "Arg1 must be a whole number from 0 to 20";
+    r.result = Int(0);
+    const bool explicitTile = Given(r.arg[1]) || Given(r.arg[2]);
+    int x = 0, y = 0;
+    if (explicitTile) {
+        if (std::string error = ReadTile(r.arg[1], r.arg[2], "Arg2", "Arg3", x, y); !error.empty()) return error;
+    }
+    const bool explicitKey = Given(r.arg[3]);
+    const char* wanted = Text(r.arg[3]);
+    object::SceneryCreateParams params{};
+    for (const auto& scenery : game::GetWorldParams()->m_scenery) {
+        if (scenery.m_key.size() >= sizeof(params.m_key) ||
+                !(scenery_names::HasLitterInName(scenery.m_key) || scenery_names::IsLitter(scenery.m_Name)))
+            continue;
+        if (explicitKey && (!wanted || !ascii::EqualsNoCase(scenery.m_key, wanted))) continue;
+        std::strcpy(params.m_key, scenery.m_key.c_str());
+        break;
+    }
+    if (!*params.m_key && explicitKey) return "Arg4 must be a litter scenery key";
+    if (!*params.m_key || !world.m_allowLitter || count == 0) return {};
+
+    const map::Grid& grid = *game::GetGrid();
+    std::vector<std::pair<int, int>> tiles;
+    auto addTile = [&](int tx, int ty) {
+        if (static_cast<uint32_t>(tx) >= grid.m_width || static_cast<uint32_t>(ty) >= grid.m_height) return;
+        const auto flags = grid.Cell(tx, ty).m_flags;
+        if ((flags & (path::kTileOccupied | path::kTileBlocked)) == 0 && (path::IsLandTile(flags) || path::IsPavementTile(flags)))
+            tiles.emplace_back(tx, ty);
+    };
+    if (explicitTile) {
+        for (int dy = -1; dy <= 1; ++dy)
+            for (int dx = -1; dx <= 1; ++dx) addTile(x + dx, y + dy);
+    } else {
+        for (const Base* guest : game::GetObjectManager()->m_guests) {
+            if (guest->m_waitingForDeath) continue;
+            const auto tile = grid.WorldPointToTile(guest->m_WorldXYZ[0], guest->m_WorldXYZ[1]);
+            addTile(tile.x, tile.y);
+        }
+        std::sort(tiles.begin(), tiles.end());
+        tiles.erase(std::unique(tiles.begin(), tiles.end()), tiles.end());
+    }
+    if (tiles.empty()) return {};
+
+    std::strcpy(params.m_name, "Litter");
+    params.m_ownerBuildId = -2;
+    params.m_setDirection = 1;
+    int32_t created = 0;
+    for (int i = 0; i < static_cast<int>(count); ++i) {
+        const auto [tx, ty] = tiles[static_cast<size_t>(game::Rand()) % tiles.size()];
+        params.m_tile[0] = static_cast<uint32_t>(tx);
+        params.m_tile[1] = static_cast<uint32_t>(ty);
+        params.m_direction = static_cast<uint8_t>(game::Rand() % guest_lookup::kLitterRotations);
+        // Use the normal scenery factory for litter accounting and the global cap.
+        if (!world::CreateObject(world, object::ObjectType::Scenery, &params)) break;
+        ++created;
+    }
+    r.result = Int(created);
     return {};
 }
 
@@ -403,6 +531,9 @@ std::string Call(World& world, world_script::ModWorldScript& mod, int id, Regist
     case api::kGetGuestOpinion: return ReadGuest(registers, true);
     case api::kGetObjectParam: return GetObjectParam(registers);
     case api::kMakeGuestsIll: return MakeGuestsIll(registers);
+    case api::kSpawnLitter: return SpawnLitter(world, registers);
+    case api::kFindBuildingByKey: return FindBuildingByKey(registers);
+    case api::kDamageRandomBuildings: return DamageRandomBuildings(registers);
     case api::kBreakBuilding: return BreakBuilding(registers);
     case api::kDamageBuildings: return DamageBuildings(registers);
     case api::kPayMoney: return Pay(world, mod, registers, true);
