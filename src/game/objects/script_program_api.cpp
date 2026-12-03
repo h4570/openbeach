@@ -213,6 +213,7 @@ const NamedRow kFunctions[] = {
         {1019, "SendToGroup"},
         {1020, "PlayEffect"},
         {1021, "ChangeGuestsOpinion"},
+        {1022, "FindBusiestBuilding"},
 };
 
 const NamedRow kValues[] = {

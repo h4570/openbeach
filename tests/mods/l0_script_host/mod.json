@@ -1,0 +1,13 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_script_host",
+  "title": "Queue-seeking staff test",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "world",
+  "object_params": [
+    { "object": "staff:queue_host", "key": "target", "min": -1, "max": 100000, "default": -1, "player": false },
+    { "object": "staff:queue_host", "key": "cheered", "min": 0, "max": 10000, "default": 0, "player": false }
+  ]
+}

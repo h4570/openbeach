@@ -1,0 +1,10 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "HOST_HUT": "Host Hut",
+    "BUILDING_NAME_HOST_HUT": "Host Hut",
+    "BUILD_TIPTEXT_HOST_HUT": "Host Hut",
+    "QUEUE_HOST": "Queue Host"
+  }
+}

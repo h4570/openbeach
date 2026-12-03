@@ -5,6 +5,7 @@
 #include "game/game/game_accessors.h"
 #include "game/messages/message_handler.h"
 #include "game/messages/message_state.h"
+#include "game/objects/building_queue_state.h"
 #include "game/objects/object_building.h"
 #include "game/objects/object_create_params.h"
 #include "game/objects/guest.h"
@@ -138,6 +139,29 @@ std::string FindNearest(Base& self, Registers& r, bool byFamily)
         if (!best || distance < bestDistance) {
             best = object;
             bestDistance = distance;
+        }
+    }
+    r.result = Int(best ? static_cast<int32_t>(best->m_id) : -1);
+    return {};
+}
+
+std::string FindBusiestBuilding(Registers& r)
+{
+    const char* key = Text(r.arg[0]);
+    if ((r.arg[0].type != 2 || r.arg[0].bits != 0) && (!key || !*key)) return "Arg1 must be a building catalog key";
+    const object::Building* best = nullptr;
+    size_t bestLoad = 0;
+    for (const Base* object : game::GetObjectManager()->m_buildings) {
+        const auto& building = static_cast<const object::Building&>(*object);
+        if (!building.m_definition || building.m_waitingForDeath || building.m_state != 0 || building.m_RepairState >= 3 ||
+                building.m_OpenStatus != 0 || (key && !ascii::EqualsNoCase(building.m_definition->m_key, key)))
+            continue;
+        const auto* queue = static_cast<const object::BuildingQueue*>(building.m_queue);
+        // The places taken by guests being served; the residents of a hotel (m_NumGuests) are not a crowd.
+        const size_t load = static_cast<size_t>(std::max(0, building.m_CurCapacity)) + (queue ? queue->m_qlQueue.size() : 0);
+        if (load > bestLoad || (best && load == bestLoad && building.m_id < best->m_id)) {
+            bestLoad = load;
+            best = &building;
         }
     }
     r.result = Int(best ? static_cast<int32_t>(best->m_id) : -1);
@@ -494,6 +518,7 @@ std::string Call(Base& self, int32_t id, Registers& registers)
     switch (id) {
     case kFindNearestBuilding: return FindNearest(self, registers, false);
     case kFindNearestCommodity: return FindNearest(self, registers, true);
+    case kFindBusiestBuilding: return FindBusiestBuilding(registers);
     case kWalkToObject: return WalkToObject(self, registers);
     case kChangeGuestsHappiness: return ChangeGuests(self, registers, GuestField::Happiness);
     case kChangeGuestsDesire: return ChangeGuests(self, registers, GuestField::Desire);
