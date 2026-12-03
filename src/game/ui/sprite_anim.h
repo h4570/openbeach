@@ -21,6 +21,8 @@ void AttachPackAnim(ui::SpriteAnim* anim, sprite_pack::Anim pack, bool metadataO
 // PumpSpritePrefetch decodes on the game's thread, in the time a frame has left.
 enum class PrefetchMode { Thread, Idle };
 void EnableSpritePrefetch(PrefetchMode mode = PrefetchMode::Thread);
+// Called on the game's thread before teardown. Discards queued work and joins any workers.
+void StopSpritePrefetch();
 bool SpritePrefetchEnabled();
 // Idle mode: decodes queued animations in slices until `budget` is used up; a no-op otherwise.
 void PumpSpritePrefetch(std::chrono::microseconds budget);

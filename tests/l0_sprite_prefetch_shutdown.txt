@@ -1,0 +1,18 @@
+# Place a wind marker far from the camera. Its unused synthetic animation has a large enough sheet for the warm
+# lane to still have work when the game quits. The runner waits for the process and checks its exit code.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_prefetch_shutdown
+# @env OBL_SPRITE_PREFETCH=1
+# @config rel
+# @expect-log sprite prefetch: joined [1-3] workers, discarded [1-9][0-9]* jobs
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+camera 90% 90%
+place-find scenery L0_WIND_MARKER
+expect-last found 1
+command place-scenery key=L0_WIND_MARKER x=$x y=$y dir=0
+step 1
+await sprite-prefetch-warm > 2
+quit

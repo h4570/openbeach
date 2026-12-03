@@ -135,6 +135,7 @@ l0_sprite_deferred.txt @l0
 l0_sprite_deferred_off.txt @l0
 l0_sprite_prefetch.golden @l0
 l0_sprite_prefetch_off.golden @l0
+l0_sprite_prefetch_shutdown.txt @l0 @hidden
 l0_sprite_warm.golden @l0
 golden_hash_l0_s1.golden @l0
 golden_hash_l0_settings_s1.golden @l0

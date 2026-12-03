@@ -8,6 +8,7 @@
 #include "core/code_page.h"
 #include "core/config.h"
 #include "game/game/game_accessors.h"
+#include "game/ui/sprite_anim.h"
 #include "platform/runtime.h"
 #include "core/log.h"
 #include "platform/headless_main.h"
@@ -50,6 +51,7 @@ constexpr int kFatalExitCode = 1;
 // A normal exit: the game's static destructors run and stdio is flushed.
 [[noreturn]] void GameExit(int code, const char* source, const char* kind, const char* message)
 {
+    ui::StopSpritePrefetch();
 #ifdef __EMSCRIPTEN__
     if (!config::Get().headless) {
         OBL_LOG("game exit: code %d (C++ %s)", kFatalExitCode, source);
