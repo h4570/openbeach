@@ -25,7 +25,9 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#ifndef __EMSCRIPTEN__
 #include <thread>
+#endif
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -142,7 +144,7 @@ struct Prepared {
     bool warm = false; // speculative: the first to go when the cache is full
 };
 
-// A copy of what the decode needs: the job never touches g_anims, which the game's thread may grow or the exit may free meanwhile.
+// A copy of what the decode needs: the game's thread can grow g_anims while a worker decodes.
 struct Job {
     uint32_t index; // SpriteAnim::m_dataOffset
     sprite_pack::Anim anim;
@@ -159,6 +161,13 @@ struct IdleJob {
 };
 
 struct Prefetch {
+#ifndef __EMSCRIPTEN__
+    ~Prefetch();
+    void RunWorker();
+
+    std::vector<std::thread> workers;
+    bool stopping = false; // under mutex
+#endif
     std::mutex mutex;
     std::condition_variable wake, decoded;
     std::deque<Job> queue; // the animations of the frame being drawn at the front, the near ones behind
@@ -179,8 +188,7 @@ constexpr size_t kPreparedBytesIdle = 64u << 20;
 // Idle-mode prefetch only spends spare time: a small slice per frame, none once the frame is long or while the camera moves.
 constexpr std::chrono::microseconds kPrefetchMaxBudget{800};
 constexpr std::chrono::microseconds kPrefetchFrameCeiling{10000};
-constexpr size_t kMaxWorkers = 3; // one core stays with the game's thread
-bool g_prefetch; // set once by EnableSpritePrefetch, on the game's thread
+std::unique_ptr<Prefetch> g_prefetch; // owned by the game's thread
 bool g_idleMode; // no worker thread (the browser has none): PumpSpritePrefetch drains the queue on the game's thread
 std::optional<std::chrono::steady_clock::time_point> g_frameStart;
 SpritePrefetchPause g_prefetchPause;
@@ -211,13 +219,8 @@ size_t WarmCap()
     return PreparedCap() - PreparedCap() / 8;
 }
 
-Prefetch& Prefetching()
-{
-    static Prefetch* prefetch = new Prefetch; // never destroyed: the workers may still wait on it while the process exits
-    return *prefetch;
-}
-
-// Decodes one job; runs on a worker, or on the game's thread in the idle mode.
+#ifndef __EMSCRIPTEN__
+// A worker decodes the whole sheet in one pass so it can publish every direction together.
 Prepared Decode(const Job& job)
 {
     Prepared prepared;
@@ -230,6 +233,7 @@ Prepared Decode(const Job& job)
     prepared.warm = job.warm;
     return prepared;
 }
+#endif
 
 // Takes the next job, Visible and Near before Warm; false when none may start. The caller holds pf.mutex.
 bool NextJob(Prefetch& pf, Job& job)
@@ -266,19 +270,34 @@ void Store(Prefetch& pf, uint32_t index, Prepared&& prepared)
     pf.decoded.notify_all();
 }
 
-void PrefetchWorker()
+#ifndef __EMSCRIPTEN__
+Prefetch::~Prefetch()
 {
-    Prefetch& pf = Prefetching();
-    std::unique_lock lock(pf.mutex);
+    {
+        std::lock_guard lock(mutex);
+        stopping = true;
+    }
+    wake.notify_all();
+    // Let in-flight decodes finish before destroying the queue or tearing down the host.
+    for (auto& worker : workers) worker.join();
+    if (!workers.empty()) OBL_LOG("sprite prefetch: joined %zu workers, discarded %zu jobs", workers.size(), pending.size());
+}
+
+void Prefetch::RunWorker()
+{
+    std::unique_lock lock(mutex);
     for (;;) {
         Job job;
-        pf.wake.wait(lock, [&] { return NextJob(pf, job); });
+        wake.wait(lock, [&] { return stopping || NextJob(*this, job); });
+        if (stopping) return;
         lock.unlock();
         Prepared prepared = Decode(job);
         lock.lock();
-        Store(pf, job.index, std::move(prepared));
+        if (stopping) return;
+        Store(*this, job.index, std::move(prepared));
     }
 }
+#endif
 
 // Whether every frame of `a` is loaded, together or by direction.
 bool Complete(const Anim* a)
@@ -351,7 +370,7 @@ void Request(const Anim* a, Lane lane)
 {
     if (!g_prefetch) return;
     if (a->m_dataOffset < g_anims.size() && Complete(a)) return; // the common case, without the lock
-    Prefetch& pf = Prefetching();
+    Prefetch& pf = *g_prefetch;
     bool queued;
     {
         std::lock_guard lock(pf.mutex);
@@ -378,7 +397,7 @@ std::optional<IdleJob>* FindIdle(Prefetch& pf, uint32_t index)
 bool TakePrepared(const Anim* a, Prepared& out)
 {
     if (!g_prefetch) return false;
-    Prefetch& pf = Prefetching();
+    Prefetch& pf = *g_prefetch;
     std::unique_lock lock(pf.mutex);
     if (auto* slot = FindIdle(pf, a->m_dataOffset)) {
         IdleJob job = std::move(**slot);
@@ -417,7 +436,7 @@ bool TakePrepared(const Anim* a, Prepared& out)
 void Forget(const Anim* a)
 {
     if (!g_prefetch) return;
-    Prefetch& pf = Prefetching();
+    Prefetch& pf = *g_prefetch;
     std::unique_lock lock(pf.mutex);
     const uint32_t index = a->m_dataOffset;
     if (auto* slot = FindIdle(pf, index)) {
@@ -699,15 +718,28 @@ void AttachPackAnim(Anim* a, sprite_pack::Anim pack, bool metadataOnly)
 void EnableSpritePrefetch(PrefetchMode mode)
 {
     if (g_prefetch) return;
-    g_prefetch = true;
-    if (mode == PrefetchMode::Idle) {
-        g_idleMode = true;
-        return;
+#ifdef __EMSCRIPTEN__
+    mode = PrefetchMode::Idle;
+#endif
+    auto prefetch = std::make_unique<Prefetch>();
+    g_idleMode = mode == PrefetchMode::Idle;
+#ifndef __EMSCRIPTEN__
+    if (!g_idleMode) {
+        // A camera jump reveals dozens of cold sheets at once, and one sheet decodes on one core.
+        constexpr size_t kMaxWorkers = 3; // one core stays with the game's thread
+        const unsigned cores = std::thread::hardware_concurrency();
+        const size_t workers = std::clamp<size_t>(cores > 1 ? cores - 1 : 1, 1, kMaxWorkers);
+        prefetch->workers.reserve(workers);
+        for (size_t i = 0; i < workers; ++i) prefetch->workers.emplace_back(&Prefetch::RunWorker, prefetch.get());
     }
-    // A camera jump reveals dozens of cold sheets at once, and one sheet decodes on one core.
-    const unsigned cores = std::thread::hardware_concurrency();
-    const size_t workers = std::clamp<size_t>(cores > 1 ? cores - 1 : 1, 1, kMaxWorkers);
-    for (size_t i = 0; i < workers; ++i) std::thread(PrefetchWorker).detach(); // they run for the rest of the process
+#endif
+    g_prefetch = std::move(prefetch);
+}
+
+void StopSpritePrefetch()
+{
+    g_prefetch.reset();
+    g_idleMode = false;
 }
 
 void NoteSpritePrefetchCameraMotion(bool zoomChanged)
@@ -780,7 +812,7 @@ bool PickIdleJob(Prefetch& pf, bool urgentOnly)
 void PumpSpritePrefetch(std::chrono::microseconds budget)
 {
     if (!g_idleMode) return;
-    Prefetch& pf = Prefetching();
+    Prefetch& pf = *g_prefetch;
     const auto urgent = std::exchange(g_urgentBudget, std::chrono::microseconds::zero());
     bool urgentOnly = false;
     if (urgent > std::chrono::microseconds::zero()) {
@@ -867,7 +899,7 @@ bool DeferSpriteDraw(const SpriteAnim* anim, int direction)
 {
     if (!g_prefetch || !g_deferralEnabled || SpriteFrameLoaded(anim, direction)) return false;
     if (anim->m_dataOffset >= g_anims.size() || g_anims[anim->m_dataOffset]->metadataOnly) return false;
-    Prefetch& pf = Prefetching();
+    Prefetch& pf = *g_prefetch;
     const uint32_t index = anim->m_dataOffset;
     {
         std::lock_guard lock(pf.mutex);
@@ -890,13 +922,13 @@ bool SpriteFrameLoaded(const SpriteAnim* anim, int direction)
 
 bool SpritePrefetchEnabled()
 {
-    return g_prefetch;
+    return g_prefetch != nullptr;
 }
 
 bool SpritePrefetchNearDone()
 {
     if (!g_prefetch) return false;
-    Prefetch& pf = Prefetching();
+    Prefetch& pf = *g_prefetch;
     std::lock_guard lock(pf.mutex);
     return pf.queue.empty();
 }
@@ -920,7 +952,7 @@ void PrefetchVisibleSpriteAnims(std::span<const ui::SpriteAnim* const> anims)
         // Many guests share an animation; the draw order stays.
         if (a->m_dataOffset < g_anims.size() && !Complete(a) && std::find(cold.begin(), cold.end(), a) == cold.end()) cold.push_back(a);
     if (cold.empty()) return;
-    Prefetch& pf = Prefetching();
+    Prefetch& pf = *g_prefetch;
     size_t queued = 0;
     bool wake = false;
     {

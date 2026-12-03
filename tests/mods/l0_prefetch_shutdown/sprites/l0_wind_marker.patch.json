@@ -1,0 +1,22 @@
+{
+  "format": "obl.json_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "append",
+      "path": "/animations",
+      "items": [
+        {
+          "name": "prefetch_shutdown",
+          "directions": 1,
+          "frames": 1024,
+          "size": [128, 128],
+          "hotspot": [0, 0],
+          "columns": 32,
+          "unique_frames": 1024,
+          "sheets": ["l0_wind_marker/prefetch_shutdown.png"]
+        }
+      ]
+    }
+  ]
+}

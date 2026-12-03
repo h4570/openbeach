@@ -35,7 +35,7 @@ struct WorkerBuffer {
 
 WorkerBuffer& Worker()
 {
-    // The detached sprite worker can finish a job during process teardown.
+    // Never destroyed: a sprite worker that is only joined by a static destructor can still record a zone.
     static auto* buffer = new WorkerBuffer;
     return *buffer;
 }

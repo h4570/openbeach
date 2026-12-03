@@ -180,6 +180,7 @@ bool RunStartupFrame()
 
 void FinishWindowedGame()
 {
+    ui::StopSpritePrefetch();
     profile::Stop();
     DestroyGame(g_windowed.parameters);
     DestroySdlGameWindow(); // the Win32 window was destroyed in WM_CLOSE; SDL's lives until the game is gone
