@@ -189,23 +189,42 @@ float* DesireField(object::Guest& guest, int number)
     return &guest.m_needs[need];
 }
 
+int OpinionNumber(const char* key)
+{
+    constexpr const char* names[] = {"beauty", "crowding", "attractiveness", "price", "variety", "cleanliness", "safety"};
+    static_assert(std::size(names) == tables::kGuestOpinions);
+    if (key) {
+        for (int i = 0; i < static_cast<int>(std::size(names)); ++i)
+            if (ascii::EqualsNoCase(names[i], key)) return i;
+    }
+    return -1;
+}
+
 namespace {
 
-std::string ChangeGuests(Base& self, Registers& r, bool desire)
+enum class GuestField { Happiness, Desire, Opinion };
+
+std::string ChangeGuests(Base& self, Registers& r, GuestField kind)
 {
     if (std::string error = CheckRadius(Number(r.arg[0])); !error.empty()) return "Arg1: " + error;
     int number = -1;
-    if (desire) {
+    if (kind == GuestField::Desire) {
         number = DesireNumber(Text(r.arg[1]));
         if (number < 0) return std::string("Arg2 ") + kDesireKeyError;
+    } else if (kind == GuestField::Opinion) {
+        number = OpinionNumber(Text(r.arg[1]));
+        if (number < 0) return std::string("Arg2 ") + kOpinionKeyError;
     }
-    const double delta = Number(r.arg[desire ? 2 : 1]);
-    if (std::string error = CheckUnitDelta(delta); !error.empty()) return std::string(desire ? "Arg3: " : "Arg2: ") + error;
+    const bool named = kind != GuestField::Happiness;
+    const double delta = Number(r.arg[named ? 2 : 1]);
+    if (std::string error = CheckUnitDelta(delta); !error.empty()) return std::string(named ? "Arg3: " : "Arg2: ") + error;
     int32_t changed = 0;
     for (Base* object : Around(self, static_cast<int>(Number(r.arg[0])))) {
         if (object->m_type != object::ObjectType::Guest) continue;
         auto& guest = *static_cast<object::Guest*>(object);
-        float* field = desire ? DesireField(guest, number) : &guest.m_happiness;
+        float* field = &guest.m_happiness;
+        if (kind == GuestField::Desire) field = DesireField(guest, number);
+        if (kind == GuestField::Opinion) field = &guest.m_opinion[number];
         if (!field) continue;
         *field = AddClamped(*field, static_cast<float>(delta));
         ++changed;
@@ -474,8 +493,9 @@ std::string Call(Base& self, int32_t id, Registers& registers)
     case kFindNearestBuilding: return FindNearest(self, registers, false);
     case kFindNearestCommodity: return FindNearest(self, registers, true);
     case kWalkToObject: return WalkToObject(self, registers);
-    case kChangeGuestsHappiness: return ChangeGuests(self, registers, false);
-    case kChangeGuestsDesire: return ChangeGuests(self, registers, true);
+    case kChangeGuestsHappiness: return ChangeGuests(self, registers, GuestField::Happiness);
+    case kChangeGuestsDesire: return ChangeGuests(self, registers, GuestField::Desire);
+    case kChangeGuestsOpinion: return ChangeGuests(self, registers, GuestField::Opinion);
     case kPayMoney: return Pay(registers, true);
     case kChargeMoney: return Pay(registers, false);
     case kCreateObject: return Create(self, registers);

@@ -79,7 +79,7 @@ Inside an `OnEvent` block, three read-only values carry the event's arguments (o
 | `BuildingDemolished` | The builders finish demolishing a building. | Building key | Building id | `0` |
 | `Vandalism` | A scenery object is vandalised. | Scenery key | Scenery id | `0` |
 | `GuestArrived` | Each guest getting off a bus or ferry, after `GuestCount` grew. | Guest type key | Guest id | `0` |
-| `GuestLeft` | A departing guest leaves the world. | Guest type key | Guest id | `1` if unhappy, `0` otherwise |
+| `GuestLeft` | A departing guest leaves the world. Read its final happiness, opinions and parameters using its id during this event. | Guest type key | Guest id | `1` if unhappy, `0` otherwise |
 | `GuestDrowned` | A guest drowns. | Guest type key | Guest id | `0` |
 | `GuestEaten` | A guest is eaten by a shark. | Guest type key | Guest id | `0` |
 | `WeatherChanged` | The weather schedule switches to another weather. | Weather kind (`HeatWave`, `Normal`, `Overcast`, `LightRain`, `HeavyRain`, `ThunderStorm`) | `-1` | Weather index |
@@ -167,6 +167,11 @@ End
 | `SelectGuestsAround` | Arg1: tile column, Arg2: tile row, Arg3: radius in tiles, Arg4: guest type key (optional) | none | The same for the guests whose tile lies within the radius of that tile. |
 | `ChangeGuestsHappiness` | Arg1: change from -1 to 1 | guests changed | Adds the change to the happiness of the selected guests, kept between 0 and 1. Without a selection: every guest. |
 | `ChangeGuestsDesire` | Arg1: desire or need key (text), Arg2: change | guests changed | The same for one desire (such as "SNACKS") or a mod [guest need](guest-needs.md) (only guests whose type names the need). |
+| `ChangeGuestsOpinion` | Arg1: opinion key, Arg2: delta (-1..1) | guests affected | Experimental: adds the delta to the named [opinion](object-scripts.md#generic-functions-for-mod-characters) of the selected guests, clamped to 0..1. |
+| `MakeGuestsIll` | none | guests newly ill | Experimental: gives the selected guests who are not ill yet the normal stomach illness. |
+| `GetGuestHappiness` | Arg1: guest id | happiness (0..1) | Experimental: reads the guest's current happiness. |
+| `GetGuestOpinion` | Arg1: guest id, Arg2: opinion key | opinion (0..1) | Experimental: reads the named opinion. |
+| `GetObjectParam` | Arg1: object id, Arg2: mod id, Arg3: parameter key | integer parameter value | Experimental: reads a declared [object parameter](object-scripts.md#object-parameters). |
 | `BreakBuilding` | Arg1: building id | 1 if it broke, else 0 | The building breaks down at once through the normal breakdown (the notice, the repair job, then `BuildingBroken`). A building that is not working (broken, a site, demolished) is left as it is. |
 | `DamageBuildings` | Arg1: tile column, Arg2: tile row, Arg3: radius, Arg4: chance from 0 to 1 | buildings broken | Each building within the radius breaks as above with that chance. The draws use the game's random numbers, in the order of the building ids. |
 | `PayMoney` | Arg1: amount, Arg2: text key of the line | none | Adds resort income and shows the labelled amount on the Income tab. |

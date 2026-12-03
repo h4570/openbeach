@@ -17,11 +17,13 @@
 #include "game/tables/world_params_leaves.h"
 #include "game/tables/world_params_tables.h"
 #include "game/ui/text_table.h"
+#include "game/world/object_params.h"
 #include "game/world/world_effects.h"
 #include "game/world/world_script_api.h"
 #include "game/world/world_state.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <iterator>
@@ -161,6 +163,59 @@ Base* ObjectOf(const ScriptValue& value)
     const double id = Number(value);
     if (!std::isfinite(id) || id < 0 || id > 2147483647.0) return nullptr;
     return object::object_manager::ObjectById(game::GetObjectManager(), static_cast<uint32_t>(id));
+}
+
+std::string ChangeGuestsOpinion(Registers& r)
+{
+    const int opinion = mod_script::OpinionNumber(Text(r.arg[0]));
+    if (opinion < 0) return std::string("Arg1 ") + mod_script::kOpinionKeyError;
+    const double delta = Number(r.arg[1]);
+    if (std::string error = mod_script::CheckUnitDelta(delta); !error.empty()) return "Arg2: " + error;
+    r.result = Int(ForSelectedGuests(r.guests, [&](object::Guest& guest) {
+        guest.m_opinion[opinion] = mod_script::AddClamped(guest.m_opinion[opinion], static_cast<float>(delta));
+        return true;
+    }));
+    return {};
+}
+
+std::string MakeGuestsIll(Registers& r)
+{
+    r.result = Int(ForSelectedGuests(r.guests, [](object::Guest& guest) {
+        if (guest.m_imIll != 0 || guest.m_waitingForDeath != 0) return false;
+        guest.m_foodIll = 1.0f;
+        guest.m_imIll = 1;
+        return true;
+    }));
+    return {};
+}
+
+std::string ReadGuest(Registers& r, bool readOpinion)
+{
+    const Base* target = ObjectOf(r.arg[0]);
+    if (!target || target->m_type != object::ObjectType::Guest) return "Arg1 is not a guest";
+    const auto& guest = static_cast<const object::Guest&>(*target);
+    float value = guest.m_happiness;
+    if (readOpinion) {
+        const int opinion = mod_script::OpinionNumber(Text(r.arg[1]));
+        if (opinion < 0) return std::string("Arg2 ") + mod_script::kOpinionKeyError;
+        value = guest.m_opinion[opinion];
+    }
+    r.result = {3, std::bit_cast<int32_t>(value)};
+    return {};
+}
+
+std::string GetObjectParam(Registers& r)
+{
+    const Base* target = ObjectOf(r.arg[0]);
+    if (!target) return "Arg1 is not an object";
+    const char* mod = Text(r.arg[1]);
+    if (!mod || !*mod) return "Arg2 must be the id of the mod that declares the parameter";
+    const char* key = Text(r.arg[2]);
+    if (!key || !*key) return "Arg3 must be the key of the parameter";
+    const auto value = object_params::Get(*target, mod, key);
+    if (!value) return std::string("the mod \"") + mod + "\" declares no parameter \"" + key + "\" for that object";
+    r.result = Int(*value);
+    return {};
 }
 
 std::string BreakBuilding(Registers& r)
@@ -343,6 +398,11 @@ std::string Call(World& world, world_script::ModWorldScript& mod, int id, Regist
     case api::kSelectGuestsAround: return SelectGuests(registers, true);
     case api::kChangeGuestsHappiness: return ChangeGuests(registers, false);
     case api::kChangeGuestsDesire: return ChangeGuests(registers, true);
+    case api::kChangeGuestsOpinion: return ChangeGuestsOpinion(registers);
+    case api::kGetGuestHappiness: return ReadGuest(registers, false);
+    case api::kGetGuestOpinion: return ReadGuest(registers, true);
+    case api::kGetObjectParam: return GetObjectParam(registers);
+    case api::kMakeGuestsIll: return MakeGuestsIll(registers);
     case api::kBreakBuilding: return BreakBuilding(registers);
     case api::kDamageBuildings: return DamageBuildings(registers);
     case api::kPayMoney: return Pay(world, mod, registers, true);

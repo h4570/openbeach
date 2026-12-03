@@ -2,6 +2,11 @@
 State STATE_VIP_ARRIVE
 	OnEntry
 		PlayAnimation StandAnimation;
+		Set Arg1 -1;
+		Set Arg2 "l0_script_vip";
+		Set Arg3 "grade";
+		Set Arg4 7;
+		Function SetObjectParam;
 		Set Arg1 25;
 		Function PayMoney;
 		Message MT_VIP_DONE Me 0 0 Time 1;
