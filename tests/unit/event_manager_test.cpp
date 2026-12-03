@@ -66,17 +66,20 @@ struct Env {
     }
 };
 } // namespace
-OBL_TEST_CASE("event_manager.mod_kind_may_precede_an_unstarted_schedule")
+OBL_TEST_CASE("event_manager.any_kind_may_precede_an_unstarted_schedule")
 {
     Env env;
     env.Add(1, 12, 1, 1);
     env.Add(5, 9, 1, 0);
-    OBL_CHECK(env.state.numEvents == 2);
-    OBL_CHECK(env.state.schedule[0].type == 5);
-    env.state.nextEvent = 1;
+    env.Add(0, 8, 1, 0);
+    OBL_CHECK(env.state.numEvents == 3);
+    OBL_CHECK(env.state.schedule[0].type == 0);
+    OBL_CHECK(env.state.schedule[1].type == 5);
+    OBL_CHECK(env.state.schedule[2].type == 1);
+    env.state.nextEvent = 2;
     bool refused = false;
     try {
-        env.Add(5, 8, 1, 0);
+        env.Add(5, 7, 1, 0);
     } catch (int) {
         refused = true;
     }
@@ -94,15 +97,19 @@ OBL_TEST_CASE("event_manager.stable_append_and_middle_insertion_failure")
     OBL_CHECK_EQ(env.state.schedule[1].type, 2);
     OBL_CHECK_EQ(env.state.schedule[2].type, 3);
     OBL_CHECK_EQ(env.state.schedule[3].type, 4);
-    OBL_CHECK_EQ(env.state.numEvents, 4);
+    env.Add(0, 9);
+    OBL_CHECK_EQ(env.state.schedule[0].type, 0);
+    OBL_CHECK_EQ(env.state.schedule[1].type, 1);
+    OBL_CHECK_EQ(env.state.numEvents, 5);
+    env.state.nextEvent = 1;
     bool failed = false;
     try {
-        env.Add(0, 9);
+        env.Add(0, 8);
     } catch (int) {
         failed = true;
     }
     OBL_CHECK(failed);
-    OBL_CHECK_EQ(env.state.schedule.size(), 4u);
+    OBL_CHECK_EQ(env.state.schedule.size(), 5u);
 }
 OBL_TEST_CASE("event_manager.strict_start_end_and_midnight_carry")
 {

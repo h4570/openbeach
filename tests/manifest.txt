@@ -106,6 +106,7 @@ l0_mod_keys.txt @l0
 l0_mod_world_script.txt @l0
 l0_mod_world_events.txt @l0
 l0_mod_world_events_ext.txt @l0
+l0_mod_disaster_order.txt @l0
 l0_mod_world_effects.txt @l0
 l0_mod_jellyfish.txt @l0
 l0_mod_play_effect.txt @l0

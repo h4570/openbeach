@@ -14,8 +14,10 @@ The optional `icon` field is reserved. The catalog reads it and validates its sp
 
 ## Scheduling and what happens
 `Disaster jellyfish Day 0 Time 9.5;` schedules it like a built-in one; `Duration` overrides the record's. A mod kind may only be
-scheduled in `STATE_WORLD_STARTUP` (a load rebuilds the schedule from it; anywhere else stops the game). Unlike a built-in kind it may
-be added with an earlier time than lines already in the schedule, so a mod can add to a scenario that has disasters.
+scheduled in `STATE_WORLD_STARTUP` (a load rebuilds the schedule from it; anywhere else stops the game). While no scheduled event has
+started, a world script can add an event earlier than lines already in the schedule. The manager inserts it by day and time, so a mod
+can add either a built-in or mod disaster to a scenario that already has disasters. Once an event has started, earlier insertion is not
+allowed.
 
 When it starts, the message list gets the name and the warning, and the warning also opens in the message box of the built-in beer
 shortage (a pack without a `MessageOKBox` dialog, such as L0, shows only the lines). The engine does nothing else: a world script reacts

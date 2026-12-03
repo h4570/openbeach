@@ -6,16 +6,15 @@ hour and a duration, starts once its time has come, acts while it is active and 
 repeats shifts its days forward by a day offset.
 
 ## Vocabulary
-- **Schedule**: the events in the order they were added; `numEvents` counts them. **Next event**: the index of the next
-  event to start. **Active list**: indices of events that are running; `numCurEvents` counts them.
+- **Schedule**: events sorted by day and hour, with equal-time events kept in the order they were added; `numEvents` counts them.
+  **Next event**: the index of the next event to start. **Active list**: indices of events that are running; `numCurEvents` counts them.
 - **Day offset**: how many days a finished schedule moves forward to repeat; **current day offset**: the total shifted so far.
 
 ## Rules
-1. Adding an event appends it to the schedule when no existing event is later (by day, then by hour); events of equal day
-   and hour keep the order they were added in, and the count goes up
-   (`event_manager.stable_append_and_middle_insertion_failure`: four events in the order added).
-2. Adding an event that is earlier than an existing one would have to go into the middle of the schedule; that is an error
-   and leaves the schedule unchanged (same test; the world reports it as an invalid insertion).
+1. Adding an event inserts it by day and hour while no event has started; equal-time events keep the order they were added in, and the
+   count goes up (`event_manager.stable_append_and_middle_insertion_failure`: ordered append and an earlier event).
+2. Once an event has started, adding an event earlier than an existing one is an error and leaves the schedule unchanged (same test;
+   the world reports it as an invalid insertion).
 3. An event starts only when the clock is strictly past its start (hour 10 of an event at 10 does not start it, 10.01 does),
    and ends when the clock is strictly past start plus duration; a duration that runs past midnight carries into the next
    day (`event_manager.strict_start_end_and_midnight_carry`: a 25-hour flood starts at 10.01 and is still active on the next
