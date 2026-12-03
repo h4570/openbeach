@@ -1,0 +1,8 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "L0_SCENERY_ICON_PLANT": "Icon Test Plant",
+    "SP_DESC_L0_SCENERY_ICON_PLANT": "Icon Test Plant"
+  }
+}

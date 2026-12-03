@@ -1,0 +1,30 @@
+{
+  "format": "obl.scenery",
+  "version": 2,
+  "key": "l0_scenery_icon_plant",
+  "name": "L0_SCENERY_ICON_PLANT",
+  "category": "ornaments",
+  "sprite": "l0_wind_marker",
+  "anim": "idle",
+  "icon": 0,
+  "icon_sprite": "l0_scenery_icon_plant_icon",
+  "size": [
+    1,
+    1
+  ],
+  "cost": 35,
+  "build_on": [
+    "land",
+    "beach"
+  ],
+  "collide": false,
+  "capacity": 0,
+  "rating": 0,
+  "clean": false,
+  "repair": false,
+  "burn": false,
+  "user_remove": true,
+  "vegetation": false,
+  "water": false,
+  "path_flag": 0
+}

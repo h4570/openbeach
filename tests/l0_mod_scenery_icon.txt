@@ -1,0 +1,53 @@
+# Scenery with its own icon_sprite (l0_scenery_icon): the build panel's ornaments list draws the mod's icon (golden), the
+# scenery is placed and keeps its icon through save and reload, and loading without the mod is refused and names it.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_scenery_icon
+# @timeout 180
+# @gameini Language.Language=5
+# @gameini Sound.PlayListCount=0
+# @gameini Video.ResWidth=800
+# @gameini Video.ResHeight=600
+# @gameini Video.LightEffects=1
+# @check python tools/gui_image_check.py {run} --pack l0 --script l0_mod_scenery_icon.txt --golden tests/golden-images/l0-mod-scenery-icon
+seed 1
+fixed-dt 0.02
+move 400 300
+boot-gameplay scenario 1
+await gameplay
+expect-text L0_SCENERY_ICON_PLANT Icon Test Plant
+expect-text SP_DESC_L0_SCENERY_ICON_PLANT Icon Test Plant
+step 50
+expect cash 20000
+# Open the build panel: the ornaments list shows the mod's scenery with its own icon sprite, at the frame of its `icon`.
+force-pause 1
+gui-open BuildPanel
+await gui-open-dialogs == 1 5000
+await gui-animating == 0
+await frames 2
+shot l0_mod_scenery_panel
+await frames 1
+gui-close BuildPanel
+await gui-open-dialogs == 0 5000
+force-pause 0
+# Place the scenery and check it is in the world with its cost paid.
+place-find scenery L0_SCENERY_ICON_PLANT
+expect-last found 1
+log plant plant-x=$x plant-y=$y
+command place-scenery key=L0_SCENERY_ICON_PLANT x=$plant-x y=$plant-y dir=0
+step 5
+command-report
+expect-last applied 1
+expect-last rejected 0
+object-find scenery L0_SCENERY_ICON_PLANT
+expect-last count 1
+expect cash 19965
+# Save and reload keeps the scenery; loading without the mod is refused and names it.
+save-obl testlogs/l0_mod_scenery_icon.obl.save
+load-obl-save testlogs/l0_mod_scenery_icon.obl.save
+await world-loaded
+object-find scenery L0_SCENERY_ICON_PLANT
+expect-last count 1
+claim-mods none
+expect-obl-save-refused testlogs/l0_mod_scenery_icon.obl.save l0_scenery_icon
+claim-mods l0_scenery_icon
+quit

@@ -289,6 +289,18 @@ OBL_TEST_CASE("schema.gui_provenance_rules")
     }
 }
 
+OBL_TEST_CASE("schema.scenery_icon_sprite")
+{
+    Registry r;
+    OBL_REQUIRE(LoadSchemas(r));
+    // The icon sprite is an optional key, like the building's; the icon frame may be omitted.
+    OBL_CHECK(ErrorsAfter(r, "scenery.json", [](json& d) { d["icon_sprite"] = "mod_scenery_icon"; }).empty());
+    OBL_CHECK(ErrorsAfter(r, "scenery.json", [](json& d) { d.erase("icon"); }).empty());
+    OBL_CHECK(!ErrorsAfter(r, "scenery.json", [](json& d) { d["icon_sprite"] = 3; }).empty());
+    OBL_CHECK(!ErrorsAfter(r, "scenery.json", [](json& d) { d["icon_sprite"] = "Mod Icon"; }).empty());
+    OBL_CHECK(!ErrorsAfter(r, "scenery.json", [](json& d) { d["icon"] = -1; }).empty());
+}
+
 OBL_TEST_CASE("schema.asset_rules")
 {
     Registry r;

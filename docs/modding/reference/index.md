@@ -9,6 +9,7 @@ the DSL commands and the actions.
 | [mods.md](mods.md) | Mods as packages: the `mod.json` manifest, the activation setting, the layers of the resolver, the start-up check, text and catalog patches, saves and replays, and the tests that cover them. |
 | [music.md](music.md) | Add day and night MP3 tracks, replace soundtrack files, and see how playlist edits survive mod changes. |
 | [buildings.md](buildings.md) | Building records (`obl.building` v2), own icon/preview sprites, behaviors open to mods, and `tools/make_sprite.py`. |
+| [scenery.md](scenery.md) | Scenery records (`obl.scenery` v2): the icon sheet frame and the experimental `icon_sprite` of the scenery panel and preview. |
 | [hd-assets.md](hd-assets.md) | HD assets: `scale` in sprites and images, `make_sprite.py --scale`, the planes of building sprites, and why HD sprites ship in world mods and keep the world hashes. |
 | [guest-needs.md](guest-needs.md) | Experimental: mod-defined guest needs (`obl.guest_need` v1), guest-set preferences/limits, serving buildings, panel text, scripts, and save/hash rules. |
 | [disasters.md](disasters.md) | Experimental: mod disaster kinds (`obl.disaster` v1), scheduling them, their events, and effects in the world (`PlayEffect`, `TintScreen`, `FlashScreen`). |

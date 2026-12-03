@@ -226,6 +226,36 @@ OBL_TEST_CASE("catalog_patch.building_optional_icon_and_own_icon_sprites_load")
     OBL_CHECK_EQ(index.at("buildings").at(9).get<std::string>(), "ice_stand");
 }
 
+OBL_TEST_CASE("catalog_patch.scenery_optional_icon_and_own_icon_sprite_load")
+{
+    ModsGuard guard;
+    Game game;
+    game.Record("mod_a", "scenery", "l0_wind_marker", "mod_marker", {{"icon", 4}, {"icon_sprite", "mod_marker_icon"}});
+    // Without icon_sprite the record keeps the shared sheet; without icon it takes frame 0.
+    auto plain = ReadJson(game.pack / "catalog" / "scenery" / "l0_wind_marker.json");
+    plain.erase("icon");
+    plain["key"] = "mod_plain";
+    WriteJson(game.dir.path / "mods" / "mod_a" / "catalog" / "scenery" / "mod_plain.json", plain);
+    game.Patch("mod_a", {{"scenery", {"mod_marker", "mod_plain"}}});
+    pack_path::SetActiveMods({"mod_a"});
+
+    auto params = std::make_unique<tables::WorldParams>();
+    std::string error;
+    OBL_REQUIRE(game.Load(*params, error));
+    const tables::SceneryDef* marker = nullptr;
+    const tables::SceneryDef* plainDef = nullptr;
+    for (int i = 0; i < params->m_numScenery; ++i) {
+        if (params->m_scenery[i].m_key == "mod_marker") marker = &params->m_scenery[i];
+        if (params->m_scenery[i].m_key == "mod_plain") plainDef = &params->m_scenery[i];
+    }
+    OBL_REQUIRE(marker != nullptr);
+    OBL_REQUIRE(plainDef != nullptr);
+    OBL_CHECK_EQ(marker->m_Icon, 4);
+    OBL_CHECK_EQ(marker->m_IconSprite, "mod_marker_icon");
+    OBL_CHECK_EQ(plainDef->m_Icon, 0);
+    OBL_CHECK(plainDef->m_IconSprite.empty());
+}
+
 OBL_TEST_CASE("catalog_patch.guest_needs_load_headroom_and_refusals")
 {
     ModsGuard guard;

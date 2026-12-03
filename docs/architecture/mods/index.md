@@ -37,6 +37,8 @@ script or a change of the scope rule adds its line here.
   mod building supplies its own build-panel icon and preview without replacing the pack's shared `UI3_bp_thumb` /
   `UI3_bp_preview` atlases (`gui_image_list.h`, `gui_variable_image.cpp`). `tools/make_sprite.py` converts PNG frames into
   indexed `obl.sprite` assets (including building `color`/`depth`/`lightmap` planes and UI icons).
+- Scenery records (`obl.scenery` v2) accept an experimental `icon_sprite` the same way: the scenery panel and its large preview draw it
+  at the record's `icon` frame, and the shared scenery sheet stays the fallback ([scenery.md](../../modding/reference/scenery.md)).
 - Building traits (`BuildingTraits` in `src/game/tables/building_behavior.h`, [buildings.md](../../modding/reference/buildings.md#traits)):
   `behavior` fills the defaults via `DefaultBuildingTraits` and optional fields in `obl.building` v2 (`power_exempt`, `boards_guests`,
   `contamination_safe`, `counts_as_bar`, `owns_swimming_area`, `toilet`, `water_cleaner`, `power_generator`, `instant_build`,

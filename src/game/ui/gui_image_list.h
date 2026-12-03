@@ -119,7 +119,10 @@ template<class Env> void PopulateSurfaces(List& list, Env& env)
         char tip[128];
         env.SceneryTip(def->m_key.c_str(), tip);
         Entry* entry = NewEntry(env);
-        if (def->m_PathFlag == 0) {
+        if (!def->m_IconSprite.empty()) {
+            entry->m_sprite = def->m_IconSprite.c_str();
+            entry->m_frame = def->m_Icon;
+        } else if (def->m_PathFlag == 0) {
             entry->m_sprite = env.ThumbPath();
             entry->m_frame = env.Tileset();
         } else {
@@ -133,7 +136,8 @@ template<class Env> void PopulateSurfaces(List& list, Env& env)
     list.m_refresh = 0;
 }
 
-// PopulateScenery: the scenery of `category` with the caller's sprite name; the periodic refresh is switched off.
+// PopulateScenery: the scenery of `category` with the caller's sprite name, or the definition's own icon_sprite (same frame, its
+// `icon`); the periodic refresh is switched off.
 template<class Env> void PopulateScenery(List& list, int32_t category, const char* sprite, Env& env)
 {
     const uint32_t count = env.SceneryCount();
@@ -143,7 +147,7 @@ template<class Env> void PopulateScenery(List& list, int32_t category, const cha
         char tip[128];
         env.SceneryTip(def->m_key.c_str(), tip);
         Entry* entry = NewEntry(env);
-        entry->m_sprite = sprite;
+        entry->m_sprite = !def->m_IconSprite.empty() ? def->m_IconSprite.c_str() : sprite;
         entry->m_frame = def->m_Icon;
         entry->m_id = static_cast<int32_t>(id);
         SetTooltip(*entry, tip, env);
