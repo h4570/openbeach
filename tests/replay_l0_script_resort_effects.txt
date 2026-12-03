@@ -1,0 +1,9 @@
+# The new script effects replay with the same checkpoints (tests/replays/l0_script_resort_effects.record.txt).
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_script_vip,l0_script_host,l0_script_disaster,l0_arrival_steering
+# @timeout 240
+seed 1
+fixed-dt 0.02
+replay replays/l0_script_resort_effects.replay
+expect-last mismatches 0
+quit

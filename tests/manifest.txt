@@ -149,6 +149,7 @@ golden_hash_l0_settings_s1.golden @l0
 gui_image_bar_l0.txt @hidden @l0
 replay_mismatch.txt @l0
 replay_l0_commands.txt @l0
+replay_l0_script_resort_effects.txt @l0
 replay_l0_construction.txt @l0
 replay_l0_gui.txt @l0
 replay_l0_rejected.txt @l0
