@@ -24,6 +24,10 @@
       "minLength": 1,
       "description": "Text key of the warning dialog shown when it starts."
     },
+    "icon": {
+      "$ref": "obl.common#/$defs/key",
+      "description": "Reserved sprite key for future disaster UI."
+    },
     "duration": {
       "type": "number",
       "exclusiveMinimum": 0,

@@ -4,5 +4,6 @@
   "key": "effect_test",
   "name": "EFFECT_TEST_NAME",
   "warning": "EFFECT_TEST_WARNING",
-  "duration": 1
+  "duration": 1,
+  "icon": "l0_wind_marker"
 }

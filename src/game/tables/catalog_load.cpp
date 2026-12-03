@@ -436,6 +436,7 @@ void Reader::Disasters()
                 throw std::runtime_error("disaster " + r.m_key + ": a built-in kind has that key");
         String(r.m_name, d, "/name");
         String(r.m_warning, d, "/warning");
+        String(r.m_icon, d, "/icon");
         Number(r.m_duration, d.at("duration"));
     });
 }
