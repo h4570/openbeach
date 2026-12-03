@@ -3,11 +3,13 @@
 
 #include "core/ascii_case.h"
 #include "game/feedback/feedback_manager.h"
+#include "game/game/command_ranges.h"
 #include "game/game/game_accessors.h"
 #include "game/game/rng.h"
 #include "game/map/grid_state.h"
 #include "game/map/path_tiles.h"
 #include "game/objects/building_methods.h"
+#include "game/objects/building_set_variable.h"
 #include "game/objects/guest_lookups.h"
 #include "game/objects/mod_script_functions.h"
 #include "game/objects/object_building.h"
@@ -23,6 +25,7 @@
 #include "game/world/object_params.h"
 #include "game/world/world_create.h"
 #include "game/world/world_effects.h"
+#include "game/world/world_params.h"
 #include "game/world/world_script_api.h"
 #include "game/world/world_state.h"
 
@@ -313,6 +316,32 @@ std::string DamageRandomBuildings(Registers& r)
     return {};
 }
 
+struct BeerPriceEnv {
+    const char* CommodityDisplayName(int id) const { return world::world_params::GetCommodityDisplayName(game::GetWorldParams(), id); }
+};
+
+std::string SetPrice(Registers& r, bool beer)
+{
+    Base* target = ObjectOf(r.arg[0]);
+    if (!target || target->m_type != object::ObjectType::Building) return "Arg1 is not a building";
+    auto& building = static_cast<object::Building&>(*target);
+    int slot = 0;
+    if (beer) {
+        BeerPriceEnv env;
+        slot = building_set_variable::BeerSlot(building, env);
+        if (slot < 0) return "Arg1 is not a building with a beer slot";
+    } else {
+        const double value = Number(r.arg[1]);
+        if (!IsCount(value, building.m_definition->m_NumCommodities - 1)) return "Arg2 must be a commodity slot of the building";
+        slot = static_cast<int>(value);
+    }
+    const double price = Number(r.arg[beer ? 1 : 2]);
+    // Match the price controls, including their upper bound after conversion to the stored float.
+    if (!command::GuiNumber(static_cast<float>(price))) return std::string(beer ? "Arg2" : "Arg3") + " must be a price from 0 to 999.99";
+    building_set_variable::PriceWord(building, slot) = static_cast<float>(price);
+    return {};
+}
+
 std::string SpawnLitter(World& world, Registers& r)
 {
     const double count = Number(r.arg[0]);
@@ -534,6 +563,8 @@ std::string Call(World& world, world_script::ModWorldScript& mod, int id, Regist
     case api::kSpawnLitter: return SpawnLitter(world, registers);
     case api::kFindBuildingByKey: return FindBuildingByKey(registers);
     case api::kDamageRandomBuildings: return DamageRandomBuildings(registers);
+    case api::kSetBuildingPrice: return SetPrice(registers, false);
+    case api::kSetBeerPrice: return SetPrice(registers, true);
     case api::kBreakBuilding: return BreakBuilding(registers);
     case api::kDamageBuildings: return DamageBuildings(registers);
     case api::kPayMoney: return Pay(world, mod, registers, true);

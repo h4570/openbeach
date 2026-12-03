@@ -94,6 +94,8 @@ const NamedRow kModFunctions[] = {
         {kSpawnLitter, "SpawnLitter"},
         {kFindBuildingByKey, "FindBuildingByKey"},
         {kDamageRandomBuildings, "DamageRandomBuildings"},
+        {kSetBuildingPrice, "SetBuildingPrice"},
+        {kSetBeerPrice, "SetBeerPrice"},
 };
 
 const NamedRow kModValues[] = {

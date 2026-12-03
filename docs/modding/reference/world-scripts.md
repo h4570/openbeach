@@ -176,6 +176,8 @@ End
 | `DamageBuildings` | Arg1: tile column, Arg2: tile row, Arg3: radius, Arg4: chance from 0 to 1 | buildings broken | Each building within the radius breaks as above with that chance. The draws use the game's random numbers, in the order of the building ids. |
 | `FindBuildingByKey` | Arg1: building catalog key | building id, or -1 | Experimental: the working building of that key with the lowest id (built and not broken), closed ones included. The answer is a number, so `If (Result >= 0)` tells whether one was found. |
 | `DamageRandomBuildings` | Arg1: number (0..16), Arg2: building catalog key (optional) | buildings broken | Experimental: draws that many different working buildings anywhere on the map (of that key, if given) and breaks them as `BreakBuilding` does. |
+| `SetBuildingPrice` | Arg1: building id, Arg2: zero-based commodity slot, Arg3: price | none | Experimental: sets the price of a commodity slot (0..999.99), like the player's price control. |
+| `SetBeerPrice` | Arg1: building id, Arg2: price | none | Experimental: sets the price of the building's beer slot (0..999.99); a building that sells no beer is refused. |
 | `SpawnLitter` | Arg1: count (0..20), Arg2/Arg3: tile column and row (optional), Arg4: litter scenery key (optional) | items placed | Experimental: drops litter on walkable tiles within one tile of the given point. With no coordinates it samples walkable tiles occupied by guests. With no key it uses the first litter entry in the scenery catalog. The normal resort litter settings and global cap apply. |
 | `PayMoney` | Arg1: amount, Arg2: text key of the line | none | Adds resort income and shows the labelled amount on the Income tab. |
 | `ChargeMoney` | Arg1: amount, Arg2: text key of the line | none | Adds a resort cost and shows the labelled amount on the Costs tab. |
@@ -209,6 +211,7 @@ more than one page. The amounts are included in the existing attraction income a
 | Chance of `DamageBuildings` | 0 to 1 |
 | Buildings of one `DamageRandomBuildings` call | 0 to 16 |
 | Items of one `SpawnLitter` call | 0 to 20 (and the resort holds at most 500 pieces of litter) |
+| Price of `SetBuildingPrice` and `SetBeerPrice` | 0 to 999.99 |
 | Different money lines of one script in a day | 16 |
 | Objects of mod types created a day, and of one mod type | 20 and 40, counted as for the [object functions](object-scripts.md#limits) |
 

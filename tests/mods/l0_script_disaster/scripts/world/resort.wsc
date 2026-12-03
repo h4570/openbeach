@@ -4,13 +4,19 @@ State STATE_WORLD_STARTUP
 	End
 	OnUpdate
 	End
-	OnEvent ModAction find
+	OnEvent ModAction prices
 		Set Arg1 "beer_stall";
 		Function FindBuildingByKey;
 		Set ModVar.stall Result;
 		If (Result >= 0)
 			Set ModVar.stall_found 1;
 		End
+		Set Arg1 Result;
+		Set Arg2 0;
+		Set Arg3 4.5;
+		Function SetBuildingPrice;
+		Set Arg2 1.25;
+		Function SetBeerPrice;
 	End
 	OnEvent ModAction disaster
 		Set Arg1 1;
