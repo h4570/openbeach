@@ -1,0 +1,25 @@
+#obl-script 1 world
+// Appends an earlier built-in disaster after a later event has populated the schedule.
+State STATE_WORLD_STARTUP
+	OnEntry
+		Disaster WaterContamination Day 0 Time 10.5 Duration 0.1 DisasterValue 0.5;
+		Disaster WaterContamination Day 0 Time 9.5 Duration 0.1 DisasterValue 0.5;
+		ChangeState STATE_ACTIVE;
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End
+
+State STATE_ACTIVE
+	OnEntry
+	End
+	OnUpdate
+	End
+	OnEvent DisasterStarted WaterContamination
+		Add ModVar.started 1;
+	End
+	OnExit
+	End
+End

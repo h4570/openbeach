@@ -1,0 +1,18 @@
+# A mod adds built-in disasters out of order; the earlier event starts first.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_disaster_order
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+world-script-change STATE_WORLD_AFTERGAME
+command set-game-speed level=2
+set-hour 9.4
+step 100
+mod-world-script-report l0_disaster_order/schedule.wsc
+expect-last started 1
+set-hour 10.4
+step 100
+mod-world-script-report l0_disaster_order/schedule.wsc
+expect-last started 2
+quit
