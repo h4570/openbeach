@@ -601,7 +601,7 @@ std::string PlayMusic(Registers& r)
     if (tracks.empty()) return {};
     const size_t matches = static_cast<size_t>(
             std::count_if(tracks.begin(), tracks.end(), [&](const mods::MusicTrack& track) { return track.name == trackName; }));
-    // An unknown or ambiguous name is ignored rather than an error: the playlist exists only with audio, and a script must run
+    // A name that matches no track, or several, is ignored rather than an error: the playlist exists only with audio, and a script must run
     // the same way headless, in replays and with sound.
     if (matches == 1) g_musicControl->Play(trackName);
     return {};

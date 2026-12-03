@@ -477,11 +477,11 @@ OBL_TEST_CASE("script_runtime.music_calls_use_the_fake_player_and_validate_argum
           ok, err = pcall(obl.music.play, "")
           assert(not ok and string.find(err, "track name must not be empty", 1, true))
           ok, err = pcall(obl.music.play, "missing.mp3")
-          assert(not ok and string.find(err, "unknown track", 1, true))
+          assert(not ok and string.find(err, "no track named", 1, true))
           ok, err = pcall(obl.music.set_mode, 1)
           assert(not ok and string.find(err, "mode must be", 1, true))
           ok, err = pcall(obl.music.set_mode, "evening")
-          assert(not ok and string.find(err, "unknown mode", 1, true))
+          assert(not ok and string.find(err, "mode must be", 1, true))
           obl.log("music calls and argument checks passed")
         end
     )");
