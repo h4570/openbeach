@@ -39,6 +39,7 @@
 #include "game/world/world_construct.h"
 #include "game/world/world_construct_pis.h"
 #include "game/world/world_construct_scenario.h"
+#include "game/world/world_queries.h"
 #include "game/world/world_construct_subsystems.h"
 
 #include <cstdint>
@@ -159,6 +160,7 @@ World* ConstructWorld(World& world, ui::Cursor* cursor, ui::Input* input, const 
     subsystems::BuildManagers(world, env);
     world_construct_scenario::ApplyMessages(setup, env);
     world_construct_scenario::ApplyBuildings(world, setup, env);
+    world_queries::AddGlobalBuildings(world, *world.m_worldParams);
 
     // WorldScriptHost::LoadScript leaves the size of the script's .ble file as its result; it sets where the loading bar starts.
     const char* worldScript = setup.hostScript.empty() ? setup.script.c_str() : setup.hostScript.c_str();

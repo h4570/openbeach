@@ -8,6 +8,7 @@
 #include "game/world/scenario_load.h"
 #include "game/world/world_construct_pis.h"
 #include "game/world/world_construct_scenario.h"
+#include "game/world/world_queries.h"
 #include "importer/src/readers/building_list.h"
 #include "importer/src/readers/save/save_stream.h"
 #include "importer/src/writers/scenario_convert.h"
@@ -276,6 +277,29 @@ void CheckText(const std::string& engine, const std::optional<std::string>& load
     OBL_CHECK_EQ(engine, loaded.value_or(std::string()));
 }
 } // namespace
+
+OBL_TEST_CASE("data.scenario_global_buildings_append_in_catalog_order")
+{
+    auto world = std::make_unique<obl::world::World>();
+    obl::tables::WorldParams catalog{};
+    catalog.m_numBuildings = 5;
+    catalog.m_buildings.resize(5);
+    for (const int id : {0, 1, 3}) catalog.m_buildings[id].m_allScenarios = true;
+    world->m_validBuildingIDs[0] = 4;
+    world->m_validBuildingIDs[1] = 1;
+    world->m_numValidBuildings = 2;
+
+    obl::world_queries::AddGlobalBuildings(*world, catalog);
+    OBL_REQUIRE(world->m_numValidBuildings == 4);
+    OBL_REQUIRE(world->m_validBuildingIDs[0] == 4);
+    OBL_REQUIRE(world->m_validBuildingIDs[1] == 1);
+    OBL_REQUIRE(world->m_validBuildingIDs[2] == 0);
+    OBL_REQUIRE(world->m_validBuildingIDs[3] == 3);
+    OBL_REQUIRE(!obl::world_queries::AddBuildingToScenario(*world, 1));
+
+    world->m_numValidBuildings = static_cast<int>(std::size(world->m_validBuildingIDs));
+    OBL_REQUIRE(!obl::world_queries::AddBuildingToScenario(*world, 2));
+}
 
 OBL_TEST_CASE("data.scenario_load_matches_engine")
 {

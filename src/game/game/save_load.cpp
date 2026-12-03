@@ -454,6 +454,7 @@ bool WriteDocument(
         document["world"]["arrival_bonus"] = live.m_worldScriptHost->ArrivalBonus();
     if (live.m_worldScriptHost && live.m_worldScriptHost->ArrivalGenderBias() != 0)
         document["world"]["arrival_gender_bias"] = live.m_worldScriptHost->ArrivalGenderBias();
+    if (live.m_scriptDisabledBuildTree) document["world"]["build_tree_disabled"] = true;
     if (live.m_nextGroupId > 1) document["world"]["next_group_id"] = live.m_nextGroupId;
     if (live.m_worldScriptHost && !live.m_worldScriptHost->Effects().empty()) {
         // Running effects of mod scripts; a world without one writes no key.
@@ -798,6 +799,7 @@ uint32_t ReadWorld(obl::world::World& world)
             }
         }
     }
+    world.m_scriptDisabledBuildTree = worldJson.value("build_tree_disabled", false);
     world.m_nextGroupId = 1;
     if (const auto it = worldJson.find("next_group_id"); it != worldJson.end() && it->is_number_integer())
         world.m_nextGroupId = std::max<int32_t>(1, it->get<int32_t>());

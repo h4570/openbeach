@@ -175,6 +175,9 @@ End
 | `BreakBuilding` | Arg1: building id | 1 if it broke, else 0 | The building breaks down at once through the normal breakdown (the notice, the repair job, then `BuildingBroken`). A building that is not working (broken, a site, demolished) is left as it is. |
 | `DamageBuildings` | Arg1: tile column, Arg2: tile row, Arg3: radius, Arg4: chance from 0 to 1 | buildings broken | Each building within the radius breaks as above with that chance. The draws use the game's random numbers, in the order of the building ids. |
 | `FindBuildingByKey` | Arg1: building catalog key | building id, or -1 | Experimental: the working building of that key with the lowest id (built and not broken), closed ones included. The answer is a number, so `If (Result >= 0)` tells whether one was found. |
+| `AllowBuilding` | Arg1: building catalog key | 1 if added, 0 if already present | Experimental. Adds one building to the running world's pool and keeps its prerequisite. |
+| `UnlockAllBuildings` | none | number added | Experimental. Adds all catalog buildings with a build-panel category and a named catalog prerequisite. The active build tree still applies. |
+| `DisableBuildTree` | none | 0 | Experimental. Drops all prerequisites in the running world, as with `build_tree: "none"`. |
 | `DamageRandomBuildings` | Arg1: number (0..16), Arg2: building catalog key (optional) | buildings broken | Experimental: draws that many different working buildings anywhere on the map (of that key, if given) and breaks them as `BreakBuilding` does. |
 | `SetBuildingPrice` | Arg1: building id, Arg2: zero-based commodity slot, Arg3: price | none | Experimental: sets the price of a commodity slot (0..999.99), like the player's price control. |
 | `SetBeerPrice` | Arg1: building id, Arg2: price | none | Experimental: sets the price of the building's beer slot (0..999.99); a building that sells no beer is refused. |
@@ -192,6 +195,9 @@ End
 
 A text key (of `PayMoney`, `ChargeMoney` and `NotifyPlayer`) is a key of the text table, with letters, digits and `_`; a mod adds it with a text patch.
 The selection of `SelectGuests` / `SelectGuestsAround` stays for the rest of the run; call one again to change it.
+
+Building pool additions and the runtime build-tree override survive save and reload. An open build panel closes when its
+availability changes and shows the updated list when reopened.
 
 ### Labelled money lines
 `PayMoney` and `ChargeMoney` book the amount on the line of the key for the current game day, as cents in the named variables `fin.day`,

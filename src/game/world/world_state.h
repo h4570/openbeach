@@ -161,6 +161,7 @@ struct Scenario {
     int m_numValidBuildings;
     int m_validBuildingIDs[0x80];
     bool m_buildTreeNone = false; // scenario.json `build_tree: "none"`
+    bool m_scriptDisabledBuildTree = false;
     uint8_t m_breakDownsAllowed;
     uint8_t m_allowLitter;
     int m_scriptState; // the last MT_STATECHANGE the world received (world::ReceiveMessage), the script state it entered

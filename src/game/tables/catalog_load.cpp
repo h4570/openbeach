@@ -508,6 +508,7 @@ void Reader::Building(tables::BuildingDef& b, const json& d)
     b.m_customConstruct = d.at("construction").contains("anim");
     String(b.m_MaleFileName, d, "/staff_files/male", 0x40);
     String(b.m_FemaleFileName, d, "/staff_files/female", 0x40);
+    b.m_allScenarios = d.contains("scenarios") && d.at("scenarios") == "all";
     b.m_Category = Enum(d.at("category"), {"hotel", "food", "leisure", "other"});
     if (d.contains("behavior")) {
         if (!BuildingBehaviorFromName(d.at("behavior").get<std::string>(), b.m_Behavior))

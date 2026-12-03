@@ -1,0 +1,64 @@
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_runtime_unlocks
+seed 1
+fixed-dt 0.02
+world-option l0_runtime_unlocks single on
+boot-gameplay scenario 1
+await gameplay
+place-find building CLEANERSHACK
+command place-building key=CLEANERSHACK x=$x y=$y dir=0
+step 2
+command-report
+expect-last rejected 1
+gui-open BuildPanel
+await gui-open-dialogs == 1 5000
+command mod-action mod=l0_runtime_unlocks action=unlock value=1
+step 2
+await gui-open-dialogs == 0 5000
+mod-world-script-report l0_runtime_unlocks/unlocks.wsc
+expect-last single_added 1
+expect-last duplicate_added 0
+place-find building CLEANERSHACK
+command place-building key=CLEANERSHACK x=$x y=$y dir=0
+step 2
+object-find building CLEANERSHACK
+expect-last count 1
+
+# Remove REP so both the availability pool and the tree override matter.
+world-option l0_runtime_unlocks single off
+world-option l0_runtime_unlocks all on
+world-option l0_runtime_unlocks free on
+boot-gameplay scenario 1
+await frames 2
+await gameplay
+object-find building REP
+command demolish object=$id
+step 2
+place-find building CLEANERSHACK
+command place-building key=CLEANERSHACK x=$x y=$y dir=0
+step 2
+object-find building CLEANERSHACK
+expect-last count 0
+place-find building LOO
+command place-building key=LOO x=$x y=$y dir=0
+step 2
+object-find building LOO
+expect-last count 0
+command mod-action mod=l0_runtime_unlocks action=unlock value=1
+step 2
+mod-world-script-report l0_runtime_unlocks/unlocks.wsc
+expect-last all_added 1
+place-find building CLEANERSHACK
+command place-building key=CLEANERSHACK x=$x y=$y dir=0
+step 2
+object-find building CLEANERSHACK
+expect-last count 1
+save-obl testlogs/l0_runtime_unlocks.obl.save
+load-obl-save testlogs/l0_runtime_unlocks.obl.save
+await world-loaded
+place-find building CLEANERSHACK
+command place-building key=CLEANERSHACK x=$x y=$y dir=0
+step 2
+object-find building CLEANERSHACK
+expect-last count 2
+quit

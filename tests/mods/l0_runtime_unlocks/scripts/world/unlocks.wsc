@@ -1,0 +1,25 @@
+#obl-script 1 world
+State STATE_WORLD_STARTUP
+	OnEntry
+	End
+	OnUpdate
+	End
+	OnEvent ModAction unlock
+		If (ModOption.single == 1)
+			Set Arg1 "CLEANERSHACK";
+			Function AllowBuilding;
+			Set ModVar.single_added Result;
+			Function AllowBuilding;
+			Set ModVar.duplicate_added Result;
+		End
+		If (ModOption.all == 1)
+			Function UnlockAllBuildings;
+			Set ModVar.all_added Result;
+		End
+		If (ModOption.free == 1)
+			Function DisableBuildTree;
+		End
+	End
+	OnExit
+	End
+End

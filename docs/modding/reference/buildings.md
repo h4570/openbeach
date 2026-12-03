@@ -1,6 +1,6 @@
 # Buildings reference
 
-A building mod adds a record in `catalog/buildings/<key>.json`, registers `<key>` in `catalog/index.patch.json`, enables it in a scenario via `scenarios/<id>/scenario.patch.json`, and ships its indexed sprites, text entries, and optional sounds. For a step-by-step walkthrough, see [first-building.md](../guides/first-building.md).
+A building mod adds a record in `catalog/buildings/<key>.json`, registers `<key>` in `catalog/index.patch.json`, adds it to a scenario's building pool, and ships its indexed sprites, text entries, and optional sounds. For a step-by-step walkthrough, see [first-building.md](../guides/first-building.md).
 
 ## Record fields (`obl.building` v2)
 
@@ -13,6 +13,7 @@ Validated against `data/schemas/building.schema.json`. Required fields are marke
 | `key` | key | **Required.** Unique catalog key; must match the filename `<key>.json` and the entry in `catalog/index.patch.json`. |
 | `name` | string | **Required.** Text-table key (recommended) or literal display name. |
 | `category` | `"hotel" \| "food" \| "leisure" \| "other"` | Build-panel tab (`hotel`, `food`, `leisure`); `"other"` is hidden from the build panel and excluded from unbuilt-building counts. |
+| `scenarios` | `"all"` | Adds this building to every scenario pool, including scenarios from other mods. |
 | `behavior` | enum | Engine special-case dispatch (`"none"` for an ordinary shop) and default bundle for the trait fields below. See [Behaviors](#behaviors) and [Traits](#traits). |
 | `power_exempt` | boolean | Spared from power-shortage shedding. |
 | `boards_guests` | boolean | Queued guests wait in place and board arriving vehicles; serves as an arrival stop when no `ship_stop`/`bus_stop` is present (and boards alongside them). |
@@ -54,7 +55,7 @@ Validated against `data/schemas/building.schema.json`. Required fields are marke
 
 ## Build panel and tooltips
 
-The build panel (`BuildPanel` in `gui/in_game.gui`) automatically populates its `BUILD_HOTEL_SMALL`, `BUILD_FOOD_SMALL`, and `BUILD_LEISURE_SMALL` image lists from all buildings in the catalog whose `category` matches and whose key is listed in the active scenario's `available_buildings` (patchable via `scenarios/<id>/scenario.patch.json`).
+The build panel (`BuildPanel` in `gui/in_game.gui`) automatically populates its `BUILD_HOTEL_SMALL`, `BUILD_FOOD_SMALL`, and `BUILD_LEISURE_SMALL` image lists from all buildings in the catalog whose `category` matches and whose key is listed in the active scenario's `available_buildings`. Use `scenarios/<id>/scenario.patch.json` to add a building to specific scenarios, or set `"scenarios": "all"` in the building record to append it to every scenario pool in catalog order. Buildings already in a pool keep their position. Build-tree rules still apply.
 
 For each building, the engine looks up `BUILDING_NAME_<KEY>` for the build-panel title and `BUILD_TIPTEXT_<KEY>` (both uppercase) for the icon tooltip in the text table.
 

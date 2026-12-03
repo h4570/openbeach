@@ -48,6 +48,7 @@ void EmitWorldFields(WorldSnapshot& s, const world::World& w, uint32_t scriptSta
     s.Class("World");
     WorldEmitter emitter{s};
     world_save::VisitFields(w, static_cast<const uint32_t&>(scriptState), emitter);
+    if (w.m_scriptDisabledBuildTree) s.Bool("build_tree_disabled", true);
     if (w.m_worldScriptHost && !w.m_worldScriptHost->ModOptions().empty()) {
         s.Class("ModOptions");
         for (const auto& [modId, values] : w.m_worldScriptHost->ModOptions()) {

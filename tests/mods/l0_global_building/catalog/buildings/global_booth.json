@@ -1,0 +1,245 @@
+{
+  "format": "obl.building",
+  "version": 2,
+  "key": "global_booth",
+  "name": "Global Booth",
+  "category": "leisure",
+  "behavior": "stage",
+  "sprite": "dummy",
+  "icon": 0,
+  "cost": {
+    "build": 500,
+    "refund": 375
+  },
+  "construction": {
+    "build_time": 1,
+    "demolish_time": 1,
+    "max_builders": 4
+  },
+  "size": [
+    2,
+    2
+  ],
+  "build_on": [
+    "land",
+    "beach"
+  ],
+  "baseplates": [
+    7
+  ],
+  "points": {
+    "serve": [
+      0,
+      -64
+    ],
+    "staff": [
+      0,
+      0
+    ],
+    "entrance": [
+      0,
+      0
+    ]
+  },
+  "operation": {
+    "guest_capacity": 4,
+    "opening_hours": "allhours",
+    "max_instances": 99,
+    "max_queue": 6,
+    "attractor": "partyfun",
+    "power": 0,
+    "staff": {
+      "types": [
+        "l0_cleaner"
+      ],
+      "max": 3
+    }
+  },
+  "commodities": [
+    {
+      "commodity": "beers",
+      "intensity": [
+        0.5,
+        0.5
+      ],
+      "daily_intensity_factor": 0.98,
+      "price": 3.0,
+      "daily_price_factor": 0.98,
+      "cost": 0.1
+    },
+    {
+      "commodity": "livevent",
+      "intensity": [
+        0.5,
+        0.5
+      ],
+      "daily_intensity_factor": 0.98,
+      "price": 4.0,
+      "daily_price_factor": 0.98,
+      "cost": 0.1
+    }
+  ],
+  "failure": {
+    "average_time": 6.0,
+    "percent": 5,
+    "age": 2
+  },
+  "footprint": {
+    "size": [
+      2,
+      2
+    ],
+    "layers": {
+      "placement": [
+        [
+          {
+            "margin": 1
+          },
+          {
+            "margin": 1
+          },
+          {
+            "margin": 1
+          },
+          {
+            "margin": 1
+          }
+        ],
+        [
+          {
+            "margin": 1
+          },
+          {
+            "terrain": 1
+          },
+          {
+            "terrain": 1
+          },
+          {
+            "margin": 1
+          }
+        ],
+        [
+          {
+            "margin": 1
+          },
+          {
+            "terrain": 1
+          },
+          {
+            "terrain": 1
+          },
+          {
+            "margin": 1
+          }
+        ],
+        [
+          {
+            "margin": 1
+          },
+          {
+            "margin": 1
+          },
+          {
+            "margin": 1
+          },
+          {
+            "margin": 1
+          }
+        ]
+      ],
+      "work": [
+        [
+          {},
+          {},
+          {},
+          {}
+        ],
+        [
+          {},
+          {},
+          {},
+          {}
+        ],
+        [
+          {},
+          {},
+          {},
+          {}
+        ],
+        [
+          {},
+          {},
+          {
+            "terrain": 1
+          },
+          {}
+        ]
+      ],
+      "depth": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "body": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          251658240,
+          251658240,
+          0
+        ],
+        [
+          0,
+          251658240,
+          251658240,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "counts_as_bar": true,
+  "events": [
+    "l0_kite_show",
+    "l0_lantern_show"
+  ],
+  "requires": "rep",
+  "staff_files": {
+    "male": "l0_cleaner",
+    "female": "l0_cleaner"
+  },
+  "menu": "L0Building",
+  "scenarios": "all"
+}

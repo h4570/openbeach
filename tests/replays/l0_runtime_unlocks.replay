@@ -1,0 +1,15 @@
+OBL-replay 1
+start scenario 1
+seed 1
+fixed-dt 0.02
+hash-schema 3
+mods l0_runtime_unlocks@f4a7f1ee306eacea34a15bff183744c6f07366c6fbed4065ea3e8f7319c5347a
+mod-options l0_runtime_unlocks.all=1,l0_runtime_unlocks.free=1,l0_runtime_unlocks.single=0
+@0 hash 9f06d6ac07eb81bb world=347c70b4/55 economy=789a9828/18 map=d35709af/32772 objects=3f3f5aaa/7 buildings=36b3a59b/195 staff=292a594a/84 ferry=09f31930/40 repair=216add6a/7 feedback=ffb7c4d6/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=511f88fc/2 other=2053cc16/12
+@0 demolish object=0
+@5 mod-action mod=l0_runtime_unlocks action=unlock value=1
+@10 hash 3c7b558133af7639 world=8037dd5a/56 economy=789a9828/18 map=d35709af/32772 objects=3f3f5aaa/7 buildings=8dd7082a/195 staff=91719ebb/104 ferry=09f31930/40 repair=216add6a/7 feedback=ffb7c4d6/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=210e3d91/57 weather=585424b3/28 rng=c96cba5d/2 other=ae4148b4/14
+@10 place-building key=CLEANERSHACK x=63 y=57 dir=0
+@20 hash 647925f5301b4360 world=50b31947/56 economy=023c31f0/18 map=959e1b3b/32772 objects=725e4170/7 buildings=a2fdaff5/256 staff=011cb1cf/104 ferry=09f31930/40 repair=216add6a/7 feedback=ffb7c4d6/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=d78b7177/100 weather=585424b3/28 rng=0157a4dc/2 other=ae4148b4/14
+@30 hash ad91b35c284be3f3 world=2058bc80/56 economy=023c31f0/18 map=959e1b3b/32772 objects=725e4170/7 buildings=a2fdaff5/256 staff=1d7fe2f3/104 ferry=09f31930/40 repair=216add6a/7 feedback=ffb7c4d6/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=2f8d0a56/100 weather=585424b3/28 rng=b265dd17/2 other=ae4148b4/14
+end 30

@@ -134,6 +134,20 @@ inline bool IsBuildingInScenario(const world::World& world, int id)
     return false;
 }
 
+// Append without disturbing the scenario's existing order or duplicating a building already in the pool.
+inline bool AddBuildingToScenario(world::World& world, int id)
+{
+    if (world.m_numValidBuildings >= static_cast<int>(std::size(world.m_validBuildingIDs)) || IsBuildingInScenario(world, id)) return false;
+    world.m_validBuildingIDs[world.m_numValidBuildings++] = id;
+    return true;
+}
+
+inline void AddGlobalBuildings(world::World& world, const tables::WorldParams& catalog)
+{
+    for (int id = 0; id < catalog.m_numBuildings; ++id)
+        if (catalog.m_buildings[id].m_allScenarios) AddBuildingToScenario(world, id);
+}
+
 // Value of the global string: BuildingDef::m_Tree of a building without a predecessor.
 inline constexpr const char* kTreeNone = "none";
 
@@ -145,7 +159,7 @@ struct TreeRequirement {
 
 inline TreeRequirement EffectiveTreeRequirement(const world::World& world, const tables::BuildingDef& def)
 {
-    if (world.m_buildTreeNone) return {true, kTreeNone};
+    if (world.m_buildTreeNone || world.m_scriptDisabledBuildTree) return {true, kTreeNone};
     if (!world.m_buildTreeOverrides.empty()) {
         for (const auto& [key, value] : world.m_buildTreeOverrides) {
             if (ascii::EqualsNoCase(key, def.m_key)) {

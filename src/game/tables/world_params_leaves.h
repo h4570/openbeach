@@ -343,6 +343,7 @@ struct BuildingDef {
     int16_t m_ServeOffset[2]{}; // X/YSERVEOFFSET
     int16_t m_StaffOffset[2]{}; // STAFF_X/YOFFSET
     uint32_t m_BuildOn{}; // BUILDON mask: LAND 1, BEACH 2, SHALLOW_WATER 4, DEEP_SEA 8, WATER 0xc
+    bool m_allScenarios = false;
     std::string m_Tree; // preceding building in the build tree, "NONE" when free
     std::string m_Menu; // GUI dialog
     int m_NumAnimSprites{}; // at most kBuildingAnimSprites (the parser's limit)

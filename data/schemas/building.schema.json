@@ -19,6 +19,9 @@
       "minLength": 1,
       "description": "Display name or text-table key."
     },
+    "scenarios": {
+      "const": "all"
+    },
     "category": {
       "enum": [
         "hotel",
