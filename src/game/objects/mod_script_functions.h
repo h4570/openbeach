@@ -25,7 +25,7 @@ constexpr int32_t kFindNearestBuilding = 1000, kFindNearestCommodity = 1001, kWa
                   kChangeGuestsDesire = 1004, kPayMoney = 1005, kChargeMoney = 1006, kCreateObject = 1007, kRemoveObject = 1008,
                   kSendToNearby = 1009, kGetGuestDesire = 1010, kEndBuildingUse = 1011, kEndGuestTakeover = 1012, kGetObjectParam = 1013,
                   kSetObjectParam = 1014, kFollowObject = 1015, kGroupLeader = 1016, kGroupSize = 1017, kGroupMember = 1018,
-                  kSendToGroup = 1019, kPlayEffect = 1020, kLastFunction = 1020;
+                  kSendToGroup = 1019, kPlayEffect = 1020, kChangeGuestsOpinion = 1021, kLastFunction = 1021;
 
 // The limits a script cannot pass.
 constexpr int kMaxRadius = 16; // tiles
@@ -65,6 +65,9 @@ int DesireNumber(const char* key);
 // The guest's field for a desire number; null for a need its type does not name (such a guest never wants it).
 float* DesireField(object::Guest& guest, int number);
 constexpr const char* kDesireKeyError = "must be the key of a desire (for example \"SNACKS\") or of a guest need";
+// The seven resort opinions use the same keys as the guest catalog.
+int OpinionNumber(const char* key);
+constexpr const char* kOpinionKeyError = "must be an opinion key (for example \"crowding\")";
 // Creates a guest of the mod guest type `key` (a type with `script` or `extend_script`) at the world point, under the limits above. Returns "" and the new
 // id in `id`, or the text of the error (naming Arg1, the type, like the object function).
 std::string CreateModGuest(const char* key, const float* point, int32_t& id);

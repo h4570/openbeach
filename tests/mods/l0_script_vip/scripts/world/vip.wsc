@@ -9,6 +9,40 @@ State STATE_WORLD_STARTUP
 		Function CreateObject;
 		Set ModVar.visitor Result;
 	End
+	OnEvent ModAction opinion
+		Set Arg1 "vip_visitor";
+		Function SelectGuests;
+		Set Arg1 "crowding";
+		Set Arg2 1;
+		Function ChangeGuestsOpinion;
+		Set ModVar.opinions Result;
+		Set Arg1 ModVar.visitor;
+		Set Arg2 "crowding";
+		Function GetGuestOpinion;
+		Set ModVar.crowding Result;
+	End
+	OnEvent GuestLeft vip_visitor
+		Set Arg1 EventObjectId;
+		Function GetGuestHappiness;
+		If (Result > 0)
+			Set ModVar.happy 1;
+		End
+		Set Arg2 "crowding";
+		Function GetGuestOpinion;
+		If (Result > 0)
+			Set ModVar.opinion_read 1;
+		End
+		Set Arg2 "l0_script_vip";
+		Set Arg3 "grade";
+		Function GetObjectParam;
+		Set ModVar.grade Result;
+	End
+	OnEvent ModAction illness
+		Function MakeGuestsIll;
+		Set ModVar.newly_ill Result;
+		Function MakeGuestsIll;
+		Set ModVar.already_ill Result;
+	End
 	OnExit
 	End
 End

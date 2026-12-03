@@ -85,6 +85,11 @@ const NamedRow kModFunctions[] = {
         {kPlayEffectOn, "PlayEffectOn"},
         {kTintScreen, "TintScreen"},
         {kFlashScreen, "FlashScreen"},
+        {kChangeGuestsOpinion, "ChangeGuestsOpinion"},
+        {kGetGuestHappiness, "GetGuestHappiness"},
+        {kGetGuestOpinion, "GetGuestOpinion"},
+        {kGetObjectParam, "GetObjectParam"},
+        {kMakeGuestsIll, "MakeGuestsIll"},
 };
 
 const NamedRow kModValues[] = {

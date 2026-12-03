@@ -1,3 +1,5 @@
+# The VIP of l0_script_vip: a world script creates a guest with extended logic, reads and changes its condition and opinions, grades its stay
+# on GuestLeft and makes guests ill; the guest's own script runs on arrival and before leaving.
 # @env OBL_PACK=l0
 # @env OBL_MODS=l0_script_vip
 seed 1
@@ -5,6 +7,10 @@ fixed-dt 0.02
 boot-gameplay scenario 1
 await gameplay
 step 50
+place-find building SLIDE_RIDE
+command place-building key=SLIDE_RIDE x=$x y=$y dir=0
+step 10
+set-hour 8
 command mod-action mod=l0_script_vip action=invite value=1
 step 5
 object-find guest vip_visitor
@@ -14,4 +20,25 @@ mod-world-script-report l0_script_vip/vip.wsc
 expect-last visitor $vip
 object-report $vip
 expect-last state 103
+command mod-action mod=l0_script_vip action=opinion value=1
+step 5
+mod-world-script-report l0_script_vip/vip.wsc
+expect-last opinions 1
+expect-last crowding 1
+save-obl testlogs/l0_mod_script_vip.obl.save
+load-obl-save testlogs/l0_mod_script_vip.obl.save
+await world-loaded
+step 2500
+expect guests 0
+mod-world-script-report l0_script_vip/vip.wsc
+expect-last happy 1
+expect-last opinion_read 1
+expect-last grade 7
+spawn-guests 1
+step 5
+command mod-action mod=l0_script_vip action=illness value=1
+step 5
+mod-world-script-report l0_script_vip/vip.wsc
+expect-last newly_ill 1
+expect-last already_ill 0
 quit
