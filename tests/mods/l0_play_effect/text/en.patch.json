@@ -1,0 +1,9 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "EFFECT_TEST_NAME": "Effect test",
+    "EFFECT_TEST_WARNING": "Scripted effects are active.",
+    "EFFECT_TEST_GUEST": "Effect test guest"
+  }
+}

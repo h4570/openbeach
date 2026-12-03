@@ -1,0 +1,27 @@
+# An object script plays an effect on itself. Both attached effects end when the guest removes itself.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_play_effect
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+set-hour 9
+step 5
+effects-report
+expect-last count 0
+command mod-action mod=l0_play_effect action=spawn value=1
+step 5
+expect guests 1
+effects-report
+expect-last sprites 1
+command mod-action mod=l0_play_effect action=follow value=1
+step 5
+effects-report
+expect-last sprites 3
+# The effects have two-hour durations, so advancing one hour only culls the attached effects.
+set-hour 10
+step 20
+expect guests 0
+effects-report
+expect-last sprites 1
+quit

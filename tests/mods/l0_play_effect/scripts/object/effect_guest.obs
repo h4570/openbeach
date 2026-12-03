@@ -1,0 +1,22 @@
+#obl-script 1 object
+State STATE_NULL
+	OnEntry
+		Set StandAnimation "D_STAND_NORMAL";
+		ChangeState STATE_STARTUP;
+	End
+End
+
+State STATE_STARTUP
+	OnEntry
+		PlayAnimation StandAnimation;
+		Set Arg1 "l0_wind_marker";
+		Set Arg2 120;
+		Function PlayEffect;
+	End
+	OnUpdate
+		If (GameTime >= 10)
+			Set Arg1 Me;
+			Function RemoveObject;
+		End
+	End
+End

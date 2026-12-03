@@ -101,6 +101,11 @@ l0_mod_world_events.txt @l0
 l0_mod_world_events_ext.txt @l0
 l0_mod_world_effects.txt @l0
 l0_mod_jellyfish.txt @l0
+l0_mod_play_effect.txt @l0
+l0_mod_play_effect_bad_sprite.txt @l0
+l0_mod_play_effect_bad_duration.txt @l0
+l0_mod_play_effect_bad_object.txt @l0
+l0_mod_play_effect_late_disaster.txt @l0
 l0_mod_finance_lines.txt @l0
 l0_mod_arrival_steering.txt @l0
 l0_mod_guest_groups.txt @l0

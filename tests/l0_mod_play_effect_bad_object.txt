@@ -1,0 +1,15 @@
+# PlayEffectOn refuses a missing object.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_play_effect
+# @expect-exit 1
+# @expect-log FatalError: A mod world script failed at line [0-9]+: l0_play_effect scripts/world/effects.wsc: Function PlayEffectOn: Arg2 is not an object
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 5
+effects-report
+expect-last count 0
+command mod-action mod=l0_play_effect action=bad_object value=1
+step 5
+quit
