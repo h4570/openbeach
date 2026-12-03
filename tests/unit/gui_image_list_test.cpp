@@ -17,9 +17,12 @@ struct WidgetEnv {
     std::vector<int> visited;
     int Mode() { return mode; }
     void InvalidateDialogs() {}
+    void ResetTooltip(obl::ui::GuiWidget&) {}
     void DeleteEntry(obl::gui_image_list::Entry&) { ++deletes; }
     void Free(void*) { ++deletes; }
     void DeleteWidget(obl::ui::GuiWidget&) { ++deletes; }
+    void SetVisible(obl::ui::GuiWidget&, uint32_t) {}
+    void SetPosition(obl::ui::GuiWidget&, int, int) {}
     void Populate(obl::gui_image_list::List&) { ++rebuilds; }
     void Refresh(obl::gui_image_list::List&) {}
     void Invalidate(obl::ui::GuiWidget&) {}
@@ -27,7 +30,11 @@ struct WidgetEnv {
     const obl::tables::SceneryDef* PickedScenery() { return &scenery; }
     void UpdateImage(obl::ui::GuiWidget&, float) { ++updates; }
     void TrackTooltip(obl::ui::GuiWidget&, int, int, int) {}
-    void OnMouseLeft(obl::ui::GuiWidget& w, int, int, int) { visited.push_back(w.m_id); }
+    bool OnMouseLeft(obl::ui::GuiWidget& w, int, int, int)
+    {
+        visited.push_back(w.m_id);
+        return false;
+    }
     bool IsClicked(obl::ui::GuiWidget& w) { return w.m_id == clicked; }
     void ClickSound() { ++sounds; }
     void SetContext(int, int value) { picked = value; }
@@ -135,7 +142,8 @@ struct Env {
     ui::Sprite spriteData{};
     ui::SpriteAnim* anims[1]{&anim};
     ui::SpriteInstance sprite{};
-    ui::GuiWidget icons[8]{};
+    ui::GuiWidget icons[21]{};
+    ui::GuiScrollBarData bar{};
     int nextIcon = 0;
     int32_t bounds[4][4]{};
     std::vector<std::string> calls;
@@ -222,6 +230,54 @@ struct Env {
                 "," + std::to_string(y1));
         return w;
     }
+    int ScrollBarWidth() { return 14; }
+    ui::GuiScrollBarData* ConstructScroll(void*, int x0, int y0, int x1, int y1, uint32_t top, uint32_t rows, uint32_t visible, uint32_t)
+    {
+        bar.m_x0 = x0;
+        bar.m_y0 = y0;
+        bar.m_x1 = x1;
+        bar.m_y1 = y1;
+        bar.m_top = top;
+        bar.m_count = rows;
+        bar.m_visibleRows = visible;
+        static_cast<ui::GuiWidget&>(bar).m_id = 100;
+        calls.push_back("scroll");
+        return &bar;
+    }
+    void SetVisible(ui::GuiWidget&, uint32_t) {}
+    void DeleteEntry(Entry&) {}
+    void DeleteWidget(ui::GuiWidget&) { calls.push_back("delete"); }
+    void SetPosition(ui::GuiWidget& w, int x, int y) { gui_widgets::SetPosition(w, x, y); }
+    int Mode() { return 4; }
+    void InvalidateDialogs() { calls.push_back("invalidate-dialogs"); }
+    void ResetTooltip(ui::GuiWidget&) {}
+    void Populate(List&) {}
+    void Refresh(List&) {}
+    void Invalidate(ui::GuiWidget&) {}
+    void UpdateImage(ui::GuiWidget& w, float)
+    {
+        if (&w == &bar && advanceBar) ++bar.m_top;
+    }
+    void TrackTooltip(ui::GuiWidget&, int, int, int) {}
+    bool HitTest(ui::GuiWidget& w, int x, int y) { return gui_widgets::HitTest(w, x, y); }
+    bool OnMouseWheel(ui::GuiWidget&, int, int, int delta)
+    {
+        if (delta < 0 && bar.m_top + bar.m_visibleRows < bar.m_count) ++bar.m_top;
+        if (delta > 0 && bar.m_top > 0) --bar.m_top;
+        return true;
+    }
+    bool OnMouseLeft(ui::GuiWidget& w, int x, int y, int)
+    {
+        calls.push_back("mouse:" + std::to_string(w.m_id));
+        w.m_clicked = &w != &bar && HitTest(w, x, y);
+        return false;
+    }
+    bool IsClicked(ui::GuiWidget& w) { return w.m_clicked != 0; }
+    void ClickSound() {}
+    void Draw(ui::GuiWidget& w) { calls.push_back("draw:" + std::to_string(w.m_id)); }
+    void DrawLabel(gui_image_list::Label& label) { calls.push_back("label:" + std::to_string(label.m_y)); }
+    void DrawOverlay(ui::GuiWidget&) { calls.push_back("overlay"); }
+    bool advanceBar = false;
     void SetTooltip(ui::GuiWidget&, const char* text) { calls.push_back(std::string("tip:") + text); }
     void SetFrame(ui::GuiWidget&, int frame) { calls.push_back("frame:" + std::to_string(frame)); }
     void SetSprite(ui::GuiWidget&, const char* name) { calls.push_back(std::string("setsprite:") + name); }
@@ -380,6 +436,7 @@ OBL_TEST_CASE("gui_image_list: icons wrap at the right edge and keep the first r
     list.m_entriesBegin = vec;
     list.m_entriesEnd = list.m_entriesCap = vec + 3;
     gui_image_list::CreateImageWidgets(list, env);
+    OBL_CHECK(list.m_scroll == nullptr);
     // icon width 10 + gap 2: 0..10, 12..22, then 24..34 passes the right edge 28 and starts the next row at x 0.
     const auto images = Starting(env.calls, "image:");
     OBL_CHECK_EQ(images.size(), size_t{3});
@@ -494,4 +551,133 @@ OBL_TEST_CASE("gui_image_list: building own icon_sprite and icon_locked_sprite o
     OBL_CHECK_EQ(list.m_entriesBegin[1]->m_frame, 0);
     OBL_CHECK_EQ(std::string(list.m_entriesBegin[2]->m_sprite), "mod_only_icon");
     OBL_CHECK_EQ(list.m_entriesBegin[2]->m_frame, 3);
+}
+
+namespace {
+struct OverhangingRowFixture {
+    Env env;
+    List list{};
+    Entry entries[21]{};
+    Entry* entryVec[21]{};
+
+    explicit OverhangingRowFixture(int count)
+    {
+        env.anim.m_width = 55;
+        env.anim.m_height = 37;
+        list.m_x1 = 300;
+        list.m_y1 = 156;
+        list.m_spacingX = 6;
+        list.m_spacingY = 6;
+        for (int i = 0; i < count; ++i) {
+            entryVec[i] = &entries[i];
+            entries[i].m_sprite = "icon";
+        }
+        list.m_entriesBegin = entryVec;
+        list.m_entriesEnd = list.m_entriesCap = entryVec + count;
+        gui_image_list::CreateImageWidgets(list, env);
+    }
+};
+} // namespace
+
+OBL_TEST_CASE("gui_image_list: a fourth row starting inside the list keeps the unscrolled positions")
+{
+    OverhangingRowFixture fixture(16);
+    const auto& list = fixture.list;
+    OBL_CHECK(list.m_scroll == nullptr);
+    OBL_REQUIRE(list.m_imagesEnd - list.m_imagesBegin == 16);
+    for (int i = 0; i < 16; ++i) {
+        OBL_CHECK_EQ(list.m_imagesBegin[i]->m_x0, (i % 5) * 61);
+        OBL_CHECK_EQ(list.m_imagesBegin[i]->m_y0, (i / 5) * 43);
+    }
+}
+
+OBL_TEST_CASE("gui_image_list: a fifth row starting outside the list creates a scrollbar")
+{
+    OverhangingRowFixture fixture(21);
+    const auto& list = fixture.list;
+    OBL_REQUIRE(list.m_scroll == &fixture.env.bar);
+    OBL_CHECK_EQ(list.m_columns, 4u);
+    OBL_CHECK_EQ(list.m_scroll->m_visibleRows, 4u);
+    OBL_CHECK_EQ(list.m_scroll->m_y0, 0);
+    OBL_CHECK_EQ(list.m_scroll->m_y1, 156);
+    OBL_CHECK_EQ(gui_image_list::VisibleEnd(list), 16u);
+    OBL_CHECK_EQ(list.m_imagesBegin[15]->m_y0, 129);
+}
+
+OBL_TEST_CASE("gui_image_list: overflow places and interacts with only visible rows")
+{
+    Env env;
+    env.anim.m_width = 10;
+    env.anim.m_height = 5;
+    List list{};
+    list.m_x0 = 5;
+    list.m_y0 = 100;
+    list.m_x1 = 37;
+    list.m_y1 = 113;
+    list.m_spacingX = 2;
+    list.m_spacingY = 3;
+    ui::GuiWidget highlight{};
+    highlight.m_id = 99;
+    list.m_highlight = &highlight;
+    Entry entries[7]{};
+    Entry* entryVec[7];
+    for (int i = 0; i < 7; ++i) {
+        entryVec[i] = &entries[i];
+        entries[i].m_id = 20 + i;
+        entries[i].m_hasCount = i % 2 == 0;
+        entries[i].m_sprite = "icon";
+        env.icons[i].m_id = i;
+    }
+    list.m_entriesBegin = entryVec;
+    list.m_entriesEnd = list.m_entriesCap = entryVec + 7;
+    gui_image_list::CreateImageWidgets(list, env);
+    OBL_REQUIRE(list.m_scroll == &env.bar);
+    OBL_CHECK_EQ(env.bar.m_x0, 23);
+    OBL_CHECK_EQ(env.bar.m_count, 7u);
+    OBL_CHECK_EQ(env.bar.m_visibleRows, 2u);
+    OBL_CHECK_EQ(list.m_imagesBegin[1]->m_y0, 108);
+
+    env.advanceBar = true;
+    gui_image_list::Update(list, 0, env);
+    OBL_CHECK_EQ(list.m_scrollTop, 1u);
+    OBL_CHECK_EQ(list.m_imagesBegin[2]->m_y0, 108);
+    OBL_CHECK(!gui_image_list::OnMouseWheel(list, 0, 105, -1, env));
+    OBL_CHECK(gui_image_list::OnMouseWheel(list, 6, 105, -1, env));
+    OBL_CHECK_EQ(list.m_scrollTop, 2u);
+    OBL_CHECK_EQ(list.m_labelsBegin[1]->m_x, 8);
+    OBL_CHECK_EQ(list.m_labelsBegin[1]->m_y, 100);
+
+    list.m_dirty = 1;
+    env.calls.clear();
+    gui_image_list::Draw(list, env);
+    const auto drawn = Starting(env.calls, "draw:");
+    OBL_REQUIRE(drawn.size() == 3);
+    OBL_CHECK_EQ(drawn[0], "draw:2");
+    OBL_CHECK_EQ(drawn[1], "draw:3");
+    OBL_CHECK_EQ(drawn[2], "draw:100");
+    OBL_CHECK((Starting(env.calls, "label:") == std::vector<std::string>{"label:100"}));
+
+    env.calls.clear();
+    OBL_CHECK(gui_image_list::OnMouseLeft(list, 6, 110, 1, env));
+    const auto visited = Starting(env.calls, "mouse:");
+    OBL_REQUIRE(visited.size() == 3);
+    OBL_CHECK_EQ(visited[0], "mouse:100");
+    OBL_CHECK_EQ(visited[1], "mouse:2");
+    OBL_CHECK_EQ(visited[2], "mouse:3");
+    OBL_CHECK_EQ(list.m_selected, 3);
+    OBL_CHECK((Starting(env.calls, "context:") == std::vector<std::string>{"context:0,23"}));
+    list.m_dirty = 1;
+    gui_image_list::Draw(list, env);
+    OBL_CHECK_EQ(highlight.m_x0, 3);
+    OBL_CHECK_EQ(highlight.m_y0, 106);
+
+    list.m_entriesEnd = entryVec + 2;
+    list.m_labelsEnd = list.m_labelsBegin;
+    env.calls.clear();
+    gui_image_list::RefreshImagesAndCounts(list, env);
+    OBL_CHECK(list.m_scroll == nullptr);
+    OBL_CHECK_EQ(list.m_imagesEnd - list.m_imagesBegin, 2);
+    OBL_CHECK_EQ(list.m_selected, -1);
+    OBL_CHECK_EQ(Starting(env.calls, "delete").size(), 8u);
+    OBL_CHECK_EQ(list.m_imagesBegin[1]->m_x0, 17);
 }

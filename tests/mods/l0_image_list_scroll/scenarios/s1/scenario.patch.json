@@ -1,0 +1,15 @@
+{
+  "format": "obl.json_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "append",
+      "path": "/available_buildings",
+      "items": [
+        "scroll_kiosk_one",
+        "scroll_kiosk_two",
+        "scroll_kiosk_three"
+      ]
+    }
+  ]
+}

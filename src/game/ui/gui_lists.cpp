@@ -753,6 +753,12 @@ bool GuiImageList::MouseLeft(int x, int y, int state)
     return gui_image_list::OnMouseLeft(*this, x, y, state, env) != 0;
 }
 
+bool GuiImageList::MouseWheel(int x, int y, int delta)
+{
+    gui::ImageWidgetEnv env;
+    return gui_image_list::OnMouseWheel(*this, x, y, delta, env);
+}
+
 void GuiImageList::Translate(int dx, int dy)
 {
     gui::g_imageCalls.Count();
