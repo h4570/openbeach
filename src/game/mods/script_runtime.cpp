@@ -1085,26 +1085,34 @@ bool OptionalFlag(lua_State* L, int table, const char* field)
     return value;
 }
 
-int OptionalCount(lua_State* L, int table, const char* field, int fallback, int most)
+int OptionalCount(lua_State* L, int table, const char* field, int fallback, int most, const char* api)
 {
     lua_getfield(L, table, field);
     int value = fallback;
     if (!lua_isnil(L, -1)) {
-        if (!lua_isinteger(L, -1)) luaL_error(L, "obl.game.guests: '%s' must be an integer", field);
+        if (!lua_isinteger(L, -1)) luaL_error(L, "%s: '%s' must be an integer", api, field);
         value = static_cast<int>(std::clamp<lua_Integer>(lua_tointeger(L, -1), 0, most));
     }
     lua_pop(L, 1);
     return value;
 }
 
+QueryPage ReadQueryPage(lua_State* L, const char* api)
+{
+    QueryPage page;
+    if (!lua_isnoneornil(L, 1)) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        page.offset = OptionalCount(L, 1, "offset", page.offset, INT32_MAX, api);
+        page.limit = OptionalCount(L, 1, "limit", page.limit, kMaxQueryPage, api);
+    }
+    return page;
+}
+
 // obl.game.guests{offset, limit, ill, drunk, leaving}: a page, never the whole list, so a frame's cost stays bounded.
 int ApiGameGuests(lua_State* L)
 {
-    GuestQuery query;
+    GuestQuery query{ReadQueryPage(L, "obl.game.guests")};
     if (!lua_isnoneornil(L, 1)) {
-        luaL_checktype(L, 1, LUA_TTABLE);
-        query.offset = OptionalCount(L, 1, "offset", 0, INT32_MAX);
-        query.limit = OptionalCount(L, 1, "limit", query.limit, kMaxGuestPage);
         query.ill = OptionalFlag(L, 1, "ill");
         query.drunk = OptionalFlag(L, 1, "drunk");
         query.leaving = OptionalFlag(L, 1, "leaving");
@@ -1116,6 +1124,24 @@ int ApiGameGuests(lua_State* L)
 int ApiGameStaff(lua_State* L)
 {
     PushData(L, Of(L).host->QueryStaff());
+    return 1;
+}
+
+int ApiGameSharks(lua_State* L)
+{
+    PushData(L, Of(L).host->QuerySharks());
+    return 1;
+}
+
+int ApiGameLitter(lua_State* L)
+{
+    PushData(L, Of(L).host->QueryLitter(ReadQueryPage(L, "obl.game.litter")));
+    return 1;
+}
+
+int ApiGameScenery(lua_State* L)
+{
+    PushData(L, Of(L).host->QueryScenery(ReadQueryPage(L, "obl.game.scenery")));
     return 1;
 }
 
@@ -1165,7 +1191,8 @@ void RegisterApi(lua_State* L)
     SetTable(L, "game",
             {{"in_world", ApiInWorld}, {"state", ApiGameState}, {"buildings", ApiGameBuildings}, {"selected", ApiGameSelected},
                     {"hovered", ApiGameHovered}, {"finances", ApiGameFinances}, {"resort", ApiGameResort}, {"building", ApiGameBuilding},
-                    {"guests", ApiGameGuests}, {"guest", ApiGameGuest}, {"staff", ApiGameStaff}, {"mod_var", ApiGameModVar},
+                    {"guests", ApiGameGuests}, {"guest", ApiGameGuest}, {"staff", ApiGameStaff}, {"sharks", ApiGameSharks},
+                    {"litter", ApiGameLitter}, {"scenery", ApiGameScenery}, {"mod_var", ApiGameModVar},
                     {"object_param", ApiGameObjectParam}});
     SetTable(L, "store", {{"get", ApiStoreGet}, {"set", ApiStoreSet}});
     SetTable(L, "settings", {{"get", ApiSettingsGet}});

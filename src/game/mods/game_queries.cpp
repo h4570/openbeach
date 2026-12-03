@@ -1,20 +1,23 @@
-#include "game/events/event_manager.h"
 #include "game/mods/game_queries.h"
 
 #include "game/construction/construction_queries.h"
 #include "game/construction/construction_state.h"
 #include "game/events/event_state.h"
 #include "game/game/game_accessors.h"
+#include "game/map/grid_areas.h"
 #include "game/map/grid_math.h"
 #include "game/map/grid_state.h"
+#include "game/objects/building_queries.h"
 #include "game/objects/building_queue_state.h"
 #include "game/objects/guest_desire_names.h"
 #include "game/objects/object_building.h"
 #include "game/objects/object_guest.h"
 #include "game/objects/object_manager_state.h"
+#include "game/objects/object_scenery.h"
+#include "game/objects/object_shark.h"
 #include "game/objects/object_staff.h"
-#include "game/objects/object_registry_api.h"
-#include "game/world/object_params.h"
+#include "game/objects/scenery_names.h"
+#include "game/world/world_params_queries.h"
 #include "game/world/world_queries.h"
 #include "game/world/world_script_host.h"
 #include "game/world/world_state.h"
@@ -22,7 +25,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
-#include <optional>
+#include <unordered_set>
 
 namespace obl::mods {
 
@@ -85,11 +88,17 @@ const char* Profession(object::ObjectType type)
     }
 }
 
+bool IsFemale(const object::Guest& guest)
+{
+    return guest.m_definition && guest.m_definition->m_Gender != 0;
+}
+
 D GuestInfo(const object::Guest& guest)
 {
     D map = D::Map();
     map.Set("id", D::Number(guest.m_id));
     map.Set("type", D::Text(guest.m_definition ? guest.m_definition->m_key : std::string()));
+    map.Set("gender", D::Text(IsFemale(guest) ? "f" : "m"));
     SetTile(map, guest);
     map.Set("happiness", D::Number(guest.m_happiness));
     // The strongest desire: the largest of the 26 desire values; none while they are all zero.
@@ -118,6 +127,50 @@ const object::Building* FindBuilding(const object::Manager& manager, uint32_t id
     for (const object::Base* building : manager.m_buildings)
         if (building && building->m_id == id) return static_cast<const object::Building*>(building);
     return nullptr;
+}
+
+void SetBeerInfo(D& map, const object::Building& building, const tables::WorldParams& params)
+{
+    if (building.m_BeerType < 0 || static_cast<size_t>(building.m_BeerType) >= params.m_beers.size()) return;
+    const auto& def = *building.m_definition;
+    const int slot = FindBeerSlot(std::clamp(def.m_NumCommodities, 0, tables::kBuildingCommoditySlots), [&](uint32_t i) {
+        const int id = def.m_Commodity[i];
+        return id >= 0 && static_cast<size_t>(id) < params.m_commodities.size() ? params.m_commodities[id].m_name.c_str() : "";
+    });
+    if (slot == kNoBeerSlot) return;
+    map.Set("beer_key", D::Text(params.m_beers[building.m_BeerType].m_key));
+    map.Set("beer_strength", D::Number(building.m_BeerStrength));
+    map.Set("beer_price", D::Number(building.m_Commod_Price[slot]));
+}
+
+D QuerySceneryPage(const QueryPage& page, bool litter)
+{
+    const object::Manager* manager = game::GetObjectManager();
+    if (!manager) return {};
+    D list = D::List();
+    int skip = page.offset;
+    const int limit = std::clamp(page.limit, 0, kMaxQueryPage);
+    for (const object::Base* base : manager->m_others) {
+        if (static_cast<int>(list.items.size()) >= limit) break;
+        if (!base || base->m_type != object::ObjectType::Scenery || scenery_names::IsLitter(base->m_Name) != litter) continue;
+        if (skip > 0) {
+            --skip;
+            continue;
+        }
+        const auto& scenery = static_cast<const object::Scenery&>(*base);
+        D map = D::Map();
+        map.Set("id", D::Number(scenery.m_id));
+        SetTile(map, scenery);
+        if (!litter) {
+            map.Set("key", D::Text(scenery.m_definition ? scenery.m_definition->m_key : scenery.m_ObjectName));
+            map.Set("vandalised", D::Bool(scenery.m_vandalised != 0));
+            map.Set("full",
+                    D::Bool(scenery_names::IsBin(scenery.m_Name) && scenery.m_definition && scenery.m_definition->m_Capacity > 0 &&
+                            scenery.m_NumItems >= scenery.m_definition->m_Capacity));
+        }
+        list.Add(std::move(map));
+    }
+    return list;
 }
 
 } // namespace
@@ -163,11 +216,13 @@ ScriptData QueryResort()
     if (!world || !manager) return {};
     double sums[7] = {};
     int guests = 0;
+    int female = 0;
     for (const object::Base* base : manager->m_guests) {
         if (!base) continue;
         const auto& guest = static_cast<const object::Guest&>(*base);
         for (int i = 0; i < 7; ++i) sums[i] += guest.m_opinion[i];
         ++guests;
+        female += IsFemale(guest);
     }
     D opinions = D::Map();
     for (int i = 0; i < 7; ++i) opinions.Set(kOpinions[i], D::Number(guests > 0 ? sums[i] / guests : 0.0));
@@ -175,6 +230,9 @@ ScriptData QueryResort()
     // World::ResortRating counts its calls for the tests, so the pure function behind it is used.
     map.Set("rating", D::Number(world_queries::GetResortRating(*world)));
     map.Set("guests", D::Number(guests));
+    D genderCounts = D::Map();
+    genderCounts.Set("male", D::Number(guests - female)).Set("female", D::Number(female));
+    map.Set("gender_counts", std::move(genderCounts));
     map.Set("opinions", std::move(opinions));
     map.Set("litter", D::Number(world->m_numLitter));
     D unhappy = D::Map();
@@ -182,16 +240,24 @@ ScriptData QueryResort()
     unhappy.Set("total", D::Number(world->m_totalGuestUnhappyDepart[0] + world->m_totalGuestUnhappyDepart[1]));
     map.Set("unhappy_leavers", std::move(unhappy));
     D disasters = D::List();
+    D shortageBeers = D::List();
+    std::unordered_set<int> beerIds;
+    const tables::WorldParams* params = world->m_worldParams.get();
     if (const disaster::Manager* events = world->m_eventManager)
         for (const int index : events->active)
             if (index >= 0 && index < static_cast<int>(events->schedule.size())) {
-                const int type = events->schedule[static_cast<size_t>(index)].type;
-                const char* mod = disaster::event_facade::KindKey(type);
+                const disaster::Event& event = events->schedule[static_cast<size_t>(index)];
+                const int type = event.type;
+                if (type == 2 && params && event.beerType >= 0 && static_cast<size_t>(event.beerType) < params->m_beers.size() &&
+                        beerIds.insert(event.beerType).second)
+                    shortageBeers.Add(D::Text(params->m_beers[event.beerType].m_key));
+                const auto* mod = params ? world_params_queries::FindModDisaster(*params, type) : nullptr;
                 disasters.Add(D::Text(type >= 0 && type < static_cast<int>(std::size(kDisasters)) ? kDisasters[type]
-                                : *mod                                                            ? mod
+                                : mod && !mod->m_key.empty()                                      ? mod->m_key.c_str()
                                                                                                   : "other"));
             }
     map.Set("disasters", std::move(disasters));
+    map.Set("shortage_beers", std::move(shortageBeers));
     D objectives = D::List();
     for (const uint32_t status : world->m_objectiveStatus) objectives.Add(D::Bool(status == 1));
     map.Set("objectives", std::move(objectives));
@@ -218,6 +284,15 @@ ScriptData QueryBuilding(uint32_t id)
             world->m_constructionManager ? construction::BuildProgress(*world->m_constructionManager, static_cast<int>(id)) : 1.0;
     map.Set("construction", D::Number(progress));
     map.Set("repair_state", D::Number(building->m_RepairState));
+    map.Set("repair_interval", D::Number(building->m_RepairInterval));
+    if (building->m_definition && building->m_definition->m_Traits.ownsSwimmingArea) {
+        const map::Grid* grid = game::GetGrid();
+        bool valid = false;
+        const bool open = grid && grid_areas::IsAreaOpen(*grid, grid_areas::kKindBoth, building->m_InfluenceArea, valid);
+        map.Set("beach_open", D::Bool(open));
+        map.Set("swimming_area", D::Number(valid ? building->m_InfluenceArea : -1));
+    }
+    if (building->m_definition && world->m_worldParams) SetBeerInfo(map, *building, *world->m_worldParams);
     map.Set("broken", D::Bool(building->m_RepairState == 3));
     const auto* queue = static_cast<const object::BuildingQueue*>(building->m_queue);
     map.Set("queue", D::Number(queue ? static_cast<double>(queue->m_qlQueue.size()) : 0.0));
@@ -245,7 +320,7 @@ ScriptData QueryGuests(const GuestQuery& query)
     if (!manager) return {};
     D list = D::List();
     int skip = query.offset;
-    const int limit = std::clamp(query.limit, 0, kMaxGuestPage);
+    const int limit = std::clamp(query.limit, 0, kMaxQueryPage);
     for (const object::Base* base : manager->m_guests) {
         if (static_cast<int>(list.items.size()) >= limit) break;
         if (!base) continue;
@@ -294,6 +369,37 @@ ScriptData QueryStaff()
     return list;
 }
 
+ScriptData QuerySharks()
+{
+    const object::Manager* manager = game::GetObjectManager();
+    if (!manager) return {};
+    D list = D::List();
+    for (const object::Base* base : manager->m_others) {
+        if (!base || base->m_type != object::ObjectType::Shark) continue;
+        const auto& shark = static_cast<const object::Shark&>(*base);
+        D map = D::Map();
+        map.Set("id", D::Number(shark.m_id));
+        SetTile(map, shark);
+        const auto& bounds = shark.m_SwimCircleRect;
+        D area = D::Map();
+        area.Set("left", D::Number(bounds[0])).Set("top", D::Number(bounds[1]));
+        area.Set("right", D::Number(bounds[2])).Set("bottom", D::Number(bounds[3]));
+        map.Set("area", std::move(area));
+        list.Add(std::move(map));
+    }
+    return list;
+}
+
+ScriptData QueryLitter(const QueryPage& page)
+{
+    return QuerySceneryPage(page, true);
+}
+
+ScriptData QueryScenery(const QueryPage& page)
+{
+    return QuerySceneryPage(page, false);
+}
+
 ScriptData QueryModVar(const std::string& mod, const std::string& name)
 {
     const world::World* world = game::GetWorld();
@@ -304,16 +410,6 @@ ScriptData QueryModVar(const std::string& mod, const std::string& name)
     const auto varIt = modIt->second.find(name);
     if (varIt == modIt->second.end()) return {};
     return D::Number(varIt->second);
-}
-
-ScriptData QueryObjectParam(uint32_t object, const std::string& mod, const std::string& key)
-{
-    const object::Manager* manager = game::GetObjectManager();
-    if (!manager) return {};
-    const object::Base* found = object::object_manager::ObjectById(const_cast<object::Manager*>(manager), object);
-    if (!found) return {};
-    const std::optional<int32_t> value = object_params::Get(*found, mod, key);
-    return value ? D::Number(*value) : D();
 }
 
 } // namespace obl::mods

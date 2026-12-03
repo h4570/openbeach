@@ -1,0 +1,12 @@
+# Read world state on every frame of the scenery replay recorded without mods.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_presentation_queries
+# @gameini Sound.PlayListCount=0
+# @timeout 180
+# @expect-log mod l0_presentation_queries: checked presentation queries through frame 60
+seed 1
+fixed-dt 0.02
+replay replays/l0_breeze_scenery.replay
+expect-last applied 4
+expect-last mismatches 0
+quit

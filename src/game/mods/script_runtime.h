@@ -218,15 +218,18 @@ inline ScriptData& ScriptData::Add(ScriptData value)
     return *this;
 }
 
-// The filter of obl.game.guests: a page of the guests in the object list's order, optionally only those with a flag set.
-struct GuestQuery {
-    int offset = 0; // guests to skip (after the filter)
-    int limit = 100; // at most kMaxGuestPage
+// Pagination for world queries that return objects in object-list order.
+struct QueryPage {
+    int offset = 0; // matches to skip
+    int limit = 100;
+};
+inline constexpr int kMaxQueryPage = 500;
+
+struct GuestQuery : QueryPage {
     bool ill = false;
     bool drunk = false;
     bool leaving = false;
 };
-inline constexpr int kMaxGuestPage = 500;
 
 // One named action as the key table settles it (formats/key_actions.h), for obl.actions.list.
 struct ActionInfo {
@@ -290,6 +293,9 @@ public:
     virtual ScriptData QueryGuests(const GuestQuery&) { return {}; }
     virtual ScriptData QueryGuest(uint32_t /*id*/) { return {}; }
     virtual ScriptData QueryStaff() { return {}; }
+    virtual ScriptData QuerySharks() { return {}; }
+    virtual ScriptData QueryLitter(const QueryPage&) { return {}; }
+    virtual ScriptData QueryScenery(const QueryPage&) { return {}; }
     // The shared variable `ModVar.<mod>.<name>` of a world mod; nil when no world mod has set it.
     virtual ScriptData QueryModVar(const std::string& /*mod*/, const std::string& /*name*/) { return {}; }
     // The value of the mod parameter `key` (`object_params`) of one object; nil when the object or the declaration does not exist.

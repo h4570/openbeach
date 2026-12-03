@@ -82,6 +82,7 @@ l0_mod_screen_picture_rgb.txt @hidden @l0
 l0_mod_screen_picture_rgba.txt @hidden @l0
 l0_mod_script_state.txt @l0
 l0_mod_script_world_state.txt @l0
+l0_mod_presentation_queries.txt @l0
 l0_mod_script_mod_var.txt @l0
 l0_mods_mixed.txt @l0
 l0_mods_world_scripts.txt @l0
