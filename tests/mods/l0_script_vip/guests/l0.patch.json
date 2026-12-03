@@ -14,7 +14,8 @@
           "extend_script": "vip_extend",
           "script_takeovers": {
             "arrival": "STATE_VIP_ARRIVE",
-            "before_leaving": "STATE_VIP_FAREWELL"
+            "before_leaving": "STATE_VIP_FAREWELL",
+            "after_visit": "STATE_VIP_REVIEW"
           },
           "money": 200,
           "nights": [

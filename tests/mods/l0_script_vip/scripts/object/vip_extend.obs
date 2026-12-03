@@ -31,3 +31,22 @@ State STATE_VIP_FAREWELL
 		End
 	End
 End
+
+State STATE_VIP_REVIEW
+	OnEntry
+		PlayAnimation StandAnimation;
+		Set Arg1 -1;
+		Set Arg2 "l0_script_vip";
+		Set Arg3 "grade";
+		Function GetObjectParam;
+		Set Arg4 Result;
+		Add Arg4 1;
+		Function SetObjectParam;
+		Message MT_VIP_DONE Me 0 0 Time 10;
+	End
+	Message MT_VIP_DONE
+		OnReceipt
+			Function EndGuestTakeover;
+		End
+	End
+End

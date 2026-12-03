@@ -122,6 +122,7 @@ struct GuestDef {
     std::string m_TakeoverIdle; // optional state name in m_ExtendScript entered when idle (before SearchDesire)
     std::string m_TakeoverMissedDesire; // optional state name in m_ExtendScript entered after MissedDesire
     std::string m_TakeoverBeforeLeaving; // optional state name in m_ExtendScript entered before leaving the world
+    std::string m_TakeoverAfterVisit; // optional state entered after exiting a building
     int m_Gender{}; // 0 = M, 1 = F
     float m_Money{};
     float m_SwimEnergy{};

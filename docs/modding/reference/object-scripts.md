@@ -125,7 +125,7 @@ End
 | SendToNearby | Arg1: radius, Arg2: message, Arg3: data | objects reached | Sends the message from the caller to the guests and staff around it, the caller excluded. |
 | GetGuestDesire | Arg1: guest id, Arg2: desire or need key (text) | float value (0 for unnamed needs) | Experimental: reads one pack desire or mod [guest need](guest-needs.md) of the given guest. |
 | EndBuildingUse | none | none | Experimental: ends the active `guest_use_script` on a guest and finishes the visit as usual (payment, opinions, desire satisfaction, exiting the building). |
-| EndGuestTakeover | none | none | Experimental: returns a guest from an active `extend_script` takeover (`arrival`, `idle`, `missed_desire`, `before_leaving`) back to the default `GuestLogic`. |
+| EndGuestTakeover | none | none | Experimental: returns a guest from an active `extend_script` takeover (`arrival`, `idle`, `missed_desire`, `after_visit`, `before_leaving`) back to the default `GuestLogic`. |
 | GetObjectParam | Arg1: object id (-1 for the caller), Arg2: mod id (text), Arg3: parameter key (text) | the integer value | Experimental: reads a mod [object parameter](#object-parameters) of the caller or of any other object. |
 | SetObjectParam | Arg1: object id (-1 for the caller), Arg2: mod id (text), Arg3: parameter key (text), Arg4: whole number | none | Experimental: sets a mod [object parameter](#object-parameters) of the caller; a staff member may also set one of its home building. |
 | FollowObject | Arg1: target moving object id, Arg2: follow distance in world units (1 to 1024) | none | Experimental: follows the target object at the given distance; ends with `MT_MOVEIMHERE` when the target stops (and posts `MT_REACHED_FOLLOW_DISTANCE` on entering range). |
@@ -219,6 +219,7 @@ To add new behaviors to a guest type without replacing `GuestLogic`, set `"exten
     "arrival": "STATE_VIP_ARRIVE",
     "idle": "STATE_VIP_IDLE",
     "missed_desire": "STATE_VIP_GRUMBLE",
+    "after_visit": "STATE_VIP_REVIEW",
     "before_leaving": "STATE_VIP_FAREWELL"
   }
 }
@@ -230,6 +231,7 @@ To add new behaviors to a guest type without replacing `GuestLogic`, set `"exten
   - `arrival`: entered once when the guest first enters `STATE_GUEST_ENTERING_WORLD`. Calling `Function EndGuestTakeover;` resumes `STATE_GUEST_ENTERING_WORLD`'s default entry. If the takeover leaves the vehicle's `MT_LEAVE_VEHICLE` unhandled, the engine delivers it after that entry.
   - `idle`: entered when the guest is idle in `STATE_GUEST_SEARCH_DESIRE` and about to choose a desire (`MT_DO_NEXT_ACTION`). Calling `Function EndGuestTakeover;` returns to `STATE_GUEST_SEARCH_DESIRE` and runs `SearchDesire`.
   - `missed_desire`: entered when the guest returns to `STATE_GUEST_SEARCH_DESIRE` after a desire was missed (`MissedDesire`). Calling `Function EndGuestTakeover;` resumes `STATE_GUEST_SEARCH_DESIRE`.
+  - `after_visit`: entered when the guest completes its building exit state (including visits with a custom `guest_use_script`). Returning resumes the state the guest was about to enter. This can run once per visit.
   - `before_leaving`: entered once before `STATE_GUEST_LEAVING_WORLD` removes the guest. Calling `Function EndGuestTakeover;` resumes `STATE_GUEST_LEAVING_WORLD` so the guest departs and is counted normally.
 - **Time limit:** Each takeover has the same **60-second** safety time limit as `guest_use_script`, automatically calling `EndGuestTakeover` if the script never returns.
 - If the active state leaves `MT_UPDATEOPINIONS` unhandled, the engine updates opinions and schedules the next tick.

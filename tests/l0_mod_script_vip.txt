@@ -1,5 +1,5 @@
 # The VIP of l0_script_vip: a world script creates a guest with extended logic, reads and changes its condition and opinions, grades its stay
-# on GuestLeft and makes guests ill; the guest's own script runs on arrival and before leaving.
+# on GuestLeft and makes guests ill; the guest's own script runs on arrival and after a visit.
 # @env OBL_PACK=l0
 # @env OBL_MODS=l0_script_vip
 seed 1
@@ -28,12 +28,21 @@ expect-last crowding 1
 save-obl testlogs/l0_mod_script_vip.obl.save
 load-obl-save testlogs/l0_mod_script_vip.obl.save
 await world-loaded
-step 2500
+# A save in the middle of the after-visit takeover goes on after the reload.
+step 900
+object-report $vip
+expect-last state 105
+save-obl testlogs/l0_mod_script_vip_review.obl.save
+load-obl-save testlogs/l0_mod_script_vip_review.obl.save
+await world-loaded
+object-report $vip
+expect-last state 105
+step 1600
 expect guests 0
 mod-world-script-report l0_script_vip/vip.wsc
 expect-last happy 1
 expect-last opinion_read 1
-expect-last grade 7
+expect-last grade 8
 spawn-guests 1
 step 5
 command mod-action mod=l0_script_vip action=illness value=1
