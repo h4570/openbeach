@@ -1,0 +1,49 @@
+#obl-script 1 object
+State STATE_NULL
+	OnEntry
+		PlayAnimation "D_STAND_NORMAL";
+		ChangeState STATE_STARTUP;
+	End
+End
+
+State STATE_STARTUP
+	OnUpdate
+		ChangeState STATE_ENTERTAIN_QUEUE;
+	End
+End
+
+State STATE_ENTERTAIN_QUEUE
+	OnEntry
+		Message MT_FIND_QUEUE Me 0 0 Time 1;
+	End
+	Message MT_FIND_QUEUE
+		OnReceipt
+			Set Arg1 "slide_ride";
+			Function FindBusiestBuilding;
+			If (Result != NO_OBJECT)
+				Set Arg1 Result;
+				Function WalkToObject;
+				Set Arg4 Result;
+				Set Arg1 -1;
+				Set Arg2 "l0_script_host";
+				Set Arg3 "target";
+				Function SetObjectParam;
+			Else
+				Message MT_FIND_QUEUE Me 0 0 Time 1;
+			End
+		End
+	End
+	Message MT_MOVEIMHERE
+		OnReceipt
+			Set Arg1 16;
+			Set Arg2 "crowding";
+			Set Arg3 1;
+			Function ChangeGuestsOpinion;
+			Set Arg4 Result;
+			Set Arg1 -1;
+			Set Arg2 "l0_script_host";
+			Set Arg3 "cheered";
+			Function SetObjectParam;
+		End
+	End
+End

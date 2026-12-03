@@ -1,0 +1,37 @@
+# A custom staff member of l0_script_host finds the busiest slide, walks there and cheers up the guests around it, also after a save.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_script_vip,l0_script_host
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+place-find building SLIDE_RIDE
+command place-building key=SLIDE_RIDE x=$x y=$y dir=0
+step 10
+place-find building HOST_HUT
+command place-building key=HOST_HUT x=$x y=$y dir=0
+step 10
+set-hour 8
+object-find building SLIDE_RIDE
+expect-last count 1
+log slide slide=$id
+object-find staff CustomStaff
+expect-last count 1
+log host host=$id
+object-param-report $host l0_script_host target
+expect-last value -1
+spawn-guests 7 vip_visitor
+step 1900
+object-param-report $host l0_script_host target
+expect-last value $slide
+object-param-report $host l0_script_host cheered
+expect-last-range value 1 7
+save-obl testlogs/l0_mod_script_queue_host.obl.save
+load-obl-save testlogs/l0_mod_script_queue_host.obl.save
+await world-loaded
+object-param-report $host l0_script_host target
+expect-last value $slide
+object-param-report $host l0_script_host cheered
+expect-last-range value 1 7
+quit
