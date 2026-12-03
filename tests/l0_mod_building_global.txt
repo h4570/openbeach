@@ -1,0 +1,23 @@
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_global_building,l0_build_tree_set_vars
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+place-find building GLOBAL_BOOTH
+command place-building key=GLOBAL_BOOTH x=$x y=$y dir=0
+step 2
+command-report
+expect-last applied 1
+object-find building GLOBAL_BOOTH
+expect-last count 1
+# Another mod ships this sandbox and never lists GLOBAL_BOOTH.
+boot-gameplay scenario l0_build_tree_set_vars_free
+await frames 2
+await gameplay
+place-find building GLOBAL_BOOTH
+command place-building key=GLOBAL_BOOTH x=$x y=$y dir=0
+step 2
+object-find building GLOBAL_BOOTH
+expect-last count 1
+quit

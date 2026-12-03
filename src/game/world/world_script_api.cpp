@@ -96,6 +96,9 @@ const NamedRow kModFunctions[] = {
         {kDamageRandomBuildings, "DamageRandomBuildings"},
         {kSetBuildingPrice, "SetBuildingPrice"},
         {kSetBeerPrice, "SetBeerPrice"},
+        {kAllowBuilding, "AllowBuilding"},
+        {kUnlockAllBuildings, "UnlockAllBuildings"},
+        {kDisableBuildTree, "DisableBuildTree"},
 };
 
 const NamedRow kModValues[] = {

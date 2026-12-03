@@ -1,0 +1,20 @@
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_runtime_unlocks
+# @gameini Sound.PlayListCount=0
+seed 1
+fixed-dt 0.02
+world-option l0_runtime_unlocks all on
+world-option l0_runtime_unlocks free on
+boot-gameplay scenario 1
+record replays/l0_runtime_unlocks.replay every 10
+await gameplay
+object-find building REP
+command demolish object=$id
+step 5
+command mod-action mod=l0_runtime_unlocks action=unlock value=1
+step 5
+place-find building CLEANERSHACK
+command place-building key=CLEANERSHACK x=$x y=$y dir=0
+step 20
+record end
+quit

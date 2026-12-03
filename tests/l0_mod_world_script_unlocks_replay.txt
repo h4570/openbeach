@@ -1,0 +1,8 @@
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_runtime_unlocks
+replay replays/l0_runtime_unlocks.replay
+expect-last mismatches 0
+expect-last applied 3
+object-find building CLEANERSHACK
+expect-last count 1
+quit

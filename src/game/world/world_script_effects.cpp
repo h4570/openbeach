@@ -21,12 +21,15 @@
 #include "game/objects/script_value_convert.h"
 #include "game/tables/world_params_leaves.h"
 #include "game/tables/world_params_tables.h"
+#include "game/ui/gui_manager_types.h"
 #include "game/ui/text_table.h"
 #include "game/world/object_params.h"
 #include "game/world/world_create.h"
 #include "game/world/world_effects.h"
 #include "game/world/world_params.h"
+#include "game/world/world_params_queries.h"
 #include "game/world/world_script_api.h"
+#include "game/world/world_queries.h"
 #include "game/world/world_state.h"
 
 #include <algorithm>
@@ -275,6 +278,46 @@ bool IsBuildingKey(const char* key)
     for (const auto& building : game::GetWorldParams()->m_buildings)
         if (ascii::EqualsNoCase(building.m_key, key)) return true;
     return false;
+}
+
+void CloseBuildPanel()
+{
+    // Its widgets were built for the previous pool. Reopening rebuilds the list and its selection together.
+    if (auto* gui = game::GetGuiManager()) gui->CloseDialog("BuildPanel");
+}
+
+std::string AllowBuilding(World& world, Registers& r)
+{
+    const char* key = Text(r.arg[0]);
+    if (!key || !*key) return "Arg1 must be a building catalog key";
+    const int id = world_params_queries::FindBuildingId(*world.m_worldParams, key);
+    if (id == world_params_queries::kNotFound) return "Arg1 must be a building catalog key";
+    const bool added = world_queries::AddBuildingToScenario(world, id);
+    if (added) CloseBuildPanel();
+    r.result = Int(added);
+    return {};
+}
+
+std::string UnlockAllBuildings(World& world, Registers& r)
+{
+    const auto& catalog = *world.m_worldParams;
+    int32_t added = 0;
+    for (int id = 0; id < catalog.m_numBuildings; ++id) {
+        const auto& def = catalog.m_buildings[id];
+        if (def.m_Category == 3 || def.m_Tree.empty() || ascii::EqualsNoCase(def.m_Tree, world_queries::kTreeNone)) continue;
+        if (world_queries::AddBuildingToScenario(world, id)) ++added;
+    }
+    if (added != 0) CloseBuildPanel();
+    r.result = Int(added);
+    return {};
+}
+
+std::string DisableBuildTree(World& world, Registers& r)
+{
+    if (!world.m_buildTreeNone && !world.m_scriptDisabledBuildTree) CloseBuildPanel();
+    world.m_scriptDisabledBuildTree = true;
+    r.result = Int(0);
+    return {};
 }
 
 std::string FindBuildingByKey(Registers& r)
@@ -565,6 +608,9 @@ std::string Call(World& world, world_script::ModWorldScript& mod, int id, Regist
     case api::kDamageRandomBuildings: return DamageRandomBuildings(registers);
     case api::kSetBuildingPrice: return SetPrice(registers, false);
     case api::kSetBeerPrice: return SetPrice(registers, true);
+    case api::kAllowBuilding: return AllowBuilding(world, registers);
+    case api::kUnlockAllBuildings: return UnlockAllBuildings(world, registers);
+    case api::kDisableBuildTree: return DisableBuildTree(world, registers);
     case api::kBreakBuilding: return BreakBuilding(registers);
     case api::kDamageBuildings: return DamageBuildings(registers);
     case api::kPayMoney: return Pay(world, mod, registers, true);

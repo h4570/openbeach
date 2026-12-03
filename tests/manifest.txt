@@ -122,6 +122,8 @@ l0_mod_world_effects_bad_chance.txt @l0
 l0_mod_world_effects_bad_key.txt @l0
 l0_mod_world_effects_bad_radius.txt @l0
 l0_mod_world_vars.txt @l0
+l0_mod_building_global.txt @l0
+l0_mod_world_script_unlocks.txt @l0
 l0_mod_world_options.txt @l0
 l0_mod_world_options_default.txt @l0
 l0_mod_world_script_refused.txt @l0
@@ -163,6 +165,7 @@ replay_l0_mod_loan.txt @l0
 replay_l0_mod_loan_refused.txt @l0
 replay_l0_mod_object_params.txt @l0
 replay_l0_mod_object_params_refused.txt @l0
+l0_mod_world_script_unlocks_replay.txt @l0
 l0_mod_world_options_replay.txt @l0
 replay_l0_mod_world_effects.txt @l0
 l0_mod_jellyfish.txt @l0
