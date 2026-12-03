@@ -1,0 +1,49 @@
+# World scripts find and damage buildings and spawn litter (l0_script_disaster), and the effects last through a save.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_script_disaster
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+place-find building BEER_STALL
+command place-building key=BEER_STALL x=$x y=$y dir=0
+step 10
+command mod-action mod=l0_script_disaster action=find value=1
+step 5
+mod-world-script-report l0_script_disaster/resort.wsc
+expect-last stall_found 1
+log stall stall=$stall
+command mod-action mod=l0_script_disaster action=disaster value=1
+step 5
+command mod-action mod=l0_script_disaster action=litter value=1
+step 5
+mod-world-script-report l0_script_disaster/resort.wsc
+expect-last broken 1
+expect-last broken_events 1
+expect-last working_kiosk -1
+expect-last litter 3
+cleaning-report storm
+expect-last litter 3
+save-obl testlogs/l0_mod_script_disaster.obl.save
+load-obl-save testlogs/l0_mod_script_disaster.obl.save
+await world-loaded
+cleaning-report reloaded
+expect-last litter 3
+# Without a tile the litter lands where guests walk.
+spawn-guests 5
+step 5
+command mod-action mod=l0_script_disaster action=scatter value=1
+step 5
+mod-world-script-report l0_script_disaster/resort.wsc
+expect-last scattered 5
+cleaning-report scattered
+expect-last litter 8
+# Without a key every working building is a target.
+command mod-action mod=l0_script_disaster action=storm value=1
+step 5
+mod-world-script-report l0_script_disaster/resort.wsc
+expect-last-range swept 1 16
+expect-last working_stall -1
+expect-last no_stall 1
+quit

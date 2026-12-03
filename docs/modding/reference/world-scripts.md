@@ -174,6 +174,9 @@ End
 | `GetObjectParam` | Arg1: object id, Arg2: mod id, Arg3: parameter key | integer parameter value | Experimental: reads a declared [object parameter](object-scripts.md#object-parameters). |
 | `BreakBuilding` | Arg1: building id | 1 if it broke, else 0 | The building breaks down at once through the normal breakdown (the notice, the repair job, then `BuildingBroken`). A building that is not working (broken, a site, demolished) is left as it is. |
 | `DamageBuildings` | Arg1: tile column, Arg2: tile row, Arg3: radius, Arg4: chance from 0 to 1 | buildings broken | Each building within the radius breaks as above with that chance. The draws use the game's random numbers, in the order of the building ids. |
+| `FindBuildingByKey` | Arg1: building catalog key | building id, or -1 | Experimental: the working building of that key with the lowest id (built and not broken), closed ones included. The answer is a number, so `If (Result >= 0)` tells whether one was found. |
+| `DamageRandomBuildings` | Arg1: number (0..16), Arg2: building catalog key (optional) | buildings broken | Experimental: draws that many different working buildings anywhere on the map (of that key, if given) and breaks them as `BreakBuilding` does. |
+| `SpawnLitter` | Arg1: count (0..20), Arg2/Arg3: tile column and row (optional), Arg4: litter scenery key (optional) | items placed | Experimental: drops litter on walkable tiles within one tile of the given point. With no coordinates it samples walkable tiles occupied by guests. With no key it uses the first litter entry in the scenery catalog. The normal resort litter settings and global cap apply. |
 | `PayMoney` | Arg1: amount, Arg2: text key of the line | none | Adds resort income and shows the labelled amount on the Income tab. |
 | `ChargeMoney` | Arg1: amount, Arg2: text key of the line | none | Adds a resort cost and shows the labelled amount on the Costs tab. |
 | `NotifyPlayer` | Arg1: text key, Arg2: object id (optional) | none | A line in the game's message list; with an object the player can jump to it. |
@@ -204,6 +207,8 @@ more than one page. The amounts are included in the existing attraction income a
 | Amount of one `PayMoney` or `ChargeMoney` call | above 0, up to 10000 |
 | Change of a happiness or desire | -1 to 1 |
 | Chance of `DamageBuildings` | 0 to 1 |
+| Buildings of one `DamageRandomBuildings` call | 0 to 16 |
+| Items of one `SpawnLitter` call | 0 to 20 (and the resort holds at most 500 pieces of litter) |
 | Different money lines of one script in a day | 16 |
 | Objects of mod types created a day, and of one mod type | 20 and 40, counted as for the [object functions](object-scripts.md#limits) |
 
