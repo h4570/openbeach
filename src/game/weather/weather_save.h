@@ -2,6 +2,9 @@
 
 #include "game/weather/weather_lifecycle.h"
 
+#include <algorithm>
+#include <cstddef>
+
 namespace obl::weather {
 
 // One record table, in binary save order. Area preserves the unsigned stream type;
@@ -46,7 +49,13 @@ template<class State, class Visitor> void VisitFields(State& weather, Visitor& v
 template<class Visitor> void LoadFields(Weather& weather, Visitor& visitor)
 {
     VisitFields(weather, visitor);
-    for (uint32_t i = 0; i < static_cast<uint32_t>(weather.m_eventCount); ++i) {
+    // The save stores the count but not the entries, which load rebuilds from the scenario; a runtime insertion can leave the
+    // count above the rebuilt schedule. Bound it before indexing, and leave the schedule itself as loaded.
+    const std::size_t savedCount = static_cast<std::size_t>(std::max(weather.m_eventCount, 0));
+    const std::size_t eventCount = std::min(savedCount, weather.m_schedule.size());
+    weather.m_eventCount = static_cast<int>(eventCount);
+    weather.m_nextEvent = std::clamp(weather.m_nextEvent, 0, weather.m_eventCount);
+    for (std::size_t i = 0; i < eventCount; ++i) {
         auto& entry = *weather.m_schedule[i];
         entry.m_day = static_cast<int>(static_cast<uint32_t>(entry.m_day) + static_cast<uint32_t>(weather.m_currentDayOffset));
     }

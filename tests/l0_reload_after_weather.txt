@@ -1,0 +1,25 @@
+# @env OBL_PACK=l0
+# @timeout 240
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+await frames 60
+speed 8
+step 200
+step 200
+weather-insert 0 0.75
+step 200
+set-cash 12345.5
+step 200
+weather-state
+expect-last cur 0
+expect-last events 1
+save-obl testlogs/reload_after_weather.obl.save
+claim-mods none
+load-obl-save testlogs/reload_after_weather.obl.save
+await world-loaded
+weather-state
+expect-last cur 0
+expect-last events 0
+quit

@@ -181,3 +181,4 @@ l0_mod_world_options_picker_extra.txt @hidden @l0
 l0_mod_scenario_template.txt @hidden @l0
 l0_mod_island.txt @l0
 l0_benchmark.txt @hidden @l0
+l0_reload_after_weather.txt @l0

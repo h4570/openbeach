@@ -283,6 +283,7 @@ add_executable(obl_unit_tests
     weather_control_test.cpp
     weather_draw_test.cpp
     weather_lifecycle_test.cpp
+    weather_save_test.cpp
     weather_lighting_test.cpp
     weather_strike_test.cpp
     weather_update_test.cpp
