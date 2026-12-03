@@ -387,7 +387,7 @@ int ApiMusicPlay(lua_State* L)
     if (tracks.empty()) return 0;
     const size_t matches =
             static_cast<size_t>(std::count_if(tracks.begin(), tracks.end(), [&](const MusicTrack& track) { return track.name == name; }));
-    if (matches == 0) return luaL_error(L, "obl.music.play: unknown track \"%s\"", text);
+    if (matches == 0) return luaL_error(L, "obl.music.play: no track named \"%s\"", text);
     if (matches > 1) return luaL_error(L, "obl.music.play: more than one track is named \"%s\"", text);
     music->Play(name);
     return 0;
@@ -407,7 +407,7 @@ int ApiMusicSetMode(lua_State* L)
     else if (name == "night")
         mode = MusicMode::Night;
     else
-        return luaL_error(L, "obl.music.set_mode: unknown mode (expected \"auto\", \"day\" or \"night\")");
+        return luaL_error(L, "obl.music.set_mode: mode must be \"auto\", \"day\" or \"night\"");
     if (MusicControl* music = Of(L).host->Music()) music->SetMode(mode);
     return 0;
 }
