@@ -119,12 +119,12 @@ OBL_TEST_CASE("blit.ui_rle_depth_and_clipped_bounds")
     Ui(dst.data(), rle, palette.data(), {8, 1, 1, 6, 2, 2, 0, 4, 2});
     OBL_CHECK(dst == before);
     std::array<uint16_t, 32> words{};
-    Ui(words.data(), rle, palette.data(), {8, 1, 1, 6, 2, 0, 0, 6, 2});
+    Ui(words.data(), rle, palette.data(), {8, 1, 1, 6, 2, 0, 0, 6, 2}, {8, 4});
     OBL_CHECK_EQ(words[9], 100);
     OBL_CHECK_EQ(words[10], 300);
     OBL_CHECK_EQ(words[11], 0);
     words.fill(0);
-    Ui(words.data(), rle, palette.data(), {8, 1, 1, 6, 2, 1, 0, 2, 2});
+    Ui(words.data(), rle, palette.data(), {8, 1, 1, 6, 2, 1, 0, 2, 2}, {8, 4});
     OBL_CHECK_EQ(words[9], 300);
     OBL_CHECK_EQ(words[10], 0);
     OBL_CHECK_EQ(words[11], 0);
@@ -148,7 +148,7 @@ OBL_TEST_CASE("blit.translucent_all_alpha_levels_555_565")
         OBL_CHECK_EQ(dst[4], 0xffff0000u | (masks.quarter >> 2));
         OBL_CHECK_EQ(dst[5], 0x12340000u);
         std::array<uint16_t, 6> words{};
-        Translucent(words.data(), rle, palette.data(), {6, 1, 0, 4, 1, 1, 0, 2, 1}, masks);
+        Translucent(words.data(), rle, palette.data(), {6, 1, 0, 4, 1, 1, 0, 2, 1}, masks, {6, 1});
         OBL_CHECK_EQ(words[1], (masks.half >> 1) + (masks.quarter >> 2));
         OBL_CHECK_EQ(words[2], masks.half >> 1);
         OBL_CHECK_EQ(words[3], masks.quarter >> 2);
@@ -463,7 +463,7 @@ OBL_TEST_CASE("blit.ui_scaled_2x_fits_logical_bounds_and_leaves_1x_identical")
     // 16-bit direct path also fits logical bounds and supports clipping.
     std::array<uint16_t, 16> words;
     words.fill(0x7777);
-    UiScaled(words.data(), rle2x, palette.data(), {4, 1, 1, 4, 4, 1, 0, 2, 2}, 2.0);
+    UiScaled(words.data(), rle2x, palette.data(), {4, 1, 1, 4, 4, 1, 0, 2, 2}, 2.0, {4, 4});
     OBL_CHECK_EQ(words[1 * 4 + 1], 0x2222u);
     OBL_CHECK_EQ(words[2 * 4 + 1], 0x3333u);
     OBL_CHECK_EQ(words[1 * 4 + 2], 0x7777u);

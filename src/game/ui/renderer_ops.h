@@ -81,13 +81,6 @@ void FillBackBuffer(uint16_t* rowStart, uint32_t pitchPixels, const FillSpan& sp
 // whatever its register holds; the game passes 0..4).
 void ApplyFade(uint16_t* pixels, int width, int rows, uint8_t mode, blit::Masks masks, blit::WaterColors colors);
 
-// The pixel `index` of `bits`. The game computes the index in 32-bit unsigned arithmetic, so an origin left of or above
-// the surface wraps to a pixel before `bits`; read as a signed byte offset the same address comes out on 32 and 64 bits.
-template<typename Pixel> Pixel* PixelAt(Pixel* bits, uint32_t index)
-{
-    return bits + static_cast<int32_t>(index * 2u) / 2;
-}
-
 // ui::renderer::ClearSurface (windowed branch): `count` pixels (pitch / 2 * height, the rows are contiguous) set to the colour key.
 void ClearRows(uint16_t* bits, size_t count, uint16_t key);
 

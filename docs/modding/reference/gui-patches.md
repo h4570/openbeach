@@ -55,6 +55,10 @@ Anchors do not move the in-game bottom panel (`MainItem`, `MainItem640`) as a wh
 script lays it out at a chosen width, centres, slides or hides it with `obl.gui.set_bar_width`, `obl.gui.set_bar_offset` and
 `obl.gui.set_bar_visible` ([scripting.md](scripting.md#bottom-bar)); patches keep editing its controls.
 
+The bottom panel is drawn onto a surface of its own height. What a control draws onto that surface outside it is cut off,
+so a `MainItem` control placed above the panel may show only in part or not at all, while it still takes clicks. Keep the
+panel's controls inside it and put anything above it in a dialog.
+
 ## Patch file format
 
 ```json

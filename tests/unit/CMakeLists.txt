@@ -109,6 +109,7 @@ add_executable(obl_unit_tests
     main.cpp
     unit_test.h
     blit_test.cpp
+    surface_clip_test.cpp
     sprite_draw_test.cpp
     render_geometry_test.cpp
     map_view_math_test.cpp

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "game/ui/surface_clip.h"
+
 #include <cstdint>
 
 namespace obl::line_draw {
@@ -22,7 +24,9 @@ bool Prepare(int viewWidth, int viewHeight, int x0, int y0, int x1, int y1, Line
 // the renderer's scene size; every plot is clipped with an unsigned x < width and y < height test (negative coordinates fall out).
 void Draw32(const Line& line, uint32_t color, uint32_t* bits, int pitch, uint32_t width, uint32_t height);
 
-void Draw16(const Line& line, uint32_t color, uint16_t* bits, int pitch, uint32_t width, uint32_t height);
+// A 16-bit surface of the size `surface`: `width`/`height` stay the renderer's scene size (the walk below stops one short of them),
+// and nothing is plotted outside the surface.
+void Draw16(const Line& line, uint32_t color, uint16_t* bits, int pitch, uint32_t width, uint32_t height, surface_clip::Extent surface);
 
 } // namespace obl::line_draw
 

@@ -139,6 +139,7 @@ add_library(openbeach OBJECT
     ../platform/headless_main.h
     ../game/ui/blit_runtime.cpp
     ../game/ui/blit.h
+    ../game/ui/surface_clip.h
     ${PROJECT_SOURCE_DIR}/src/platform/diagnostics.cpp
     ../game/game/diagnostics.h
     ../game/game/startup.cpp

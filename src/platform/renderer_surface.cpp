@@ -4,18 +4,21 @@
 #include "game/ui/renderer_types.h"
 #include "renderer_backbits.h"
 #include "game/ui/renderer_ops.h"
+#include "game/ui/surface_clip.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 
 // The surface records of Renderer::m_surfaces (docs/architecture/presentation.md): the active surface (m_activeSurface), its pitch,
 // origin and pixels, clearing, the keyed blits and the record life cycle. Every record owns a plain heap block of pixels; nothing is
 // ever lost or locked, so unlocking only ends the hand-out, a surface is never lost and restoring has nothing to do. The blits skip the
-// colour key m_greenMask and do not clip on the right or bottom (the caller keeps inside the destination); BlitSurface and the
-// rectangle blit make surface 0 the active one, the keyed blit the destination.
+// colour key m_greenMask and copy only what lies inside both surfaces; BlitSurface and the rectangle blit make surface 0 the active
+// one, the keyed blit the destination.
 namespace obl::ui {
 namespace {
 
+using screen::Rect;
 using ui::Renderer;
 using ui::RendererSurface;
 using ui::SurfaceAt;
@@ -62,12 +65,20 @@ bool Clear(Renderer& r, int index)
     return true;
 }
 
-// The destination of a blit: pixel (x, y) of the active surface's pixels `bits`; the index arithmetic wraps at 32 bits.
-uint16_t* DestinationPixel(const Renderer& r, uint16_t* bits, int x, int y, uint32_t& pitchWords)
+// Copies the rectangle `wanted` of `source` to (x, y) of the active surface's pixels `bits`, as far as it lies on both surfaces.
+void CopyToActive(const Renderer& r, uint16_t* bits, const RendererSurface& source, const Rect& wanted, int x, int y)
 {
-    pitchWords = static_cast<uint32_t>(SurfaceAt(r, r.m_activeSurface)->m_pitch) >> 1;
-    const uint32_t index = pitchWords * static_cast<uint32_t>(y) + static_cast<uint32_t>(x);
-    return renderer_ops::PixelAt(bits, index);
+    const Rect held{std::max(wanted.left, 0), std::max(wanted.top, 0), std::min(wanted.right, source.m_width),
+            std::min(wanted.bottom, source.m_height)};
+    const RendererSurface& target = *SurfaceAt(r, r.m_activeSurface);
+    const surface_clip::Window drawn =
+            surface_clip::Clip(held, x + held.left - wanted.left, y + held.top - wanted.top, {target.m_width, target.m_height});
+    if (drawn.IsEmpty()) return;
+    const uint32_t srcWords = static_cast<uint32_t>(source.m_pitch) >> 1;
+    const uint32_t dstWords = static_cast<uint32_t>(target.m_pitch) >> 1;
+    renderer_ops::CopyKeyed(source.m_bits + static_cast<size_t>(drawn.source.top) * srcWords + drawn.source.left, srcWords,
+            bits + static_cast<size_t>(drawn.y) * dstWords + drawn.x, dstWords,
+            static_cast<uint32_t>(drawn.source.right - drawn.source.left), drawn.source.bottom - drawn.source.top, r.m_greenMask);
 }
 
 // BlitSurface (active = 0) and BlitSurfaceKeyed (active = the destination): the whole source surface at (x, y). False when rejected.
@@ -75,15 +86,10 @@ bool Blit(Renderer& r, int x, int y, int active, int source)
 {
     if (x < 0 || y < 0) return false;
     const RendererSurface* src = SurfaceAt(r, source);
-    const uint32_t srcWords = static_cast<uint32_t>(src->m_pitch) >> 1;
-    const uint16_t* srcBits = src->m_bits;
-    const int rows = src->m_height;
     r.m_activeSurface = active;
     uint16_t* bits = platform::BackBits(r);
     if (!bits) return true;
-    uint32_t dstWords;
-    uint16_t* dst = DestinationPixel(r, bits, x, y, dstWords);
-    renderer_ops::CopyKeyed(srcBits, srcWords, dst, dstWords, srcWords, rows, r.m_greenMask);
+    CopyToActive(r, bits, *src, {0, 0, src->m_width, src->m_height}, x, y);
     r.m_surfaceLocked = 0;
     return true;
 }
@@ -94,14 +100,10 @@ bool BlitSurfaceRect(Renderer& r, const int* dstXY, const int* rect, int source)
     const int left = rect[0], top = rect[1], right = rect[2], bottom = rect[3];
     if (!(left <= right && -1 < right) || !(top <= bottom)) return false;
     const RendererSurface* src = SurfaceAt(r, source);
-    const uint32_t srcWords = static_cast<uint32_t>(src->m_pitch) >> 1;
-    const auto* srcBits = renderer_ops::PixelAt(src->m_bits, static_cast<uint32_t>(top) * srcWords);
     r.m_activeSurface = 0;
     uint16_t* bits = platform::BackBits(r);
     if (!bits) return true;
-    uint32_t dstWords;
-    uint16_t* dst = DestinationPixel(r, bits, dstXY[0], dstXY[1], dstWords);
-    renderer_ops::CopyKeyed(srcBits + left, srcWords, dst, dstWords, static_cast<uint32_t>(right - left), bottom - top, r.m_greenMask);
+    CopyToActive(r, bits, *src, {left, top, right, bottom}, dstXY[0], dstXY[1]);
     r.m_surfaceLocked = 0;
     return true;
 }

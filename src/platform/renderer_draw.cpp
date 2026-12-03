@@ -6,6 +6,7 @@
 #include "game/game/game_accessors.h"
 #include "game/ui/renderer_types.h"
 #include "game/ui/renderer_ops.h"
+#include "game/ui/surface_clip.h"
 #include "core/call_counter.h"
 #include "core/frame_profiler.h"
 
@@ -94,6 +95,11 @@ void Image(Renderer* r, const int* position, const int* rect, const RendererImag
     const bool scaled = l == 0 && t == 0 && reqW > 0 && reqH > 0 && (image->m_width > reqW || image->m_height > reqH);
     if (!obl::ui::renderer::ClipRect(r, &x, &y, &l, &t, &right, &bottom)) return;
     const int width = right - l, height = bottom - t;
+    // Mode 11 puts the picture at the corner of the active surface, which may be smaller than the picture.
+    const auto cornerSize = [r, width, height]() {
+        const auto* surface = SurfaceAt(*r, r->m_activeSurface);
+        return surface_clip::Extent{std::min(width, surface->m_width), std::min(height, surface->m_height)};
+    };
 
     if (mode == 0 && !(flags & 1) && (image->m_bpp == 24 || image->m_bpp == 32)) {
         renderer_ops::DrawRgbBitmap(r->m_workBuffer, image->m_pixels, image->m_bytesPerPixel,
@@ -123,9 +129,10 @@ void Image(Renderer* r, const int* position, const int* rect, const RendererImag
         } else if (mode == 11) {
             auto* bits = obl::ui::renderer::GetBackBufferBits(r);
             if (bits) {
+                const auto size = cornerSize();
                 blit::BitmapScaled(bits, image->m_pixels, image->m_palette16,
-                        {image->m_width, image->m_height, reqW, reqH, SurfaceAt(*r, r->m_activeSurface)->m_pitch >> 1, l, t, 0, 0, width,
-                                height});
+                        {image->m_width, image->m_height, reqW, reqH, SurfaceAt(*r, r->m_activeSurface)->m_pitch >> 1, l, t, 0, 0,
+                                size.width, size.height});
                 obl::ui::renderer::UnlockSurface(r);
                 g_surface.Count();
             }
@@ -151,8 +158,9 @@ void Image(Renderer* r, const int* position, const int* rect, const RendererImag
         auto* bits = obl::ui::renderer::GetBackBufferBits(r);
         if (bits) {
             // This mode deliberately draws at surface (0,0), regardless of the clipped screen position.
+            const auto size = cornerSize();
             ui::pixel_primitives::DrawKeyedBitmapRgb16(image->m_pixels, image->m_width, bits, SurfaceAt(*r, r->m_activeSurface)->m_pitch, l,
-                    t, 0, 0, width, height, image->m_palette16);
+                    t, 0, 0, size.width, size.height, image->m_palette16);
             obl::ui::renderer::UnlockSurface(r);
             g_surface.Count();
         }

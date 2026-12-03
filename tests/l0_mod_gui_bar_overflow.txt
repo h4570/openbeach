@@ -1,0 +1,24 @@
+# A GUI patch may put a MainItem control outside the bottom bar: the bar is drawn into a surface of its own height, and what lies
+# outside is clipped away instead of being written past the pixels. The controls still take clicks; the game plays on and quits cleanly.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_gui_bar_overflow
+# @env OBL_WINDOWED=1
+# @gameini Sound.PlayListCount=0
+# @timeout 120
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+# The button 400 rows above the bottom edge (y 200..224), then the one across the bar's top edge (y 494..518).
+click 58 212
+step 3
+gui-mod-action Mod:l0_gui_bar_overflow.above
+click 380 512
+step 3
+gui-mod-action Mod:l0_gui_bar_overflow.straddle
+# Another screen size builds the bar surface again.
+res 1024 768
+step 50
+shot gui_bar_overflow
+quit

@@ -1,5 +1,7 @@
 #include "line_draw.h"
 
+#include <algorithm>
+
 namespace obl::line_draw {
 namespace {
 
@@ -81,13 +83,16 @@ void Draw32(const Line& line, uint32_t color, uint32_t* bits, int pitch, uint32_
         Steep(line, width, height, pitch, plot);
 }
 
-void Draw16(const Line& line, uint32_t color, uint16_t* bits, int pitch, uint32_t width, uint32_t height)
+void Draw16(const Line& line, uint32_t color, uint16_t* bits, int pitch, uint32_t width, uint32_t height, surface_clip::Extent surface)
 {
     auto plot = [&](uint32_t index) { bits[index] = static_cast<uint16_t>(color); };
+    const auto surfaceWidth = static_cast<uint32_t>(std::max(surface.width, 0));
+    const auto surfaceHeight = static_cast<uint32_t>(std::max(surface.height, 0));
+    const uint32_t firstWidth = std::min(width, surfaceWidth), firstHeight = std::min(height, surfaceHeight);
     if (line.shallow)
-        Shallow(line, width, height, width - 1u, height - 1u, pitch, plot);
+        Shallow(line, firstWidth, firstHeight, std::min(width - 1u, surfaceWidth), std::min(height - 1u, surfaceHeight), pitch, plot);
     else
-        Steep(line, width, height, pitch, plot);
+        Steep(line, firstWidth, firstHeight, pitch, plot);
 }
 
 } // namespace obl::line_draw
