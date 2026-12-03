@@ -10,6 +10,7 @@ A world mod adds a kind with `catalog/disasters/<key>.json` and names it in its 
 { "format": "obl.disaster", "version": 1, "key": "jellyfish", "name": "JF_NAME", "warning": "JF_WARNING", "duration": 1 }
 ```
 `name` and `warning` are text keys; `duration` is in game hours (above 0, up to 720).
+The optional `icon` field is reserved. The catalog reads it and validates its sprite key syntax. The game has yet to display it.
 
 ## Scheduling and what happens
 `Disaster jellyfish Day 0 Time 9.5;` schedules it like a built-in one; `Duration` overrides the record's. A mod kind may only be
@@ -42,3 +43,4 @@ runs. How it is drawn is presentation and changes nothing. A world without effec
 ## Tests
 `tests/l0_mod_jellyfish.txt` (`tests/mods/l0_jellyfish`): the warning lines, swimmers losing happiness, effects in the sea with a
 golden image, a save during the disaster, and its end. `effects-report` gives `count= sprites= tints= flashes=`.
+`tests/l0_mod_play_effect*.txt` covers object script effects, removal of an effect's target, and script refusals.

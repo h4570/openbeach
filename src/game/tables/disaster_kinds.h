@@ -16,6 +16,7 @@ struct DisasterDef {
     std::string m_key;
     std::string m_name; // text key of the line in the message list
     std::string m_warning; // text key of the warning dialog
+    std::string m_icon; // reserved sprite key
     float m_duration{}; // game hours, when the schedule line gives none
 };
 
