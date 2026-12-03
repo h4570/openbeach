@@ -1,0 +1,47 @@
+# Records VIP creation and grading, a staff member seeking the busiest ride, disaster effects, prices and a biased bus.
+# Re-record with ./tools/replay.ps1 -Record tests/replays/l0_script_resort_effects.record.txt
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_script_vip,l0_script_host,l0_script_disaster,l0_arrival_steering
+# @timeout 240
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+record replays/l0_script_resort_effects.replay every 250
+await gameplay
+step 50
+place-find building SLIDE_RIDE
+command place-building key=SLIDE_RIDE x=$x y=$y dir=0
+step 10
+place-find building HOST_HUT
+command place-building key=HOST_HUT x=$x y=$y dir=0
+step 10
+object-find building SLIDE_RIDE
+log slide slide=$id
+command mod-action mod=l0_script_vip action=invite value=1
+step 5
+command mod-action mod=l0_script_vip action=opinion value=1
+step 2500
+mod-world-script-report l0_script_vip/vip.wsc
+expect-last grade 8
+object-find staff CustomStaff
+object-param-report $id l0_script_host target
+expect-last value $slide
+object-param-report $id l0_script_host cheered
+expect-last value 1
+place-find building BEER_STALL
+command place-building key=BEER_STALL x=$x y=$y dir=0
+step 10
+command mod-action mod=l0_script_disaster action=prices value=1
+command mod-action mod=l0_script_disaster action=disaster value=1
+command mod-action mod=l0_script_disaster action=litter value=1
+step 10
+command mod-action mod=l0_arrival_steering action=arm_gender value=100
+command mod-action mod=l0_arrival_steering action=spawn_boat value=1
+step 10
+command mod-action mod=l0_script_vip action=illness value=1
+command mod-action mod=l0_script_disaster action=scatter value=1
+step 500
+command mod-action mod=l0_script_disaster action=storm value=1
+step 100
+record end
+quit
