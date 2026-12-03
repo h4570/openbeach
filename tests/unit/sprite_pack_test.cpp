@@ -245,6 +245,40 @@ OBL_TEST_CASE("sprite_pack.encode_frame_rows_restart")
     OBL_CHECK(strided == expected);
 }
 
+OBL_TEST_CASE("sprite_pack.encode_frame_matches_pixel_by_pixel_encoding")
+{
+    // The encoder scans and copies four pixels at a time: rows with runs of every length around that, against the plain rule.
+    uint32_t state = 12345;
+    const auto next = [&state] { return state = state * 1103515245u + 12345u; };
+    for (int round = 0; round < 400; ++round) {
+        const int width = 1 + static_cast<int>(next() >> 16) % 40, height = 3;
+        const int runLength = round % 3 == 0 ? 127 : 1 + static_cast<int>(next() >> 16) % 9;
+        const bool mask = round % 5 == 0;
+        std::vector<uint8_t> pixels;
+        bool opaque = false;
+        for (int i = 0; i < width * height; ++i) {
+            if ((next() >> 16) % 6 == 0) opaque = !opaque;
+            pixels.push_back(static_cast<uint8_t>(next() >> 16));
+            pixels.push_back(opaque ? static_cast<uint8_t>(1 + (next() >> 16) % 255) : 0);
+        }
+        std::vector<uint8_t> expected{42}, out{42}; // both append
+        for (int y = 0; y < height; ++y) {
+            const uint8_t* row = pixels.data() + static_cast<size_t>(y) * width * 2;
+            for (int x = 0; x < width;) {
+                const bool drawn = row[x * 2 + 1] != 0;
+                int length = 1;
+                while (length < runLength && x + length < width && (row[(x + length) * 2 + 1] != 0) == drawn) ++length;
+                expected.push_back(static_cast<uint8_t>(drawn ? length : -length));
+                if (drawn && !mask)
+                    for (int i = 0; i < length; ++i) expected.push_back(row[(x + i) * 2]);
+                x += length;
+            }
+        }
+        EncodeFrame(pixels, width, height, mask, runLength, out);
+        OBL_CHECK_FOR(out == expected, "round " + std::to_string(round));
+    }
+}
+
 OBL_TEST_CASE("sprite_pack.frame_encoder_matches_encode_frames")
 {
     using namespace obl::sprite_pack;

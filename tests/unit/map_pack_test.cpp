@@ -251,6 +251,28 @@ OBL_TEST_CASE("png_read.decodes_rgb_and_gray16_rows_by_bytes_per_pixel")
     OBL_CHECK(streamed.bytes == rgbRaw);
 }
 
+OBL_TEST_CASE("png_read.two_byte_pixels_round_trip_at_every_width")
+{
+    // Gray + alpha, the sheets' form: Up and Sub take eight bytes at a time and Paeth pixel by pixel, so every width up to a few
+    // blocks covers the block loops and their tails. Runs of equal bytes make the Paeth predictor meet its ties.
+    const int height = 11;
+    const auto filter = [](int y) { return y % 5; };
+    const auto reversed = [](int y) { return 4 - y % 5; };
+    for (int width = 1; width <= 21; ++width) {
+        std::vector<uint8_t> raw;
+        for (int i = 0; i < width * height * 2; ++i)
+            raw.push_back(static_cast<uint8_t>((i / 7) % 3 == 0 ? 255 : (i * 91 + (i / 5) * 29 + width) & 0xff));
+        for (const auto rows : {+filter, +reversed}) {
+            const auto file = Png(Header(width, height, 8, 4), FilteredBytes(raw, width, height, 2, rows));
+            obl::png_read::Image image;
+            std::string error;
+            OBL_REQUIRE(obl::png_read::Decode(file, image, error));
+            OBL_CHECK_EQ(image.channels, 2);
+            OBL_CHECK(image.bytes == raw);
+        }
+    }
+}
+
 OBL_TEST_CASE("png_read.samples_reject_rgb_and_16_bit_images")
 {
     const std::vector<uint8_t> rows(2 * (2 * 3 + 1), 0);
