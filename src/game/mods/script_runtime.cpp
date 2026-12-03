@@ -318,6 +318,100 @@ int ApiSettingsGet(lua_State* L)
     return 1;
 }
 
+const char* MusicModeName(MusicMode mode)
+{
+    switch (mode) {
+    case MusicMode::Auto: return "auto";
+    case MusicMode::Day: return "day";
+    case MusicMode::Night: return "night";
+    }
+    return "auto";
+}
+
+int ApiMusicCurrent(lua_State* L)
+{
+    MusicControl* music = Of(L).host->Music();
+    const std::optional<MusicState> state = music ? music->Current() : std::nullopt;
+    if (!state) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_createtable(L, 0, 3);
+    lua_pushlstring(L, state->track.data(), state->track.size());
+    lua_setfield(L, -2, "track");
+    lua_pushboolean(L, state->playing);
+    lua_setfield(L, -2, "playing");
+    lua_pushstring(L, MusicModeName(state->mode));
+    lua_setfield(L, -2, "mode");
+    return 1;
+}
+
+int ApiMusicTracks(lua_State* L)
+{
+    MusicControl* music = Of(L).host->Music();
+    const std::vector<MusicTrack> tracks = music ? music->Tracks() : std::vector<MusicTrack>{};
+    lua_createtable(L, static_cast<int>(tracks.size()), 0);
+    for (size_t i = 0; i < tracks.size(); ++i) {
+        lua_createtable(L, 0, 2);
+        lua_pushlstring(L, tracks[i].name.data(), tracks[i].name.size());
+        lua_setfield(L, -2, "name");
+        lua_pushstring(L, MusicModeName(tracks[i].mode));
+        lua_setfield(L, -2, "mode");
+        lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+    }
+    return 1;
+}
+
+int ApiMusicNext(lua_State* L)
+{
+    if (MusicControl* music = Of(L).host->Music()) music->Next();
+    return 0;
+}
+
+int ApiMusicPrevious(lua_State* L)
+{
+    if (MusicControl* music = Of(L).host->Music()) music->Previous();
+    return 0;
+}
+
+int ApiMusicPlay(lua_State* L)
+{
+    if (lua_type(L, 1) != LUA_TSTRING) return luaL_error(L, "obl.music.play: track name must be a string");
+    size_t size = 0;
+    const char* text = lua_tolstring(L, 1, &size);
+    if (size == 0) return luaL_error(L, "obl.music.play: track name must not be empty");
+    MusicControl* music = Of(L).host->Music();
+    if (!music) return 0;
+    const std::string_view name(text, size);
+    const std::vector<MusicTrack> tracks = music->Tracks();
+    if (tracks.empty()) return 0;
+    const size_t matches =
+            static_cast<size_t>(std::count_if(tracks.begin(), tracks.end(), [&](const MusicTrack& track) { return track.name == name; }));
+    if (matches == 0) return luaL_error(L, "obl.music.play: unknown track \"%s\"", text);
+    if (matches > 1) return luaL_error(L, "obl.music.play: more than one track is named \"%s\"", text);
+    music->Play(name);
+    return 0;
+}
+
+int ApiMusicSetMode(lua_State* L)
+{
+    if (lua_type(L, 1) != LUA_TSTRING) return luaL_error(L, "obl.music.set_mode: mode must be \"auto\", \"day\" or \"night\"");
+    size_t size = 0;
+    const char* text = lua_tolstring(L, 1, &size);
+    const std::string_view name(text, size);
+    MusicMode mode;
+    if (name == "auto")
+        mode = MusicMode::Auto;
+    else if (name == "day")
+        mode = MusicMode::Day;
+    else if (name == "night")
+        mode = MusicMode::Night;
+    else
+        return luaL_error(L, "obl.music.set_mode: unknown mode (expected \"auto\", \"day\" or \"night\")");
+    if (MusicControl* music = Of(L).host->Music()) music->SetMode(mode);
+    return 0;
+}
+
 // ---- input ---------------------------------------------------------------------------------------------------------------------
 
 // A coordinate argument: any number, rounded down, so `e.x / 2` works as well as an integer.
@@ -1197,6 +1291,9 @@ void RegisterApi(lua_State* L)
     SetTable(L, "store", {{"get", ApiStoreGet}, {"set", ApiStoreSet}});
     SetTable(L, "settings", {{"get", ApiSettingsGet}});
     SetTable(L, "actions", {{"list", ApiActionsList}, {"bind", ApiActionsBind}});
+    SetTable(L, "music",
+            {{"current", ApiMusicCurrent}, {"tracks", ApiMusicTracks}, {"next", ApiMusicNext}, {"prev", ApiMusicPrevious},
+                    {"play", ApiMusicPlay}, {"set_mode", ApiMusicSetMode}});
     // Input, camera, GUI, overlay and information (docs/modding/reference/scripting.md).
     lua_pushstring(L, kPlatform);
     lua_setfield(L, -2, "platform");

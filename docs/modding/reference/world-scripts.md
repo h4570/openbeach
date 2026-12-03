@@ -157,8 +157,8 @@ End
 - A text argument is a quoted string. A tile is two numbers (column, row). A number that is not written (an optional argument) is the
   integer zero the run started with; a written `0` is a number.
 - Negative numbers cannot be written in a script: a change of -0.2 is `Set Arg1 0; Minus Arg1 0.2;`.
-- The functions draw only on the simulation's random numbers, so replays stay exact. They do nothing while a save loads (the start-up state
-  runs again then), so an effect never happens twice.
+- The simulation effects draw only on the simulation's random numbers, so replays stay exact. They do nothing while a save loads (the start-up state
+  runs again then), so an effect never happens twice. `PlayMusic` is presentation-only and does not change simulation state.
 - A wrong argument or a call over a limit stops the game with a message that names the mod, the script, the line and the function.
 
 | Function | Arguments | Answer in Result | What it does |
@@ -178,6 +178,7 @@ End
 | `AllowBuilding` | Arg1: building catalog key | 1 if added, 0 if already present | Experimental. Adds one building to the running world's pool and keeps its prerequisite. |
 | `UnlockAllBuildings` | none | number added | Experimental. Adds all catalog buildings with a build-panel category and a named catalog prerequisite. The active build tree still applies. |
 | `DisableBuildTree` | none | 0 | Experimental. Drops all prerequisites in the running world, as with `build_tree: "none"`. |
+| `PlayMusic` | Arg1: playlist filename | none | Experimental. Cues that playlist track when audio is available; a headless run, or a name that is not exactly one playlist track, does nothing. It does not affect the world hash or replay. |
 | `DamageRandomBuildings` | Arg1: number (0..16), Arg2: building catalog key (optional) | buildings broken | Experimental: draws that many different working buildings anywhere on the map (of that key, if given) and breaks them as `BreakBuilding` does. |
 | `SetBuildingPrice` | Arg1: building id, Arg2: zero-based commodity slot, Arg3: price | none | Experimental: sets the price of a commodity slot (0..999.99), like the player's price control. |
 | `SetBeerPrice` | Arg1: building id, Arg2: price | none | Experimental: sets the price of the building's beer slot (0..999.99); a building that sells no beer is refused. |
@@ -296,6 +297,7 @@ when active.
 - Game, L0: `tests/l0_mod_arrival_steering.txt` (`tests/mods/l0_arrival_steering`: `arrival_weight`, `ArrivalWeight<TYPE>`, `ArrivalBonus`, `ArrivalGenderBias`, `OnEvent VehicleLoading` and save/load), `tests/l0_mod_world_effects.txt` (every effect function, a save reloaded), `tests/l0_mod_world_effects_bad_*.txt` (wrong arguments stop the game naming the line), `tests/replay_l0_mod_world_effects.txt` and its `_refused` twin, `tests/l0_mod_world_script.txt` (the mod `tests/mods/l0_world_script` pays 5000 each day: checked after two days
   and after a save written before midnight), `tests/replay_l0_mod_world_script.txt` and
   `tests/replay_l0_mod_world_script_refused.txt` (the replay recorded with the mod matches with it and is refused without it),
+  `tests/l0_world_music_hint.txt` (`PlayMusic` cues the synthetic L0 track without moving the unmodded world-hash golden),
   `tests/l0_mod_world_events.txt` (`tests/mods/l0_world_events` counts each event), `tests/l0_mod_world_events_ext.txt`
   (`tests/mods/l0_world_events_ext` covers all world events, header filters, `EventKey`/`EventObjectId`/`EventValue` and
   save/load), `tests/l0_mod_world_vars.txt` (`tests/mods/l0_world_vars_a` and `l0_world_vars_b` cover >32 `ModVar.<name>`

@@ -241,6 +241,31 @@ struct ActionInfo {
     std::vector<std::string> defaults; // key names with no player binding
 };
 
+enum class MusicMode { Auto, Day, Night };
+
+struct MusicTrack {
+    std::string name; // playlist filename, e.g. "day1.mp3"
+    MusicMode mode = MusicMode::Day;
+};
+
+struct MusicState {
+    std::string track;
+    bool playing = false;
+    MusicMode mode = MusicMode::Auto;
+};
+
+// Presentation-only access to the live playlist. Tests supply a fake without creating audio or a game window.
+class MusicControl {
+public:
+    virtual ~MusicControl() = default;
+    virtual std::optional<MusicState> Current() const = 0;
+    virtual std::vector<MusicTrack> Tracks() const = 0;
+    virtual void Next() = 0;
+    virtual void Previous() = 0;
+    virtual void Play(std::string_view name) = 0;
+    virtual void SetMode(MusicMode mode) = 0;
+};
+
 // What a script may reach beyond its sandbox. The game supplies the real one (presentation_scripts.cpp), unit tests a fake.
 class ScriptHost {
 public:
@@ -254,6 +279,7 @@ public:
     // The text of the setting `key` of `mod` as the player's openbeach.ini holds it (`[Mod.<mod>] <key>`); nullopt when it has none.
     // The runtime checks it against the mod's declared setting and falls back to the default (docs/modding/reference/mods.md#settings).
     virtual std::optional<std::string> ReadSetting(const std::string& mod, const std::string& key) const = 0;
+    virtual MusicControl* Music() { return nullptr; }
 
     // The calls of the input, camera, GUI, overlay and information blocks. Each has a default that does nothing (or answers
     // "not available"), so a host offers what it can: the game all of them, a unit test what it checks.

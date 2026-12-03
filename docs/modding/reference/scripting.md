@@ -125,8 +125,17 @@ an error of the script, which switches off the mod like any other error.
 | `obl.settings.get(id)` | the player's value of a setting the mod declares in `mod.json`, or its default: a boolean, a string or a number ([Settings](#settings)); another id is an error |
 | `obl.actions.list()` | every named action, the engine's and the mods' ([actions.md](actions.md#rebinding-from-a-script)), as a list of tables: `name` (`"game.pause"`, `"<mod>.<id>"`), `label`, `mod` (empty for an engine action), `held` (acts while its key is down), `keys` and `defaults` (lists of key names: what acts now, and what would with no `[Keys]` line) |
 | `obl.actions.bind(name, keys)` | the player's `[Keys]` binding of an action in `openbeach.ini`: `keys` is a key name, a list of names, `"none"` or `"default"`; answers `true`, or `false` and the reason (unknown action or key, a key another action holds). Presentation only |
+| `obl.music.current()` | the current `{track, playing, mode}`; `track` is a playlist filename and `mode` is `"auto"`, `"day"` or `"night"`. Returns `nil` without audio or a playlist. **Experimental** |
+| `obl.music.tracks()` | the playlist as `{name, mode}` entries; `name` is a filename and `mode` is `"day"` or `"night"`. **Experimental** |
+| `obl.music.next()` | advances to the next track. **Experimental** |
+| `obl.music.prev()` | goes to the previous track. **Experimental** |
+| `obl.music.play(name)` | plays the playlist track with this filename; an unknown name is a script error. **Experimental** |
+| `obl.music.set_mode(mode)` | selects `"auto"` (follow the game clock), `"day"` or `"night"`. **Experimental** |
 | `obl.store.get(key)` | the value stored under `key`, or `nil` |
 | `obl.store.set(key, value)` | stores a boolean, number or string under `key` (1 to 256 bytes); `nil` removes it |
+
+**Experimental:** `obl.music` controls presentation audio only. It does not change the world, saves, replays or world hashes. With no
+playlist, `tracks()` is an empty list and playback calls do nothing; `current()` is `nil` when audio or the playlist is unavailable.
 
 ### Input
 | Call | What it does |
@@ -356,11 +365,12 @@ script error unwinds the engine's frames as an exception, also in the WebAssembl
 ## Tests
 `script_runtime_test` (unit): load order, an error switches off only its mod, the budget stops endless loops, the memory cap,
 sandbox escapes (`io`, `os`, `require`, `load`, ...), the command list, the store, the settings (typed values, a bad value, `on_setting`, the `[Mod.<id>]` section), consume and observe, taking over and the safety
-net, GUI actions, the calls of each block against a fake host (the world queries too, with their argument errors), and this page's lists. `input_events_test`: events from the input
+net, GUI actions, the calls of each block against a fake host (including every `obl.music` call and its argument errors), and this page's lists. `input_events_test`: events from the input
 update, consumed keys and buttons hidden from the game, made-up clicks, the script's pointer, finger events. `mod_pack_test`: the
 scope check, `packs`, the API version, `takes_over`. Game tests on L0 with the test mods of `tests/mods/`:
 - `tests/l0_mod_script.txt` (`l0_script`): the script sets the game speed; `tests/replay_l0_mod_script.txt` plays back, without
   the mod, the replay `l0_mod_script.record.txt` recorded with it;
+- `tests/l0_mod_music_control.txt` (`l0_music_control`): queries the synthetic L0 playlist, requests track and mode changes, and matches the unmodded world-hash golden;
 - `tests/replays/l0_mod_script_commands.record.txt` (`l0_script_commands`): the script calls for repair and hires a cleaner;
   `tests/replay_l0_mod_script_commands.txt` checks the same world hashes with the mod disabled;
 - `tests/l0_mod_settings.txt` (`l0_settings`): settings and `on_setting`;

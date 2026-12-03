@@ -40,9 +40,12 @@
 #include "game/ui/map_view.h"
 #include "game/ui/map_view_access.h"
 #include "game/ui/mods_screen.h"
+#include "game/ui/music_player.h"
 #include "game/ui/own_widgets.h"
 #include "game/ui/renderer_types.h"
+#include "game/ui/sound_types.h"
 #include "game/ui/sprite.h"
+#include "game/world/world_script_effects.h"
 #include "game/world/world_params.h"
 
 #include <algorithm>
@@ -329,8 +332,115 @@ bool TileTop(const Projection& p, int x, int y, int& mapX, int& mapY)
     return true;
 }
 
+class GameMusicControl final : public MusicControl {
+public:
+    std::optional<MusicState> Current() const override
+    {
+        audio::MusicPlayer* player = audio::GetMusicPlayer();
+        audio::Playlist* playlist = player ? player->playlist : nullptr;
+        if (!playlist || !playlist->sound || !playlist->sound->enabled || playlist->tracks.empty() || playlist->current < 0 ||
+                static_cast<size_t>(playlist->current) >= playlist->tracks.size())
+            return std::nullopt;
+        const audio::PlaylistTrack* track = playlist->tracks[static_cast<size_t>(playlist->current)];
+        if (!track || !track->file) return std::nullopt;
+        MusicMode mode = MusicMode::Auto;
+        if (player->manual != 0) {
+            if (playlist->modeFilter == 0)
+                mode = MusicMode::Day;
+            else if (playlist->modeFilter == 1)
+                mode = MusicMode::Night;
+            else
+                mode = player->night == 0 ? MusicMode::Day : MusicMode::Night;
+        }
+        return MusicState{track->file, playlist->playing != 0 && playlist->sound->IsStreamActive() != 0, mode};
+    }
+
+    std::vector<MusicTrack> Tracks() const override
+    {
+        audio::MusicPlayer* player = audio::GetMusicPlayer();
+        audio::Playlist* playlist = player ? player->playlist : nullptr;
+        if (!playlist) return {};
+        std::vector<MusicTrack> tracks;
+        tracks.reserve(playlist->tracks.size());
+        for (const audio::PlaylistTrack* track : playlist->tracks) {
+            if (!track || !track->file) continue;
+            tracks.push_back({track->file, track->night == 0 ? MusicMode::Day : MusicMode::Night});
+        }
+        return tracks;
+    }
+
+    void Next() override { Step(1); }
+    void Previous() override { Step(-1); }
+
+    void Play(std::string_view name) override
+    {
+        audio::MusicPlayer* player = audio::GetMusicPlayer();
+        audio::Playlist* playlist = player ? player->playlist : nullptr;
+        if (!Current() || !playlist) return;
+        for (size_t i = 0; i < playlist->tracks.size(); ++i) {
+            const audio::PlaylistTrack* track = playlist->tracks[i];
+            if (track && track->file && name == track->file) {
+                playlist->SetCurrentIndex(static_cast<int>(i));
+                playlist->PlayCurrent(0);
+                return;
+            }
+        }
+    }
+
+    void SetMode(MusicMode mode) override
+    {
+        audio::MusicPlayer* player = audio::GetMusicPlayer();
+        audio::Playlist* playlist = player ? player->playlist : nullptr;
+        if (!Current() || !playlist) return;
+
+        int filter = 2;
+        if (mode == MusicMode::Auto) {
+            player->manual = 0;
+            filter = player->night == 0 ? 0 : 1;
+        } else {
+            player->manual = 1;
+            player->night = mode == MusicMode::Night ? 1 : 0;
+            filter = mode == MusicMode::Night ? 1 : 0;
+        }
+        playlist->modeFilter = filter;
+        if (filter == 2 || playlist->tracks[static_cast<size_t>(playlist->current)]->night == filter) return;
+
+        int target = -1;
+        for (size_t i = 0; i < playlist->tracks.size(); ++i) {
+            if (playlist->tracks[i] && playlist->tracks[i]->night == filter) {
+                target = static_cast<int>(i);
+                break;
+            }
+        }
+        if (target < 0) {
+            if (playlist->playing != 0) playlist->StopStream();
+            return;
+        }
+        const bool wasPlaying = playlist->playing != 0;
+        playlist->SetCurrentIndex(target);
+        if (wasPlaying) playlist->PlayCurrent(0);
+    }
+
+private:
+    void Step(int direction)
+    {
+        audio::MusicPlayer* player = audio::GetMusicPlayer();
+        audio::Playlist* playlist = player ? player->playlist : nullptr;
+        if (!Current() || !playlist) return;
+        const bool wasPlaying = playlist->playing != 0;
+        if (direction > 0)
+            playlist->AdvanceTrack();
+        else
+            playlist->PreviousTrack();
+        if (!wasPlaying) playlist->PlayCurrent(0);
+    }
+};
+
 class GameScriptHost : public ScriptHost {
 public:
+    GameScriptHost() { world_script_effects::SetMusicControl(&m_music); }
+    ~GameScriptHost() override { world_script_effects::SetMusicControl(nullptr); }
+
     void Log(const std::string& line) override { OBL_LOG("%s", line.c_str()); }
     void SubmitCommand(command::Command command) override { game::SubmitCommand(std::move(command)); }
     bool InWorld() const override { return game::GetCommandLoopStats().inWorld; }
@@ -340,6 +450,7 @@ public:
         if (g_settingsFile.empty()) return std::nullopt;
         return ReadModSettingFile(g_settingsFile, mod, key);
     }
+    MusicControl* Music() override { return &m_music; }
 
     void SynthesizeInput(const SyntheticInput& input) override { g_synthetic.push_back(input); }
 
@@ -595,6 +706,9 @@ public:
         const auto value = object_params::Get(*found, mod, key);
         return value ? ScriptData::Number(*value) : ScriptData{};
     }
+
+private:
+    GameMusicControl m_music;
 };
 
 GameScriptHost g_host;

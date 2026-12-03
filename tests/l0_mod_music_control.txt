@@ -1,0 +1,27 @@
+# Presentation API queries the L0 pack's synthetic day/night tracks, cues tracks, and switches modes. The golden trace is the same
+# seeded world without this presentation mod, so every hash checkpoint proves its playback requests stay outside the world.
+# @golden golden_hash_l0_s1
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_music_control
+# @env OBL_WINDOWED=1
+# @timeout 120
+# @expect-log mod l0_music_control: tracks=12 day=6 night=6
+# @expect-log mod l0_music_control: playlist requests completed
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+await frames 60
+speed 8
+step 200
+world-hash every 200
+step 200
+weather-insert 0 0.75
+step 200
+set-cash 12345.5
+step 200
+world-hash expect-same
+world-hash off
+expect-last checkpoint 4
+expect-last steps 600
+quit

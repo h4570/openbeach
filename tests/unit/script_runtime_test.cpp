@@ -36,11 +36,45 @@ using namespace obl;
 
 namespace {
 
+struct FakeMusic : mods::MusicControl {
+    std::vector<mods::MusicTrack> tracks = {{"day.mp3", mods::MusicMode::Day}, {"night.mp3", mods::MusicMode::Night}};
+    std::optional<mods::MusicState> state = mods::MusicState{"day.mp3", true, mods::MusicMode::Auto};
+    std::vector<std::string> calls;
+
+    std::optional<mods::MusicState> Current() const override { return state; }
+    std::vector<mods::MusicTrack> Tracks() const override { return tracks; }
+    void Next() override
+    {
+        calls.push_back("next");
+        if (state) state->track = "night.mp3";
+    }
+    void Previous() override
+    {
+        calls.push_back("prev");
+        if (state) state->track = "day.mp3";
+    }
+    void Play(std::string_view name) override
+    {
+        calls.push_back("play " + std::string(name));
+        if (state) {
+            state->track = name;
+            state->playing = true;
+        }
+    }
+    void SetMode(mods::MusicMode mode) override
+    {
+        calls.push_back("mode " + std::string(mode == mods::MusicMode::Auto ? "auto" : mode == mods::MusicMode::Day ? "day" : "night"));
+        if (state) state->mode = mode;
+    }
+};
+
 struct FakeHost : mods::ScriptHost {
     std::vector<std::string> lines;
     std::vector<std::string> commands; // text form
     bool inWorld = true;
     std::map<std::string, std::string> settings; // "<mod>.<key>" -> the text the player's openbeach.ini would hold
+    mods::MusicControl* music = nullptr;
+    mods::MusicControl* Music() override { return music; }
     std::optional<std::string> ReadSetting(const std::string& mod, const std::string& key) const override
     {
         const auto it = settings.find(mod + "." + key);
@@ -414,6 +448,80 @@ OBL_TEST_CASE("script_runtime.commands_off_the_list_are_refused")
     OBL_CHECK(Contains(runtime.Failures()[0], "\"break-object\" is not a command open to scripts"));
     OBL_CHECK(Contains(runtime.Failures()[1], "\"missing\""));
     OBL_CHECK(Contains(runtime.Failures()[2], "speed"));
+}
+
+OBL_TEST_CASE("script_runtime.music_calls_use_the_fake_player_and_validate_arguments")
+{
+    test::TempPath game("scripts-music");
+    const auto mod = Mod(game.path, "radio", R"(
+        function on_start()
+          local current = obl.music.current()
+          assert(current.track == "day.mp3" and current.playing and current.mode == "auto")
+          local tracks = obl.music.tracks()
+          assert(#tracks == 2 and tracks[1].name == "day.mp3" and tracks[1].mode == "day")
+          assert(tracks[2].name == "night.mp3" and tracks[2].mode == "night")
+          obl.music.next()
+          assert(obl.music.current().track == "night.mp3")
+          obl.music.prev()
+          assert(obl.music.current().track == "day.mp3")
+          obl.music.play(tracks[2].name)
+          assert(obl.music.current().track == "night.mp3")
+          obl.music.set_mode("day")
+          assert(obl.music.current().mode == "day")
+          obl.music.set_mode("night")
+          assert(obl.music.current().mode == "night")
+          obl.music.set_mode("auto")
+          assert(obl.music.current().mode == "auto")
+          local ok, err = pcall(obl.music.play, 1)
+          assert(not ok and string.find(err, "track name must be a string", 1, true))
+          ok, err = pcall(obl.music.play, "")
+          assert(not ok and string.find(err, "track name must not be empty", 1, true))
+          ok, err = pcall(obl.music.play, "missing.mp3")
+          assert(not ok and string.find(err, "unknown track", 1, true))
+          ok, err = pcall(obl.music.set_mode, 1)
+          assert(not ok and string.find(err, "mode must be", 1, true))
+          ok, err = pcall(obl.music.set_mode, "evening")
+          assert(not ok and string.find(err, "unknown mode", 1, true))
+          obl.log("music calls and argument checks passed")
+        end
+    )");
+    FakeMusic music;
+    FakeHost host;
+    host.music = &music;
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(std::vector<mods::ScriptMod>{mod});
+
+    const std::vector<std::string> calls = {"next", "prev", "play night.mp3", "mode day", "mode night", "mode auto"};
+    OBL_CHECK(music.calls == calls);
+    OBL_CHECK(host.Logged("mod radio: music calls and argument checks passed"));
+
+    music.state.reset();
+    const auto nilMod = Mod(game.path, "nil", "function on_start() assert(obl.music.current() == nil); print('current is nil') end");
+    mods::ScriptRuntime nilRuntime(host);
+    nilRuntime.Start(std::vector<mods::ScriptMod>{nilMod});
+    OBL_CHECK(host.Logged("mod nil: current is nil"));
+}
+
+OBL_TEST_CASE("script_runtime.music_calls_are_safe_without_a_player")
+{
+    test::TempPath game("scripts-music-headless");
+    const auto mod = Mod(game.path, "headless", R"(
+        function on_start()
+          assert(obl.music.current() == nil)
+          local tracks = obl.music.tracks()
+          assert(type(tracks) == "table" and #tracks == 0)
+          obl.music.next()
+          obl.music.prev()
+          obl.music.play("day.mp3")
+          obl.music.set_mode("auto")
+          obl.log("headless music calls passed")
+        end
+    )");
+    FakeHost host;
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(std::vector<mods::ScriptMod>{mod});
+    OBL_CHECK(host.Logged("mod headless: headless music calls passed"));
+    OBL_CHECK(runtime.RunningMods() == std::vector<std::string>{"headless"});
 }
 
 OBL_TEST_CASE("script_runtime.hire_staff_preserves_the_optional_home_in_command_text")

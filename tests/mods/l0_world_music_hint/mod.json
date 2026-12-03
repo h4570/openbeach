@@ -1,0 +1,9 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_world_music_hint",
+  "title": "L0 world music hint test mod",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "world"
+}
