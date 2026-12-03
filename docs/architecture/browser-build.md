@@ -56,8 +56,10 @@ checks the known build checksums itself (`source.cpp`; an unknown build is an `e
 for all of this and, with `--site <dir>`, checks that every file the page and the worker load is in the directory.
 
 The page's canvas box takes its aspect from the canvas's pixel size (`fitCanvas` in `site.js` keeps the CSS variable `--aspect`
-at width / height through a `MutationObserver`; `index.html` sizes the box by it, letterboxed), so 1280x720 is not forced
-into 4:3. The bar's Fullscreen button puts the whole page in fullscreen, not the canvas: SDL takes a fullscreened canvas
+at width / height through a `MutationObserver`; `index.html` fits the box into the tab at that aspect).
+When the current front-end frame has a [mod backdrop](../modding/reference/screen-backdrops.md), the SDL presenter extends
+the canvas to match the viewport's aspect and draws the backdrop behind the centred 800x600 frame. Other screens use
+their ordinary frame sizes. The bar's Fullscreen button puts the whole page in fullscreen, not the canvas: SDL takes a fullscreened canvas
 for a fullscreen window and sizes it to the screen, so the game would be resampled again. In fullscreen the box stands in
 the middle of the screen; only a touch screen on its side keeps 108 pixels on each side for its keys. A game of another
 shape than the screen leaves bars beside the canvas, where the pointer is off it: `forwardScreenEdge` (`site.js`) moves a
@@ -99,7 +101,7 @@ How each piece of the windowed host runs in a tab.
 | Writes | INI, saves, progress, log | synchronous writes | written to MEMFS; the pre-js compares (mtime, size) of `BeachLife.ini`, `progress.json` and `SaveGames/*` every 2 s and on `visibilitychange`/`pagehide` and writes changes (and deletions) to OPFS; new log text goes to the console and its tail to OPFS `logs/last.log` ([browser-failures.md](browser-failures.md)) |
 | Instance lock | `platform/instance_lock.cpp` | `flock` on a temp file | the pre-js takes the Web Lock `openbeach-game` (`ifAvailable`) before copying; a second tab gets `onGameFilesError`; no Web Locks API means no lock. The C++ `flock` stays (harmless in MEMFS) |
 | Audio | `sound_lifecycle.cpp`, `sample_stream.cpp` | SDL's Web Audio device; the pre-js holds `main` behind the run dependency `obl-start-click` until the page's "click to start" layer calls `Module.startGame` (shown on `Module.onGameFilesReady`), so `main` runs inside the click and the `AudioContext` starts unsuspended; a click before the wasm finished loading starts `main` later, outside the gesture | - |
-| Window size, placement | `window_placement.cpp`, `sdl_present.cpp` | the canvas (`#canvas`, `Module.canvas`) is the window, opaque because the presenter asks for no alpha channel: SDL sets its pixel size, the page's CSS scales it to the largest 4:3 box in the tab (`!important` over SDL's inline size); SDL ignores placement there | - |
+| Window size, placement | `window_placement.cpp`, `sdl_present.cpp` | the canvas (`#canvas`, `Module.canvas`) is the window, opaque because the presenter asks for no alpha channel: SDL sets its pixel size, the page's CSS fits it into the tab at its pixel aspect (`!important` over SDL's inline size); SDL ignores placement there | - |
 | Cursor | `cursor.cpp` | SDL colour cursors from `.cur` files | SDL's Emscripten backend sets CSS cursors from surfaces |
 | Quit | `RequestQuit`, `SDL_EVENT_QUIT` | `RunBrowserFrame` cancels the loop, runs `FinishWindowedGame` and calls the page's `Module.onGameEnded`, which hides the canvas and shows "game ended" with a reload button | - |
 | Fatal errors, crash report | `app/fatal.cpp`, `FatalError`, `ShowErrorAndExit` | log + exit; `dladdr` names | the page's "failed" layer names the cause (a `FatalError`, an `abort`, a trap, a stopped loop) and offers the log with the JavaScript stack ([browser-failures.md](browser-failures.md)) |
