@@ -353,7 +353,7 @@ void Reader::Populate()
             r.m_hasCast = 1;
             r.m_castType = kCastTypes[Enum(cast.at("kind"), {"weightlifter", "singer", "aerobic", "cabaret", "catwalk", "wet_tshirt"})];
             Number(r.m_castCount, cast.at("count"));
-            r.m_castRandomVariant = cast.at("random_variant").get<bool>();
+            r.m_castRandomVariant = cast.at("random_variant").template get<bool>();
             String(r.m_castSprite, d, "/cast/sprite", 0x40);
         }
     });
