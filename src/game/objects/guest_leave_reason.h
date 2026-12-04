@@ -41,6 +41,14 @@ inline std::string_view ThoughtKey(const object::Guest& guest, size_t slot)
     return table->entries[static_cast<size_t>(id)].key;
 }
 
+// A thought is stored with one variant digit appended (Thought in guest_opinion_helpers.cpp, Think in guest_script_functions.h),
+// so a reason matches the base key alone or with that single 1..9 digit, never a different key that merely starts with it.
+inline bool MatchesThought(std::string_view key, std::string_view base)
+{
+    if (key == base) return true;
+    return key.size() == base.size() + 1 && key.starts_with(base) && key.back() >= '1' && key.back() <= '9';
+}
+
 inline Reason ForThoughts(bool leavingEarly, bool souvenirsDecided, const std::array<std::string_view, 3>& thoughts)
 {
     if (leavingEarly) {
@@ -48,16 +56,16 @@ inline Reason ForThoughts(bool leavingEarly, bool souvenirsDecided, const std::a
         bool safety = false;
         bool unhappy = false;
         for (const std::string_view key : thoughts) {
-            noBed |= key == "GUEST_THOUGHT_NO_SPACE";
+            noBed |= MatchesThought(key, "GUEST_THOUGHT_NO_SPACE");
             safety |= key.starts_with("GUEST_THOUGHT_UNSAFE_");
-            unhappy |= key == "GUEST_THOUGHT_THIS_IS_CRAP";
+            unhappy |= MatchesThought(key, "GUEST_THOUGHT_THIS_IS_CRAP");
         }
         if (noBed) return Reason::NoBed;
         if (safety) return Reason::Safety;
         if (unhappy) return Reason::Unhappy;
         return Reason::Other;
     }
-    if (souvenirsDecided || thoughts[0] == "GUEST_THOUGHT_GO_HOME") return Reason::HolidayOver;
+    if (souvenirsDecided || MatchesThought(thoughts[0], "GUEST_THOUGHT_GO_HOME")) return Reason::HolidayOver;
     return Reason::Other;
 }
 

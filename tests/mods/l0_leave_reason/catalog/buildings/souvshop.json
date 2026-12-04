@@ -1,0 +1,56 @@
+{
+  "format": "obl.building",
+  "version": 2,
+  "key": "souvshop",
+  "name": "Souvenir Shop",
+  "category": "other",
+  "behavior": "none",
+  "sprite": "dummy",
+  "cost": {
+    "build": 1,
+    "refund": 1
+  },
+  "construction": {
+    "build_time": 1,
+    "demolish_time": 1,
+    "max_builders": 1
+  },
+  "size": [
+    1,
+    1
+  ],
+  "build_on": [
+    "land"
+  ],
+  "points": {
+    "serve": [
+      0,
+      0
+    ],
+    "staff": [
+      0,
+      0
+    ],
+    "entrance": [
+      0,
+      0
+    ]
+  },
+  "operation": {
+    "guest_capacity": 0,
+    "opening_hours": "allhours",
+    "max_instances": 0,
+    "max_queue": 0,
+    "attractor": "none",
+    "power": 0,
+    "staff": {
+      "types": [],
+      "max": 0
+    }
+  },
+  "failure": {
+    "average_time": 1,
+    "percent": 1,
+    "age": 1
+  }
+}

@@ -1,0 +1,37 @@
+#obl-script 1 world
+// Counts the leave reasons of the guests in tests/l0_mod_leave_reason.txt.
+State STATE_WORLD_STARTUP
+	OnEntry
+		ChangeState STATE_ACTIVE;
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End
+
+State STATE_ACTIVE
+	OnEntry
+	End
+	OnUpdate
+	End
+	OnEvent GuestLeft
+		If ( EventLeaveReason == "unhappy" )
+			Add ModVar.leave_unhappy 1;
+		End
+		If ( EventLeaveReason == "holiday_over" )
+			Add ModVar.leave_holiday_over 1;
+		End
+		If ( EventLeaveReason == "no_bed" )
+			Add ModVar.leave_no_bed 1;
+		End
+		If ( EventLeaveReason == "safety" )
+			Add ModVar.leave_safety 1;
+		End
+		If ( EventLeaveReason == "other" )
+			Add ModVar.leave_other 1;
+		End
+	End
+	OnExit
+	End
+End
