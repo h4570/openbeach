@@ -82,6 +82,7 @@ l0_mod_walk_to_object.txt @l0 @headless
 l0_mod_object_functions_make.txt @l0
 l0_mod_gui_patch.txt @hidden @l0
 l0_mod_dialog_values.txt @hidden @l0
+l0_mod_text_field.txt @hidden @l0
 l0_mod_gui_bounds.txt @hidden @l0
 l0_mod_gui_bar.txt @hidden @l0
 l0_mod_gui_bar_width.txt @hidden @l0

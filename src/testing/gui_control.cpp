@@ -18,6 +18,7 @@
 #include "game/ui/font.h"
 #include "game/ui/gui_manager_types.h"
 #include "game/ui/gui_types.h"
+#include "game/ui/gui_text_field.h"
 #include "game/ui/gui_variable.h"
 #include "game/ui/gui_variable_eval.h"
 #include "game/ui/sprite.h"
@@ -78,6 +79,7 @@ constexpr ClassName kClasses[] = {
         {"RadioGroup", GuiType::RadioGroup},
         {"RadioButton", GuiType::RadioButton},
         {"ListBox", GuiType::ListBox},
+        {"TextField", GuiType::TextField},
 };
 
 bool ClassByName(const std::string& name, int32_t& type)
@@ -419,6 +421,30 @@ bool ExecuteGuiControlCommand(const std::string& name, const std::vector<std::st
         else
             OBL_LOG("autotest: FAILED gui-text %s %s expected=\"%s\" actual=\"%s\"", args[0].c_str(), args[1].c_str(), expected.c_str(),
                     actual.c_str());
+        return true;
+    }
+    if (name == "gui-type") {
+        std::string text;
+        for (const std::string& arg : args) {
+            if (!text.empty()) text += ' ';
+            text += arg;
+        }
+        obl::gui::text_field::PushText(text);
+        OBL_LOG("autotest: gui-type \"%s\"", text.c_str());
+        return true;
+    }
+    if (name == "gui-key") {
+        if (args.empty()) {
+            OBL_LOG("autotest: FAILED gui-key needs a key name");
+            return true;
+        }
+        obl::gui::text_field::Key key = obl::gui::text_field::Key::Escape;
+        if (!obl::gui::text_field::ParseKeyName(args[0], key)) {
+            OBL_LOG("autotest: FAILED gui-key %s: no such key", args[0].c_str());
+            return true;
+        }
+        obl::gui::text_field::PushKey(key);
+        OBL_LOG("autotest: gui-key %s", args[0].c_str());
         return true;
     }
     if (name != "gui-open" && name != "gui-close" && name != "gui-move" && name != "gui-state" && name != "gui-animate" &&

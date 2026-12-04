@@ -30,6 +30,7 @@
 #include "game/ui/extra_scenarios_screen.h"
 #include "game/ui/world_options_screen.h"
 #include "game/ui/mods_screen.h"
+#include "game/ui/gui_text_field.h"
 
 #include <SDL3/SDL.h>
 #ifdef __EMSCRIPTEN__
@@ -636,11 +637,35 @@ SdlPumpResult PumpSdlEvents()
         if (event.type == SDL_EVENT_DROP_FILE && event.drop.windowID == SdlGameWindowId() && event.drop.data)
             gui::mods_screen::QueueArchive(event.drop.data);
     while (SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_EVENT_TEXT_INPUT, SDL_EVENT_TEXT_INPUT) > 0)
-        if (event.text.text) gui::mods_screen::HandleTextInput(event.text.text);
+        if (event.text.text) {
+            if (gui::mods_screen::IsEditingCatalogUrl())
+                gui::mods_screen::HandleTextInput(event.text.text);
+            else if (gui::text_field::IsEditing())
+                gui::text_field::PushText(event.text.text);
+        }
     if (gui::mods_screen::IsEditingCatalogUrl()) {
         while (SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_DOWN) > 0) {
             const bool ctrl = (event.key.mod & SDL_KMOD_CTRL) != 0;
             gui::mods_screen::HandleKeyDown(static_cast<int>(event.key.scancode), ctrl);
+        }
+    } else if (gui::text_field::IsEditing()) {
+        while (SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_DOWN) > 0) {
+            gui::text_field::Key key;
+            const bool known = [&] {
+                switch (event.key.scancode) {
+                case SDL_SCANCODE_BACKSPACE: key = gui::text_field::Key::Backspace; return true;
+                case SDL_SCANCODE_DELETE: key = gui::text_field::Key::Delete; return true;
+                case SDL_SCANCODE_LEFT: key = gui::text_field::Key::Left; return true;
+                case SDL_SCANCODE_RIGHT: key = gui::text_field::Key::Right; return true;
+                case SDL_SCANCODE_HOME: key = gui::text_field::Key::Home; return true;
+                case SDL_SCANCODE_END: key = gui::text_field::Key::End; return true;
+                case SDL_SCANCODE_RETURN:
+                case SDL_SCANCODE_KP_ENTER: key = gui::text_field::Key::Enter; return true;
+                case SDL_SCANCODE_ESCAPE: key = gui::text_field::Key::Escape; return true;
+                default: return false;
+                }
+            }();
+            if (known) gui::text_field::PushKey(key);
         }
     } else if (gui::world_options_screen::IsOpen()) {
         while (SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_DOWN) > 0) {

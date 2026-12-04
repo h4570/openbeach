@@ -21,6 +21,7 @@
 #include "game/ui/gui_manager_dialogs.h"
 #include "game/ui/gui_radar.h"
 #include "game/ui/cursor.h"
+#include "game/ui/gui_text_field.h"
 #include "game/ui/gui_manager_frame.h"
 #include "game/ui/resolutions.h"
 #include "game/ui/gui_modes_place.h"
@@ -349,6 +350,7 @@ struct GameEnv {
     int LeftButton() { return game::GetInput()->m_leftButton; }
     bool TouchPointer() { return game::GetInput()->m_touchPointer != 0; }
     int RightButton() { return game::GetInput()->m_rightButton; }
+    void BlurTextField() { gui::text_field::Blur(); }
     void RadarMouse(View* manager, int x, int y, int state) { gui::RadarMouse(manager, x, y, state); }
     void ProgressBarMouse(View* manager, int x, int y, int state) { gui::ProgressBarMouse(manager, x, y, state); }
 

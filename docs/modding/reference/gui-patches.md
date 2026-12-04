@@ -16,7 +16,7 @@ Patches and scripts address controls by string ID:
 - **Derived ID:** controls without an explicit ID receive a deterministic ID of the form `<Scope>.<Kind>.<Key>` (for example `MainMenu.Button.ShowScenSel`, `MainMenu.TGA.l0_welcome.tga`, `MainItem.Variable.PlayerMoney$`).
   - `Button`: left action (if not `None`), else right action, else text key, else graphic.
   - `CheckBox`: variable name.
-  - `Text`, `Variable`, `VariableImage`, `Slider`, `ComboBox`, `Image`, `TGA`, `ListBox`, `RadioGroup`, `Table`: key/name argument.
+  - `Text`, `Variable`, `TextField`, `VariableImage`, `Slider`, `ComboBox`, `Image`, `TGA`, `ListBox`, `RadioGroup`, `Table`: key/name argument.
   - `Icon`: `<name>.<frame>`.
   - `Bar`, `ImageList`, `NumberAdjust`: key/list argument.
   - `RadioButton`: integer value.
@@ -131,7 +131,32 @@ and the whole key is at most 31 bytes (the control's key field). The dialog draw
 under later dialogs and the cursor like every other control. Reading a value changes no simulation state, so saves, replays,
 world hashes and goldens stay as they are without an active mod.
 
+### Text field
+> **Experimental:** the `TextField` control is experimental and may change before stabilizing.
+
+A patch may add a single-line text field that edits one of the mod's presentation values:
+
+```json
+{ "op": "add_control", "dialog": "MyDialog", "id": "name_field",
+  "control": "TextField(20, 60, 300, 84, GuiValue:my_mod.name, 0, 0)" }
+```
+
+- The key is always `GuiValue:<mod>.<name>` of an active mod; the patch loader refuses another prefix or a mod that is not active,
+  and the 31-byte key limit of a `Variable` applies.
+- The field draws its own frame and text with the control's `font` and `color`, like the rest of the dialog under later dialogs and
+  the cursor. The text uses the pack's fonts and code page, so a character the active font cannot show becomes `?`.
+- Click or tap the field to focus it. Typed text edits the value as it is entered; `Backspace`, `Delete`, `Left`, `Right`, `Home`
+  and `End` move or delete. `Enter` confirms, and `Escape` puts back the text the field had when it was focused. A click elsewhere
+  leaves the text as it is.
+- A presentation script reads the current text with `obl.gui.value(name)` and may set or clear it with
+  `obl.gui.set_value(name, value)` ([scripting.md](scripting.md#gui)). On `Enter`, the mod's `on_input` receives a `"text"` event with
+  the value `name` and the entered `text`, so a later command can take it (for example a building name, #386).
+- While the player edits, the value is at most 128 UTF-8 bytes. A longer value a script set is still shown; editing stops at the
+  bound.
+- This is presentation only. The text is not saved, enters no world hash and no replay, and reading or editing it changes no
+  simulation state.
+
 ## Tests
 
 - Unit tests: `gui_patch_test` (`tests/unit/gui_patch_test.cpp`) covers every operation, slot ordering across two mods, 4:3 and 16:9 anchors, every error condition, deterministic ID derivation and collision refusal on all L0 layouts, and byte-identical pass-through when no patches are active.
-- Game test: `tests/l0_mod_gui_patch.txt` loads test mods `tests/mods/l0_gui_patch` and `tests/mods/l0_gui_patch_second`, opens the patched main menu, clicks a mod-added button that fires `Mod:l0_gui_patch.ping`, and verifies the dispatch. `tests/l0_mod_gui_bar.txt` centres, hides and slides the bottom bar from a script, and `tests/l0_mod_gui_bar_width.txt` lays out a right-anchored bottom bar at 800 pixels wide and centres it. `tests/l0_mod_loan_gui.txt` clicks `ModWorld:` buttons of the mod `tests/mods/l0_loan` (see world-scripts.md).
+- Game test: `tests/l0_mod_gui_patch.txt` loads test mods `tests/mods/l0_gui_patch` and `tests/mods/l0_gui_patch_second`, opens the patched main menu, clicks a mod-added button that fires `Mod:l0_gui_patch.ping`, and verifies the dispatch. `tests/l0_mod_gui_bar.txt` centres, hides and slides the bottom bar from a script, and `tests/l0_mod_gui_bar_width.txt` lays out a right-anchored bottom bar at 800 pixels wide and centres it. `tests/l0_mod_loan_gui.txt` clicks `ModWorld:` buttons of the mod `tests/mods/l0_loan` (see world-scripts.md). `tests/l0_mod_text_field.txt` focuses a `TextField`, types text, confirms with Enter and reads it back in the mod's presentation script.

@@ -76,6 +76,8 @@ add_library(openbeach OBJECT
     ../game/ui/gui_variable_lifecycle.h
     ../game/ui/gui_variable_image_draw.cpp
     ../game/ui/gui_variable_image.h
+    ../game/ui/gui_text_field.cpp
+    ../game/ui/gui_text_field.h
     ../game/ui/gui_modes_tools_runtime.cpp
     ../game/ui/gui_modes_tools.h
     ../game/ui/sprite_observer.cpp

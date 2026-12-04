@@ -473,11 +473,12 @@ OBL_TEST_CASE("gui_widgets.destroy_widget_keeps_the_wrapper_and_rejects_unrecogn
     Widget w{};
     obl::ui::GuiWidgetListNode node{};
     node.m_widget = &w;
-    for (int type : {-1, std::numeric_limits<int32_t>::min(), 0, 1, 21, 22, 23, std::numeric_limits<int32_t>::max()}) {
+    for (int type : {-1, std::numeric_limits<int32_t>::min(), 0, 1, 21, 22, 23, static_cast<int32_t>(obl::ui::GuiType::Count),
+                 std::numeric_limits<int32_t>::max()}) {
         TreeEnv env;
         w.m_type = type;
         DestroyWidget(node, env);
-        OBL_CHECK_EQ(env.calls, type >= 0 && type <= 22 ? std::string("delete") : std::string());
+        OBL_CHECK_EQ(env.calls, type >= 0 && type < static_cast<int32_t>(obl::ui::GuiType::Count) ? std::string("delete") : std::string());
         OBL_CHECK(node.m_widget == &w);
     }
     TreeEnv env;

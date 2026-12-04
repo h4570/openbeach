@@ -57,6 +57,10 @@ std::string ModSettingValue(const mod_pack::ActiveMod& mod, const settings_schem
 
 // The value a presentation script of `mod` set with obl.gui.set_value, UTF-8; nullopt when it has not set one.
 std::optional<std::string> PresentationValue(const std::string& mod, const std::string& name);
+// Sets or clears (nullopt) that value. A TextField shows and edits it; obl.gui.value reads it. Presentation only.
+void SetPresentationValue(const std::string& mod, const std::string& name, std::optional<std::string> value);
+// A confirmed TextField of `mod`: the owning script's on_input gets a text event in the next input pass.
+void QueueTextConfirmed(const std::string& mod, const std::string& name, const std::string& text);
 
 // Sets a setting a running or active mod declares (docs/modding/reference/mods.md#settings): `value` must be a value of the field.
 // It is written to openbeach.ini under [Mod.<mod>] (not in scripted test runs, which leave the player's file alone) and the scripts get
