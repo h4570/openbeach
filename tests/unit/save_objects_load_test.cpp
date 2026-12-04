@@ -8,12 +8,14 @@
 #include "game/objects/object_performers.h"
 #include "game/objects/object_table.h"
 #include "game/objects/object_building.h"
+#include "game/objects/building_upgrade.h"
 #include "game/objects/object_scenery.h"
 #include "game/objects/object_staff.h"
 #include "game/tables/world_params_leaves.h"
 #include "game/ui/sprite.h"
 #include "game/world/save_objects_json.h"
 #include "formats/save_states.h"
+#include "formats/mod_pack.h"
 #include "game/world/save_objects_load.h"
 
 #include <bit>
@@ -589,6 +591,49 @@ OBL_TEST_CASE("save_objects_load.building_reads_sprites_rotation_catalog_keys_an
         OBL_CHECK(!world_save::ReadObjectJson(nlohmann::json::parse(text), read, made, *loaded, error));
         OBL_CHECK(!error.empty());
     }
+}
+
+OBL_TEST_CASE("save_objects_load.building_upgrades_keep_active_writers_and_drop_inactive_ones")
+{
+    tables::BuildingDef def{};
+    ui::SpriteInstance sprite{};
+    char spriteName[] = "BAR";
+    sprite.m_name = spriteName;
+    LoadCallbacks callbacks;
+    world_save::ObjectLoadCallbacks made = callbacks.Make();
+    made.buildingEvents = [](object::Building&, const world_save::BuildingEventsJson&) {};
+    made.buildingQueue = [](object::Building&, const world_save::BuildingQueueJson&) {};
+    made.buildingThoughts = [](object::Building&, const std::vector<world_save::BuildingThoughtJson>&) {};
+    const nlohmann::json in = nlohmann::json::parse(R"({"id":12,"type":"bar","building":{"upgrades":{
+        "capacity":{"mod":"l0_building_upgrade","value":2},
+        "appeal":{"mod":"l0_building_upgrade","value":10}}}})");
+
+    mod_pack::ActiveMod active;
+    active.manifest.id = "l0_building_upgrade";
+    mod_pack::OverrideActive({active});
+    auto loaded = std::make_unique<object::Building>();
+    loaded->m_type = object::ObjectType::Building;
+    loaded->m_definition = &def;
+    loaded->m_sprite = &sprite;
+    std::string error;
+    const bool read = world_save::ReadObjectJson(in, ReadContext(), made, *loaded, error);
+    mod_pack::RestoreActive();
+    OBL_REQUIRE(read);
+    OBL_CHECK(error.empty());
+    OBL_REQUIRE(loaded->m_upgrade != nullptr);
+    OBL_REQUIRE(loaded->m_upgrade->capacity.has_value());
+    OBL_CHECK_EQ(loaded->m_upgrade->capacity->value, 2);
+    OBL_CHECK(loaded->m_upgrade->capacity->mod == "l0_building_upgrade");
+    OBL_REQUIRE(loaded->m_upgrade->appeal.has_value());
+    OBL_CHECK_EQ(loaded->m_upgrade->appeal->value, 10);
+
+    auto dropped = std::make_unique<object::Building>();
+    dropped->m_type = object::ObjectType::Building;
+    dropped->m_definition = &def;
+    dropped->m_sprite = &sprite;
+    OBL_REQUIRE(world_save::ReadObjectJson(in, ReadContext(), made, *dropped, error));
+    OBL_CHECK(error.empty());
+    OBL_CHECK(dropped->m_upgrade == nullptr);
 }
 
 OBL_TEST_CASE("save_objects_load.object_headers_give_the_type_byte_and_the_creation_name")

@@ -1,6 +1,7 @@
 // The unit tests' traps for the static branch's overrides, as object_virtuals_seam.cpp.
 
 #include "core/char16.h"
+#include "game/objects/building_upgrade.h"
 #include "game/objects/object_building.h"
 #include "game/objects/object_scenery.h"
 #include "game/objects/object_table.h"

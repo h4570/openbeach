@@ -13,6 +13,7 @@
 #include "game/map/path_tiles.h"
 #include "game/objects/building_methods.h"
 #include "game/objects/building_set_variable.h"
+#include "game/objects/building_upgrade.h"
 #include "game/objects/guest_lookups.h"
 #include "game/objects/mod_script_functions.h"
 #include "game/objects/object_building.h"
@@ -422,6 +423,23 @@ std::string SetPrice(Registers& r, bool beer)
     return {};
 }
 
+// Experimental: sets one instance stat of a building. The arguments are the building id, the stat key and the value;
+// zero removes the field and restores the definition. The bounds are those of building_upgrade.h, and an out-of-bounds
+// value stops the script (the caller names the line).
+std::string SetBuildingStat(Registers& r, const std::string& mod)
+{
+    Base* target = ObjectOf(r.arg[0]);
+    if (!target || target->m_type != object::ObjectType::Building) return "Arg1 is not a building";
+    const char* stat = Text(r.arg[1]);
+    if (!stat || !*stat) return "Arg2 must be a building stat key";
+    const double value = Number(r.arg[2]);
+    if (!std::isfinite(value) || std::trunc(value) != value || value < -2147483648.0 || value > 2147483647.0)
+        return "Arg3 must be a whole number";
+    std::string error;
+    if (!building_upgrade::Set(static_cast<object::Building&>(*target), stat, static_cast<int32_t>(value), mod, error)) return error;
+    return {};
+}
+
 std::string SpawnLitter(World& world, Registers& r)
 {
     const double count = Number(r.arg[0]);
@@ -724,6 +742,7 @@ std::string Call(World& world, world_script::ModWorldScript& mod, int id, Regist
     case api::kRepairBuilding: return WorkOnTarget(registers, mod_script::kRepairBuilding);
     case api::kCleanDirtyToilet: return WorkOnTarget(registers, mod_script::kCleanDirtyToilet);
     case api::kEmptyBin: return WorkOnTarget(registers, mod_script::kEmptyBin);
+    case api::kSetBuildingStat: return SetBuildingStat(registers, mod.modId);
     case api::kMakeGuestsIll: return MakeGuestsIll(registers);
     case api::kSpawnLitter: return SpawnLitter(world, registers);
     case api::kFindBuildingByKey: return FindBuildingByKey(registers);

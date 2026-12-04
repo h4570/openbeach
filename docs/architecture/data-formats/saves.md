@@ -102,6 +102,11 @@ save written without mods is byte for byte what it was before mods existed.
   Running [effects of mod scripts](../../modding/reference/disasters.md#effects-in-the-world) live in optional `world.effects`.
   Those keys are written only when used, so other saves stay as they were; older saves without them load cleanly. On load an entry is matched by mod
   and file name, and a script without an entry (or a state name it no longer has) starts in `STATE_WORLD_STARTUP`.
+- A building's experimental instance stats live in optional `building.upgrades` inside its `objects[]` entry, one
+  `{"mod": "<mod id>", "value": <integer>}` per field: `capacity`, `queue`, `appeal`, `income`, `cost` and `breakdown`.
+  The key is omitted on a building without an override, so unmodded saves stay byte-identical. A field whose mod is not an
+  active world mod is dropped with one log warning naming the building, field and mod, and the block disappears when no
+  field is left. The values apply only to that building ([world scripts](../../modding/reference/world-scripts.md#instance-stats-experimental)).
 - World scripts extend the existing `world.available_buildings` list by catalog key. `DisableBuildTree` writes the optional
   `world.build_tree_disabled` flag when used.
 - Optional `world.runtime_controls` stores disaster suppression and active or queued disasters, weather overrides,

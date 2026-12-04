@@ -31,13 +31,16 @@ template<class T> void FillObject(T& o, unsigned char byte = 0)
     if constexpr (std::is_base_of_v<object::Base, T>) StampVtable<T>(&o);
 }
 
-// A building holds its thought list as a std::deque: the list is destroyed, the bytes filled, then the list built again empty.
+// A building holds its thought list as a std::deque and its optional upgrade record as a std::unique_ptr: both are
+// destroyed, the bytes filled, then both built again empty.
 inline void FillObject(object::Building& o, unsigned char byte = 0)
 {
     std::destroy_at(&o.m_ThoughtList);
+    std::destroy_at(&o.m_upgrade);
     std::memset(static_cast<void*>(&o), byte, sizeof(o));
     StampVtable<object::Building>(&o);
     std::construct_at(&o.m_ThoughtList);
+    std::construct_at(&o.m_upgrade);
 }
 
 // A guest holds its extension programs as a std::vector: the same destroy, fill and rebuild as a building's list.

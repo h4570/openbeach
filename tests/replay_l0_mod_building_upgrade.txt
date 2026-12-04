@@ -1,0 +1,8 @@
+# Replays l0_mod_building_upgrade.replay with the world mod l0_building_upgrade: the two placed kiosks, the mod-action
+# commands with the building id, and every checkpoint match.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_building_upgrade
+# @timeout 300
+replay replays/l0_mod_building_upgrade.replay
+expect-last mismatches 0
+quit

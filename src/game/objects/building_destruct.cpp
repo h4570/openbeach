@@ -7,6 +7,7 @@
 
 #include "game/game/game_accessors.h"
 #include "game/objects/building_teardown.h"
+#include "game/objects/building_upgrade.h"
 #include "game/objects/object_building.h"
 #include "core/log.h"
 #include "core/call_counter.h"

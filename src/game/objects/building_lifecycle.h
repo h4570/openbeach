@@ -3,6 +3,7 @@
 #include "core/ascii_case.h"
 #include "game/tables/building_behavior.h"
 #include "game/objects/building_update.h"
+#include "game/objects/building_upgrade.h"
 #include "game/messages/message_state.h"
 #include "game/objects/object_base.h"
 #include "game/ui/sprite.h"
@@ -273,7 +274,7 @@ template<class Env> ExitReport ExitState(Env& env, object::Building& building, c
     }
     if (!world.startup) {
         building.m_builtByUser = 1;
-        if (building.m_definition->m_FailPercent != 0) {
+        if (building_upgrade::HasBreakdownChance(building)) {
             env.RequestInspection();
             report.inspection = true;
         }
@@ -862,10 +863,13 @@ template<class Env> ImReadyReport ImReady(Env& env, object::Building& building, 
     const int32_t guest = message.sender;
 
     report.live = NameIs(env.CommodityName(commodity), "LIVEVENT");
-    const float price = report.live ? env.EventPrice() : building.m_Commod_Price[slot];
+    const float agreedPrice = report.live ? env.EventPrice() : building.m_Commod_Price[slot];
+    // The guest keeps its agreed price; the books, the category totals and the cash take the instance's booked price.
+    const float price = building_upgrade::BookedIncome(building, agreedPrice);
     report.price = price;
     building.m_incomeToday = AddRounded(building.m_incomeToday, price);
-    const float cost = report.live ? env.EventCost() : building.m_Commod_Cost[slot];
+    const float agreedCost = report.live ? env.EventCost() : building.m_Commod_Cost[slot];
+    const float cost = building_upgrade::BookedCost(building, agreedCost);
     building.m_costToday = AddRounded(building.m_costToday, cost);
 
     float* category = nullptr;
@@ -1002,7 +1006,7 @@ struct PriceOkReport {
 // server) to go to whoever serves it, and the server is marked busy. A building with vehicles looks only at them (`m_vehicleInUse`), else a building with staff
 // only at the staff (`m_staff_busy`, ids in `m_staff`); the first free one gets the guest. With none free the guest joins the queue with its slot
 // (the queue moves the guest into the requested place). A building with neither serves itself while it has room: the guests in service
-// (`m_CurCapacity`) are fewer than the definition's `m_GuestCapacity` or one of the rental stocks is not empty, and, with loungers, fewer than their number
+// (`m_CurCapacity`) are fewer than the building's GuestCapacity or one of the rental stocks is not empty, and, with loungers, fewer than their number
 // (the compares are unsigned, a zero count of loungers means no limit); the guest is counted in, IM_READY has the building as its server.
 // floatData of IM_READY is zero. The answer byte carries no meaning.
 // Env: `void Post(const Message&)` and `void Enqueue(int32_t guestId, bool moveGuest, int32_t slot)`.
@@ -1028,7 +1032,7 @@ template<class Env> PriceOkReport PriceOk(Env& env, object::Building& building, 
         }
     } else {
         const uint32_t capacity = static_cast<uint32_t>(building.m_CurCapacity);
-        const bool room = capacity < static_cast<uint32_t>(building.m_definition->m_GuestCapacity) || building.m_NumLilos != 0 ||
+        const bool room = capacity < static_cast<uint32_t>(building_upgrade::GuestCapacity(building)) || building.m_NumLilos != 0 ||
                 building.m_NumSnorkels != 0 || building.m_NumBoards != 0;
         if (room && (building.m_numLoungers == 0 || capacity < building.m_numLoungers)) {
             building.m_CurCapacity = static_cast<int32_t>(capacity + 1);

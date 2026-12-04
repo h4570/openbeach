@@ -29,6 +29,10 @@ float* BuildingQueueGetTailPoint(void* queue, float* out);
 void* BuildingQueueConstruct(
         void* queue, uint32_t maxLength, float serveX, float serveY, float directionX, float directionY, uint32_t ownerId);
 void BuildingQueueDelete(void* queue);
+// Changes the limit of an existing queue (the building upgrade's queue stat): waiters stay, the points table is
+// reallocated when the new limit needs a larger one, and a queue that leaves the 1..10 range keeps its old table until
+// its destructor frees it.
+void BuildingQueueSetMaxLength(void* queue, uint32_t maxLength);
 // Load restores an obl.save building.queue record by applying its values in queue initialization order.
 void BuildingQueueLoadJson(void* queue, const world_save::BuildingQueueJson& in);
 

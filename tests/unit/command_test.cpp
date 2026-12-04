@@ -114,7 +114,7 @@ std::vector<Command> Samples()
             SetMechanicWater{9, 7},
             SetRepGuestTime{9, 0.3f},
             SetSecurityHarshness{9, 0.3f},
-            ModAction{"l0_loan", "loan", -2},
+            ModAction{std::nullopt, "l0_loan", "loan", -2},
             SetObjectParam{9, "l0_object_params", "mode", -2},
     };
 }

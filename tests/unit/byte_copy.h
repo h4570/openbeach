@@ -18,8 +18,10 @@ template<class T> void ByteCopy(T& copy, const T& source)
 inline void ByteCopy(object::Building& copy, const object::Building& source)
 {
     std::destroy_at(&copy.m_ThoughtList);
+    std::destroy_at(&copy.m_upgrade);
     std::memcpy(static_cast<void*>(&copy), static_cast<const void*>(&source), sizeof(copy));
     std::construct_at(&copy.m_ThoughtList);
+    std::construct_at(&copy.m_upgrade); // the copy does not own the source's upgrade record
 }
 
 } // namespace obl::test

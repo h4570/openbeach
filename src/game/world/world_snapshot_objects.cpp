@@ -2,6 +2,7 @@
 #include "game/objects/object_base.h"
 #include "game/objects/object_shark.h"
 #include "game/objects/object_building.h"
+#include "game/objects/building_upgrade.h"
 #include "game/objects/object_scenery.h"
 #include "game/objects/object_guest.h"
 #include "game/objects/object_staff.h"
@@ -226,6 +227,15 @@ void EmitBuilding(WorldSnapshot& s, const object::Building& b)
 {
     ClassEmitter emitter{s};
     object::VisitFields(b, emitter);
+    // The experimental instance stats: one integer record per present field, no record and no schema change otherwise.
+    if (b.m_upgrade) {
+        if (b.m_upgrade->capacity) s.Int("building.upgrade.capacity", b.m_upgrade->capacity->value);
+        if (b.m_upgrade->queue) s.Int("building.upgrade.queue", b.m_upgrade->queue->value);
+        if (b.m_upgrade->appeal) s.Int("building.upgrade.appeal", b.m_upgrade->appeal->value);
+        if (b.m_upgrade->income) s.Int("building.upgrade.income", b.m_upgrade->income->value);
+        if (b.m_upgrade->cost) s.Int("building.upgrade.cost", b.m_upgrade->cost->value);
+        if (b.m_upgrade->breakdown) s.Int("building.upgrade.breakdown", b.m_upgrade->breakdown->value);
+    }
     if (b.m_script != nullptr) s.Int("building.script_state", b.m_scriptState);
     EmitStatic(s, b);
 }

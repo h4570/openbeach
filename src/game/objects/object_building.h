@@ -11,6 +11,8 @@
 #include <cstdint>
 #include <deque>
 #include <memory>
+#include <optional>
+#include <string>
 
 namespace obl::object {
 struct BuildingEvents;
@@ -36,6 +38,24 @@ struct ThoughtEntry {
     int32_t m_objectId = 0; // the guest that thought it (what RemoveThoughtsOf matches)
 };
 using ThoughtList = std::deque<std::unique_ptr<ThoughtEntry>>;
+
+// One experimental stat of a building, owned by the mod that wrote it. `value` is a delta or a percentage, never zero:
+// writing zero removes the field and restores the definition's value.
+struct BuildingUpgradeField {
+    int32_t value = 0;
+    std::string mod;
+};
+
+// The sparse per-instance stats of a building beside its catalog definition (building_upgrade.h). A field that no mod
+// set is absent, and the record itself is absent until the first field.
+struct BuildingUpgrade {
+    std::optional<BuildingUpgradeField> capacity; // delta to BuildingDef::m_GuestCapacity, clamped to 1..255 when read
+    std::optional<BuildingUpgradeField> queue; // delta to BuildingDef::m_MaxQueue, clamped to 0..255 when read
+    std::optional<BuildingUpgradeField> appeal; // percent on the provider scores
+    std::optional<BuildingUpgradeField> income; // percent on the booked sale income
+    std::optional<BuildingUpgradeField> cost; // percent on the booked sale cost
+    std::optional<BuildingUpgradeField> breakdown; // percent on the breakdown chance
+};
 
 struct Building : Prop {
     Building() = default;
@@ -163,6 +183,9 @@ struct Building : Prop {
     script::ScriptProgram* m_script = nullptr;
     int32_t m_scriptState = 0;
     uint8_t m_scriptEntered = 0;
+    // Experimental per-instance stats (building_upgrade.h); null until a mod writes one, so an unmodded building allocates nothing.
+    // Saved as the optional building.upgrades record and hashed by value, never by writer mod.
+    std::unique_ptr<BuildingUpgrade> m_upgrade;
 };
 
 // The building's save records, then Prop's (the caller). Visitor: Int/UInt/Float/Bool(key, field, hashed),

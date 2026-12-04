@@ -251,6 +251,7 @@ add_executable(obl_unit_tests
     building_construction_test.cpp
     building_set_variable_test.cpp
     building_breakdown_test.cpp
+    building_upgrade_test.cpp
     building_update_tail_test.cpp
     building_update_test.cpp
     building_lifecycle_test.cpp

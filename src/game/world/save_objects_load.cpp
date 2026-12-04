@@ -5,6 +5,7 @@
 #include "game/objects/object_manager_queries.h"
 #include "game/objects/object_manager_serial.h"
 #include "game/objects/object_building.h"
+#include "game/objects/building_upgrade.h"
 #include "game/objects/object_moving.h"
 #include "game/objects/object_shark.h"
 #include "game/objects/object_vehicle.h"
@@ -18,8 +19,10 @@
 #include "game/world/save_guests_load.h"
 #include "game/world/save_json_values.h"
 #include "formats/save_states.h"
+#include "formats/mod_pack.h"
 #include "core/code_page.h"
 #include "core/content_key.h"
+#include "core/log.h"
 
 #include <algorithm>
 #include <bit>
@@ -156,6 +159,51 @@ public:
     // The lifeguard's area pointer from the index read just before (no record of its own).
     void BeachArea(const map::Area*& area, int32_t index) { area = m_callbacks.beachArea(index); }
 
+    // The experimental per-instance stats of a building, read before the queue so its construction already uses the loaded
+    // limit. Each field names its writer mod; a field whose mod is no longer an active world mod is dropped with one
+    // warning, and the record disappears when no field is left. Old saves have no key and allocate nothing.
+    void Upgrades(object::Building& b)
+    {
+        const json* v = Find("building.upgrades");
+        if (!v || v->is_null()) return;
+        m_hadUpgrades = true;
+        if (!v->is_object()) return Fail("building.upgrades", "not an object");
+        const auto idIt = m_in.find("id");
+        const json* idValue = idIt == m_in.end() ? nullptr : &*idIt;
+        const uint32_t id = idValue && idValue->is_number_unsigned() ? idValue->get<uint32_t>() : b.m_id;
+        const auto isActiveWorldMod = [](const std::string& mod) {
+            for (const mod_pack::ActiveMod& active : mod_pack::Active())
+                if (active.manifest.id == mod && mod_pack::Recorded(active)) return true;
+            return false;
+        };
+        const auto read = [&](const char* name, building_upgrade::Stat stat) {
+            const json* in = Member(*v, name);
+            if (!in || in->is_null()) return;
+            const std::string key = std::string("building.upgrades.") + name;
+            if (!in->is_object()) return Fail(key.c_str(), "not an object");
+            const json* mod = Member(*in, "mod");
+            if (!mod || !mod->is_string()) return Fail(key.c_str(), "missing mod");
+            const std::string modId = mod->get_ref<const std::string&>();
+            const int32_t value = static_cast<int32_t>(Integer((key + ".value").c_str(), Member(*in, "value")));
+            if (!m_error.empty()) return;
+            if (const char* reason = building_upgrade::CheckValue(stat, value)) return Fail((key + ".value").c_str(), reason);
+            if (value == 0) return;
+            if (!isActiveWorldMod(modId)) {
+                OBL_LOG("obl.save: building %u: dropped %s upgrade owned by mod \"%s\", which is not an active world mod", id, name,
+                        modId.c_str());
+                return;
+            }
+            if (!b.m_upgrade) b.m_upgrade = std::make_unique<object::BuildingUpgrade>();
+            building_upgrade::Field(*b.m_upgrade, stat) = object::BuildingUpgradeField{value, modId};
+        };
+        read("capacity", building_upgrade::Stat::Capacity);
+        read("queue", building_upgrade::Stat::Queue);
+        read("appeal", building_upgrade::Stat::Appeal);
+        read("income", building_upgrade::Stat::Income);
+        read("cost", building_upgrade::Stat::Cost);
+        read("breakdown", building_upgrade::Stat::Breakdown);
+    }
+
     // The building's parts with their own records (object_building.h VisitFields).
     // The definition's animation sprites, then the extra one when the building has it, one list element each.
     void Sprites(const char* key, object::Building& b)
@@ -230,6 +278,7 @@ public:
         }
         queue.guests = IdList("building.queue.guests", Member(*v, "guests"));
         queue.commodities = IdList("building.queue.commodities", Member(*v, "commodities"));
+        queue.hasUpgrades = m_hadUpgrades;
         if (m_error.empty()) m_callbacks.buildingQueue(b, queue);
     }
     // The building's rotation: the object's `dir` (a quarter turn each) is the direction of its base sprite.
@@ -472,6 +521,7 @@ private:
     const ObjectLoadCallbacks& m_callbacks;
     std::string& m_error;
     std::map<std::string, uint32_t> m_seen; // occurrences of each key so far
+    bool m_hadUpgrades = false; // the building had a building.upgrades record (its queue limit follows the upgrades)
 };
 
 // A staff class's Load: the profession's records, Staff's, then
@@ -558,8 +608,9 @@ bool ReadObjectJson(const json& in, const ReadContext& context, const ObjectLoad
     case ObjectType::CustomStaff: ReadStaff(static_cast<object::CustomStaff&>(o), reader); break;
     case ObjectType::Building: {
         // A building (object_building.h VisitFields): the fields with their parts, the static layer, then the rotation the
-        // writer moved out of the sprite.
+        // writer moved out of the sprite. The upgrade record comes first so the queue constructs with its limit.
         auto& building = static_cast<object::Building&>(o);
+        reader.Upgrades(building);
         object::VisitFields(building, reader);
         reader.Base(static_cast<object::Prop&>(building));
         reader.BuildingScriptState(building);

@@ -1,0 +1,17 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_building_upgrade",
+  "title": "L0 building upgrade",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "world_actions": [
+    { "id": "capacity", "min": -32, "max": 64 },
+    { "id": "queue", "min": -32, "max": 64 },
+    { "id": "appeal", "min": -50, "max": 100 },
+    { "id": "income", "min": -50, "max": 100 },
+    { "id": "cost", "min": -50, "max": 100 },
+    { "id": "breakdown", "min": -50, "max": 100 },
+    { "id": "test_bad_capacity", "min": -1000, "max": 1000 }
+  ]
+}

@@ -5523,6 +5523,127 @@
         "script_state": {
           "$ref": "#/$defs/object_state"
         },
+        "upgrades": {
+          "type": "object",
+          "description": "Experimental: per-instance building stats written by world mods, each field owned by the mod that wrote it. Absent on a building without an override.",
+          "properties": {
+            "capacity": {
+              "type": "object",
+              "properties": {
+                "mod": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "value": {
+                  "type": "integer",
+                  "minimum": -32,
+                  "maximum": 64
+                }
+              },
+              "required": [
+                "mod",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "queue": {
+              "type": "object",
+              "properties": {
+                "mod": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "value": {
+                  "type": "integer",
+                  "minimum": -32,
+                  "maximum": 64
+                }
+              },
+              "required": [
+                "mod",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "appeal": {
+              "type": "object",
+              "properties": {
+                "mod": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "value": {
+                  "type": "integer",
+                  "minimum": -50,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "mod",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "income": {
+              "type": "object",
+              "properties": {
+                "mod": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "value": {
+                  "type": "integer",
+                  "minimum": -50,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "mod",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "cost": {
+              "type": "object",
+              "properties": {
+                "mod": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "value": {
+                  "type": "integer",
+                  "minimum": -50,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "mod",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "breakdown": {
+              "type": "object",
+              "properties": {
+                "mod": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "value": {
+                  "type": "integer",
+                  "minimum": -50,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "mod",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
         "sprites": {
           "type": "array",
           "items": {

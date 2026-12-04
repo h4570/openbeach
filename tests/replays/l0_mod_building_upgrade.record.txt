@@ -1,0 +1,26 @@
+# Records l0_mod_building_upgrade.replay: L0 scenario 1 with the world mod l0_building_upgrade, two kiosks placed by the
+# player, one upgraded through the mod-action command with its building id, then a few hundred ticks of the resort.
+# Re-record with ./tools/replay.ps1 -Record tests/replays/l0_mod_building_upgrade.record.txt
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_building_upgrade
+# @timeout 300
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+record replays/l0_mod_building_upgrade.replay every 100
+await gameplay
+command set-game-speed level=2
+step 50
+place-find building KIOSK
+command place-building key=KIOSK x=$x y=$y dir=0
+step 500
+place-find building KIOSK
+command place-building key=KIOSK x=$x y=$y dir=0
+step 500
+object-find building KIOSK 1
+log upgraded upgraded=$id
+command mod-action object=$upgraded mod=l0_building_upgrade action=capacity value=2
+command mod-action object=$upgraded mod=l0_building_upgrade action=queue value=3
+step 300
+record end
+quit

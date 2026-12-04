@@ -58,6 +58,7 @@
 #include "game/objects/building_queue_state.h"
 #include "game/tables/world_params_leaves.h"
 #include "game/objects/object_building.h"
+#include "game/objects/building_upgrade.h"
 #include "core/code_page.h"
 #include "core/code_pages.h"
 #include "core/pack_path.h"

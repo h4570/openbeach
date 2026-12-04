@@ -50,6 +50,10 @@ ferry's day, weather and work-point garbage).
   `Mover` (their Save base is `Person`, which writes nothing of its own).
 - A new field in the snapshot is a schema change, not an emitter change: an emitter that writes more or other records
   fails the replays. The replays, the golden hashes and the scripts that use `world-hash` guard the emitters.
+- **Experimental instance stats:** `EmitBuilding` emits `building.upgrade.capacity`, `.queue`, `.appeal`, `.income`, `.cost`
+  and `.breakdown` as integer records, each only when that field exists on the building. The writer mod is not part of the
+  hash because only the value changes the simulation; a building without an override emits no record, so unmodded and
+  mod-but-untouched worlds keep the schema 3 shape and hashes.
 - A new field or section means a new version and new references.
 
 ## Sections

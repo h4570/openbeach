@@ -460,14 +460,17 @@ struct SetSecurityHarshness {
 
 // A player action of a world mod (`world_actions` in mod.json, docs/modding/reference/world-scripts.md#player-actions): the executor checks that
 // `mod` is an active world mod that declares `action` and that `value` lies in the declared range, then runs the `OnEvent ModAction` blocks of
-// that mod's world scripts. The GUI patch button `ModWorld:<mod>.<action>=<value>` and Lua's obl.command submit it.
+// that mod's world scripts. The optional `object` must be a live building and reaches the handler as `EventObjectId`. The GUI patch button
+// `ModWorld:<mod>.<action>=<value>` and Lua's obl.command submit it.
 struct ModAction {
     static constexpr std::string_view kName = "mod-action";
+    std::optional<ObjectId> object; // the live building the action addresses, passed as EventObjectId; absent = -1
     std::string mod; // mod id
     std::string action; // WorldAction::id
     int32_t value = 0;
     template<class Self, class F> static void Fields(Self& command, F&& f)
     {
+        f("object", command.object);
         f("mod", command.mod);
         f("action", command.action);
         f("value", command.value);

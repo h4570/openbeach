@@ -116,6 +116,7 @@ const NamedRow kModFunctions[] = {
         {kRepairBuilding, "RepairBuilding"},
         {kCleanDirtyToilet, "CleanDirtyToilet"},
         {kEmptyBin, "EmptyBin"},
+        {kSetBuildingStat, "SetBuildingStat"},
 };
 
 const NamedRow kModValues[] = {
