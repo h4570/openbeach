@@ -1,0 +1,15 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "GUEST_THOUGHT_THIS_IS_CRAP1": "This is crap.",
+    "GUEST_THOUGHT_THIS_IS_CRAP2": "This is crap.",
+    "GUEST_THOUGHT_THIS_IS_CRAP3": "This is crap.",
+    "GUEST_THOUGHT_GO_HOME1": "Time to go home.",
+    "GUEST_THOUGHT_GO_HOME2": "Time to go home.",
+    "GUEST_THOUGHT_GO_HOME3": "Time to go home.",
+    "GUEST_THOUGHT_NO_SPACE1": "There is no room.",
+    "GUEST_THOUGHT_NO_SPACE2": "There is no room.",
+    "GUEST_THOUGHT_NO_SPACE3": "There is no room."
+  }
+}

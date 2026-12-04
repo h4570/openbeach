@@ -1,0 +1,19 @@
+# A guest leaving through the real opinion path reports "unhappy", and a go-home departure reports "holiday_over".
+# The mod's souvenir shop definition keeps the go-home path in L0, where the pack has no SOUVSHOP building.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_leave_reason
+# @timeout 180
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+set-hour 12
+spawn-guests 8 unhappy_visitor
+spawn-guests 1 holiday_visitor
+step 2000
+expect guests 0
+mod-world-script-report l0_leave_reason/leave_reason.wsc
+expect-last leave_unhappy 8
+expect-last leave_holiday_over 1
+quit

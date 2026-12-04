@@ -1,0 +1,9 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_leave_reason",
+  "title": "L0 leave reason test",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "world"
+}
