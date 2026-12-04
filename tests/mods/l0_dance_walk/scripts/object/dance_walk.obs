@@ -1,0 +1,37 @@
+#obl-script 1 object
+State STATE_NULL
+	OnEntry
+		ChangeState STATE_STARTUP;
+	End
+End
+
+State STATE_STARTUP
+	OnEntry
+		Set Arg1 "LOO";
+		Function FindNearestBuilding;
+		If (Result != NO_OBJECT)
+			Message MT_MOVE2OBJECT Me Result 1;
+			ChangeState STATE_TEST_DANCE_WALK;
+		End
+	End
+End
+
+State STATE_TEST_DANCE_WALK
+	OnEntry
+		Function GotoDancePoint;
+	End
+	Message MT_MOVEIMHERE
+		OnReceipt
+			If (MessState == STATE_TEST_DANCE_WALK)
+				ChangeState STATE_TEST_DANCE_START;
+			End
+		End
+	End
+End
+
+State STATE_TEST_DANCE_START
+	OnEntry
+		Set Happiness 0.75;
+		PlayAnimation D_STAND_NORMAL;
+	End
+End

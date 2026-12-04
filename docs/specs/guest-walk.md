@@ -52,6 +52,7 @@ part of this spec.
     it takes the first later candidate that is on the floor and not the guest's own tile. Candidates need the built
     flag 0x800 and must lie on the map (`guest_walk_routes.dance_search_discards_the_first_candidate`,
     `guest_walk_routes.dance_search_needs_the_built_flag_and_a_candidate_on_the_map`).
+    If no candidate fits, the guest completes the walk in place and the script receives its arrival message.
 13. The dance goal is the position plus 20 times the scaled draw minus 10 on each axis, truncated; the x sum is rounded to
     single precision first, the y sum is not (`guest_walk_routes.dance_goal_matches_the_expected_goal`,
     `guest_walk_routes.dance_goal_y_is_not_rounded_to_float`).

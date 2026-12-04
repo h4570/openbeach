@@ -13,6 +13,8 @@
 #include "game/objects/guest_walk_path.h"
 #include "game/objects/guest_walk_routes.h"
 #include "game/messages/message_state.h"
+#include "game/objects/mover_env.h"
+#include "game/objects/mover_target.h"
 #include "game/objects/object_moving.h"
 #include "game/objects/object_guest.h"
 #include "game/tables/world_params_leaves.h"
@@ -147,12 +149,12 @@ bool RunWindSurfStraight(Guest& guest)
 
 // ---- WalkToDancePoint ----------------------------------------------------------------------------------------------------------------------
 
-// The dance floor is the building the guest is heading for (m_DestObjectID), and a missing object, sprite or definition ends the game
-// with a fatal error, as does a floor no candidate can ever reach (instead of drawing forever).
 bool StartWalkToDancePoint(Guest& guest)
 {
-    auto* floorBuilding = static_cast<Building*>(object_manager::ObjectById(GetObjectManager(), guest.m_DestObjectID));
-    if (!floorBuilding || !floorBuilding->m_sprite || !floorBuilding->m_definition) return false;
+    auto* target = object_manager::ObjectById(GetObjectManager(), guest.m_DestObjectID);
+    if (!target || target->m_type != ObjectType::Building) return false;
+    auto* floorBuilding = static_cast<Building*>(target);
+    if (!floorBuilding->m_sprite || !floorBuilding->m_definition) return false;
     map::Grid* grid = GetGrid();
     const guest_walk::DanceFloor floor = guest_walk::DanceFloorOf(TileOf(*floorBuilding), SpriteOf(*floorBuilding)->m_direction,
             floorBuilding->m_definition->m_GridWidth, floorBuilding->m_definition->m_GridHeight);
@@ -239,8 +241,17 @@ void Guest::WindSurfStraight()
 
 void Guest::WalkToDancePoint()
 {
-    if (!StartWalkToDancePoint(*this)) fatal::UnhandledInput("objects.guest-goto-dance-point", "no dance floor or no reachable tile");
     g_dance.Count();
+    if (StartWalkToDancePoint(*this)) return;
+
+    // Event scripts start their animation on arrival. Complete the walk in place if there is no usable dance tile.
+    if (m_pathCursor) {
+        path::ReleaseCursor(m_pathCursor);
+        m_pathCursor = nullptr;
+    }
+    for (int axis = 0; axis < 3; ++axis) m_DestXYZ[axis] = m_WorldXYZ[axis];
+    MoverEnv env;
+    moving::CompleteIfAtDestination(*this, env);
 }
 
 void Guest::WalkAlongPath()

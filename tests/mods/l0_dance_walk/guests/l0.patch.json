@@ -1,0 +1,31 @@
+{
+  "format": "obl.json_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "append",
+      "path": "/types",
+      "items": [
+        {
+          "key": "dance_walker",
+          "name": "Dance Walker",
+          "gender": "m",
+          "sprite": "dummy",
+          "script": "dance_walk",
+          "nights": [
+            1,
+            1
+          ],
+          "sleep_time": [
+            22,
+            24
+          ],
+          "wake_time": [
+            7,
+            9
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -136,7 +136,7 @@ inline int WindSurfSteps(int32_t draw, int freeTiles)
 // ---- WalkToDancePoint --------------------------------------------------------------------------------------------------------------
 
 constexpr uint32_t kDanceFloorFlag = 0x800; // the cell flag the building's footprint carries ("built", set by FinishBuild)
-constexpr int32_t kDanceSpread = 8; // a candidate lies at most 8 tiles from the guest on either axis
+constexpr int32_t kDanceSpread = 8; // offsets run from -8 through 7 on either axis
 constexpr float kDanceTileDraw = -16.0f; // the draw is scaled to -16..0 and subtracted from -8
 constexpr float kDanceJitter = 20.0f; // the point inside the tile, +-10 units around the tile's bottom point
 constexpr float kDanceJitterCentre = 10.0f;
@@ -194,6 +194,13 @@ inline bool OnDanceFloor(const map::Grid& grid, const DanceFloor& floor, RawTile
     return inside;
 }
 
+inline bool CanDanceOnTile(const map::Grid& grid, TileXY guest, RawTile candidate)
+{
+    return candidate.x >= 0 && candidate.x < static_cast<int32_t>(kDanceMaxColumn) && candidate.y >= 0 &&
+            (static_cast<uint32_t>(candidate.x) != guest.x || static_cast<uint32_t>(candidate.y) != guest.y) &&
+            (grid.Cell(static_cast<uint32_t>(candidate.x), static_cast<uint32_t>(candidate.y)).m_flags & kDanceFloorFlag) != 0;
+}
+
 // The tile the guest dances on: a random candidate within 8 tiles of the guest that stands on the footprint, carries the built flag, is not the guest's
 // own tile and lies at x 0..127 and y >= 0. The first candidate is drawn and discarded (the "off the floor" flag starts set), then candidates are drawn
 // until one fits; each draws x and then y. Null after `maxRetries` candidates.
@@ -201,6 +208,17 @@ template<class Rand>
 std::optional<RawTile> FindDanceTile(
         const map::Grid& grid, TileXY guest, const DanceFloor& floor, Rand&& rand, int maxRetries = kDanceMaxRetries)
 {
+    bool hasCandidate = false;
+    ForEachFloorTile(grid, floor, [&](TileXY tile) {
+        const auto x = static_cast<int32_t>(tile.x);
+        const auto y = static_cast<int32_t>(tile.y);
+        const int64_t dx = static_cast<int64_t>(x) - guest.x;
+        const int64_t dy = static_cast<int64_t>(y) - guest.y;
+        hasCandidate |=
+                dx >= -kDanceSpread && dx < kDanceSpread && dy >= -kDanceSpread && dy < kDanceSpread && CanDanceOnTile(grid, guest, {x, y});
+    });
+    if (!hasCandidate) return std::nullopt;
+
     const auto draw = [&] {
         const int32_t dx = DanceOffset(rand());
         const int32_t dy = DanceOffset(rand());
@@ -209,11 +227,7 @@ std::optional<RawTile> FindDanceTile(
     RawTile candidate = draw();
     bool offFloor = true;
     for (int retry = 0; retry < maxRetries; ++retry) {
-        if ((grid.Cell(static_cast<uint32_t>(candidate.x), static_cast<uint32_t>(candidate.y)).m_flags & kDanceFloorFlag) != 0) {
-            const bool here = static_cast<uint32_t>(candidate.x) == guest.x && static_cast<uint32_t>(candidate.y) == guest.y;
-            if (!here && !offFloor && candidate.x < static_cast<int32_t>(kDanceMaxColumn) && candidate.x >= 0 && candidate.y >= 0)
-                return candidate;
-        }
+        if (!offFloor && CanDanceOnTile(grid, guest, candidate)) return candidate;
         candidate = draw();
         offFloor = !OnDanceFloor(grid, floor, candidate);
     }

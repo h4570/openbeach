@@ -34,6 +34,7 @@ l0_fullscreen_toggle.txt @hidden @l0
 l0_ultrawide_zoom.txt @hidden @l0
 l0_window_sharp_scale.txt @hidden @l0
 l0_guests.txt @headless @l0
+l0_guest_dance_walk.txt @headless @l0
 l0_mod.txt @l0
 l0_mod_text_patch.txt @l0
 l0_mod_catalog_patch.txt @l0

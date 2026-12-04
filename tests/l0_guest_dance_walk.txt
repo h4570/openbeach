@@ -1,0 +1,26 @@
+# A guest assigned to an unfinished building starts the activity in place.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_dance_walk
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+place-find building LOO
+command place-building key=LOO x=$x y=$y dir=0
+step 5
+object-find building LOO
+expect-last count 1
+object-report $id
+expect-last build-job 1
+spawn-guests 1 dance_walker
+step 10
+expect guests 1
+object-find guest dance_walker
+expect-last count 1
+object-report $id
+expect-last happiness 0.75
+expect-last waiting 0
+call-report objects.guest-goto-dance-point
+expect-last calls 1
+quit
