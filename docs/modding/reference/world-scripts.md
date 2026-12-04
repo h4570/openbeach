@@ -1,6 +1,6 @@
-#World scripts
+# World scripts
 
-A world mod(`"scope" : "world"`, the default) may ship world scripts as `scripts / world/*.wsc`. They use the DSL of a scenario's
+A world mod (`"scope": "world"`, the default) may ship world scripts as `scripts/world/*.wsc`. They use the DSL of a scenario's
 own `scenarios/<id>/world.wsc`, start with `#obl-script 1 world`, and run in every scenario of the pack beside the scenario's
 script. A rule that should hold everywhere (an easier economy, a bonus each day, a storm each week) is one mod script instead of
 a patched copy of every scenario. A presentation mod may not ship `scripts/world/` (the start-up check refuses it, see
