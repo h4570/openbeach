@@ -87,6 +87,7 @@ public:
     }
     object::Base* CreateObject(const StaffCreateParams& record, object::ObjectType type) { return CreateObjectByKey(record.m_key, type); }
     void SetType(object::Base* object, object::ObjectType type) { object->SetType(static_cast<uint8_t>(type)); }
+    void SetCreatedByScript(object::Base* object) { static_cast<object::Guest*>(object)->m_createdByScript = 1; }
     void SetState(object::Base* object, int state) { object->SetState(static_cast<uint32_t>(state)); }
     void Teleport(object::Base* object, float x, float y, float z) { static_cast<object::Mover*>(object)->Teleport(x, y, z); }
     void SetHome(object::Base* object, int home) { static_cast<object::Staff*>(object)->SetHome(home); }

@@ -1,0 +1,28 @@
+#obl-script 1 object
+// A GuestLogic that waits for a vehicle handshake, like a converted logic on a map with a ferry.
+// A guest a script creates never gets MT_LEAVE_VEHICLE; the engine starts the visit instead.
+State STATE_NULL
+	OnEntry
+		Set WalkAnimation "D_WALK_NORMAL";
+		Set StandAnimation "D_STAND_NORMAL";
+		Set WalkSpeed 60;
+		ChangeState STATE_GUEST_ENTERING_WORLD;
+	End
+End
+
+State STATE_GUEST_ENTERING_WORLD
+	OnEntry
+		Function SetInvisible;
+	End
+End
+
+State STATE_GUEST_SEARCH_DESIRE
+	OnEntry
+		Function SetVisible;
+		Set Arg1 -1;
+		Set Arg2 "l0_created_guest_arrival";
+		Set Arg3 "arrived";
+		Set Arg4 1;
+		Function SetObjectParam;
+	End
+End

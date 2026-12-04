@@ -219,6 +219,8 @@ End
 | `TintScreen` | Arg1: colour, Arg2: strength, Arg3: minutes | none | Experimental: a screen colour. |
 | `FlashScreen` | Arg1: colour, Arg2: strength, Arg3: minutes | none | Experimental: a screen colour that fades out. |
 
+A guest that `CreateObject` makes did not arrive on a bus or ferry. If its `GuestLogic` is still in `STATE_GUEST_ENTERING_WORLD` after that state's entry runs (an arrival takeover that ended normally counts), the engine shows the guest and moves it to `STATE_GUEST_SEARCH_DESIRE`, so the visit starts where the script placed it. A `GuestLogic` that needs a different start can change state in its entering-world entry or in an arrival takeover (`extend_script`).
+
 A text key (of `PayMoney`, `ChargeMoney` and `NotifyPlayer`) is a key of the text table, with letters, digits and `_`; a mod adds it with a text patch.
 The selection of `SelectGuests` / `SelectGuestsAround` stays for the rest of the run; call one again to change it.
 

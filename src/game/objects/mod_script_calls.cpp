@@ -517,10 +517,10 @@ std::string CreateModGuest(const char* key, const float* point, int32_t& id)
     if (sameType >= kMaxObjectsPerType)
         return "the limit of " + std::to_string(kMaxObjectsPerType) + " objects of the type \"" + type->m_key + "\" is reached";
     object::GuestCreateParams params{};
+    params.m_createdByScript = 1;
     std::strncpy(params.m_key, type->m_key.c_str(), sizeof(params.m_key) - 1);
     for (int i = 0; i < 3; ++i) params.m_pos[i] = point[i];
     Base* created = world::CreateObject(*game::GetWorld(), object::ObjectType::Guest, &params);
-    if (created && type->m_Script.empty()) static_cast<object::Guest*>(created)->m_createdByScript = 1;
     id = created ? static_cast<int32_t>(created->m_id) : -1;
     return {};
 }

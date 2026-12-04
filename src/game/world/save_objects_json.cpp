@@ -139,7 +139,7 @@ void GuestExtras(const object::Guest& guest, ordered_json& out, const JsonContex
         takeover["time_remaining"] = world_save::Float(guest.m_takeoverTimeRemaining);
         if (guest.m_pendingArrivalVehicleId >= 0) takeover["pending_arrival_vehicle"] = guest.m_pendingArrivalVehicleId;
     }
-    if (guest.m_createdByScript != 0) out["script_created"] = true;
+    if (guest.m_createdByScript != 0 && guest.m_definition && guest.m_definition->m_Script.empty()) out["script_created"] = true;
     if (guest.m_fightInitiator >= 0) out["fight_initiator"] = guest.m_fightInitiator;
     if (guest.m_groupId > 0) {
         ordered_json& group = out["group"];

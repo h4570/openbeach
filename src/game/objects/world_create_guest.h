@@ -42,6 +42,7 @@ template<class Env> object::Base* CreateGuest(Env& env, const object::GuestCreat
     const tables::GuestDef& def = env.GetGuest(record.m_key);
     auto* object = env.CreateObjectByKey(record.m_key, object::ObjectType::Guest);
     env.SetType(object, object::ObjectType::Guest);
+    if (record.m_createdByScript) env.SetCreatedByScript(object);
     env.Teleport(object, record.m_pos[0], record.m_pos[1], record.m_pos[2]);
     env.SetSprite(object, def.m_Sprite.c_str());
     auto* sprite = static_cast<ui::SpriteInstance*>(object->m_sprite);

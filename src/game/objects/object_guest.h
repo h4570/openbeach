@@ -213,8 +213,9 @@ struct Guest : Person {
     int32_t m_takeoverReturnState = 0;
     float m_takeoverTimeRemaining = 0.0f;
     int32_t m_pendingArrivalVehicleId = -1; // vehicle awaiting this guest's disembark acknowledgement
-    // 1 = an extend_script guest that a script created: of those types only these count toward the creation limits, because the others
-    // arrive as ordinary tourists (outside VisitFields: saved and hashed only when set).
+    // 1 = a guest that a script created. GuestLogic types use it to start the visit without a vehicle; those are also the
+    // ones the save writer records (`script_created`) and the creation limits count separately from ordinary tourists.
+    // Outside VisitFields: saved and hashed only when set on a GuestLogic type.
     uint8_t m_createdByScript = 0;
     // Experimental guest groups (outside VisitFields: saved and hashed only when m_groupId > 0, so worlds without groups stay identical).
     int32_t m_groupId = 0; // 0 = solo guest; >= 1 = group id

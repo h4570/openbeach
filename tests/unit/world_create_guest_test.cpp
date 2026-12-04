@@ -43,6 +43,7 @@ struct FakeEnv {
         return &object;
     }
     void SetType(object::Base*, object::ObjectType type) { calls.push_back("type " + std::to_string(static_cast<int>(type))); }
+    void SetCreatedByScript(object::Base*) { calls.push_back("created-by-script"); }
     void Teleport(object::Base*, float x, float y, float z)
     {
         OBL_CHECK_EQ(x, 1.5f);
@@ -116,6 +117,18 @@ OBL_TEST_CASE("world_create_guest.order_of_effects_and_messages")
     OBL_CHECK_EQ(env.delayed.flags, 0);
     OBL_CHECK_EQ(env.delayed.data, 0);
     OBL_CHECK_EQ(env.guests, 6);
+}
+
+OBL_TEST_CASE("world_create_guest.created_by_script_is_marked_before_the_start_message")
+{
+    FakeEnv env;
+    env.tape = {0};
+    auto r = Record();
+    r.m_createdByScript = 1;
+    CreateGuest(env, r);
+    OBL_CHECK(env.calls ==
+            std::vector<std::string>({"guest TOURIST", "create TOURIST 3", "type 3", "created-by-script", "teleport", "sprite GUY",
+                    "keyline", "post", "rand", "post-delayed", "count"}));
 }
 
 OBL_TEST_CASE("world_create_guest.sprite_animation_is_reset_only_when_it_differs")
