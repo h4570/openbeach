@@ -1,0 +1,8 @@
+{
+  "format": "obl.object_script_vocabulary_patch",
+  "version": 1,
+  "states": [
+    "STATE_TEST_DANCE_WALK",
+    "STATE_TEST_DANCE_START"
+  ]
+}
