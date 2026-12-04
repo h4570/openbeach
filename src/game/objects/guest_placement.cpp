@@ -4,6 +4,7 @@
 #include "game/objects/object_registry_api.h"
 #include "game/objects/guest.h"
 #include "game/objects/guest_group.h"
+#include "game/world/world_script.h"
 
 #include "game/game/game_accessors.h"
 #include "game/game/rng.h"
@@ -84,6 +85,11 @@ bool Snog(Guest& guest)
     float position[3];
     if (!SnogPlan(guest, partner, position)) return false;
     SetPosition(*partner, position);
+    auto& world = *game::GetWorld();
+    constexpr auto event = world_script::WorldEvent::CoupleFormed;
+    if (world::HasModWorldEventHandlers(world, event) && partner->m_type == object::ObjectType::Guest && partner != &guest)
+        world::DispatchModWorldEvent(
+                world, event, {guest.m_definition->m_key, static_cast<int32_t>(guest.m_id), 0, static_cast<int32_t>(partner->m_id)});
     return true;
 }
 

@@ -65,6 +65,8 @@ const NamedRow kValues[] = {
         {world_script::kScriptValueEventKey, "EventKey"},
         {world_script::kScriptValueEventObjectId, "EventObjectId"},
         {world_script::kScriptValueEventValue, "EventValue"},
+        {world_script::kScriptValueEventObjectId2, "EventObjectId2"},
+        {world_script::kScriptValueEventDetailKey, "EventDetailKey"},
         {world_script::kScriptValueArrivalBonus, "ArrivalBonus"},
         {world_script::kScriptValueArrivalGenderBias, "ArrivalGenderBias"},
 };
@@ -148,6 +150,10 @@ const WorldEventInfo kWorldEvents[] = {
         {world_script::WorldEvent::BeerChanged, "BeerChanged"},
         {world_script::WorldEvent::ModAction, "ModAction"},
         {world_script::WorldEvent::VehicleLoading, "VehicleLoading"},
+        {world_script::WorldEvent::CoupleFormed, "CoupleFormed"},
+        {world_script::WorldEvent::FightStarted, "FightStarted"},
+        {world_script::WorldEvent::FightEnded, "FightEnded"},
+        {world_script::WorldEvent::Purchase, "Purchase"},
 };
 
 constexpr const char* kWeatherKindNames[] = {"HeatWave", "Normal", "Overcast", "LightRain", "HeavyRain", "ThunderStorm"};

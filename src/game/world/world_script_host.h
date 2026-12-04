@@ -3,6 +3,7 @@
 #include "game/world/world_effect.h"
 #include "game/world/world_script_types.h"
 
+#include <bitset>
 #include <cstdint>
 #include <cstring>
 #include <map>
@@ -103,6 +104,7 @@ public:
 
     // What World::m_worldScript points at (null before the first LoadScript).
     world_script::WorldScript* WorldScript() const { return m_worldScript.get(); }
+    bool HasEventHandlers(world_script::WorldEvent event) const { return m_events[static_cast<size_t>(event)]; }
     size_t ModWorldScriptCount() const { return m_modWorldScripts.size(); }
     world_script::ModWorldScript& ModWorldScriptAt(size_t i) { return m_modWorldScripts[i]; }
     const world_script::ModWorldScript& ModWorldScriptAt(size_t i) const { return m_modWorldScripts[i]; }
@@ -226,6 +228,7 @@ private:
         for (world_script::ModWorldScript& entry : m_modWorldScripts)
             if (entry.script) env.DestroyWorld(*entry.script);
         m_modWorldScripts.clear();
+        m_events.reset();
         m_sharedModVars.clear();
         m_arrivalWeights.clear();
         m_arrivalBonus = 0;
@@ -236,6 +239,7 @@ private:
     std::vector<Entry> m_objectScripts;
     std::unique_ptr<world_script::WorldScript> m_worldScript;
     std::vector<world_script::ModWorldScript> m_modWorldScripts;
+    std::bitset<world_script::kWorldEventCount> m_events;
     SharedModVarMap m_sharedModVars;
     std::string m_scenarioSetId;
     SetVarMap m_setVars;

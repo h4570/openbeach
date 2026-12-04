@@ -67,6 +67,9 @@ private:
 void StartModWorldScripts(world_data::World& world);
 // The scenario script's OnUpdate list, then each mod world script's, in load order (one tick).
 void RunWorldScriptsOnUpdate(world_data::World& world);
+// The first query covers every state; the second checks current states and filters before building a payload.
+bool HasModWorldEventHandlers(const world_data::World& world, world_script::WorldEvent event);
+bool HasModWorldEventHandlers(const world_data::World& world, world_script::WorldEvent event, std::string_view key);
 void DispatchModWorldEvent(world_data::World& world, world_script::WorldEvent event, const world_script::WorldEventContext& context = {});
 // Only the world scripts of mod `modId`, in their order; false when that mod has none.
 bool DispatchModWorldEventTo(world_data::World& world, std::string_view modId, world_script::WorldEvent event,

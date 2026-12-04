@@ -1,6 +1,6 @@
-# World scripts
+#World scripts
 
-A world mod (`"scope": "world"`, the default) may ship world scripts as `scripts/world/*.wsc`. They use the DSL of a scenario's
+A world mod(`"scope" : "world"`, the default) may ship world scripts as `scripts / world/*.wsc`. They use the DSL of a scenario's
 own `scenarios/<id>/world.wsc`, start with `#obl-script 1 world`, and run in every scenario of the pack beside the scenario's
 script. A rule that should hold everywhere (an easier economy, a bonus each day, a storm each week) is one mod script instead of
 a patched copy of every scenario. A presentation mod may not ship `scripts/world/` (the start-up check refuses it, see
@@ -50,7 +50,7 @@ A state may hold `OnEntry`, `OnExit`, `OnUpdate`, `Message <MT_NAME> OnReceipt .
 blocks. Every mod script needs `STATE_WORLD_STARTUP`.
 
 ## World events
-> **Experimental:** The `OnEvent` blocks, their event list and the `EventKey`, `EventObjectId` and `EventValue` values are experimental and may change before stabilizing, until a real mod (official or ported) uses them.
+> **Experimental:** The `OnEvent` blocks, their event list and the event argument values are experimental and may change before stabilizing, until a real mod (official or ported) uses them.
 
 An `OnEvent <Event> [Filter] ... End` block runs when the event happens while the script is in that state. Events reach the mod
 scripts in load order at a fixed point of the tick, so they are as deterministic as the rest of the simulation. Scenario scripts
@@ -60,12 +60,16 @@ An optional `<Filter>` token on the same line (for example `OnEvent BuildingFini
 matches the filter (ignoring ASCII case). A state may hold several `OnEvent` blocks for the same event (with different filters or
 none); every matching block runs in script order.
 
-Inside an `OnEvent` block, three read-only values carry the event's arguments (outside `OnEvent`, `EventKey` is `""`,
+Inside an `OnEvent` block, read-only values carry the event's arguments (outside `OnEvent`, `EventKey` is `""`,
 `EventObjectId` is `-1` and `EventValue` is `0`):
 - `EventKey`: primary key or kind (building key, guest type, weather kind, disaster kind, show key, beer key, `"BUS"`/`"FERRY"`).
   Compare it with `If ( EventKey == "KIOSK" )`.
 - `EventObjectId`: the relevant object's id, or `-1` when there is no single object.
 - `EventValue`: event-specific integer (see the table).
+- `EventObjectId2`: the second object's id, or `-1` when absent.
+- `EventDetailKey`: an additional catalog key, or `""` when absent. In `Purchase`, this is the commodity key.
+
+The two added arguments default to `-1` and `""` for earlier events and outside an event handler.
 
 | Event | When | `EventKey` | `EventObjectId` | `EventValue` |
 |---|---|---|---|---|
@@ -93,6 +97,17 @@ Inside an `OnEvent` block, three read-only values carry the event's arguments (o
 | `BeerChanged` | A building's beer type changes after start-up. | Beer key | Building id | Beer id |
 | `ModAction` | The player's `mod-action` command for this mod executes ([below](#player-actions-mod-action)). Only the owning mod's scripts hear it. | Action id | `-1` | The value sent |
 | `VehicleLoading` | A due ferry or bus is about to load its guests (before guest count and types are chosen), so a script can adjust `ArrivalWeight<TYPE>`, `ArrivalBonus` or `ArrivalGenderBias` for that vehicle. | `"FERRY"` or `"BUS"` | `-1` | Base guest count (`0` for keyword boats) |
+| `CoupleFormed` | A guest positions its accepted partner for their kiss. | First guest's type key | First guest id | `0` |
+| `FightStarted` | An attacker engages another guest and the defender enters the fighting state. | Defender's type key | Defender id | `0` |
+| `FightEnded` | The defender exits that fighting state, including when removed. | Defender's type key | Defender id | `0` |
+| `Purchase` | A building books and processes a guest sale. | Building key | Buyer id | Booked price in cents, rounded to the nearest cent |
+
+For `CoupleFormed`, `EventObjectId2` is the partner. For both fight events it is the attacker. For `Purchase` it is the seller.
+The header filter always matches `EventKey`. A fight already tracked for `FightEnded` keeps its participants across a save and reload.
+
+Delivery is synchronous in simulation order, with mods and handlers visited in their usual order. There is no separate per-tick
+purchase limit. A cached subscription bit skips purchase dispatch when no script declares it. When a script declares it, the engine checks active
+states and filters before building the payload.
 
 ## Player actions (`mod-action`)
 > **Experimental:** `world_actions`, the `mod-action` command, `OnEvent ModAction` and the `ModWorld:` button action may change before stabilizing, until a real mod (official or ported) uses them.
@@ -309,7 +324,7 @@ or has no `STATE_WORLD_STARTUP`, more than 10 states, or a syntax error. Every o
 `AllBuildingsOperating`, `GuestPartyCount`, `GuestTottyLevel`, `GuestBeautyLevel`, `DiffConstructCount`, `BuildTreeExist`,
 `GuestsEaten`, `GuestsDrowned`, `FinesCollected`, `GuestShagCount`, `GuestPissedCount`, `WeatherDayOffset`, `IncomeToday`,
 `GuestSafetyLevel`, `BarsBuilt`, `DisasterDayOffset`, `Me`, `GameTime`, `ResortRating`, `GameDay`, `PlayerCash`, `EventKey`,
-`EventObjectId`, `EventValue`, `ArrivalBonus`, `ArrivalGenderBias`.
+`EventObjectId`, `EventValue`, `EventObjectId2`, `EventDetailKey`, `ArrivalBonus`, `ArrivalGenderBias`.
 
 ## Saves and replays
 Mod scripts are simulation, so their mod is recorded in saves and replays ([mods.md](mods.md#saves-and-replays)). A save stores
@@ -341,3 +356,4 @@ when active.
   `tests/replay_l0_mod_loan.txt` / `tests/replay_l0_mod_loan_refused.txt` (the replay `l0_loan.replay` matches with the mod and is
   refused without it). `mod-world-script-report <mod>/<file>` reports a mod script's
   `state=`, `flags=`, `var0=`..`var7=` and named variables; `mod-var-report <mod>` reports shared variables.
+- Game, L0, experimental guest events: `tests/l0_mod_guest_events.txt` and `tests/replay_l0_guest_events.txt` use a test guest script to stage the couple and fight, and the kiosk to serve an arriving guest. The save round trip covers an in-progress fight.

@@ -141,6 +141,7 @@ struct Guest : Person {
     int32_t m_AttachedOffsetX = 0;
     int32_t m_AttachedOffsetY = 0;
     int32_t m_FightPerson = 0;
+    int32_t m_fightInitiator = -1; // The attacker of a fight observed by a world script.
     int32_t m_ActivityPerson = 0;
     uint8_t m_justLittered = 0;
     float m_timeLittered = 0;

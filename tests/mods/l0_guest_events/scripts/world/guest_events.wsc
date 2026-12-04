@@ -1,0 +1,59 @@
+#obl-script 1 world
+State STATE_WORLD_STARTUP
+	OnEvent ModAction pair
+		Set Arg1 "event_guest";
+		Set Arg2 62;
+		Set Arg3 60;
+		Function CreateObject;
+		Set ModVar.first Result;
+		Function CreateObject;
+		Set ModVar.second Result;
+	End
+	OnEvent ModAction couple
+		Message MT_LOOK_AROUND ModVar.first ModVar.second 0;
+	End
+	OnEvent ModAction fight
+		Message MT_FIGHT_TIME ModVar.first 0 0;
+	End
+	OnEvent ModAction finish
+		Message MT_STATECHANGE ModVar.second 13 0;
+	End
+	OnEvent ModAction arrive
+		Set ArrivalWeightevent_guest 0;
+		Set Arg1 1;
+		Function SpawnFerry;
+	End
+	OnEvent CoupleFormed event_guest
+		Add ModVar.couples 1;
+		Set ModVar.couple_first EventObjectId;
+		Set ModVar.couple_second EventObjectId2;
+	End
+	OnEvent FightStarted event_guest
+		Add ModVar.fights_started 1;
+		Set ModVar.defender EventObjectId;
+		Set ModVar.attacker EventObjectId2;
+	End
+	OnEvent FightEnded event_guest
+		Add ModVar.fights_ended 1;
+		Set ModVar.end_defender EventObjectId;
+		Set ModVar.end_attacker EventObjectId2;
+	End
+	OnEvent Purchase kiosk
+		Add ModVar.purchases 1;
+		Set ModVar.buyer EventObjectId;
+		Set ModVar.seller EventObjectId2;
+		Set ModVar.cents EventValue;
+		If ( EventDetailKey == "sodas" )
+			Add ModVar.sodas 1;
+		End
+	End
+	OnEvent Purchase hut
+		Add ModVar.purchases 100;
+	End
+	OnEvent BusArrived
+		Set ModVar.empty_id EventObjectId2;
+		If ( EventDetailKey == "" )
+			Add ModVar.empty_detail 1;
+		End
+	End
+End

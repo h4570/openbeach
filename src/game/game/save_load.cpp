@@ -269,6 +269,7 @@ void ApplyDroppedFields(const DroppedFields& fields)
         }
         if (const auto created = section.find("script_created"); created != section.end() && created->is_boolean())
             guest->m_createdByScript = created->get<bool>() ? 1 : 0;
+        Put(section, "fight_initiator", guest->m_fightInitiator);
         if (const auto group = section.find("group"); group != section.end() && group->is_object()) {
             Put(*group, "id", guest->m_groupId);
             Put(*group, "leader", guest->m_groupLeaderId);

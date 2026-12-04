@@ -119,6 +119,8 @@ l0_mod_world_script.txt @l0
 l0_world_music_hint.txt @l0
 l0_mod_world_events.txt @l0
 l0_mod_world_events_ext.txt @l0
+l0_mod_guest_events.txt @l0
+replay_l0_guest_events.txt @l0
 l0_mod_disaster_order.txt @l0
 l0_mod_world_effects.txt @l0
 l0_mod_jellyfish.txt @l0

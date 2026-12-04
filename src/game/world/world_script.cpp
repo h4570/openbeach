@@ -8,6 +8,7 @@
 #include "game/game/diagnostics.h"
 #include "game/weather/weather_state.h"
 #include "game/world/world_script.h"
+#include "game/world/world_script_machine.h"
 #include "game/objects/script_text.h"
 #include "game/world/world_queries.h"
 #include "game/objects/building_api.h"
@@ -337,6 +338,9 @@ ScriptValue GetScriptValue(World& world, int key, const int32_t* data)
     case 0xee: return {kFloat, FloatBits(world.m_player->m_cash)}; // PlayerCash
     case world_script::kScriptValueEventKey: return {kString, script::text::Id(g_activeEvent ? g_activeEvent->key.c_str() : "")};
     case world_script::kScriptValueEventObjectId: return {kInt, g_activeEvent ? g_activeEvent->objectId : -1};
+    case world_script::kScriptValueEventObjectId2: return {kInt, g_activeEvent ? g_activeEvent->objectId2 : -1};
+    case world_script::kScriptValueEventDetailKey:
+        return {kString, script::text::Id(g_activeEvent ? g_activeEvent->detailKey.c_str() : "")};
     case world_script::kScriptValueEventValue: return {kInt, g_activeEvent ? g_activeEvent->value : 0};
     case world_script_parse::kScriptValueArg1:
     case world_script_parse::kScriptValueArg1 + 1:
@@ -1151,6 +1155,25 @@ void RunWorldScriptsOnUpdate(World& world)
         ScopedModScript scope(mod, static_cast<uint32_t>(index));
         WorldScriptRunOnUpdate(script);
     });
+}
+
+bool HasModWorldEventHandlers(const World& world, world_script::WorldEvent event)
+{
+    return !world.m_loadingSave && world.m_worldScriptHost && world.m_worldScriptHost->HasEventHandlers(event);
+}
+
+bool HasModWorldEventHandlers(const World& world, world_script::WorldEvent event, std::string_view key)
+{
+    if (!HasModWorldEventHandlers(world, event)) return false;
+    const auto& host = *world.m_worldScriptHost;
+    for (size_t i = 0; i < host.ModWorldScriptCount(); ++i) {
+        const auto& script = *host.ModWorldScriptAt(i).script;
+        if (!script::CurrentStateInRange(script)) continue;
+        for (const auto& handler : script::OnEventHandlers(script, script.m_currentState))
+            if (handler.event == event && handler.commands && (handler.filter.empty() || ascii::EqualsNoCase(handler.filter, key)))
+                return true;
+    }
+    return false;
 }
 
 void DispatchModWorldEvent(World& world, world_script::WorldEvent event, const world_script::WorldEventContext& context)

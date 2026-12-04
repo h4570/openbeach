@@ -1,0 +1,54 @@
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_guest_events
+# @timeout 240
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+record replays/l0_guest_events.replay every 100
+await gameplay
+step 30
+object-find building KIOSK
+log kiosk kiosk=$id
+command set-price building=$kiosk slot=0 price=1.25
+command mod-action mod=l0_guest_events action=pair value=1
+step 1
+object-find guest event_guest 0
+log first first=$id
+object-find guest event_guest 1
+log second second=$id
+command mod-action mod=l0_guest_events action=fight value=1
+step 1
+mod-world-script-report l0_guest_events/guest_events.wsc
+expect-last fights_started 1
+expect-last defender $second
+expect-last attacker $first
+command mod-action mod=l0_guest_events action=finish value=1
+step 1
+command mod-action mod=l0_guest_events action=finish value=1
+step 1
+mod-world-script-report l0_guest_events/guest_events.wsc
+expect-last fights_ended 1
+expect-last end_defender $second
+expect-last end_attacker $first
+command mod-action mod=l0_guest_events action=couple value=1
+step 1
+mod-world-script-report l0_guest_events/guest_events.wsc
+expect-last couples 1
+expect-last couple_first $first
+expect-last couple_second $second
+command mod-action mod=l0_guest_events action=arrive value=1
+step 5
+object-find guest visitor
+expect-last count 1
+log buyer buyer=$id
+step 6000
+mod-world-script-report l0_guest_events/guest_events.wsc
+expect-last purchases 1
+expect-last sodas 1
+expect-last empty_id -1
+expect-last empty_detail 1
+expect-last buyer $buyer
+expect-last seller $kiosk
+expect-last cents 125
+record end
+quit

@@ -1,0 +1,8 @@
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_guest_events
+# @timeout 240
+seed 1
+fixed-dt 0.02
+replay replays/l0_guest_events.replay
+expect-last mismatches 0
+quit
