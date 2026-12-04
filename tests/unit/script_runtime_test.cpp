@@ -981,6 +981,33 @@ OBL_TEST_CASE("script_runtime.input_camera_gui_and_overlay_calls_reach_the_host"
     OBL_CHECK(host.overlay[4].kind == mods::OverlayOp::Kind::View && host.overlay[4].sw == 10 && host.overlay[4].w == 40);
 }
 
+OBL_TEST_CASE("script_runtime.gui_values_validate_their_name_and_value")
+{
+    test::TempPath game("scripts-gui-values");
+    const std::string script = R"(
+        function on_start()
+          obl.gui.set_value("hud", 12)
+          obl.gui.set_value("label", "ready")
+          obl.gui.set_value("label", nil)
+          print("badname " .. tostring(pcall(obl.gui.set_value, "Bad Name", 1)))
+          print("badtype " .. tostring(pcall(obl.gui.set_value, "hud", true)))
+          print("big " .. tostring(pcall(obl.gui.set_value, "hud", string.rep("x", 1025))))
+        end)";
+    const std::vector<mods::ScriptMod> list = {Mod(game.path, "values", script)};
+    FakeHost host;
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(list);
+    using Op = mods::GuiRequest::Op;
+    OBL_REQUIRE(host.gui.size() == 3u);
+    OBL_CHECK(host.gui[0].op == Op::SetValue && host.gui[0].name == "hud" && host.gui[0].value == std::optional<std::string>("12"));
+    OBL_CHECK(host.gui[0].mod == "values");
+    OBL_CHECK(host.gui[1].op == Op::SetValue && host.gui[1].name == "label" && host.gui[1].value == std::optional<std::string>("ready"));
+    OBL_CHECK(host.gui[2].op == Op::SetValue && host.gui[2].name == "label" && !host.gui[2].value);
+    OBL_CHECK(host.Logged("mod values: badname false"));
+    OBL_CHECK(host.Logged("mod values: badtype false"));
+    OBL_CHECK(host.Logged("mod values: big false"));
+}
+
 OBL_TEST_CASE("script_runtime.world_projection_calls_and_the_overlay_layer_reach_the_host")
 {
     test::TempPath game("scripts-world-calls");

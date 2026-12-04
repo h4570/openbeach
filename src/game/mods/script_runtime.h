@@ -84,14 +84,16 @@ struct GuiRequest {
         SetBarOffset, // x, y: the offset of the bottom bar from its layout position
         SetBarVisible, // x: 0 hides the bottom bar
         SetBarWidth, // x: anchor width for the bottom bar (0 restores the screen width)
+        SetValue, // name, value: the presentation value a GUI patch Variable shows; nullopt clears it
     };
     Op op = Op::ShowControl;
-    std::string name; // the control id, the dialog name, or the building/scenery key of Place
+    std::string name; // the control id, the dialog name, the building/scenery key of Place, or the value name of SetValue
     std::string kind; // Place: "building" or "scenery"
+    std::optional<std::string> value; // SetValue: the text the Variable shows
     int x = 0;
     int y = 0;
     uint32_t id = 0; // Select: the object id
-    std::string mod{}; // the calling mod (the bar calls)
+    std::string mod{}; // the calling mod (the bar calls and SetValue)
 };
 
 // One drawing call of the overlay, in game pixels. Colors are 0xAARRGGBB.

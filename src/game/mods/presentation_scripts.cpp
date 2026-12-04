@@ -86,6 +86,8 @@ std::array<std::string, key_actions::kEngineCount> g_actionOwners;
 std::filesystem::path g_keysFile; // openbeach.ini, for `[Keys]`
 std::map<std::string, std::string> g_testKeys; // `bind-key`: action -> keys
 size_t g_keyRunning = 0; // how many mods ran when the installed table was built
+// obl.gui.set_value: mod id -> value name -> UTF-8 text. Presentation data only; no save, hash or replay reads it.
+std::map<std::string, std::map<std::string, std::string>> g_guiValues;
 
 ScreenInfo CurrentScreen()
 {
@@ -587,9 +589,18 @@ public:
     bool Gui(const GuiRequest& request) override
     {
         namespace gui = gui_patch_runtime;
+        using Op = GuiRequest::Op;
+        if (request.op == Op::SetValue) {
+            auto& values = g_guiValues[request.mod];
+            if (request.value)
+                values[request.name] = *request.value;
+            else
+                values.erase(request.name);
+            if (values.empty()) g_guiValues.erase(request.mod);
+            return true;
+        }
         ui::GuiManager* manager = game::GetGuiManager();
         if (!manager) return false;
-        using Op = GuiRequest::Op;
         switch (request.op) {
         case Op::SetBarOffset:
         case Op::SetBarVisible:
@@ -609,6 +620,7 @@ public:
             if (request.op == Op::SetBarWidth && before != after) manager->ReloadBar();
             return true;
         }
+        case Op::SetValue: return true; // handled above, before the manager lookup
         case Op::ShowControl: return gui::SetControlVisible(manager, request.name, true);
         case Op::HideControl: return gui::SetControlVisible(manager, request.name, false);
         case Op::MoveControl: return gui::MoveControl(manager, request.name, request.x, request.y);
@@ -799,6 +811,16 @@ void SyncAreas()
             bar_layout::Reset();
             if (hadWidth)
                 if (auto* manager = game::GetGuiManager()) manager->ReloadBar();
+        }
+    }
+    // A mod that stopped takes its presentation values with it.
+    if (!g_guiValues.empty()) {
+        const auto running = g_runtime ? g_runtime->RunningMods() : std::vector<std::string>{};
+        for (auto it = g_guiValues.begin(); it != g_guiValues.end();) {
+            if (std::find(running.begin(), running.end(), it->first) == running.end())
+                it = g_guiValues.erase(it);
+            else
+                ++it;
         }
     }
     // A mod that stopped frees its keys.
@@ -1053,6 +1075,7 @@ void StopPresentationScripts()
     g_synthetic.clear();
     g_overlay.clear();
     g_worldOverlay.clear();
+    g_guiValues.clear();
     ReleaseOverlayResources();
 }
 
@@ -1061,6 +1084,15 @@ void RestartPresentationScripts()
     StopPresentationScripts();
     g_started = false;
     g_fingersDown = 0;
+}
+
+std::optional<std::string> PresentationValue(const std::string& mod, const std::string& name)
+{
+    const auto modIt = g_guiValues.find(mod);
+    if (modIt == g_guiValues.end()) return std::nullopt;
+    const auto valueIt = modIt->second.find(name);
+    if (valueIt == modIt->second.end()) return std::nullopt;
+    return valueIt->second;
 }
 
 std::string ModSettingValue(const mod_pack::ActiveMod& mod, const settings_schema::Field& field)

@@ -1,0 +1,24 @@
+# Two controls of a patched dialog show a world mod variable and a presentation value, drawn by the dialog.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_dlg_values
+# @env OBL_WINDOWED=1
+# @gameini Sound.PlayListCount=0
+# @timeout 120
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+await frames 30
+gui-open L0ValuesDialog
+await gui-open-dialogs == 1 5000
+await gui-animating == 0
+expect-gui-text L0ValuesDialog id world_value 0
+expect-gui-text L0ValuesDialog id script_value ready
+gui-click L0ValuesDialog id bump_btn
+await frames 20
+expect-gui-text L0ValuesDialog id world_value 42
+expect-gui-text L0ValuesDialog id script_value clicked
+step 20
+expect-gui-text L0ValuesDialog id world_value 42
+expect-gui-text L0ValuesDialog id script_value clicked
+quit

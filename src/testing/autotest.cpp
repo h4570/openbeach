@@ -92,6 +92,7 @@
 //                        tree order, or the one with that tooltip key); gui-move takes the same arguments and only moves the cursor
 //   gui-state [<dialog>] logs entries/open/animating/mode/requested/selection/hash/ctx*; probes gui-entries gui-open-dialogs gui-animating gui-mode
 //                        gui-mode-requested gui-selection gui-context-<0..12> gui-hash (testing/gui_control.cpp, docs/architecture/data-formats/converter/gui-runtime.md)
+//   expect-gui-text <dialog> <Class> <n> | id <id> | tip <KEY> <text>   the drawn text of a Variable control of an open dialog
 //   gui-canvas-check     fixed sprite + text draw list through LiveCanvas (seen by the sprite/text observers) and RecordingCanvas; logs
 //                        calls/sprites/text/wrapped/lines/mismatch/leaked/restored/live, FAILED on a difference (testing/gui_capture.cpp)
 //   scripts-dump         scenario + object scripts via the native script records -> run/scripts-dump.json (tools/check_script_dump.py)

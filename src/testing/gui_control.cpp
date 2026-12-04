@@ -18,8 +18,11 @@
 #include "game/ui/font.h"
 #include "game/ui/gui_manager_types.h"
 #include "game/ui/gui_types.h"
+#include "game/ui/gui_variable.h"
+#include "game/ui/gui_variable_eval.h"
 #include "game/ui/sprite.h"
 #include "core/ascii_case.h"
+#include "core/code_page.h"
 #include "core/log.h"
 #include "core/sha256.h"
 #include "game/mods/mod_catalog.h"
@@ -381,6 +384,41 @@ bool ExecuteGuiControlCommand(const std::string& name, const std::vector<std::st
             OBL_LOG("autotest: PASSED gui-mod-action == %s", actual.c_str());
         else
             OBL_LOG("autotest: FAILED gui-mod-action expected=%s actual=%s", args[0].c_str(), actual.c_str());
+        return true;
+    }
+    if (name == "expect-gui-text") {
+        const GuiManager* gui = Manager();
+        if (!gui || args.size() < 4) {
+            OBL_LOG("autotest: FAILED expect-gui-text needs <dialog> <Class> <n>|id <id>|tip <KEY> <text>");
+            return true;
+        }
+        const GuiWidget* dialog = FindDialog(*gui, args[0]);
+        if (!dialog) {
+            OBL_LOG("autotest: FAILED expect-gui-text no dialog named %s", args[0].c_str());
+            return true;
+        }
+        const std::vector<std::string> selector(args.begin() + 1, args.begin() + 3);
+        std::string why;
+        const GuiWidget* widget = FindWidget(*dialog, selector, why);
+        if (!widget) {
+            OBL_LOG("autotest: FAILED expect-gui-text %s: %s", args[0].c_str(), why.c_str());
+            return true;
+        }
+        if (widget->m_type != static_cast<int32_t>(GuiType::Variable)) {
+            OBL_LOG("autotest: FAILED expect-gui-text %s: the control is not a Variable", args[0].c_str());
+            return true;
+        }
+        gui_variable::Output out;
+        const bool draws = obl::gui::EvaluateVariableText(*static_cast<const GuiVariable*>(widget), out);
+        std::string expected = args[3];
+        for (size_t i = 4; i < args.size(); ++i) expected += " " + args[i];
+        const bool ok = draws && !out.undefined && std::u16string_view(out.text) == code_page::Utf8ToUtf16(expected);
+        const std::string actual = draws && !out.undefined ? code_page::Utf16ToUtf8(std::u16string_view(out.text)) : std::string();
+        if (ok)
+            OBL_LOG("autotest: PASS gui-text %s %s (\"%s\")", args[0].c_str(), args[1].c_str(), expected.c_str());
+        else
+            OBL_LOG("autotest: FAILED gui-text %s %s expected=\"%s\" actual=\"%s\"", args[0].c_str(), args[1].c_str(), expected.c_str(),
+                    actual.c_str());
         return true;
     }
     if (name != "gui-open" && name != "gui-close" && name != "gui-move" && name != "gui-state" && name != "gui-animate" &&

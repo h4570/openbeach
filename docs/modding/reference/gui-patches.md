@@ -109,6 +109,28 @@ which includes the localized caption offset and only draws entries listed in the
 - `obl::gui_patch_runtime` (`src/game/ui/gui_patch_runtime.h`) also exposes `FindControl`, `SetControlVisible`, `MoveControl`, `ShowDialog`, `HideDialog`, and `MoveDialog` by string ID for script bindings.
 - Any error stops layout loading with a message naming the mod, the patch file, the operation index/name, and the reason (unknown dialog, slot, or ID; duplicate dialog or ID; invalid anchor; or an action referencing an inactive mod).
 
+### Mod values in a Variable control
+> **Experimental:** the `ModVar:` and `GuiValue:` keys of a `Variable` control are experimental and may change before stabilizing.
+
+A `Variable` control's key may read a mod's value instead of an engine variable:
+
+- `ModVar:<mod id>.<name>` shows the world mod's shared `ModVar.<mod id>.<name>` number
+  ([world-scripts.md](world-scripts.md#named-and-shared-mod-variables)), read-only. An unset variable reads as `0`; outside a
+  world the field is empty.
+- `GuiValue:<mod id>.<name>` shows the number or text a presentation script of that mod set with
+  `obl.gui.set_value(name, value)` ([scripting.md](scripting.md#gui)). The field is empty until the script sets it and after
+  `obl.gui.set_value(name, nil)`. The value is not saved.
+
+```json
+{ "op": "add_control", "dialog": "MyDialog", "id": "score_value",
+  "control": "Variable(20, 30, 340, 52, ModVar:my_mod.score, 0, 16777215, 0)" }
+```
+
+The mod must be active; the patch loader refuses a key naming another mod. Each segment uses ASCII letters, digits, `_` and `-`,
+and the whole key is at most 31 bytes (the control's key field). The dialog draws the value with the control's `font` and `color`,
+under later dialogs and the cursor like every other control. Reading a value changes no simulation state, so saves, replays,
+world hashes and goldens stay as they are without an active mod.
+
 ## Tests
 
 - Unit tests: `gui_patch_test` (`tests/unit/gui_patch_test.cpp`) covers every operation, slot ordering across two mods, 4:3 and 16:9 anchors, every error condition, deterministic ID derivation and collision refusal on all L0 layouts, and byte-identical pass-through when no patches are active.

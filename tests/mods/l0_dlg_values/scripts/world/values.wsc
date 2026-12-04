@@ -1,0 +1,23 @@
+#obl-script 1 world
+// The dialog's world variable: unset (0) until the player presses the mod-action button once.
+State STATE_WORLD_STARTUP
+	OnEntry
+		ChangeState STATE_ACTIVE;
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End
+
+State STATE_ACTIVE
+	OnEntry
+	End
+	OnUpdate
+	End
+	OnEvent ModAction bump
+		Set ModVar.l0_dlg_values.score 42;
+	End
+	OnExit
+	End
+End

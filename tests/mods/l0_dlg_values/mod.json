@@ -1,0 +1,12 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_dlg_values",
+  "title": "L0 dialog values",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "api": 1,
+  "world_actions": [
+    { "id": "bump", "min": 1, "max": 1 }
+  ]
+}

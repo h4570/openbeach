@@ -1,19 +1,23 @@
 #include "game/objects/scenery_names.h"
 #include "core/char16.h"
 #include "core/ascii_case.h"
+#include "core/code_page.h"
 #include "game/ui/gui_manager_dialogs.h"
 #include "game/ui/gui_widget_virtual.h"
 #include "game/ui/text_renderer.h"
 #include "game/ui/gui_variable.h"
+#include "game/ui/gui_variable_eval.h"
 #include "game/game/game_api.h"
 #include "game/world/world_queries.h"
 #include "game/objects/building_api.h"
 #include "game/objects/object_registry_api.h"
 #include "game/world/world_queries_api.h"
+#include "game/world/world_script_host.h"
 #include "game/ui/gui_variable_lifecycle.h"
 
 #include "game/game/game_accessors.h"
 #include "game/game/host_text.h"
+#include "game/mods/presentation_scripts.h"
 #include "game/ui/gui_content_runtime.h"
 #include "game/ui/gui_definitions.h"
 #include "game/ferry/ferry.h"
@@ -33,6 +37,7 @@
 #include "core/call_counter.h"
 #include "game/ui/text_encoding.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdint>
@@ -76,6 +81,25 @@ public:
         return true;
     }
     mutable bool providerSilent = false; // the last ProviderText call left the buffer alone
+
+    bool ModVariable(const char* mod, const char* name, int32_t& value) const override
+    {
+        const world_data::World* world = game::GetWorld();
+        if (!world || !world->m_worldScriptHost) return false;
+        value = world->m_worldScriptHost->GetSharedModVar(mod, name);
+        return true;
+    }
+
+    bool PresentationValue(const char* mod, const char* name, Char16* out) const override
+    {
+        const std::optional<std::string> text = mods::PresentationValue(mod, name);
+        if (!text) return false;
+        const std::u16string units = code_page::Utf8ToUtf16(*text);
+        const size_t count = std::min(units.size(), static_cast<size_t>(gui_variable::kTextCapacity - 1));
+        std::memcpy(out, units.data(), count * sizeof(Char16));
+        out[count] = u'\0';
+        return true;
+    }
 
     double NextBoatTime(int todayOnly, uint32_t* day) const override
     {
@@ -318,6 +342,12 @@ void DrawText(const Widget* widget, TextRenderer* renderer, const gui_variable::
 }
 
 } // namespace
+
+bool EvaluateVariableText(const ui::GuiVariable& variable, gui_variable::Output& out)
+{
+    const GameEnv env;
+    return gui_variable::Evaluate(variable.m_key, env, variable.m_color, out);
+}
 
 } // namespace obl::gui
 
