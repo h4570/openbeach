@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/float_to_int.h"
+#include "game/objects/building_upgrade.h"
 #include "game/objects/object_building.h"
 #include "game/tables/world_params_tables.h"
 
@@ -69,7 +70,7 @@ template<class Env> WearReport UpdateWear(Env& env, object::Building& building, 
 {
     WearReport report;
     const tables::BuildingDef& def = *building.m_definition;
-    if (def.m_FailPercent == 0 || !breakdownsAllowed) return report;
+    if (!building_upgrade::HasBreakdownChance(building) || !breakdownsAllowed) return report;
     report.active = true;
     const int32_t now = WearClock(day, dayTime);
     report.now = now;
@@ -92,10 +93,7 @@ template<class Env> WearReport UpdateWear(Env& env, object::Building& building, 
     const uint32_t elapsed = static_cast<uint32_t>(now - building.m_LastFailTime);
     if (!(static_cast<double>(elapsed) >= static_cast<double>(def.m_AvFailTime))) return report;
     building.m_LastFailTime = now;
-    uint32_t chance =
-            static_cast<uint32_t>(def.m_FailAge) * static_cast<uint32_t>(building.m_BuildingAge) + static_cast<uint32_t>(def.m_FailPercent);
-    if (chance > 90) // unsigned: a negative sum is capped too
-        chance = 90;
+    uint32_t chance = building_upgrade::FailChance(building);
     report.rolled = true;
     report.chance = chance;
     report.roll = env.Rand() % 100;

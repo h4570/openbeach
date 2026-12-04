@@ -17,6 +17,7 @@
 #include "game/objects/object_moving.h"
 #include "game/objects/object_guest.h"
 #include "game/objects/object_building.h"
+#include "game/objects/building_upgrade.h"
 #include "game/tables/world_params_tables.h"
 #include "core/call_counter.h"
 
@@ -112,7 +113,7 @@ bool Face(Guest& guest)
 
 bool HasRoom(const Building& building)
 {
-    return guest_placement::HasRoom(building.m_definition->m_GuestCapacity, building.m_NumGuests);
+    return guest_placement::HasRoom(building_upgrade::GuestCapacity(building), building.m_NumGuests);
 }
 
 void Claim(Guest& guest, Building& building)

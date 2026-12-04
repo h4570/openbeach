@@ -238,6 +238,7 @@ list(REMOVE_ITEM COMMON_SOURCES
     ${REPO}/src/game/objects/building_queue.cpp
     ${REPO}/src/game/objects/building_queue_lifecycle.cpp
     ${REPO}/src/game/objects/building_serial.cpp
+    ${REPO}/src/game/objects/building_upgrade.cpp
     ${REPO}/src/game/objects/building_thoughts.cpp
     ${REPO}/src/game/construction/construction_assign.cpp
     ${REPO}/src/game/construction/construction_cost_point.cpp

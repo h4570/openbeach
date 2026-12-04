@@ -7,6 +7,7 @@
 #include "core/ascii_case.h"
 #include "core/float_to_int.h"
 #include "game/objects/building_events_state.h"
+#include "game/objects/building_upgrade.h"
 #include "game/objects/object_building.h"
 #include "game/tables/world_params_tables.h"
 
@@ -205,7 +206,7 @@ template<class Env> void GetVariableText(const object::Building& building, const
         else
             text16::Copy(out, u"HOURS KEYWORD NOT RECOGNISED");
     } else if (std::strcmp(key, "BUILDING_MAXGUESTS") == 0) {
-        env.PrintInt(out, u"%d", building.m_definition->m_GuestCapacity);
+        env.PrintInt(out, u"%d", building_upgrade::GuestCapacity(building));
     } else if (std::strcmp(key, "BUILDING_CURRENTGUESTS") == 0) {
         env.PrintInt(out, u"%d", building.m_NumGuests);
     } else if (std::strcmp(key, "BUILDING_SATISFACTION") == 0) {

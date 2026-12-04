@@ -330,6 +330,8 @@ add_library(openbeach OBJECT
     ../game/objects/building_destruct.cpp
     ../game/objects/building_construct.cpp
     ../game/objects/building_serial.cpp
+    ../game/objects/building_upgrade.h
+    ../game/objects/building_upgrade.cpp
     ../game/objects/building_queue.cpp
     ../game/objects/building_queue.h
     ../game/objects/building_queue_lifecycle.cpp

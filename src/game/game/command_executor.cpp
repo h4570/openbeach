@@ -522,8 +522,8 @@ CommandResult Apply(const SetPaused& c)
 }
 
 // A player's action for a world mod (`world_actions`): the mod must be active, a world mod, and declare the action; the value must lie in the
-// declared range. The `OnEvent ModAction <action>` blocks of that mod's world scripts then run at this tick, `EventKey` the action id and
-// `EventValue` the value.
+// declared range. An optional object must be a live building and reaches the handler as `EventObjectId`. The `OnEvent ModAction <action>` blocks
+// of that mod's world scripts then run at this tick, `EventKey` the action id and `EventValue` the value.
 CommandResult Apply(const ModAction& c)
 {
     const mod_pack::ActiveMod* mod = nullptr;
@@ -535,8 +535,14 @@ CommandResult Apply(const ModAction& c)
         if (declared.id == c.action) action = &declared;
     if (!action) return Reject("the mod declares no such world action");
     if (c.value < action->min || c.value > action->max) return Reject("value outside the action's range");
+    object::Base* object = nullptr;
+    if (c.object) {
+        object = ObjectById(*c.object);
+        if (!object || object->m_type != ObjectType::Building) return Reject("no such building id");
+    }
     world_script::WorldEventContext context;
     context.key = c.action;
+    context.objectId = object ? static_cast<int32_t>(object->m_id) : -1;
     context.value = c.value;
     if (!world::DispatchModWorldEventTo(*GetWorld(), c.mod, world_script::WorldEvent::ModAction, context))
         return Reject("the mod has no world script");

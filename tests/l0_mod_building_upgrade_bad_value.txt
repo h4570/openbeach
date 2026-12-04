@@ -1,0 +1,15 @@
+# A value outside an instance stat's bounds stops the game and names the script, the line and the function. The mod's
+# test action accepts the wide value, so the executor passes it through and SetBuildingStat refuses it.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_building_upgrade
+# @timeout 120
+# @expect-exit 1
+# @expect-log FatalError: A mod world script failed at line 60: l0_building_upgrade scripts/world/upgrade.wsc: Function SetBuildingStat: capacity: the value is outside the stat's range
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+object-find building KIOSK
+command mod-action object=$id mod=l0_building_upgrade action=test_bad_capacity value=65
+step 2
+quit

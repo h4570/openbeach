@@ -376,7 +376,7 @@ void SubmitModWorldAction(const char* text)
         OBL_LOG("gui mod world action refused: %s", error.c_str());
         return;
     }
-    game::SubmitCommand(command::ModAction{std::move(mod), std::move(action), value});
+    game::SubmitCommand(command::ModAction{std::nullopt, std::move(mod), std::move(action), value});
 }
 void SubmitHireStaffAction(const char* text)
 {

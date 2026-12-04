@@ -7,6 +7,7 @@
 #include "game/game/game_accessors.h"
 #include "game/objects/building_queries.h"
 #include "game/objects/building_queue_state.h"
+#include "game/objects/building_upgrade.h"
 #include "game/objects/building_thoughts.h"
 #include "game/construction/construction_manager.h"
 #include "game/objects/object_manager_state.h"
@@ -43,7 +44,7 @@ struct BuildEnv {
     void* ConstructEvents() { return object::CreateBuildingEvents(new object::BuildingEvents, 0); }
     void* ConstructQueue(Building& b)
     {
-        return BuildingQueueConstruct(new object::BuildingQueue, static_cast<uint32_t>(b.m_definition->m_MaxQueue), b.m_serve_point[0],
+        return BuildingQueueConstruct(new object::BuildingQueue, static_cast<uint32_t>(building_upgrade::MaxQueue(b)), b.m_serve_point[0],
                 b.m_serve_point[1], b.m_queue_direction[0], b.m_queue_direction[1], static_cast<uint32_t>(b.m_id));
     }
 };
@@ -62,6 +63,9 @@ void BuildingLoadQueueJson(Building& building, const world_save::BuildingQueueJs
     BuildEnv env;
     building.m_queue = env.ConstructQueue(building);
     BuildingQueueLoadJson(building.m_queue, in);
+    // A save written with upgrade records keeps the building's own limit; the saved queue length may name a field of a
+    // mod that is no longer active.
+    if (in.hasUpgrades) building_upgrade::SyncQueue(building);
 }
 
 void BuildingLoadThoughtsJson(Building& building, const std::vector<world_save::BuildingThoughtJson>& in)

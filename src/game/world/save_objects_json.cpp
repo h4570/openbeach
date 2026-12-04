@@ -4,6 +4,7 @@
 #include "game/map/path_data.h"
 #include "game/objects/building_events_state.h"
 #include "game/objects/object_building.h"
+#include "game/objects/building_upgrade.h"
 #include "game/objects/building_queue_state.h"
 #include "game/objects/object_base.h"
 #include "game/objects/object_guest.h"
@@ -374,6 +375,24 @@ public:
         Place("building.script_state") = formats::SaveStateValue(formats::SaveStateSet::ObjectState, state, &m_context.objectStates);
     }
 
+    // The experimental per-instance stats, one `{mod, value}` object per field that a mod wrote. The whole key is absent
+    // when the building has no override, so an unmodded save stays byte-identical.
+    void Upgrades(const object::Building& b)
+    {
+        if (!b.m_upgrade) return;
+        ordered_json& out = Place("building.upgrades");
+        out = ordered_json::object();
+        const auto put = [&](const char* name, const std::optional<object::BuildingUpgradeField>& field) {
+            if (field) out[name] = {{"mod", field->mod}, {"value", field->value}};
+        };
+        put("capacity", b.m_upgrade->capacity);
+        put("queue", b.m_upgrade->queue);
+        put("appeal", b.m_upgrade->appeal);
+        put("income", b.m_upgrade->income);
+        put("cost", b.m_upgrade->cost);
+        put("breakdown", b.m_upgrade->breakdown);
+    }
+
     // The base object's records after the identity records (kBaseFields): the head's flags and state, the draw fields, the sprite.
     void BaseFields(const object::Base& o)
     {
@@ -548,6 +567,7 @@ bool WriteObjectJson(const object::Base& o, const JsonContext& context, ordered_
         const auto& building = static_cast<const object::Building&>(o);
         object::VisitFields(building, writer);
         if (building.m_script != nullptr) writer.BuildingScriptState(building.m_scriptState);
+        writer.Upgrades(building);
         WriteStatic(building, writer);
         // The rotation is the sprite direction (0..3, a quarter turn each), the object's `dir` after the records (the converter's).
         const uint32_t dir = out["sprite"]["dir"].get<uint32_t>();

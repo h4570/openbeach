@@ -53,6 +53,9 @@ struct BuildingQueueJson {
     float direction[2] = {};
     std::vector<int32_t> guests;
     std::vector<int32_t> commodities;
+    // The object carried a building.upgrades record: its queue limit follows the loaded upgrades, not the saved
+    // max_length that may have been written while a now-inactive mod owned the field.
+    bool hasUpgrades = false;
 };
 
 // One entry of a building's thought list: the thinking object and the text.

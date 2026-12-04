@@ -11,6 +11,7 @@
 #include "game/objects/guest_visit_opinions.h"
 #include "game/messages/message_state.h"
 #include "game/objects/object_building.h"
+#include "game/objects/building_upgrade.h"
 #include "core/call_counter.h"
 #include "game/messages/message_handler.h"
 #include "game/ui/text_table.h"
@@ -127,9 +128,10 @@ void AlterQueue(Guest& guest)
     Building* building = Destination(guest);
     if (!building) return;
     // The tolerance goes through a 64-bit integer, which keeps unsigned values even for a negative tolerance.
-    const uint32_t count = building->m_definition->m_MaxQueue == 0
+    const auto* queue = static_cast<const object::BuildingQueue*>(building->m_queue);
+    const uint32_t count = !queue || building_upgrade::MaxQueue(*building) == 0
             ? static_cast<uint32_t>(static_cast<int64_t>(guest.m_Tolerance[2]))
-            : static_cast<uint32_t>(static_cast<const object::BuildingQueue*>(building->m_queue)->m_qlQueue.size());
+            : static_cast<uint32_t>(queue->m_qlQueue.size());
     const double length = static_cast<double>(count);
     if (Below(length, guest.m_Tolerance[2])) {
         guest.m_queueScore = static_cast<float>(static_cast<double>(guest.m_definition->m_OpinionEffect[Crowding][0]) + guest.m_queueScore);

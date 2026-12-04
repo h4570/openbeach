@@ -11,6 +11,7 @@
 #include "game/map/grid_cell.h"
 #include "game/ui/sprite.h"
 #include "game/objects/building_thoughts.h"
+#include "game/objects/building_upgrade.h"
 #include "game/objects/object_building.h"
 #include "game/tables/world_params_tables.h"
 #include "core/ascii_case.h"
@@ -99,7 +100,8 @@ bool IsOpenOf(const Building& b)
 
 double AverageOf(const Building& b, int column)
 {
-    return AverageIntensity(&b.m_Commod_Intensity[0][column], b.m_definition->m_NumCommodities);
+    const double average = AverageIntensity(&b.m_Commod_Intensity[0][column], b.m_definition->m_NumCommodities);
+    return building_upgrade::AppealScore(b, average);
 }
 
 int32_t OverlayYOffsetOf(const Building& b)
@@ -150,9 +152,10 @@ void WalkPointOf(Building& b, int32_t index, float* out)
 float ProviderScoreOf(const Building& b, int32_t slot, int32_t preference)
 {
     const char* key = world_params_queries::GetCommodityName(*GetWorldParams(), b.m_definition->m_Commodity[preference]);
-    if (!ascii::EqualsNoCase(key, "LIVEVENT")) return (&b.m_Commod_Intensity[0][0])[slot * 2 + preference];
+    if (!ascii::EqualsNoCase(key, "LIVEVENT"))
+        return building_upgrade::AppealScore(b, (&b.m_Commod_Intensity[0][0])[slot * 2 + preference]);
     const object::BuildingEvents& events = *b.m_events;
-    return events.m_slots[events.m_CurrentSlot].m_intensity[preference != 0 ? 1 : 0];
+    return building_upgrade::AppealScore(b, events.m_slots[events.m_CurrentSlot].m_intensity[preference != 0 ? 1 : 0]);
 }
 
 // The slot that sells beer, or kNoBeerSlot. The loop compares the display text (CommodityDef::m_name) with "Beer".

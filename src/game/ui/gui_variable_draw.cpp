@@ -34,6 +34,7 @@
 #include "game/objects/object_manager_state.h"
 #include "game/objects/object_staff.h"
 #include "game/objects/object_building.h"
+#include "game/objects/building_upgrade.h"
 #include "core/call_counter.h"
 #include "game/ui/text_encoding.h"
 
@@ -260,7 +261,7 @@ public:
         for (const char* name : {"ACCOMBLK", "HOTEL"}) {
             const auto found = object::object_manager::FindObjectsByName(game::GetObjectManager(), name);
             const auto count = static_cast<uint32_t>(found.size());
-            for (uint32_t i = 0; i < count; ++i) capacity += static_cast<object::Building*>(found[i])->m_definition->m_GuestCapacity;
+            for (uint32_t i = 0; i < count; ++i) capacity += building_upgrade::GuestCapacity(*static_cast<object::Building*>(found[i]));
         }
         return capacity;
     }

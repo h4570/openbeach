@@ -18,6 +18,7 @@
 #include "game/map/path_data.h"
 #include "game/messages/message_state.h"
 #include "game/objects/object_building.h"
+#include "game/objects/building_upgrade.h"
 #include "core/call_counter.h"
 #include "game/objects/vehicle_messages.h"
 #include "game/objects/vehicle_helpers.h"
@@ -236,7 +237,7 @@ public:
     {
         auto rooms = [](object::Base* object) {
             const auto* building = static_cast<const object::Building*>(object);
-            return building->m_definition->m_GuestCapacity - building->m_NumGuests;
+            return building_upgrade::GuestCapacity(*building) - building->m_NumGuests;
         };
         int32_t free = 0;
         for (object::Base* hotel : obl::object_manager::FindBuildingsByAccommodation(*GetObjectManager(), AccommodationKind::Hotel))

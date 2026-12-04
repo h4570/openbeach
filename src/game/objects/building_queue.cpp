@@ -13,7 +13,9 @@
 #include "core/call_counter.h"
 #include "game/messages/message_handler.h"
 
+#include <algorithm>
 #include <cstdint>
+#include <new>
 
 namespace obl::object {
 using game::GetGrid;
@@ -66,6 +68,8 @@ public:
     uint32_t CellFlags(float x, float y) const { return GetGrid()->GetCellAtWorldPoint(x, y)->m_flags; }
     float TableValue(const BuildingQueue& queue, uint32_t k) const { return queue.m_points[k]; }
     void SetTableValue(BuildingQueue& queue, uint32_t k, float value) const { queue.m_points[k] = value; }
+    float* AllocatePoints(uint32_t bytes) const { return static_cast<float*>(::operator new(bytes)); }
+    void DeletePoints(float* points) const { ::operator delete(points); }
     int Rand() const { return game::Rand(); }
     map::GridCell* CellAt(float x, float y) const { return GetGrid()->GetCellAtWorldPoint(x, y); }
     void Post(int32_t sender, int32_t receiver, int32_t type, int32_t flags, int32_t data) const
@@ -170,6 +174,48 @@ bool BuildingQueueDequeue(void* queue, uint32_t* guestId, int32_t* commodity)
     g_dequeue.Count();
     QueueEnv env;
     return DequeueGuest(env, *static_cast<BuildingQueue*>(queue), guestId, commodity);
+}
+
+void BuildingQueueSetMaxLength(void* queue, uint32_t maxLength)
+{
+    auto& record = *static_cast<BuildingQueue*>(queue);
+    const uint32_t previous = record.m_maxLength;
+    record.m_maxLength = maxLength;
+    QueueEnv env;
+    const bool needsTable = maxLength >= 1 && maxLength <= queue_ops::kMaxPointsLimit;
+    if (!needsTable) {
+        // No table is used above 10 or at 0; keeping one would let a later dequeue read beyond its size.
+        if (record.m_points) {
+            env.DeletePoints(record.m_points);
+            record.m_points = nullptr;
+        }
+        if (previous >= 1 && previous <= queue_ops::kMaxPointsLimit && record.m_qlQueue.empty()) {
+            record.m_tail[0] = record.m_ServePoint[0];
+            record.m_tail[1] = record.m_ServePoint[1];
+        }
+        return;
+    }
+    // The points table must cover the waiters a shrink kept as well as the new limit, or Dequeue would read past it.
+    const uint32_t positions = std::max(maxLength, static_cast<uint32_t>(record.m_qlQueue.size()));
+    const bool needsAllocation =
+            !record.m_points || previous > queue_ops::kMaxPointsLimit || maxLength > previous || record.m_qlQueue.size() > maxLength;
+    if (!needsAllocation) return;
+    if (record.m_points) env.DeletePoints(record.m_points);
+    record.m_points = env.AllocatePoints((positions + 1) * 8);
+    if (positions <= queue_ops::kMaxPointsLimit) {
+        const uint32_t limit = record.m_maxLength;
+        record.m_maxLength = positions;
+        float ignored[2];
+        env.RebuildPoints(record, 0, ignored);
+        record.m_maxLength = limit;
+        return;
+    }
+    // More waiters than the points range: give every kept waiter a straight stand point; new guests are refused.
+    for (uint32_t i = 0; i <= positions; ++i) {
+        const float step = static_cast<float>(static_cast<double>(i + 1));
+        env.SetTableValue(record, i * 2, record.m_ServePoint[0] + record.m_QueueDirection[0] * step);
+        env.SetTableValue(record, i * 2 + 1, record.m_ServePoint[1] + record.m_QueueDirection[1] * step);
+    }
 }
 
 float* BuildingQueueGetTailPoint(void* queue, float* out)

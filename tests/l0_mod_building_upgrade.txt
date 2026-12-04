@@ -1,0 +1,81 @@
+# Experimental instance stats of one building (docs/modding/reference/world-scripts.md#instance-stats): two same-type
+# kiosks start at the definition's stats, the mod-action command with an object upgrades one of them, the other keeps
+# its values, a save and reload keep the override and the world hash continues the same, and zero removes the fields.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_building_upgrade
+# @timeout 240
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+spawn-building kiosk 60 60
+step 10
+object-find building KIOSK 0
+log first first=$id
+object-find building KIOSK 1
+log second second=$id
+# Both kiosks start at the definition's capacity and queue.
+object-report $first
+expect-last max-guests 4
+expect-last max-queue 6
+expect-last upgrade 0
+object-report $second
+expect-last max-guests 4
+expect-last max-queue 6
+expect-last upgrade 0
+world-hash
+command mod-action object=$second mod=l0_building_upgrade action=capacity value=2
+command mod-action object=$second mod=l0_building_upgrade action=queue value=3
+# An object id that is not a live building is refused.
+command mod-action object=9999 mod=l0_building_upgrade action=capacity value=2
+step 1
+command-report
+expect-last applied 2
+expect-last rejected 1
+world-hash expect-different
+# Only the second kiosk changed.
+object-report $first
+expect-last max-guests 4
+expect-last max-queue 6
+expect-last upgrade 0
+object-report $second
+expect-last max-guests 6
+expect-last max-queue 9
+expect-last upgrade 1
+# The same save loaded twice continues the same; the upgrade record is in the save.
+step 300
+save-obl testlogs/l0_mod_building_upgrade.obl.save
+seed 1
+load-obl-save testlogs/l0_mod_building_upgrade.obl.save
+await world-loaded
+object-find building KIOSK 0
+log first first=$id
+object-find building KIOSK 1
+log second second=$id
+object-report $second
+expect-last max-guests 6
+expect-last max-queue 9
+expect-last upgrade 1
+step 300
+world-hash
+seed 1
+load-obl-save testlogs/l0_mod_building_upgrade.obl.save
+await world-loaded
+object-find building KIOSK 1
+log second second=$id
+object-report $second
+expect-last max-guests 6
+expect-last max-queue 9
+expect-last upgrade 1
+step 300
+world-hash expect-same
+# Zero removes a field; the record disappears when its last field goes.
+command mod-action object=$second mod=l0_building_upgrade action=capacity value=0
+command mod-action object=$second mod=l0_building_upgrade action=queue value=0
+step 1
+object-report $second
+expect-last max-guests 4
+expect-last max-queue 6
+expect-last upgrade 0
+quit

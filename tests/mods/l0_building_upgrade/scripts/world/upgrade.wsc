@@ -1,0 +1,64 @@
+#obl-script 1 world
+// The L0 test mod of the experimental instance stats (world-scripts.md#instance-stats): each player action names one
+// stat, its value is the delta or percentage, and EventObjectId names the building the player picked.
+State STATE_WORLD_STARTUP
+	OnEntry
+		ChangeState STATE_UPGRADE;
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End
+
+State STATE_UPGRADE
+	OnEntry
+	End
+	OnUpdate
+	End
+	OnEvent ModAction capacity
+		Set Arg1 EventObjectId;
+		Set Arg2 "capacity";
+		Set Arg3 EventValue;
+		Function SetBuildingStat;
+	End
+	OnEvent ModAction queue
+		Set Arg1 EventObjectId;
+		Set Arg2 "queue";
+		Set Arg3 EventValue;
+		Function SetBuildingStat;
+	End
+	OnEvent ModAction appeal
+		Set Arg1 EventObjectId;
+		Set Arg2 "appeal";
+		Set Arg3 EventValue;
+		Function SetBuildingStat;
+	End
+	OnEvent ModAction income
+		Set Arg1 EventObjectId;
+		Set Arg2 "income";
+		Set Arg3 EventValue;
+		Function SetBuildingStat;
+	End
+	OnEvent ModAction cost
+		Set Arg1 EventObjectId;
+		Set Arg2 "cost";
+		Set Arg3 EventValue;
+		Function SetBuildingStat;
+	End
+	OnEvent ModAction breakdown
+		Set Arg1 EventObjectId;
+		Set Arg2 "breakdown";
+		Set Arg3 EventValue;
+		Function SetBuildingStat;
+	End
+	// A wide action so a test can pass a value the executor accepts and SetBuildingStat refuses.
+	OnEvent ModAction test_bad_capacity
+		Set Arg1 EventObjectId;
+		Set Arg2 "capacity";
+		Set Arg3 EventValue;
+		Function SetBuildingStat;
+	End
+	OnExit
+	End
+End

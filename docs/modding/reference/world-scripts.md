@@ -134,6 +134,9 @@ The executor refuses the command, like any other, when the mod is not an active 
 value lies outside `min`..`max`, or the mod has no world script. It is recorded in replays with the tick it executed, so a replay
 replays the choice, and a replay that holds it is refused without the mod (the `mods` line). Nothing is sent to other mods.
 
+The command may carry an optional `object=<building id>`; the executor refuses an id that is not a live building and sets
+`EventObjectId` to it. Test scripts and Lua send the field; the `ModWorld:` button form has no selected-building suffix yet.
+
 Three sources submit it:
 - **A GUI patch button**, without Lua: a `Button` whose left or right action is `ModWorld:<mod id>.<action>=<value>`
   ([gui-patches.md](gui-patches.md#mod-button-actions-and-runtime-control)). A patch that names an inactive mod is refused at load.
@@ -194,6 +197,7 @@ End
 | `RepairBuilding` | Arg1: building id | 0 or 1 | Experimental: restores one building's condition. |
 | `CleanDirtyToilet` | Arg1: toilet id | 0 or 1 | Experimental: cleans one toilet. |
 | `EmptyBin` | Arg1: bin id | 0 or 1 | Experimental: empties one working bin. |
+| `SetBuildingStat` | Arg1: building id, Arg2: stat key, Arg3: value | none | Experimental: sets one instance stat of that building (see [instance stats](#instance-stats-experimental)). Zero removes the field; a value outside the stat's bounds stops the game naming the script line. |
 | `GetGuestHappiness` | Arg1: guest id | happiness (0..1) | Experimental: reads the guest's current happiness. |
 | `GetGuestOpinion` | Arg1: guest id, Arg2: opinion key | opinion (0..1) | Experimental: reads the named opinion. |
 | `GetObjectParam` | Arg1: object id, Arg2: mod id, Arg3: parameter key | integer parameter value | Experimental: reads a declared [object parameter](object-scripts.md#object-parameters). |
@@ -221,6 +225,33 @@ End
 
 A text key (of `PayMoney`, `ChargeMoney` and `NotifyPlayer`) is a key of the text table, with letters, digits and `_`; a mod adds it with a text patch.
 The selection of `SelectGuests` / `SelectGuestsAround` stays for the rest of the run; call one again to change it.
+
+### Instance stats (experimental)
+`SetBuildingStat` changes one building beside its catalog definition. The stat names are the save and hash keys:
+
+| Arg2 | Arg3 | Applied to |
+|---|---|---|
+| `capacity` | -32..64 | The definition's guest capacity; the effective value stays in 1..255. |
+| `queue` | -32..64 | The definition's queue length; the effective value stays in 0..255. A queue that shrinks keeps its waiters and refuses new ones. |
+| `appeal` | -50..100 | The provider scores of the building, as a percentage; the stored commodity intensities stay as they are. |
+| `income` | -50..100 | The booked sale income, as a percentage of the agreed price; the guest's price does not change. |
+| `cost` | -50..100 | The booked sale cost, as a percentage. |
+| `breakdown` | -50..100 | The failure chance after `fail_age * age + fail_percent`, as a percentage, capped at 90. |
+
+`0` removes the field and restores the definition's value. The record itself goes when its last field does. A script sets
+the arguments and calls the function from an `OnEvent ModAction` block, usually with `EventObjectId`:
+```text
+OnEvent ModAction upgrade
+    Set Arg1 EventObjectId;
+    Set Arg2 "capacity";
+    Set Arg3 4;
+    Function SetBuildingStat;
+End
+```
+A value outside the table stops the game with the mod, script, line and function. Each field remembers the active world
+mod that wrote it; two mods writing the same field replace each other and do not stack. The stats are experimental: saves
+store them in optional `building.upgrades` ([saves](../../architecture/data-formats/saves.md#mods)) and the world hash
+emits one `building.upgrade.<stat>` record per field ([world-hashes](../../testing/world-hashes.md#model-emitter)).
 
 Building pool additions and the runtime build-tree override survive save and reload. An open build panel closes when its
 availability changes and shows the updated list when reopened.
@@ -360,4 +391,8 @@ when active.
   `tests/replay_l0_mod_loan.txt` / `tests/replay_l0_mod_loan_refused.txt` (the replay `l0_loan.replay` matches with the mod and is
   refused without it). `mod-world-script-report <mod>/<file>` reports a mod script's
   `state=`, `flags=`, `var0=`..`var7=` and named variables; `mod-var-report <mod>` reports shared variables.
+- Game, L0, experimental instance stats: `tests/l0_mod_building_upgrade.txt` (`tests/mods/l0_building_upgrade`: two kiosks, one
+  upgraded through `mod-action object=...`, save and reload, `world-hash expect-same`, zero removes the fields),
+  `tests/l0_mod_building_upgrade_bad_value.txt` (an out-of-bounds value stops the game naming the script line) and
+  `tests/replay_l0_mod_building_upgrade.txt` (the recorded replay of the two placed kiosks and the upgrade).
 - Game, L0, experimental guest events: `tests/l0_mod_guest_events.txt` and `tests/replay_l0_guest_events.txt` use a test guest script to stage the couple and fight, and the kiosk to serve an arriving guest. The save round trip covers an in-progress fight.

@@ -3,6 +3,7 @@
 #include "game/ui/loop_sound_control.h"
 #include "game/objects/object_base.h"
 #include "game/objects/object_building.h"
+#include "game/objects/building_upgrade.h"
 #include "game/objects/building_events_state.h"
 #include "game/objects/building_queue.h"
 #include "game/objects/object_moving.h"
@@ -641,7 +642,7 @@ public:
     void FinishBuild() const { construction::runtime::FinishBuild(m_world->m_constructionManager, m_id); }
     void* CreateQueue() const
     {
-        return kQueueConstruct(new object::BuildingQueue, static_cast<uint32_t>(m_building.m_definition->m_MaxQueue),
+        return kQueueConstruct(new object::BuildingQueue, static_cast<uint32_t>(building_upgrade::MaxQueue(m_building)),
                 m_building.m_serve_point[0], m_building.m_serve_point[1], m_building.m_queue_direction[0], m_building.m_queue_direction[1],
                 static_cast<uint32_t>(m_id));
     }

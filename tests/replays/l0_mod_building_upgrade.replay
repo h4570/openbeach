@@ -1,0 +1,27 @@
+OBL-replay 1
+start scenario 1
+seed 1
+fixed-dt 0.02
+hash-schema 3
+mods l0_building_upgrade@ac5773a9f4607c4354423670fef524a31646918d804fcf1497bfaa281e380b95
+@0 hash 26a6a354becb847e world=347c70b4/55 economy=789a9828/18 map=d35709af/32772 objects=3f3f5aaa/7 buildings=36b3a59b/195 staff=292a594a/84 ferry=09f31930/40 repair=216add6a/7 feedback=ffb7c4d6/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=511f88fc/2 other=725b6fb1/5
+@0 set-game-speed level=2
+@50 place-building key=KIOSK x=57 y=62 dir=0
+@100 hash 44cb549a4153d58f world=41912700/55 economy=358f4409/18 map=bc1f9b97/32772 objects=c9bea090/7 buildings=66b9d4e6/256 staff=177c335c/84 ferry=09f31930/40 repair=216add6a/7 feedback=d947e5b9/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=581c8258/57 weather=585424b3/28 rng=dbcb8c50/2 other=725b6fb1/5
+@200 hash 906c0af07948fbb9 world=703dffc4/55 economy=270e5652/18 map=bc1f9b97/32772 objects=c9bea090/7 buildings=aea3589c/256 staff=3598b484/84 ferry=09f31930/40 repair=76b1069a/12 feedback=d2ba9d0b/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=34046e51/57 weather=16c4ac98/28 rng=ab1b0f6b/2 other=725b6fb1/5
+@300 hash e1ab3fe456e75010 world=7702136f/55 economy=270e5652/18 map=bc1f9b97/32772 objects=c9bea090/7 buildings=aea3589c/256 staff=f57d8d70/84 ferry=09f31930/40 repair=76b1069a/12 feedback=f0a3b22c/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=0f1af51a/57 weather=16c4ac98/28 rng=d0be5291/2 other=725b6fb1/5
+@400 hash e9e0df1e94abfcc1 world=35478856/55 economy=ce11ccfd/18 map=bc1f9b97/32772 objects=c9bea090/7 buildings=c0d7ea6b/260 staff=474d0464/84 ferry=09f31930/40 repair=6808d06a/17 feedback=98447a4d/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=29601a90/28 rng=953ab4fa/2 other=725b6fb1/5
+@500 hash 45241fd2d2359c8b world=ab1ae2f3/55 economy=f9df37c6/18 map=bc1f9b97/32772 objects=c9bea090/7 buildings=0d0670f5/260 staff=2cc7f794/84 ferry=09f31930/40 repair=9bb0ef99/22 feedback=9aa994a1/20 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=887e9180/28 rng=87086da7/2 other=725b6fb1/5
+@550 place-building key=KIOSK x=69 y=62 dir=0
+@600 hash 3281ac536b5aaaff world=c9c46bad/55 economy=61f7e6de/18 map=fb512059/32772 objects=0e83c1d9/7 buildings=7cab7c27/321 staff=543566ac/84 ferry=09f31930/40 repair=9bb0ef99/22 feedback=7c10443c/20 messages=04f668da/2 cleaning=c75fa4ba/5 construction=fc185fca/57 weather=887e9180/28 rng=dcc75d71/2 other=725b6fb1/5
+@700 hash cde71b6f53ddd650 world=b2d012ca/55 economy=f9dc7f4a/18 map=fb512059/32772 objects=0e83c1d9/7 buildings=7cab7c27/321 staff=9781b05c/84 ferry=09f31930/40 repair=9bb0ef99/22 feedback=c2611ceb/20 messages=04f668da/2 cleaning=c75fa4ba/5 construction=778a1432/57 weather=6e609300/28 rng=f67ec26c/2 other=725b6fb1/5
+@800 hash 069e46f1ff222c33 world=57e80002/55 economy=32f06115/18 map=fb512059/32772 objects=50af77c4/7 buildings=7cab7c27/321 guests=55df1a53/408 staff=8507a954/84 vehicles=fcbcc5b9/36 ferry=233ec565/13 repair=9bb0ef99/22 feedback=4b303edd/26 messages=f298b1ac/8 cleaning=c75fa4ba/5 construction=cac0fe9e/57 weather=373cd8d0/28 rng=ab8662be/2 other=725b6fb1/5
+@900 hash 44c88fb65ce26f15 world=a3905b91/55 economy=0c91ef4c/18 map=fb512059/32772 objects=f1699259/7 buildings=b378835e/327 guests=b9b3e87a/265 staff=036bc394/84 vehicles=fcbcc5b9/36 ferry=cfc04c43/13 repair=f4fe3e4a/27 feedback=4d593493/26 messages=b3c0d242/26 cleaning=c75fa4ba/5 construction=a771e050/14 weather=373cd8d0/28 rng=a44d3e2e/2 other=725b6fb1/5
+@1000 hash ba8cf762bd4043ea world=71e9e60d/55 economy=7fe70e4e/18 map=fb512059/32772 objects=5bb5e02e/7 buildings=2efab419/325 staff=036bc394/84 vehicles=fcbcc5b9/36 ferry=cf3a991f/13 repair=c16159d7/32 feedback=f0745ad5/29 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=4ac3f794/28 rng=f9d7cb85/2 other=725b6fb1/5
+@1050 mod-action object=5 mod=l0_building_upgrade action=capacity value=2
+@1050 mod-action object=5 mod=l0_building_upgrade action=queue value=3
+@1100 hash f2bff6b5abdfea29 world=9b6e91bf/55 economy=acdf4574/18 map=fb512059/32772 objects=5bb5e02e/7 buildings=c8e7a8e6/325 staff=036bc394/84 vehicles=fcbcc5b9/36 ferry=cf3a991f/13 repair=c16159d7/32 feedback=e69d94b1/29 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=07061dbe/28 rng=194810f9/2 other=725b6fb1/5
+@1200 hash 1dc7cab4a6b1a276 world=06d25243/55 economy=acdf4574/18 map=fb512059/32772 objects=5bb5e02e/7 buildings=c8e7a8e6/325 staff=036bc394/84 vehicles=fcbcc5b9/36 ferry=cf3a991f/13 repair=c16159d7/32 feedback=3529b65d/29 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=07061dbe/28 rng=1a937336/2 other=725b6fb1/5
+@1300 hash 6f7b42c8c60e0673 world=d69a7791/55 economy=9e61db10/18 map=fb512059/32772 objects=5bb5e02e/7 buildings=c8e7a8e6/325 staff=036bc394/84 vehicles=fcbcc5b9/36 ferry=cf3a991f/13 repair=c16159d7/32 feedback=87735c0c/29 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=e1c9c71a/28 rng=a188795a/2 other=725b6fb1/5
+@1350 hash f4fcc4ec3d68792a world=be07668d/55 economy=9e61db10/18 map=fb512059/32772 objects=5bb5e02e/7 buildings=c8e7a8e6/325 staff=036bc394/84 vehicles=fcbcc5b9/36 ferry=cf3a991f/13 repair=c16159d7/32 feedback=7912ade8/29 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=e1c9c71a/28 rng=f8f82c6f/2 other=725b6fb1/5
+end 1350
