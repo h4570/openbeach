@@ -13,6 +13,7 @@
 #include "core/call_counter.h"
 #include "core/wide_path.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <array>
 #include <cstring>
@@ -80,19 +81,29 @@ bool IsFromMod(const std::filesystem::path& resolved)
 
 // Parses the converted script of `path` (`data/script/object/<name>.lgc`, read from the pack, script_pack.h) into `script`; false
 // and `error` when the script is unusable (a fatal error). The parser reads size + 1 bytes: the text and the `.` terminator.
-bool TryParse(ScriptProgram& script, const char* path, const os::Memory& memory, std::string& error)
+bool TryParse(ScriptProgram& script, const char* path, const os::Memory& memory, std::string& error, std::string_view extensionMod)
 {
     const std::string relative = script_pack::PackPath(path, script_pack::Kind::Object);
     if (relative.empty()) {
         error = std::string(path) + ": not a script path of this kind";
         return false;
     }
-    const std::filesystem::path resolved = pack_path::Resolve(g_packDirectory, relative);
+    auto resolved = pack_path::Resolve(g_packDirectory, relative);
+    bool ownerScript = false;
+    const auto& active = pack_path::ActiveMods();
+    if (std::find(active.begin(), active.end(), extensionMod) != active.end()) {
+        const auto owner = pack_path::ModDirectory(pack_path::GameDirectory(g_packDirectory), extensionMod);
+        const auto local = *owner / relative;
+        if (std::filesystem::is_regular_file(local)) {
+            resolved = local;
+            ownerScript = true;
+        }
+    }
     std::string text;
     if (!script_pack::ReadScript(resolved, script_pack::Kind::Object, text, error)) return false;
     text.push_back(static_cast<char>(file_io::kTerminator));
     try {
-        os::Parse(script, text.data(), text.size() - 1, g_vocabulary, memory, {IsFromMod(resolved), 2});
+        os::Parse(script, text.data(), text.size() - 1, g_vocabulary, memory, {ownerScript || IsFromMod(resolved), 2});
     } catch (const os::ParseError& failure) {
         error = resolved.generic_string() + ": " + failure.what();
         return false;
@@ -114,7 +125,7 @@ void ReleaseScriptProgramStates(ScriptProgram& script)
     os::ReleaseProgramStates(script, kGameMemory);
 }
 
-void ScriptProgramLoad(ScriptProgram& script, const char* path)
+void ScriptProgramLoad(ScriptProgram& script, const char* path, std::string_view extensionMod)
 {
     if (!g_vocabularyOk) {
         FatalError("Cannot load scripts/object_vocabulary.json (%s).\r\nImport the game data again", g_loadError.c_str());
@@ -122,7 +133,7 @@ void ScriptProgramLoad(ScriptProgram& script, const char* path)
     }
     g_load.Count();
     std::string error;
-    if (!TryParse(script, path, kGameMemory, error)) FatalError("%s (%s)", error.c_str(), path);
+    if (!TryParse(script, path, kGameMemory, error, extensionMod)) FatalError("%s (%s)", error.c_str(), path);
 }
 
 int32_t FindObjectStateId(std::string_view name)

@@ -126,7 +126,7 @@ End
 | SendToNearby | Arg1: radius, Arg2: message, Arg3: data | objects reached | Sends the message from the caller to the guests and staff around it, the caller excluded. |
 | GetGuestDesire | Arg1: guest id, Arg2: desire or need key (text) | float value (0 for unnamed needs) | Experimental: reads one pack desire or mod [guest need](guest-needs.md) of the given guest. |
 | EndBuildingUse | none | none | Experimental: ends the active `guest_use_script` on a guest and finishes the visit as usual (payment, opinions, desire satisfaction, exiting the building). |
-| EndGuestTakeover | none | none | Experimental: returns a guest from an active `extend_script` takeover (`arrival`, `idle`, `missed_desire`, `after_visit`, `before_leaving`) back to the default `GuestLogic`. |
+| EndGuestTakeover | none | none | Experimental: returns a guest from an active `extend_script` takeover (`arrival`, `idle`, `missed_desire`, `after_visit`, `before_leaving`) to the next extension at that point, then back to the default `GuestLogic` after the last extension. |
 | GetObjectParam | Arg1: object id (-1 for the caller), Arg2: mod id (text), Arg3: parameter key (text) | the integer value | Experimental: reads a mod [object parameter](#object-parameters) of the caller or of any other object. |
 | SetObjectParam | Arg1: object id (-1 for the caller), Arg2: mod id (text), Arg3: parameter key (text), Arg4: whole number | none | Experimental: sets a mod [object parameter](#object-parameters) of the caller; a staff member may also set one of its home building. |
 | FollowObject | Arg1: target moving object id, Arg2: follow distance in world units (1 to 1024) | none | Experimental: follows the target object at the given distance; ends with `MT_MOVEIMHERE` when the target stops (and posts `MT_REACHED_FOLLOW_DISTANCE` on entering range). |
@@ -226,14 +226,17 @@ To add new behaviors to a guest type without replacing `GuestLogic`, set `"exten
 }
 ```
 
-- `"extend_script"` and `"script"` are mutually exclusive; setting both is refused at load time. `"script_takeovers"` requires `"extend_script"`.
-- Every mod state defined in `extend_script` is added to the guest alongside `GuestLogic`'s states. Message handlers defined in `extend_script` on a `GuestLogic` state take precedence for that message type while leaving all other handlers and state lists of `GuestLogic` intact.
+- To extend a type by key, merge these fields at `/types[key=<type>]` in `guests/<set>.patch.json`. To extend every type in that set, including types appended by other mods, use `{"op":"extend_guests","path":"/types","value":{"extend_script":"vip_extra"}}`. The value also accepts `script_takeovers`. Within a mod, fields for a specific type take precedence over fields for all types.
+- Each mod contributes one extension per guest type. The engine prefers the script file supplied by the contributing mod, then uses the usual pack asset lookup. Extensions run in mod load order.
+- On a `GuestLogic` state, all matching extension message handlers run in order. A handler cannot stop later handlers. The built-in handler runs only if no extension handles that message. State entry, update, and exit each use the first extension that supplies that list, falling back to `GuestLogic`.
+- `script_takeovers` requires `extend_script`. A replacement `script` and an extension on the same type conflict, as do different replacement scripts assigned by two mods. Startup errors identify the mods involved.
 - **Takeover points (`script_takeovers`):** each optional key names a state in `extend_script` that the engine enters at that lifecycle point:
   - `arrival`: entered once when the guest first enters `STATE_GUEST_ENTERING_WORLD`. Calling `Function EndGuestTakeover;` resumes `STATE_GUEST_ENTERING_WORLD`'s default entry. If the takeover leaves the vehicle's `MT_LEAVE_VEHICLE` unhandled, the engine delivers it after that entry.
   - `idle`: entered when the guest is idle in `STATE_GUEST_SEARCH_DESIRE` and about to choose a desire (`MT_DO_NEXT_ACTION`). Calling `Function EndGuestTakeover;` returns to `STATE_GUEST_SEARCH_DESIRE` and runs `SearchDesire`.
   - `missed_desire`: entered when the guest returns to `STATE_GUEST_SEARCH_DESIRE` after a desire was missed (`MissedDesire`). Calling `Function EndGuestTakeover;` resumes `STATE_GUEST_SEARCH_DESIRE`.
   - `after_visit`: entered when the guest completes its building exit state (including visits with a custom `guest_use_script`). Returning resumes the state the guest was about to enter. This can run once per visit.
   - `before_leaving`: entered once before `STATE_GUEST_LEAVING_WORLD` removes the guest. Calling `Function EndGuestTakeover;` resumes `STATE_GUEST_LEAVING_WORLD` so the guest departs and is counted normally.
+- When several extensions claim a point, the first runs, then `EndGuestTakeover` passes the guest to the next extension for that point. Each runs in its own script until it ends, and the guest resumes its usual behavior after the last extension. Place `EndGuestTakeover` at the end of its handler.
 - **Time limit:** Each takeover has the same **60-second** safety time limit as `guest_use_script`, automatically calling `EndGuestTakeover` if the script never returns.
 - If the active state leaves `MT_UPDATEOPINIONS` unhandled, the engine updates opinions and schedules the next tick.
-- **Saves and hashes:** Active or completed takeover state is saved in `obl.save` (`guest.script_takeover`) and hashed only on guests that use `extend_script`; worlds without it stay byte-identical.
+- **Saves and hashes:** The save records the takeover point and the active extension’s mod key under `guest.script_takeover`. Completed one-time takeovers are tracked so they cannot run again after reloading.

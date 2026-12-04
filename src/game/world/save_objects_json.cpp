@@ -125,11 +125,13 @@ void GuestExtras(const object::Guest& guest, ordered_json& out, const JsonContex
         use["return_state"] = formats::SaveStateValue(formats::SaveStateSet::ObjectState, guest.m_useReturnState, &context.objectStates);
         use["time_remaining"] = world_save::Float(guest.m_useTimeRemaining);
     }
-    if (guest.m_extendScript != nullptr &&
+    if (!guest.m_extensionScripts.empty() &&
             (guest.m_takeoverKind != object::kGuestTakeoverNone || guest.m_takeoverDoneMask != 0 || guest.m_pendingMissedTakeover != 0)) {
         ordered_json& takeover = out["script_takeover"];
         takeover = ordered_json::object();
         takeover["kind"] = guest.m_takeoverKind;
+        if (guest.m_takeoverKind != object::kGuestTakeoverNone)
+            takeover["mod"] = guest.m_definition->m_extensions[guest.m_takeoverExtension].m_mod;
         takeover["done_mask"] = guest.m_takeoverDoneMask;
         takeover["pending_missed"] = guest.m_pendingMissedTakeover;
         takeover["return_state"] =

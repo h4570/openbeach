@@ -255,6 +255,17 @@ void ApplyDroppedFields(const DroppedFields& fields)
             readObjectState(*takeover, "return_state", guest->m_takeoverReturnState);
             Put(*takeover, "time_remaining", guest->m_takeoverTimeRemaining);
             Put(*takeover, "pending_arrival_vehicle", guest->m_pendingArrivalVehicleId);
+            if (guest->m_takeoverKind != object::kGuestTakeoverNone) {
+                const auto mod = takeover->find("mod");
+                const auto& extensions = guest->m_definition->m_extensions;
+                const auto active = std::find_if(extensions.begin(), extensions.end(),
+                        [&](const auto& entry) { return mod == takeover->end() || *mod == entry.m_mod; });
+                if (active == extensions.end()) {
+                    FatalError("Guest takeover owner is missing for guest type %s", guest->m_definition->m_key.c_str());
+                    return;
+                }
+                guest->m_takeoverExtension = static_cast<size_t>(active - extensions.begin());
+            }
         }
         if (const auto created = section.find("script_created"); created != section.end() && created->is_boolean())
             guest->m_createdByScript = created->get<bool>() ? 1 : 0;

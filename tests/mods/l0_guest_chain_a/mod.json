@@ -1,0 +1,16 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_guest_chain_a",
+  "title": "Guest Chain A",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "world",
+  "world_actions": [
+    {
+      "id": "invite",
+      "min": 1,
+      "max": 1
+    }
+  ]
+}

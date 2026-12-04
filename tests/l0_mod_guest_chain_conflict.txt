@@ -1,0 +1,6 @@
+# A replacement script conflicts with an extension for the same guest type.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_guest_chain_a,l0_guest_replacement
+# @expect-exit 4
+# @expect-log script from mod l0_guest_replacement conflicts with extend_script from mod l0_guest_chain_a
+quit

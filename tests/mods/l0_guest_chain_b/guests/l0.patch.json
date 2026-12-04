@@ -1,0 +1,16 @@
+{
+  "format": "obl.json_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "extend_guests",
+      "path": "/types",
+      "value": {
+        "extend_script": "chain_idle",
+        "script_takeovers": {
+          "idle": "STATE_CHAIN_B_IDLE"
+        }
+      }
+    }
+  ]
+}

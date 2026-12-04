@@ -108,6 +108,13 @@ struct StaffDef {
 // Sizes of the engine's index-ordered arrays: the thirteen preferences, the seven opinions and the 26 MAX_<desire> counts.
 inline constexpr size_t kGuestPreferences = 13, kGuestOpinions = 7, kGuestDesires = 26;
 
+struct GuestExtension {
+    bool operator==(const GuestExtension&) const = default;
+    std::string m_mod;
+    std::string m_script;
+    std::array<std::string, 5> m_takeovers;
+};
+
 // GUEST_<key>: a guest type. Its text fields are strings; the two-value arrays are vectors in the engine's index order
 // (world_params_tables.h), sized here so a fresh record reads as zeros. The sleep and wake times are fixed pairs.
 struct GuestDef {
@@ -117,12 +124,7 @@ struct GuestDef {
     std::string m_Name;
     std::string m_Sprite;
     std::string m_Script; // optional scripts/object/<name>.obs stem; empty uses GuestLogic
-    std::string m_ExtendScript; // experimental: optional scripts/object/<name>.obs stem extending GuestLogic
-    std::string m_TakeoverArrival; // optional state name in m_ExtendScript entered on arrival
-    std::string m_TakeoverIdle; // optional state name in m_ExtendScript entered when idle (before SearchDesire)
-    std::string m_TakeoverMissedDesire; // optional state name in m_ExtendScript entered after MissedDesire
-    std::string m_TakeoverBeforeLeaving; // optional state name in m_ExtendScript entered before leaving the world
-    std::string m_TakeoverAfterVisit; // optional state entered after exiting a building
+    std::vector<GuestExtension> m_extensions;
     int m_Gender{}; // 0 = M, 1 = F
     float m_Money{};
     float m_SwimEnergy{};

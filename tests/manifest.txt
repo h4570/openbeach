@@ -50,6 +50,9 @@ l0_mod_script_vip_limits.txt @l0
 l0_mod_script_queue_host.txt @l0 @headless
 l0_mod_script_disaster.txt @l0 @headless
 l0_mod_guest_extend.txt @l0
+l0_mod_guest_chain.txt @l0
+l0_mod_guest_chain_conflict.txt @l0
+replay_l0_mod_guest_chain.txt @l0
 l0_mod_guest_idle_opinions.txt @headless @l0
 l0_mod_guest_ferry_takeover.txt @headless @l0
 l0_mod_building_use_timeout.txt @l0

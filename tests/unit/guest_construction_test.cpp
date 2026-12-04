@@ -53,6 +53,7 @@ struct FakeEnv {
     float DayTime() { return dayTime; }
     int32_t* Counts() { return counts; }
     int32_t& Population() { return population; }
+    script::ScriptProgram* ExtensionScriptLookup(const tables::GuestExtension&) { return nullptr; }
     void* ScriptLookup(const char* name)
     {
         log.push_back(std::string("script ") + name);

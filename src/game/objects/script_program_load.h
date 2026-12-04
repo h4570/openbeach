@@ -22,6 +22,6 @@ int32_t FindObjectStateId(std::string_view name);
 // Reset, state release and load each count their `objects.script-<name>` counter.
 script::ScriptProgram* ResetScriptProgram(script::ScriptProgram& script);
 void ReleaseScriptProgramStates(script::ScriptProgram& script);
-void ScriptProgramLoad(script::ScriptProgram& script, const char* path);
+void ScriptProgramLoad(script::ScriptProgram& script, const char* path, std::string_view extensionMod = {});
 
 } // namespace obl::object

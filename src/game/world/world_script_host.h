@@ -99,6 +99,7 @@ public:
     script::ScriptProgram* Find(const char* name) const;
     // Returns the loaded script named `name`, or loads `data/script/object/<name>.lgc` on demand and caches it.
     script::ScriptProgram* FindOrLoad(const char* name);
+    script::ScriptProgram* FindOrLoadExtension(const std::string& name, const std::string& mod);
 
     // What World::m_worldScript points at (null before the first LoadScript).
     world_script::WorldScript* WorldScript() const { return m_worldScript.get(); }

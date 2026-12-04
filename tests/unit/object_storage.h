@@ -2,6 +2,7 @@
 
 #include "game/objects/object_base.h"
 #include "game/objects/object_building.h"
+#include "game/objects/object_guest.h"
 
 #include <cstring>
 #include <memory>
@@ -22,8 +23,8 @@ template<class T> T& StampVtable(void* storage)
 // fixtures also fill plain records such as definitions).
 template<class T> void FillObject(T& o, unsigned char byte = 0)
 {
-    // A game object is not trivially destructible (its destructor is virtual); Building, the one that holds a container, has its own
-    // overload below.
+    // A game object is not trivially destructible (its destructor is virtual); Building and Guest, the ones that hold a container,
+    // have their own overloads below.
     static_assert(std::is_trivially_destructible_v<T> || std::is_base_of_v<object::Base, T>,
             "never memset a record that holds a std:: container");
     std::memset(static_cast<void*>(&o), byte, sizeof(T));
@@ -37,6 +38,15 @@ inline void FillObject(object::Building& o, unsigned char byte = 0)
     std::memset(static_cast<void*>(&o), byte, sizeof(o));
     StampVtable<object::Building>(&o);
     std::construct_at(&o.m_ThoughtList);
+}
+
+// A guest holds its extension programs as a std::vector: the same destroy, fill and rebuild as a building's list.
+inline void FillObject(object::Guest& o, unsigned char byte = 0)
+{
+    std::destroy_at(&o.m_extensionScripts);
+    std::memset(static_cast<void*>(&o), byte, sizeof(o));
+    StampVtable<object::Guest>(&o);
+    std::construct_at(&o.m_extensionScripts);
 }
 
 // A fresh object in place of `o`: game objects are not copyable, so `o = T{}` cannot reset one.

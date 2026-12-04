@@ -4700,6 +4700,10 @@
           "description": "Active or completed extend_script takeover state. Absent unless the guest uses extend_script with an active or completed takeover.",
           "type": "object",
           "properties": {
+            "mod": {
+              "type": "string",
+              "description": "Owner of the active takeover. Empty for an extension from the pack."
+            },
             "kind": {
               "type": "integer",
               "minimum": 0,

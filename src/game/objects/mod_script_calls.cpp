@@ -294,7 +294,7 @@ std::string Pay(Registers& r, bool income)
 const tables::GuestDef* ModGuestType(const char* key)
 {
     for (const auto& row : game::GetWorldParams()->m_guests)
-        if (ascii::EqualsNoCase(row.m_key, key) && (!row.m_Script.empty() || !row.m_ExtendScript.empty())) return &row;
+        if (ascii::EqualsNoCase(row.m_key, key) && (!row.m_Script.empty() || !row.m_extensions.empty())) return &row;
     return nullptr;
 }
 
