@@ -411,6 +411,13 @@ OBL_TEST_CASE("vehicle_states.boundary_movers_depart_to_the_way_point_and_others
     OBL_CHECK_EQ(env.Trace(), "ride anim; post " + Num(MT_MOVE2SEAPOINT));
     OBL_CHECK(Is(env.sent[0], 7, MT_MOVE2SEAPOINT, 101, 201));
 
+    StateEnv points;
+    Vehicle circuitless{};
+    MakeVehicle(circuitless, life::Banana, 1, &def);
+    OBL_CHECK(msg::OnEnterState(circuitless, msg::StateDepart, points));
+    OBL_CHECK_EQ(points.Trace(), "ride anim; post " + Num(MT_MOVE2SEAPOINT));
+    OBL_CHECK(Is(points.sent[0], 7, MT_MOVE2SEAPOINT, 101, 201));
+
     StateEnv none;
     Vehicle still{};
     MakeVehicle(still, life::Banana, 0, &def);

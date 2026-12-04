@@ -227,8 +227,8 @@ void ReportObject(const std::vector<std::string>& args)
                     guest->m_needs[i], def->m_Needs[i].m_key.c_str(), guest->m_needRates[i]);
     } else if (type == object::ObjectType::Vehicle) {
         const auto* vehicle = reinterpret_cast<const object::Vehicle*>(object);
-        std::snprintf(line + used, sizeof(line) - used, " vehicle-key=%s vehicle-type=%d",
-                vehicle->m_definition ? vehicle->m_definition->m_key.c_str() : "", vehicle->m_vehicleType);
+        std::snprintf(line + used, sizeof(line) - used, " vehicle-key=%s vehicle-type=%d vehicle-capacity=%d",
+                vehicle->m_definition ? vehicle->m_definition->m_key.c_str() : "", vehicle->m_vehicleType, vehicle->m_currCap);
     } else if (type == object::ObjectType::Scenery) {
         const auto* scenery = reinterpret_cast<const object::Scenery*>(object);
         std::snprintf(line + used, sizeof(line) - used, " called-repair=%d called-clean=%d vandalised=%d", scenery->m_urgentRepairCalled,

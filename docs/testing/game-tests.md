@@ -56,7 +56,8 @@ New tests use the fast flow, not clicks and wall-clock waits:
 - Time-dependent tests start with `seed 1` + `fixed-dt 0.02` and advance game time with `step N`
   ([determinism.md](determinism.md)); without fixed time assert ranges, not exact values.
 - World fixtures after `await gameplay`: `spawn-building <NAME> <tx> <ty>`, `remove-building [id]`, `set-cash <n>`,
-  `set-hour <h>`, `spawn-guests <n> [type]`; then `step` so start-up messages are processed.
+  `set-hour <h>`, `spawn-guests <n> [type]`, `spawn-vehicle <KEY> <x> <y>`, `vehicle-ride <KEY>`, `vehicle-board <KEY> <guest>`;
+  then `step` so start-up messages are processed.
 - Speed: `speed <x>`, `speed-level <0..2>` (8x is the game's top level). Campaign scenarios stop at a day limit; a longer
   run first does `world-script-change STATE_WORLD_AFTERGAME`.
 - `$key` in any directive's arguments (not `await`) is the value of a probe or report key when the directive runs, so ids

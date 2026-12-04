@@ -8,3 +8,6 @@ The schema requires `format`, `version`, `key`, `name`, `sprite`, `size`, `capac
 
 The optional `behavior` field is experimental. It selects the handling type independently of the catalog key:
 `jetski`, `speedboat`, `ferry`, `banana`, `pedaloe`, `coach`, or `fishboat`. Omit it to keep key-based selection.
+
+`banana` has no boarding or ride animation; guests still board and ride it, and the game skips those animations. The `ferry`
+and `coach` keep their own boarding and unboarding handling.

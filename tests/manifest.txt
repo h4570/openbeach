@@ -26,6 +26,7 @@ l0_breeze_pavilion.txt @headless @l0
 l0_breeze_pavilion_mod.txt @headless @l0
 l0_mod_catalog_cast_behavior.txt @l0
 l0_mod_cast_refused.txt @l0
+l0_mod_hire_banana.txt @l0
 replay_l0_mod_catalog_cast_behavior.txt @l0
 l0_breeze_scenery_replay.txt @headless @l0
 l0_play_gui.txt @l0

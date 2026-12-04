@@ -1,0 +1,41 @@
+# A hire building's banana vehicle boards a guest and skips its missing animations.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_hire_banana
+# @timeout 240
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+spawn-building l0_banana_hire 60 60
+step 20
+object-find building l0_banana_hire
+expect-last count 1
+object-find vehicle l0_banana_hire
+expect-last count 1
+log vehicle vehicle=$id
+spawn-guests 1
+step 10
+object-find guest visitor 0
+expect-last count 1
+log guest guest=$id
+vehicle-board l0_banana_hire $guest
+step 5
+object-find vehicle l0_banana_hire
+object-report $id
+expect-last vehicle-type 3
+expect-last vehicle-capacity 1
+# The ride and unload run with the same missing hull animation; the L0 guest does not answer
+# MT_LEAVE_VEHICLE, so the vehicle waits at the unload state with its guest still listed.
+step 400
+object-find vehicle l0_banana_hire
+expect-last count 1
+object-report $id
+expect-last vehicle-type 3
+expect-last state 67
+expect-last vehicle-capacity 1
+vehicle-ride l0_banana_hire
+step 5
+object-report $id
+expect-last state 69
+quit

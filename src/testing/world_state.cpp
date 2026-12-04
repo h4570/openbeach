@@ -93,6 +93,19 @@ object::Base** Members(const Profession& profession, uint32_t& count)
     count = static_cast<uint32_t>(members.size());
     return members.data();
 }
+
+object::Vehicle* FindVehicle(const std::string& key)
+{
+    auto* world = World();
+    if (!world) return nullptr;
+    object::Vehicle* vehicle = nullptr;
+    for (object::Base* member :
+            object::object_manager::GetListByClass(world->m_objectManager, static_cast<int>(object::ObjectType::Vehicle))) {
+        auto* candidate = static_cast<object::Vehicle*>(member);
+        if (candidate->m_definition && ascii::EqualsNoCase(key, candidate->m_definition->m_key)) vehicle = candidate;
+    }
+    return vehicle;
+}
 } // namespace
 
 bool ReadWorldStateProbe(const std::string& name, double& out)
@@ -176,7 +189,7 @@ bool ExecuteWorldStateCommand(const std::string& name, const std::vector<std::st
             name != "queue-blocks" && name != "staff-list" && name != "staff-direct" && name != "staff-direct-object" &&
             name != "staff-demolish-target" && name != "staff-sack" && name != "staff-setvar" && name != "building-setvar" &&
             name != "staff-gettext" && name != "object-select" && name != "force-pause" && name != "lounger-stale-seat" &&
-            name != "sprite-cool-switch" && name != "spawn-vehicle" && name != "vehicle-ride")
+            name != "sprite-cool-switch" && name != "spawn-vehicle" && name != "vehicle-ride" && name != "vehicle-board")
         return false;
     auto world = World();
     if (!world || GameStateIndex() != 0 || Game()->m_guiReloadPending) {
@@ -200,12 +213,7 @@ bool ExecuteWorldStateCommand(const std::string& name, const std::vector<std::st
         }
         if (auto* vehicle = SpawnVehicle(args[0], posX, posY)) OBL_LOG("autotest: spawn-vehicle %s id=%u", args[0].c_str(), vehicle->m_id);
     } else if (name == "vehicle-ride" && args.size() == 1) {
-        object::Vehicle* vehicle = nullptr;
-        for (object::Base* member :
-                object::object_manager::GetListByClass(world->m_objectManager, static_cast<int>(object::ObjectType::Vehicle))) {
-            auto* candidate = static_cast<object::Vehicle*>(member);
-            if (candidate->m_definition && ascii::EqualsNoCase(args[0], candidate->m_definition->m_key)) vehicle = candidate;
-        }
+        object::Vehicle* vehicle = FindVehicle(args[0]);
         if (!vehicle) {
             OBL_LOG("autotest: FAILED vehicle-ride no such vehicle %s", args[0].c_str());
             return true;
@@ -213,6 +221,30 @@ bool ExecuteWorldStateCommand(const std::string& name, const std::vector<std::st
         messages::Message message = vehicle->StateChange(obl::vehicle::messages::StateRide);
         messages::message_facade::Post(messages::message_facade::Current(), &message);
         OBL_LOG("autotest: vehicle-ride %s id=%u", args[0].c_str(), vehicle->m_id);
+    } else if (name == "vehicle-board" && args.size() == 2) {
+        object::Vehicle* vehicle = FindVehicle(args[0]);
+        int guestId = 0;
+        if (!vehicle || !Integer(args[1], guestId) || guestId < 0) {
+            OBL_LOG("autotest: FAILED vehicle-board (needs a vehicle key and a guest id)");
+            return true;
+        }
+        object::Base* guest = object::object_manager::ObjectById(world->m_objectManager, static_cast<uint32_t>(guestId));
+        if (!guest || guest->m_type != object::ObjectType::Guest) {
+            OBL_LOG("autotest: FAILED vehicle-board no such guest %d", guestId);
+            return true;
+        }
+        messages::Message serve{};
+        serve.sender = vehicle->m_ownerId;
+        serve.receiver = static_cast<int32_t>(vehicle->m_id);
+        serve.type = messages::MT_SERVE_GUEST;
+        serve.data = guestId;
+        messages::message_facade::Post(messages::message_facade::Current(), &serve);
+        messages::Message enter{};
+        enter.sender = guestId;
+        enter.receiver = static_cast<int32_t>(vehicle->m_id);
+        enter.type = messages::MT_GUEST_ENTER_VEHICLE;
+        messages::message_facade::Post(messages::message_facade::Current(), &enter);
+        OBL_LOG("autotest: vehicle-board %s guest=%d id=%u", args[0].c_str(), guestId, vehicle->m_id);
     } else if (name == "remove-building" && args.size() <= 1 && (args.empty() || Integer(args[0], g_lastBuildingId))) {
         object::Manager* manager = world->m_objectManager;
         object::Base* building = nullptr;
