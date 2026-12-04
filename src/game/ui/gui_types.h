@@ -39,6 +39,7 @@ enum class GuiType : int32_t {
     RadioGroup,
     RadioButton,
     ListBox,
+    TextField,
     Count
 };
 
@@ -257,6 +258,36 @@ struct GuiVariable final : GuiLeaf<GuiWidget> {
     uint32_t m_alignFlags = 0; // bit 0 centre, bit 1 left, bit 2 right, none = renderer state unchanged
 };
 
+// `TextField(rect, key, font, color)` of a GUI script: the editable view of a presentation value `GuiValue:<mod>.<name>`
+// (type 0x17, built by GuiTextFieldConstruct). The field draws its own frame and the stored text, takes the keyboard while
+// it has focus, and writes every edit back through the presentation value store. Presentation only: no save, hash or replay
+// reads it.
+struct GuiTextFieldData : GuiWidget {
+    using GuiWidget::GuiWidget;
+    char m_key[0x20] = {}; // `GuiValue:<mod>.<name>` copied from the script
+    uint32_t m_color = 0;
+    int32_t m_font = 0; // index into GuiManager::m_textRenderers
+    std::u16string m_text; // the value in engine text units; edited and drawn here
+    std::u16string m_beforeEdit; // what Escape puts back
+    size_t m_caret = 0;
+    float m_caretTimer = 0.0f;
+    uint8_t m_focused = 0;
+};
+
+// gui_text_field.cpp
+struct GuiTextField final : GuiLeaf<GuiTextFieldData> {
+    using GuiLeaf::GuiLeaf;
+    GuiTextField() = default;
+    GuiTextField(int x0, int y0, int x1, int y1, const char* key, int font, uint32_t color);
+    ~GuiTextField() override;
+    void Update(float dt) override;
+    void DrawOverlay() override;
+    void SetVisible(uint32_t visible) override;
+    bool HitTest(int x, int y) override;
+    bool MouseLeft(int x, int y, int state) override;
+    const char* ClassName() const override { return "GuiTextField"; }
+};
+
 // `Image(rect, key)` of a GUI script whose picture depends on a game variable (type 0xe, built by
 // GuiVariableImageConstruct). `Draw` and `DrawOverlay` map `m_key` to a sprite and draw it.
 struct GuiVariableImageData : GuiWidget {
@@ -280,6 +311,7 @@ struct GuiVariableImage final : GuiLeaf<GuiVariableImageData> {
 
 // The templates allocate a `Gui*Data` record for the class that is constructed over it.
 static_assert(sizeof(GuiImage) == sizeof(GuiImageData) && sizeof(GuiText) == sizeof(GuiTextData) && sizeof(GuiBar) == sizeof(GuiBarData) &&
-        sizeof(GuiTga) == sizeof(GuiTgaData) && sizeof(GuiVariableImage) == sizeof(GuiVariableImageData));
+        sizeof(GuiTga) == sizeof(GuiTgaData) && sizeof(GuiVariableImage) == sizeof(GuiVariableImageData) &&
+        sizeof(GuiTextField) == sizeof(GuiTextFieldData));
 
 } // namespace obl::ui

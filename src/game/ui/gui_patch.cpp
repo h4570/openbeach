@@ -372,8 +372,8 @@ struct Parser {
         ctrl.kind = word;
 
         static constexpr std::string_view kOneRectLeaves[] = {"Button", "CheckBox", "Slider", "ComboBox", "Text", "Variable",
-                "VariableImage", "Image", "Icon", "TGA", "Bar", "ImageList", "NumberAdjust", "RadioButton", "OwnButton", "ModsPanel",
-                "ExtraScenariosPanel", "WorldOptionsPanel"};
+                "VariableImage", "TextField", "Image", "Icon", "TGA", "Bar", "ImageList", "NumberAdjust", "RadioButton", "OwnButton",
+                "ModsPanel", "ExtraScenariosPanel", "WorldOptionsPanel"};
         const bool isOneRectLeaf = std::find(std::begin(kOneRectLeaves), std::end(kOneRectLeaves), word) != std::end(kOneRectLeaves);
 
         if (isOneRectLeaf) {
@@ -658,8 +658,8 @@ std::string DeriveControlKey(const ControlNode& ctrl)
         return ctrl.tailArgs.size() >= 2 ? ctrl.tailArgs[1] : "unnamed";
     }
     if (ctrl.kind == "Slider" || ctrl.kind == "ComboBox" || ctrl.kind == "Text" || ctrl.kind == "Variable" ||
-            ctrl.kind == "VariableImage" || ctrl.kind == "Image" || ctrl.kind == "TGA" || ctrl.kind == "ListBox" ||
-            ctrl.kind == "RadioGroup" || ctrl.kind == "Table") {
+            ctrl.kind == "VariableImage" || ctrl.kind == "TextField" || ctrl.kind == "Image" || ctrl.kind == "TGA" ||
+            ctrl.kind == "ListBox" || ctrl.kind == "RadioGroup" || ctrl.kind == "Table") {
         return !ctrl.tailArgs.empty() ? ctrl.tailArgs[0] : "unnamed";
     }
     if (ctrl.kind == "Icon") {
@@ -805,6 +805,35 @@ bool ValidateVariableBinding(const ControlNode& ctrl, std::span<const std::strin
     return true;
 }
 
+bool ValidateTextFieldBinding(const ControlNode& ctrl, std::span<const std::string> activeMods, std::string& error)
+{
+    // A TextField edits a presentation value and nothing else; it shares the 31-byte key field with a Variable.
+    constexpr size_t kMaxKeyBytes = 31;
+    if (ctrl.tailArgs.empty() || !ctrl.tailArgs[0].starts_with("GuiValue:")) {
+        error = "TextField: expected a GuiValue:<mod>.<name> key";
+        return false;
+    }
+    const std::string& key = ctrl.tailArgs[0];
+    gui_variable::ModBinding binding;
+    if (!gui_variable::ParseModBinding(key, binding) || binding.kind != gui_variable::ModBindingKind::PresentationValue) {
+        error = "TextField \"" + key + "\": expected GuiValue:<mod>.<name> (lowercase mod id, letters, digits, _ and - in the name)";
+        return false;
+    }
+    if (key.size() > kMaxKeyBytes) {
+        error = "TextField \"" + key + "\": the key is longer than " + std::to_string(kMaxKeyBytes) + " bytes";
+        return false;
+    }
+    if (!pack_path::PackDirectory(binding.mod)) {
+        error = "TextField \"" + key + "\": \"" + std::string(binding.mod) + "\" is not a valid mod id";
+        return false;
+    }
+    if (std::none_of(activeMods.begin(), activeMods.end(), [&](const std::string& mod) { return mod == binding.mod; })) {
+        error = "TextField \"" + key + "\": it edits mod \"" + std::string(binding.mod) + "\", which is not active";
+        return false;
+    }
+    return true;
+}
+
 bool ValidateControlBindingsRecursive(const ControlNode& ctrl, std::span<const std::string> activeMods, std::string& error)
 {
     if (ctrl.kind == "Button") {
@@ -823,6 +852,7 @@ bool ValidateControlBindingsRecursive(const ControlNode& ctrl, std::span<const s
         }
     }
     if (ctrl.kind == "Variable" && !ValidateVariableBinding(ctrl, activeMods, error)) return false;
+    if (ctrl.kind == "TextField" && !ValidateTextFieldBinding(ctrl, activeMods, error)) return false;
     for (const auto& child : ctrl.children) {
         if (!ValidateControlBindingsRecursive(child, activeMods, error)) return false;
     }

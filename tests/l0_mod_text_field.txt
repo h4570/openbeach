@@ -1,0 +1,30 @@
+# A patched dialog's TextField edits a presentation value: the mod's script reads it and hears the confirm event.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_text_field
+# @env OBL_WINDOWED=1
+# @gameini Sound.PlayListCount=0
+# @timeout 120
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+await frames 30
+gui-open L0TextFieldDialog
+await gui-open-dialogs == 1 5000
+await gui-animating == 0
+expect-gui-text L0TextFieldDialog id echo waiting
+gui-click L0TextFieldDialog id name_field
+gui-type Lost
+gui-key Escape
+await frames 3
+expect-gui-text L0TextFieldDialog id echo waiting
+gui-click L0TextFieldDialog id name_field
+gui-type Beach Clubx
+gui-key Backspace
+shot l0_text_field
+gui-key Enter
+await frames 5
+expect-gui-text L0TextFieldDialog id echo name=Beach Club/Beach Club
+step 20
+expect-gui-text L0TextFieldDialog id echo name=Beach Club/Beach Club
+quit

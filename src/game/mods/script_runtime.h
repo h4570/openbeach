@@ -291,6 +291,8 @@ public:
     // The text of the setting `key` of `mod` as the player's openbeach.ini holds it (`[Mod.<mod>] <key>`); nullopt when it has none.
     // The runtime checks it against the mod's declared setting and falls back to the default (docs/modding/reference/mods.md#settings).
     virtual std::optional<std::string> ReadSetting(const std::string& mod, const std::string& key) const = 0;
+    // The presentation value `GuiValue:<mod>.<name>` of that mod (obl.gui.value); nullopt when it has not been set.
+    virtual std::optional<std::string> GuiValue(const std::string& /*mod*/, const std::string& /*name*/) { return std::nullopt; }
     virtual MusicControl* Music() { return nullptr; }
     virtual SoundControl* Sound() { return nullptr; }
     // The per-game store (obl.game_store): the values a mod keeps for the current save. The game supplies the store of the running
@@ -365,14 +367,16 @@ struct ScriptMod {
 
 // An input event for on_input and on_input_observe (docs/modding/reference/scripting.md, "Input events").
 struct InputEvent {
-    std::string kind; // "key", "mouse", "wheel" or "touch"
-    std::string phase; // "down", "up"; "move" (mouse, touch); "cancel" (touch)
+    std::string kind; // "key", "mouse", "wheel", "touch", or "text" for a confirmed TextField
+    std::string phase; // "down", "up"; "move" (mouse, touch); "cancel" (touch); "confirm" (text)
     std::string key; // key: a key_names.h name
     std::string button; // mouse down and up: "left" or "right"
     int x = 0; // mouse, wheel and touch: game pixels
     int y = 0;
     int64_t finger = 0; // touch: tells the fingers apart
     double delta = 0; // wheel: notches, positive away from the player
+    std::string name; // text: the field's value name
+    std::string text; // text: the entered UTF-8 text
 };
 
 class ScriptRuntime {
@@ -394,6 +398,9 @@ public:
     std::string Input(const InputEvent& event);
     // on_action(event) of the mod `modId`: a GUI patch button with the action `Mod:<id>.<event>`.
     void Action(std::string_view modId, std::string_view event);
+    // on_input of `modId` with a TextField confirmation: kind "text", phase "confirm", `name` and the entered `text`. Only the
+    // owning mod hears it; nothing is consumed from the game.
+    void TextConfirmed(std::string_view modId, std::string_view name, std::string_view text);
     // Reads every mod's settings again from the host and calls on_setting(id, value) of each mod for each setting whose value
     // changed since the last read (Start reads them first), in load order. The game calls it after the player changed one.
     void SettingsChanged();

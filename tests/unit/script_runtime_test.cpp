@@ -92,6 +92,12 @@ struct FakeHost : mods::ScriptHost {
         const auto it = settings.find(mod + "." + key);
         return it == settings.end() ? std::nullopt : std::optional<std::string>(it->second);
     }
+    std::map<std::string, std::string> guiValues; // "<mod>.<name>" -> the presentation value obl.gui.value reads
+    std::optional<std::string> GuiValue(const std::string& mod, const std::string& name) override
+    {
+        const auto it = guiValues.find(mod + "." + name);
+        return it == guiValues.end() ? std::nullopt : std::optional<std::string>(it->second);
+    }
     std::vector<mods::ActionInfo> actions;
     std::vector<std::pair<std::string, std::string>> binds;
     std::vector<mods::ActionInfo> Actions() override { return actions; }
@@ -1071,6 +1077,39 @@ OBL_TEST_CASE("script_runtime.gui_values_validate_their_name_and_value")
     OBL_CHECK(host.Logged("mod values: badname false"));
     OBL_CHECK(host.Logged("mod values: badtype false"));
     OBL_CHECK(host.Logged("mod values: big false"));
+}
+
+OBL_TEST_CASE("script_runtime.gui_value_reads_the_presentation_value_and_text_events_reach_their_mod")
+{
+    test::TempPath game("scripts-gui-value");
+    const std::string script = R"(
+        function on_start()
+          print("value " .. tostring(obl.gui.value("name")))
+          print("missing " .. tostring(obl.gui.value("none")))
+          print("badname " .. tostring(pcall(obl.gui.value, "Bad Name")))
+          print("big " .. tostring(pcall(obl.gui.value, string.rep("x", 33))))
+        end
+        function on_input(e)
+          if e.kind == "text" then
+            print("text " .. e.phase .. " " .. e.name .. "=" .. e.text .. "/" .. tostring(obl.gui.value(e.name)))
+          end
+        end)";
+    const std::string other = R"(
+        function on_input(e)
+          if e.kind == "text" then print("other " .. e.name) end
+        end)";
+    const std::vector<mods::ScriptMod> list = {Mod(game.path, "values", script), Mod(game.path, "other", other)};
+    FakeHost host;
+    host.guiValues["values.name"] = "stored";
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(list);
+    OBL_CHECK(host.Logged("mod values: value stored"));
+    OBL_CHECK(host.Logged("mod values: missing nil"));
+    OBL_CHECK(host.Logged("mod values: badname false"));
+    OBL_CHECK(host.Logged("mod values: big false"));
+    runtime.TextConfirmed("values", "name", "typed");
+    OBL_CHECK(host.Logged("mod values: text confirm name=typed/stored"));
+    OBL_CHECK(!host.Logged("mod other: other name"));
 }
 
 OBL_TEST_CASE("script_runtime.world_projection_calls_and_the_overlay_layer_reach_the_host")

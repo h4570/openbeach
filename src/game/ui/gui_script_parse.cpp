@@ -38,9 +38,9 @@ using ui::GuiWidget;
 // Call counters (`call-report ui.gui-script-parse`).
 test::CallCounter g_counter("ui.gui-script-parse");
 
-constexpr std::array<const char*, 25> kCommandNames = {"CheckBox", "DialogItem", "MainItem", "MainItem640", "TabWindow", "Table", "Define",
+constexpr std::array<const char*, 26> kCommandNames = {"CheckBox", "DialogItem", "MainItem", "MainItem640", "TabWindow", "Table", "Define",
         "Button", "Slider", "Text", "Variable", "ComboBox", "VariableImage", "Image", "Font", "TGA", "TickerText", "ImageList", "Icon",
-        "Bar", "NumberAdjust", "RadioGroup", "RadioButton", "ListBox", "StartDebug"};
+        "Bar", "NumberAdjust", "RadioGroup", "RadioButton", "ListBox", "TextField", "StartDebug"};
 
 constexpr const char* kOnlyOneTab = "GUI_Parse - Only one tab can be defined at a time, file offset - %u";
 constexpr const char* kInvalidCommand = "GUI_Parse - Invalid command at file offset - %u";

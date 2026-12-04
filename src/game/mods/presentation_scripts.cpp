@@ -56,6 +56,7 @@
 #include <map>
 #include <memory>
 #include <utility>
+#include <vector>
 
 namespace obl::mods {
 
@@ -88,6 +89,13 @@ std::map<std::string, std::string> g_testKeys; // `bind-key`: action -> keys
 size_t g_keyRunning = 0; // how many mods ran when the installed table was built
 // obl.gui.set_value: mod id -> value name -> UTF-8 text. Presentation data only; no save, hash or replay reads it.
 std::map<std::string, std::map<std::string, std::string>> g_guiValues;
+// TextField confirmations of the last frame: the owner's on_input gets them in the next input pass.
+struct PendingText {
+    std::string mod;
+    std::string name;
+    std::string text;
+};
+std::vector<PendingText> g_pendingText;
 
 ScreenInfo CurrentScreen()
 {
@@ -469,6 +477,7 @@ public:
         if (g_settingsFile.empty()) return std::nullopt;
         return ReadModSettingFile(g_settingsFile, mod, key);
     }
+    std::optional<std::string> GuiValue(const std::string& mod, const std::string& name) override { return PresentationValue(mod, name); }
     MusicControl* Music() override { return &m_music; }
     SoundControl* Sound() override { return &m_sound; }
     GameStore* GameStoreValues() override { return &CurrentGameStore(); }
@@ -592,12 +601,7 @@ public:
         namespace gui = gui_patch_runtime;
         using Op = GuiRequest::Op;
         if (request.op == Op::SetValue) {
-            auto& values = g_guiValues[request.mod];
-            if (request.value)
-                values[request.name] = *request.value;
-            else
-                values.erase(request.name);
-            if (values.empty()) g_guiValues.erase(request.mod);
+            SetPresentationValue(request.mod, request.name, request.value);
             return true;
         }
         ui::GuiManager* manager = game::GetGuiManager();
@@ -930,6 +934,7 @@ void PresentationInput(ui::Input* input)
     if (!g_started) Start();
     if (!g_runtime) return;
     g_snapshotTaken = false;
+    for (const PendingText& pending : std::exchange(g_pendingText, {})) g_runtime->TextConfirmed(pending.mod, pending.name, pending.text);
     if (input) {
         for (const InputEvent& event : g_events.Take(*input)) {
             // Named actions sit in front of the raw event: a mod's action fires on its key, and the key still reaches on_input.
@@ -1082,6 +1087,7 @@ void StopPresentationScripts()
     g_overlay.clear();
     g_worldOverlay.clear();
     g_guiValues.clear();
+    g_pendingText.clear();
     ReleaseOverlayResources();
 }
 
@@ -1099,6 +1105,21 @@ std::optional<std::string> PresentationValue(const std::string& mod, const std::
     const auto valueIt = modIt->second.find(name);
     if (valueIt == modIt->second.end()) return std::nullopt;
     return valueIt->second;
+}
+
+void SetPresentationValue(const std::string& mod, const std::string& name, std::optional<std::string> value)
+{
+    auto& values = g_guiValues[mod];
+    if (value)
+        values[name] = *value;
+    else
+        values.erase(name);
+    if (values.empty()) g_guiValues.erase(mod);
+}
+
+void QueueTextConfirmed(const std::string& mod, const std::string& name, const std::string& text)
+{
+    g_pendingText.push_back(PendingText{mod, name, text});
 }
 
 std::string ModSettingValue(const mod_pack::ActiveMod& mod, const settings_schema::Field& field)

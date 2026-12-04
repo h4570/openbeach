@@ -20,6 +20,7 @@
 #include <iterator>
 #include <map>
 #include <numeric>
+#include <optional>
 
 namespace obl::mods {
 
@@ -884,6 +885,20 @@ int ApiGuiBarBounds(lua_State* L)
     return 1;
 }
 
+// obl.gui.value(name): the presentation value this mod's GUI patch controls show; nil when it has not been set.
+int ApiGuiValue(lua_State* L)
+{
+    size_t nameLength = 0;
+    const char* name = luaL_checklstring(L, 1, &nameLength);
+    if (nameLength == 0 || nameLength > kMaxGuiValueName || !IsFieldName(std::string_view(name, nameLength)))
+        return luaL_argerror(L, 1, "a name is 1 to 32 lowercase letters, digits, _ and -");
+    if (const std::optional<std::string> value = Of(L).host->GuiValue(Of(L).id, std::string(name, nameLength)))
+        lua_pushlstring(L, value->data(), value->size());
+    else
+        lua_pushnil(L);
+    return 1;
+}
+
 // ---- overlay -------------------------------------------------------------------------------------------------------------------
 
 uint32_t CheckColor(lua_State* L, int index)
@@ -1424,7 +1439,7 @@ void RegisterApi(lua_State* L)
                     {"move_dialog", ApiGuiMoveDialog}, {"select", ApiGuiSelect}, {"place", ApiGuiPlace}, {"cancel", ApiGuiCancel},
                     {"placement", ApiGuiPlacement}, {"nearest_control", ApiGuiNearestControl}, {"front_dialog", ApiGuiFrontDialog},
                     {"set_bar_offset", ApiGuiSetBarOffset}, {"set_bar_visible", ApiGuiSetBarVisible}, {"set_bar_width", ApiGuiSetBarWidth},
-                    {"set_value", ApiGuiSetValue}, {"bar_bounds", ApiGuiBarBounds}});
+                    {"set_value", ApiGuiSetValue}, {"value", ApiGuiValue}, {"bar_bounds", ApiGuiBarBounds}});
     SetTable(L, "overlay",
             {{"rect", ApiOverlayRect}, {"frame", ApiOverlayFrame}, {"line", ApiOverlayLine}, {"tint", ApiOverlayTint},
                     {"text", ApiOverlayText}, {"measure", ApiOverlayMeasure}, {"image", ApiOverlayImage}, {"view", ApiOverlayView},
@@ -1503,7 +1518,11 @@ void PushEvent(lua_State* L, const DispatchRequest& request)
     SetText(L, "phase", e.phase);
     if (!e.key.empty()) SetText(L, "key", e.key);
     if (!e.button.empty()) SetText(L, "button", e.button);
-    if (e.kind != "key") {
+    if (e.kind == "text") {
+        SetText(L, "name", e.name);
+        SetText(L, "text", e.text);
+    }
+    if (e.kind == "mouse" || e.kind == "pointer" || e.kind == "wheel" || e.kind == "touch") {
         SetInteger(L, "x", e.x);
         SetInteger(L, "y", e.y);
     }
@@ -1797,6 +1816,22 @@ void ScriptRuntime::Action(std::string_view modId, std::string_view event)
     const std::string text(event);
     DispatchRequest request{"on_action"};
     request.action = &text;
+    for (auto& mod : m_mods) {
+        if (!mod->running || mod->id != modId) continue;
+        std::string error;
+        if (!Protected(*mod, Dispatch, &request, error)) SwitchOff(*mod, error);
+    }
+}
+
+void ScriptRuntime::TextConfirmed(std::string_view modId, std::string_view name, std::string_view text)
+{
+    InputEvent event;
+    event.kind = "text";
+    event.phase = "confirm";
+    event.name = std::string(name);
+    event.text = std::string(text);
+    DispatchRequest request{"on_input"};
+    request.event = &event;
     for (auto& mod : m_mods) {
         if (!mod->running || mod->id != modId) continue;
         std::string error;

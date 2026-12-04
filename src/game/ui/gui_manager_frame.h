@@ -269,6 +269,8 @@ template<class Env> void UpdateMouse(Env& env, View* manager)
     const int wheel = env.Wheel();
     int left = env.LeftButton();
     int right = env.RightButton();
+    // A press outside a text field takes the keyboard away; one inside focuses it again during the dispatch below.
+    if (left == 1) env.BlurTextField();
     if (wheel != 0) {
         Node* first = manager->m_dialogs->m_next;
         bool taken = false;

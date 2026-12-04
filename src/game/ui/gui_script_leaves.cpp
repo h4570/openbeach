@@ -16,6 +16,7 @@
 #include "gui_widgets_leaves.h"
 #include "gui_variable_lifecycle.h"
 #include "gui_manager_dialogs.h"
+#include "game/ui/gui_text_field.h"
 
 #include "core/fatal.h"
 #include "game/game/game_accessors.h"
@@ -75,6 +76,7 @@ enum Leaf {
     RadioGroup,
     RadioButton,
     ListBox,
+    TextField,
     Tab,
     TabWindow,
     Define,
@@ -88,7 +90,7 @@ enum Leaf {
 };
 
 constexpr size_t kTokenBytes = 512;
-constexpr uint32_t kTickerText = 16, kStartDebug = 24;
+constexpr uint32_t kTickerText = 16, kStartDebug = 25;
 
 // --- game calls ------------------------------------------------------------------------------------------------------------
 
@@ -261,6 +263,25 @@ bool ParseVariableImage(GuiScript& s)
     return ParsePicture<ui::GuiVariableImage>(s, [](GuiWidget* widget, int x0, int y0, int x1, int y1, const char* name) {
         return static_cast<GuiWidget*>(GuiVariableImageConstruct(static_cast<ui::GuiVariableImage*>(widget), x0, y0, x1, y1, name));
     });
+}
+
+bool ParseTextField(GuiScript& s)
+{
+    if (!Open(s)) return false;
+    Bounds b{};
+    char key[kTokenBytes];
+    int32_t font = 0, color = 0;
+    ReadBounds(s, b);
+    ReadToken(s, key);
+    ReadInt(s, font, true);
+    ReadInt(s, color, false); // the last number leaves its delimiter for the tail below
+    auto* widget = Construct<ui::GuiTextField>([&](GuiWidget* widget) {
+        return static_cast<GuiWidget*>(GuiTextFieldConstruct(
+                static_cast<ui::GuiTextField*>(widget), b.x0, b.y0, b.x1, b.y1, key, font, static_cast<uint32_t>(color)));
+    });
+    AddWidget(s, widget);
+    TailAfterNumber(s, widget);
+    return true;
 }
 
 bool ParseIcon(GuiScript& s)
@@ -759,7 +780,7 @@ constexpr std::array<LeafParser, kStartDebug + 1> kHandlers = {&ParseLeaf<CheckB
         &ParseLeaf<MainItem640>, &ParseLeaf<TabWindow>, &ParseLeaf<Table>, &ParseLeaf<Define>, &ParseLeaf<Button>, &ParseLeaf<Slider>,
         &ParseLeaf<Text>, &ParseLeaf<Variable>, &ParseLeaf<ComboBox>, &ParseLeaf<VariableImage>, &ParseLeaf<Image>, &ParseLeaf<Font>,
         &ParseLeaf<Tga>, nullptr, &ParseLeaf<ImageList>, &ParseLeaf<Icon>, &ParseLeaf<Bar>, &ParseLeaf<NumberAdjust>,
-        &ParseLeaf<RadioGroup>, &ParseLeaf<RadioButton>, &ParseLeaf<ListBox>, nullptr};
+        &ParseLeaf<RadioGroup>, &ParseLeaf<RadioButton>, &ParseLeaf<ListBox>, &ParseLeaf<TextField>, nullptr};
 
 bool Ticker(GuiScript& s)
 {
@@ -806,6 +827,7 @@ Entry g_entries[LeafCount] = {
         {"GUI script RadioGroup", &ParseRadioGroup},
         {"GUI script RadioButton", &ParseRadioButton},
         {"GUI script ListBox", &ParseListBox},
+        {"GUI script TextField", &ParseTextField},
         {"GUI script Tab", &ParseTab},
         {"GUI script TabWindow", &ParseTabWindow},
         {"GUI script Define", &ParseDefine},

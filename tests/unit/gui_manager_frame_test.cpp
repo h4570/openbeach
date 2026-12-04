@@ -102,6 +102,7 @@ struct Env {
     int LeftButton() { return left; }
     bool TouchPointer() { return touch; }
     int RightButton() { return right; }
+    void BlurTextField() {}
     void RadarMouse(View*, int, int, int s) { log.push_back("radar:" + std::to_string(s)); }
     void ProgressBarMouse(View*, int, int, int s) { log.push_back("progress:" + std::to_string(s)); }
     void ModeWheel(void*, int, int, int) { log.push_back("modeW"); }

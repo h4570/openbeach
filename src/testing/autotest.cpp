@@ -90,6 +90,8 @@
 //   gui-animate <dialog> <type> <seconds> [delay]   GuiManager::AnimateDialog on an open dialog (1 slides in, 2 slides out and closes it; docs/architecture/data-formats/converter/gui-runtime.md)
 //   gui-click <dialog> <Class> <n> | tip <KEY> [right]   click the centre of a widget of an open dialog (n-th of the class, 0-based, in
 //                        tree order, or the one with that tooltip key); gui-move takes the same arguments and only moves the cursor
+//   gui-type <text...> / gui-key <name>   text and one key (Backspace, Delete, Left, Right, Home, End, Enter, Escape) for the focused
+//                        TextField of a GUI patch
 //   gui-state [<dialog>] logs entries/open/animating/mode/requested/selection/hash/ctx*; probes gui-entries gui-open-dialogs gui-animating gui-mode
 //                        gui-mode-requested gui-selection gui-context-<0..12> gui-hash (testing/gui_control.cpp, docs/architecture/data-formats/converter/gui-runtime.md)
 //   expect-gui-text <dialog> <Class> <n> | id <id> | tip <KEY> <text>   the drawn text of a Variable control of an open dialog

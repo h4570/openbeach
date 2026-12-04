@@ -451,6 +451,36 @@ OBL_TEST_CASE("gui_patch.variable_mod_bindings_need_an_active_mod_and_a_valid_ke
     expectFail("Variable(0,0,10,10,ModVar:my_mod.abcdefghijklmnopqrst,0,16777215,0)", "longer than");
 }
 
+OBL_TEST_CASE("gui_patch.text_fields_edit_an_active_mod_presentation_value")
+{
+    const std::vector<std::string> active = {"my_mod"};
+    auto expectFail = [&](std::string_view control, std::string_view expected) {
+        const std::string jsonText =
+                std::string(R"json({"format":"obl.gui_patch","version":1,"ops":[{"op":"add_control","dialog":"MainMenu","control":")json") +
+                std::string(control) + R"json("}]})json";
+        const gp::PatchSource bad{"my_mod", "mods/my_mod/gui/main_menu.patch.json", jsonText};
+        gp::ApplyResult out;
+        std::string error;
+        OBL_CHECK(!gp::ApplyPatches(kSampleMenu, std::span(&bad, 1), active, 800, 600, out, error));
+        OBL_CHECK(Contains(error, expected));
+    };
+    expectFail("TextField(0,0,10,10,ModVar:my_mod.score,0,16777215)", "GuiValue");
+    expectFail("TextField(0,0,10,10,PlayerMoney,0,16777215)", "GuiValue");
+    expectFail("TextField(0,0,10,10,GuiValue:my_mod,0,16777215)", "expected");
+    expectFail("TextField(0,0,10,10,GuiValue:my_mod.a.b,0,16777215)", "expected");
+    expectFail("TextField(0,0,10,10,GuiValue:my_mod.abcdefghijklmnopqrst,0,16777215)", "longer than");
+
+    const std::string patch = R"json({"format":"obl.gui_patch","version":1,"ops":[
+        {"op":"add_control","dialog":"MainMenu","control":"TextField(0,0,10,10,GuiValue:my_mod.name,0,16777215) id=name_field"}]})json";
+    const gp::PatchSource source{"my_mod", "mods/my_mod/gui/main_menu.patch.json", patch};
+    gp::ApplyResult out;
+    std::string error;
+    OBL_REQUIRE(gp::ApplyPatches(kSampleMenu, std::span(&source, 1), active, 800, 600, out, error));
+    OBL_CHECK(Contains(out.scriptText, "GuiValue:my_mod.name"));
+    const std::vector<std::string> none;
+    OBL_CHECK(!gp::ApplyPatches(kSampleMenu, std::span(&source, 1), none, 800, 600, out, error) && Contains(error, "not active"));
+}
+
 OBL_TEST_CASE("gui_patch.errors_name_mod_file_and_operation")
 {
     const std::vector<std::string> active = {"good_mod"};

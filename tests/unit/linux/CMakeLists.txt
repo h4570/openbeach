@@ -109,6 +109,7 @@ list(REMOVE_ITEM COMMON_SOURCES
     ${REPO}/src/game/ui/scripted_sound_runtime.cpp
     ${REPO}/src/game/ui/day_night_present_runtime.cpp
     ${REPO}/src/game/ui/save_slots.cpp
+    ${REPO}/src/game/ui/gui_text_field.cpp
     ${REPO}/src/game/ui/text_table.cpp
     ${REPO}/src/game/map/water_anim_renderer.cpp
 )
