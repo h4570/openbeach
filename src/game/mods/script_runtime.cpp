@@ -412,6 +412,21 @@ int ApiMusicSetMode(lua_State* L)
     return 0;
 }
 
+// obl.sound.play(name): a one-shot sound of the pack or an active mod, by its sample name (the file name without ".wav").
+int ApiSoundPlay(lua_State* L)
+{
+    if (lua_type(L, 1) != LUA_TSTRING) return luaL_error(L, "obl.sound.play: sound name must be a string");
+    size_t size = 0;
+    const char* text = lua_tolstring(L, 1, &size);
+    if (size == 0) return luaL_error(L, "obl.sound.play: sound name must not be empty");
+    SoundControl* sound = Of(L).host->Sound();
+    if (!sound) return 0;
+    const std::string_view name(text, size);
+    if (!sound->Has(name)) return luaL_error(L, "obl.sound.play: no sound named \"%s\"", text);
+    sound->Play(name);
+    return 0;
+}
+
 // ---- input ---------------------------------------------------------------------------------------------------------------------
 
 // A coordinate argument: any number, rounded down, so `e.x / 2` works as well as an integer.
@@ -1305,6 +1320,7 @@ void RegisterApi(lua_State* L)
     SetTable(L, "music",
             {{"current", ApiMusicCurrent}, {"tracks", ApiMusicTracks}, {"next", ApiMusicNext}, {"prev", ApiMusicPrevious},
                     {"play", ApiMusicPlay}, {"set_mode", ApiMusicSetMode}});
+    SetTable(L, "sound", {{"play", ApiSoundPlay}});
     // Input, camera, GUI, overlay and information (docs/modding/reference/scripting.md).
     lua_pushstring(L, kPlatform);
     lua_setfield(L, -2, "platform");

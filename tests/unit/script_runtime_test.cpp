@@ -68,6 +68,14 @@ struct FakeMusic : mods::MusicControl {
     }
 };
 
+struct FakeSound : mods::SoundControl {
+    std::vector<std::string> samples = {"beep", "splash"};
+    std::vector<std::string> played;
+
+    bool Has(std::string_view name) const override { return std::find(samples.begin(), samples.end(), name) != samples.end(); }
+    void Play(std::string_view name) override { played.emplace_back(name); }
+};
+
 struct FakeHost : mods::ScriptHost {
     std::vector<std::string> lines;
     std::vector<std::string> commands; // text form
@@ -75,6 +83,8 @@ struct FakeHost : mods::ScriptHost {
     std::map<std::string, std::string> settings; // "<mod>.<key>" -> the text the player's openbeach.ini would hold
     mods::MusicControl* music = nullptr;
     mods::MusicControl* Music() override { return music; }
+    mods::SoundControl* sound = nullptr;
+    mods::SoundControl* Sound() override { return sound; }
     std::optional<std::string> ReadSetting(const std::string& mod, const std::string& key) const override
     {
         const auto it = settings.find(mod + "." + key);
@@ -521,6 +531,46 @@ OBL_TEST_CASE("script_runtime.music_calls_are_safe_without_a_player")
     mods::ScriptRuntime runtime(host);
     runtime.Start(std::vector<mods::ScriptMod>{mod});
     OBL_CHECK(host.Logged("mod headless: headless music calls passed"));
+    OBL_CHECK(runtime.RunningMods() == std::vector<std::string>{"headless"});
+}
+
+OBL_TEST_CASE("script_runtime.sound_calls_use_the_fake_player_and_validate_arguments")
+{
+    test::TempPath game("scripts-sound");
+    const auto mod = Mod(game.path, "noise", R"(
+        function on_start()
+          obl.sound.play("beep")
+          local ok, err = pcall(obl.sound.play, 1)
+          assert(not ok and string.find(err, "sound name must be a string", 1, true))
+          ok, err = pcall(obl.sound.play, "")
+          assert(not ok and string.find(err, "sound name must not be empty", 1, true))
+          ok, err = pcall(obl.sound.play, "missing")
+          assert(not ok and string.find(err, "no sound named", 1, true))
+          obl.log("sound calls and argument checks passed")
+        end
+    )");
+    FakeSound sound;
+    FakeHost host;
+    host.sound = &sound;
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(std::vector<mods::ScriptMod>{mod});
+    OBL_CHECK(sound.played == std::vector<std::string>{"beep"});
+    OBL_CHECK(host.Logged("mod noise: sound calls and argument checks passed"));
+}
+
+OBL_TEST_CASE("script_runtime.sound_calls_are_safe_without_a_player")
+{
+    test::TempPath game("scripts-sound-headless");
+    const auto mod = Mod(game.path, "headless", R"(
+        function on_start()
+          obl.sound.play("beep")
+          obl.log("headless sound calls passed")
+        end
+    )");
+    FakeHost host;
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(std::vector<mods::ScriptMod>{mod});
+    OBL_CHECK(host.Logged("mod headless: headless sound calls passed"));
     OBL_CHECK(runtime.RunningMods() == std::vector<std::string>{"headless"});
 }
 

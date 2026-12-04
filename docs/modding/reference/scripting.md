@@ -133,11 +133,14 @@ an error of the script, which switches off the mod like any other error.
 | `obl.music.prev()` | goes to the previous track. **Experimental** |
 | `obl.music.play(name)` | plays the playlist track with this filename; an unknown name is a script error. **Experimental** |
 | `obl.music.set_mode(mode)` | selects `"auto"` (follow the game clock), `"day"` or `"night"`. **Experimental** |
+| `obl.sound.play(name)` | plays one shot of the sound `name`: the file under `sounds/` without `.wav`, such as `"beep"`. An unrecognized name is a script error. **Experimental** |
 | `obl.store.get(key)` | the value stored under `key`, or `nil` |
 | `obl.store.set(key, value)` | stores a boolean, number or string under `key` (1 to 256 bytes); `nil` removes it |
 
-**Experimental:** `obl.music` controls presentation audio only. It does not change the world, saves, replays or world hashes. With no
-playlist, `tracks()` is an empty list and playback calls do nothing; `current()` is `nil` when audio or the playlist is unavailable.
+**Experimental:** `obl.music` and `obl.sound` control presentation audio only. They do not change the world, saves, replays or world
+hashes. With no playlist, `tracks()` is an empty list and playback calls do nothing; `current()` is `nil` when audio or the playlist is
+unavailable. `obl.sound.play` takes a sample of the pack or of an active mod's own `sounds/` files, with the same layer order as the
+rest of the pack data. With no audio device it does nothing, but the name is still checked.
 
 ### Input
 | Call | What it does |
@@ -380,6 +383,7 @@ scope check, `packs`, the API version, `takes_over`. Game tests on L0 with the t
 - `tests/l0_mod_script.txt` (`l0_script`): the script sets the game speed; `tests/replay_l0_mod_script.txt` plays back, without
   the mod, the replay `l0_mod_script.record.txt` recorded with it;
 - `tests/l0_mod_music_control.txt` (`l0_music_control`): queries the synthetic L0 playlist, requests track and mode changes, and matches the unmodded world-hash golden;
+- `tests/l0_mod_sound_control.txt` (`l0_sound_control`): plays a sound of the L0 pack, checks that an unrecognized name is a script error, and matches the unmodded world-hash golden;
 - `tests/replays/l0_mod_script_commands.record.txt` (`l0_script_commands`): the script calls for repair and hires a cleaner;
   `tests/replay_l0_mod_script_commands.txt` checks the same world hashes with the mod disabled;
 - `tests/l0_mod_settings.txt` (`l0_settings`): settings and `on_setting`;

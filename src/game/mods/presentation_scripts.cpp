@@ -43,6 +43,7 @@
 #include "game/ui/music_player.h"
 #include "game/ui/own_widgets.h"
 #include "game/ui/renderer_types.h"
+#include "game/ui/sound_api.h"
 #include "game/ui/sound_types.h"
 #include "game/ui/sprite.h"
 #include "game/world/world_script_effects.h"
@@ -436,6 +437,22 @@ private:
     }
 };
 
+// The pack's sample bank layers the active mods' sounds/ over the pack's (sample_mixer.cpp), so a name resolves the same files the
+// rest of the game plays. Without an audio device PlaySample is a no-op, but the bank still answers Has and validation holds.
+class GameSoundControl final : public SoundControl {
+public:
+    bool Has(std::string_view name) const override
+    {
+        audio::Sound* sound = audio::CurrentSound();
+        return sound && sound->HasSample(std::string(name).c_str()) != 0;
+    }
+
+    void Play(std::string_view name) override
+    {
+        if (audio::Sound* sound = audio::CurrentSound(); sound) sound->Play(std::string(name).c_str(), 1, 0.0f);
+    }
+};
+
 class GameScriptHost : public ScriptHost {
 public:
     GameScriptHost() { world_script_effects::SetMusicControl(&m_music); }
@@ -451,6 +468,7 @@ public:
         return ReadModSettingFile(g_settingsFile, mod, key);
     }
     MusicControl* Music() override { return &m_music; }
+    SoundControl* Sound() override { return &m_sound; }
 
     void SynthesizeInput(const SyntheticInput& input) override { g_synthetic.push_back(input); }
 
@@ -709,6 +727,7 @@ public:
 
 private:
     GameMusicControl m_music;
+    GameSoundControl m_sound;
 };
 
 GameScriptHost g_host;
