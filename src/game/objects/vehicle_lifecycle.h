@@ -63,7 +63,30 @@ template<class Env> Vehicle* Initialize(Vehicle& vehicle, const char* name, Env&
     const tables::VehicleDef* definition = env.Definition(name);
     vehicle.m_definition = definition;
     vehicle.m_waitingForDeath = 0;
-    if (ascii::EqualsNoCase(name, "PEDALOE")) {
+    if (!definition->m_Behavior.empty()) {
+        if (ascii::EqualsNoCase(definition->m_Behavior, "pedaloe")) {
+            vehicle.m_vehicleType = Pedaloe;
+        } else if (ascii::EqualsNoCase(definition->m_Behavior, "jetski")) {
+            vehicle.m_vehicleType = Jetski;
+        } else if (ascii::EqualsNoCase(definition->m_Behavior, "banana")) {
+            vehicle.m_vehicleType = Banana;
+        } else if (ascii::EqualsNoCase(definition->m_Behavior, "speedboat")) {
+            vehicle.m_vehicleType = SpeedBoat;
+            vehicle.m_targetTolerance = 12.0f;
+        } else if (ascii::EqualsNoCase(definition->m_Behavior, "ferry")) {
+            vehicle.m_controlDirection = 0;
+            vehicle.m_targetTolerance = 12.0f;
+            vehicle.m_vehicleType = Ferry;
+        } else if (ascii::EqualsNoCase(definition->m_Behavior, "coach")) {
+            vehicle.m_unloadDir = 5;
+            vehicle.m_targetTolerance = 8.0f;
+            vehicle.m_controlDirection = 0;
+            vehicle.m_vehicleType = Coach;
+        } else if (ascii::EqualsNoCase(definition->m_Behavior, "fishboat")) {
+            vehicle.m_vehicleType = FishBoat;
+            vehicle.m_controlDirection = 0;
+        }
+    } else if (ascii::EqualsNoCase(name, "PEDALOE")) {
         vehicle.m_vehicleType = Pedaloe;
     } else if (ascii::EqualsNoCase(name, "JETSKIVEHICLE")) {
         vehicle.m_vehicleType = Jetski;

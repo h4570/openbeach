@@ -108,11 +108,14 @@ object::Building* Stage()
 {
     object::Manager* manager = game::GetObjectManager();
     if (!manager) return nullptr;
+    object::Building* fallback = nullptr;
     for (uint32_t i = 0; i < manager->m_buildings.size(); ++i) {
         auto* building = static_cast<object::Building*>(manager->m_buildings[i]);
-        if (building && ascii::EqualsNoCase(building->m_Name, "STAGE")) return building;
+        if (!building || !building->m_events) continue;
+        if (ascii::EqualsNoCase(building->m_Name, "STAGE")) return building;
+        if (!fallback) fallback = building;
     }
-    return nullptr;
+    return fallback;
 }
 
 bool Matches(const object::BuildingEvents* events, const std::vector<std::string>& args)

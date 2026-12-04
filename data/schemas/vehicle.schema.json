@@ -44,6 +44,11 @@
         "boundary"
       ]
     },
+    "behavior": {
+      "type": "string",
+      "enum": ["jetski", "speedboat", "ferry", "banana", "pedaloe", "coach", "fishboat"],
+      "description": "Experimental: the vehicle handling type used for this record."
+    },
     "towed": {
       "type": "string",
       "minLength": 1,

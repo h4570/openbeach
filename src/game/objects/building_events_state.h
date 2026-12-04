@@ -57,6 +57,7 @@ struct BuildingEventActorParams {
     int32_t m_variant;
     float m_position[3];
     int32_t m_owner;
+    char m_sprite[0x40];
 };
 
 } // namespace obl::object

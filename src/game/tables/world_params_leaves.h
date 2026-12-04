@@ -61,6 +61,11 @@ struct EventDef {
     float m_price{}; // initial event slot price; live entertainment applies the slot's price multiplier
     float m_cost{};
     float m_intensity[2]{}; // male/female show intensity, scaled by BuildingEvents
+    uint8_t m_hasCast{};
+    int m_castType{};
+    int m_castCount{};
+    uint8_t m_castRandomVariant{};
+    std::string m_castSprite;
 };
 
 struct BeerDef {
@@ -217,6 +222,7 @@ struct VehicleDef {
     std::string m_key;
     std::string m_Name;
     std::string m_Sprite;
+    std::string m_Behavior;
     int m_GridWidth{};
     int m_GridHeight{};
     int m_Capacity{};

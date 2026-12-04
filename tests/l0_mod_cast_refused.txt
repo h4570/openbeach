@@ -1,0 +1,9 @@
+# A cast declaration with a cast kind outside the catalog set stops the mod load.
+# @env OBL_PACK=l0
+# @env OBL_MODS=bad_event_cast
+# @timeout 60
+# @expect-exit 1
+# @expect-log FatalError: Building catalog: .*bad_event_cast.*l0_mod_runway.json
+boot-gameplay scenario 2
+await gameplay
+quit

@@ -13,6 +13,7 @@
 #include "game/objects/object_base.h"
 #include "game/objects/object_guest.h"
 #include "game/objects/object_moving.h"
+#include "game/objects/object_vehicle.h"
 #include "game/objects/object_staff.h"
 #include "game/tables/world_params_leaves.h"
 #include "game/objects/object_building.h"
@@ -58,7 +59,8 @@ void FindObject(const std::vector<std::string>& args)
     auto* manager = game::GetObjectManager();
     const size_t index = args.size() == 3 ? std::strtoul(args[2].c_str(), nullptr, 10) : 0;
     if (!manager || (args.size() != 2 && args.size() != 3)) {
-        OBL_LOG("autotest: FAILED object-find (needs a world and `building|scenery <KEY> [n]`, `staff <Class> [n]` or `guest <key>|* "
+        OBL_LOG("autotest: FAILED object-find (needs a world and `building|scenery <KEY> [n]`, `staff <Class> [n]`, `vehicle <KEY> [n]` or "
+                "`guest <key>|* "
                 "[n]`)");
         return;
     }
@@ -79,13 +81,19 @@ void FindObject(const std::vector<std::string>& args)
                 const auto* guest = static_cast<const object::Guest*>(object);
                 return guest->m_definition->m_key != args[1];
             });
+    } else if (args[0] == "vehicle") {
+        list = object::object_manager::GetListByClass(manager, static_cast<int>(object::ObjectType::Vehicle));
+        std::erase_if(list, [&](const object::Base* object) {
+            const auto* vehicle = static_cast<const object::Vehicle*>(object);
+            return !vehicle->m_definition || !ascii::EqualsNoCase(vehicle->m_definition->m_key, args[1]);
+        });
     } else if (args[0] == "building" || args[0] == "scenery") {
         list = object::object_manager::FindObjectsByName(manager, args[1].c_str());
         // Buildings and scenery may share a name; keep the asked kind.
         const auto wanted = args[0] == "building" ? object::ObjectType::Building : object::ObjectType::Scenery;
         std::erase_if(list, [&](const object::Base* object) { return object->m_type != wanted; });
     } else {
-        OBL_LOG("autotest: FAILED object-find kind %s (building, scenery, staff or guest)", args[0].c_str());
+        OBL_LOG("autotest: FAILED object-find kind %s (building, scenery, staff, vehicle or guest)", args[0].c_str());
         return;
     }
     const long long id = index < list.size() ? static_cast<long long>(list[index]->m_id) : -1;
@@ -217,6 +225,10 @@ void ReportObject(const std::vector<std::string>& args)
         for (size_t i = 0; def && i < def->m_Needs.size() && i < static_cast<size_t>(tables::kMaxGuestNeeds) && used < 1900; ++i)
             used += std::snprintf(line + used, sizeof(line) - used, " need-%s=%.9g rate-%s=%.9g", def->m_Needs[i].m_key.c_str(),
                     guest->m_needs[i], def->m_Needs[i].m_key.c_str(), guest->m_needRates[i]);
+    } else if (type == object::ObjectType::Vehicle) {
+        const auto* vehicle = reinterpret_cast<const object::Vehicle*>(object);
+        std::snprintf(line + used, sizeof(line) - used, " vehicle-key=%s vehicle-type=%d",
+                vehicle->m_definition ? vehicle->m_definition->m_key.c_str() : "", vehicle->m_vehicleType);
     } else if (type == object::ObjectType::Scenery) {
         const auto* scenery = reinterpret_cast<const object::Scenery*>(object);
         std::snprintf(line + used, sizeof(line) - used, " called-repair=%d called-clean=%d vandalised=%d", scenery->m_urgentRepairCalled,

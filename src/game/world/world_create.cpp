@@ -214,6 +214,12 @@ public:
 
     object::Base* CreatePerformerObject() { return CreateObjectByKey(m_factory.key, m_factory.kind.type); }
     void SetVariant(object::Base* object, int variant) { m_factory.methods->setVariant(object, variant); }
+    void SetCustomSprite(object::Base* object, const char* name)
+    {
+        auto* bank = static_cast<ui::SpriteBank*>(ui::GetSpriteBank());
+        if (object->m_sprite) bank->ReleaseInstance(object->m_sprite);
+        object->m_sprite = bank->CreateObservedInstance(name);
+    }
     void AttachToBuilding(object::Base* object, int buildingId) { m_factory.methods->attachToBuilding(object, buildingId); }
 
 private:
