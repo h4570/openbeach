@@ -1,0 +1,24 @@
+{
+  "format": "obl.json_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "append",
+      "path": "/types",
+      "items": [
+        {
+          "key": "event_guest",
+          "name": "Event Guest",
+          "gender": "m",
+          "sprite": "dummy",
+          "money": 200,
+          "nights": [
+            1,
+            2
+          ],
+          "script": "event_guest"
+        }
+      ]
+    }
+  ]
+}

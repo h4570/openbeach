@@ -73,6 +73,8 @@ void WorldScriptHost::LoadModScripts()
         world_script::ModWorldScript& entry = AddModWorldScript(file.modId, file.scriptName, env);
         std::string error;
         if (!world::LoadModWorldScript(*entry.script, file, error)) game::FatalError("%s", error.c_str());
+        for (const auto& handlers : entry.script->m_onEvent)
+            for (const auto& handler : handlers) m_events.set(static_cast<size_t>(handler.event));
     }
 }
 

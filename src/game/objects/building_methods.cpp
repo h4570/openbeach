@@ -51,7 +51,10 @@
 #include "game/objects/script_program_run.h"
 #include "game/game/diagnostics.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <limits>
 #include <cstring>
 #include <string>
 
@@ -1063,6 +1066,21 @@ char RunReceiveMessage(Building* building, Message* message)
         if (report.foodIll) g_receiveReadyFoodIll.Count();
         if (report.beerDrawn) g_receiveReadyBeerDrawn.Count();
         CountReadyRoute(report.route);
+        auto& world = env.GameWorld();
+        constexpr auto event = world_script::WorldEvent::Purchase;
+        if (world::HasModWorldEventHandlers(world, event, building->m_definition->m_key)) {
+            const auto* guest = env.GetObject(message->sender);
+            if (guest && guest->m_type == ObjectType::Guest) {
+                const double cents = std::round(static_cast<double>(report.price) * 100.0);
+                const auto price = static_cast<int32_t>(
+                        std::clamp(std::isnan(cents) ? 0.0 : cents, static_cast<double>(std::numeric_limits<int32_t>::min()),
+                                static_cast<double>(std::numeric_limits<int32_t>::max())));
+                const int32_t commodity = building->m_definition->m_Commodity[message->flags];
+                const char* key = env.CommodityName(commodity);
+                world::DispatchModWorldEvent(world, event,
+                        {building->m_definition->m_key, message->sender, price, static_cast<int32_t>(building->m_id), key ? key : ""});
+            }
+        }
         return 0; // the callers do not read the result
     }
     case messages::MT_GUEST_SERVED: {

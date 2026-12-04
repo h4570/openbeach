@@ -97,6 +97,8 @@ constexpr int kScriptValueSetVar = 0xf5;
 constexpr int kScriptValueArrivalWeight = 0xf6;
 constexpr int kScriptValueArrivalBonus = 0xf7;
 constexpr int kScriptValueArrivalGenderBias = 0xfd;
+constexpr int kScriptValueEventObjectId2 = 0xfe;
+constexpr int kScriptValueEventDetailKey = 0xff;
 
 // World events that mod world scripts can handle with `OnEvent <Name> [Filter] ... End` inside a state.
 // Each fires at a fixed point of the simulation tick in mod load order.
@@ -125,7 +127,11 @@ enum class WorldEvent : uint8_t {
     BeerChanged = 21,
     ModAction = 22, // a player's `mod-action` command; reaches only the mod that owns the action
     VehicleLoading = 23, // a due ferry or bus is about to load its guests
-    Count = 24,
+    CoupleFormed = 24,
+    FightStarted = 25,
+    FightEnded = 26,
+    Purchase = 27,
+    Count = 28,
 };
 constexpr size_t kWorldEventCount = static_cast<size_t>(WorldEvent::Count);
 
@@ -134,6 +140,8 @@ struct WorldEventContext {
     std::string key;
     int32_t objectId = -1;
     int32_t value = 0;
+    int32_t objectId2 = -1;
+    std::string detailKey = {};
 };
 
 // One `OnEvent <Name> [Filter] ... End` handler attached to a state.

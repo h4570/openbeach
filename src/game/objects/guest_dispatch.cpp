@@ -1,6 +1,7 @@
 #include "game/ui/sprite_bank.h"
 #include "game/objects/guest.h"
 #include "game/objects/guest_group.h"
+#include "game/world/world_script.h"
 
 #include "game/game/game_accessors.h"
 #include "game/game/rng.h"
@@ -24,6 +25,7 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 
 // Guest Update and ReceiveMessage dispatch frame and message work; state entry and exit run the corresponding script handlers.
 // Send and SendDelayed run the script send handler before delivery. The shared decisions live in guest_update.h;
@@ -407,7 +409,15 @@ bool Guest::OnExitState()
 {
     g_exit.Count();
     ScriptEnv env{*this};
-    return guest_update::ExitState(*this, env);
+    if (m_fightInitiator < 0) return guest_update::ExitState(*this, env);
+
+    const int32_t attacker = std::exchange(m_fightInitiator, -1);
+    const bool exited = guest_update::ExitState(*this, env);
+    auto* world = GetWorld();
+    constexpr auto event = world_script::WorldEvent::FightEnded;
+    if (world && world::HasModWorldEventHandlers(*world, event, m_definition->m_key))
+        world::DispatchModWorldEvent(*world, event, {m_definition->m_key, static_cast<int32_t>(m_id), 0, attacker});
+    return exited;
 }
 
 void Guest::Send(messages::Message message)

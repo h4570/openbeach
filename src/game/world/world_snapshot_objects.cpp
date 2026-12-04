@@ -198,6 +198,7 @@ void EmitGuest(WorldSnapshot& s, const object::Guest& o)
         if (o.m_pendingArrivalVehicleId >= 0) s.Int("guest.script_takeover.pending_arrival_vehicle", o.m_pendingArrivalVehicleId);
     }
     if (o.m_createdByScript != 0) s.Byte("guest.script_created", o.m_createdByScript);
+    if (o.m_fightInitiator >= 0) s.Int("guest.fight_initiator", o.m_fightInitiator);
     if (o.m_groupId > 0) {
         s.Int("guest.group.id", o.m_groupId);
         s.Int("guest.group.leader", o.m_groupLeaderId);

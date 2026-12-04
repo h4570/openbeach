@@ -727,6 +727,7 @@ struct ImReadyReport {
     bool foodIll = false; // the guest ate or drank in polluted water
     bool beerDrawn = false; // the 20th round of beer: the effect was drawn instead of read
     ReadyRoute route = ReadyRoute::SelfDelayed;
+    float price = 0;
     int32_t seated = 0; // SelfTables / OtherTables: how many SeatGuest calls were made
 };
 
@@ -862,6 +863,7 @@ template<class Env> ImReadyReport ImReady(Env& env, object::Building& building, 
 
     report.live = NameIs(env.CommodityName(commodity), "LIVEVENT");
     const float price = report.live ? env.EventPrice() : building.m_Commod_Price[slot];
+    report.price = price;
     building.m_incomeToday = AddRounded(building.m_incomeToday, price);
     const float cost = report.live ? env.EventCost() : building.m_Commod_Cost[slot];
     building.m_costToday = AddRounded(building.m_costToday, cost);

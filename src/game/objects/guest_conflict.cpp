@@ -12,6 +12,7 @@
 #include "game/objects/guest_shadow.h"
 #include "game/world/world_params.h"
 #include "game/objects/guest_conflict.h"
+#include "game/world/world_script.h"
 #include "game/ui/map_view.h"
 #include "game/messages/message_state.h"
 #include "game/objects/object_moving.h"
@@ -135,6 +136,16 @@ void RunFindFightPerson(Guest& guest)
         (static_cast<ui::SpriteInstance*>(target->m_sprite))
                 ->FaceTowards(target->m_WorldXYZ[0], target->m_WorldXYZ[1], target->m_WorldXYZ[2], from[0], from[1], from[2]);
         Post(guest.m_id, static_cast<int32_t>(guest.m_id), messages::MT_MOVE2POINT, FloatToIntWrap(spot[0]), FloatToIntWrap(spot[1]));
+        auto& world = *game::GetWorld();
+        using world_script::WorldEvent;
+        const bool start = world::HasModWorldEventHandlers(world, WorldEvent::FightStarted);
+        const bool end = world::HasModWorldEventHandlers(world, WorldEvent::FightEnded);
+        if ((start || end) && target->m_state == kStateFighting) {
+            auto& defender = static_cast<Guest&>(*target);
+            const auto attacker = static_cast<int32_t>(guest.m_id);
+            if (end) defender.m_fightInitiator = attacker;
+            if (start) world::DispatchModWorldEvent(world, WorldEvent::FightStarted, {defender.m_definition->m_key, opponent, 0, attacker});
+        }
         return; // only the first opponent
     }
 }

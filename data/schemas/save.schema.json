@@ -4745,6 +4745,11 @@
           ],
           "additionalProperties": false
         },
+        "fight_initiator": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
         "script_created": {
           "description": "Experimental: a script created this guest of an extend_script type, so it counts toward the creation limits.",
           "type": "boolean"

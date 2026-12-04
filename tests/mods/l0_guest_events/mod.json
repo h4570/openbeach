@@ -1,0 +1,36 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_guest_events",
+  "title": "Guest event test",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "world",
+  "world_actions": [
+    {
+      "id": "couple",
+      "min": 1,
+      "max": 1
+    },
+    {
+      "id": "pair",
+      "min": 1,
+      "max": 1
+    },
+    {
+      "id": "fight",
+      "min": 1,
+      "max": 1
+    },
+    {
+      "id": "finish",
+      "min": 1,
+      "max": 1
+    },
+    {
+      "id": "arrive",
+      "min": 1,
+      "max": 1
+    }
+  ]
+}

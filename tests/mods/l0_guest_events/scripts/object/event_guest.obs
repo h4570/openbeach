@@ -1,0 +1,21 @@
+#obl-script 1 object
+State STATE_NULL
+	OnEntry
+		PlayAnimation "D_STAND_NORMAL";
+		ChangeState STATE_GUEST_HEADING_DESIRE;
+	End
+End
+
+State STATE_GUEST_HEADING_DESIRE
+	Message MT_LOOK_AROUND
+		OnReceipt
+			Set ActionPerson MessData;
+			Function SetupSnogOffset;
+		End
+	End
+	Message MT_FIGHT_TIME
+		OnReceipt
+			Function FindFightPerson;
+		End
+	End
+End
