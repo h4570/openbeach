@@ -3,6 +3,7 @@
 #include "formats/mod_pack.h"
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -53,6 +54,9 @@ void RestartPresentationScripts();
 
 // The value of a setting of an active mod as its scripts read it: a value the mods screen set, else openbeach.ini, else the default.
 std::string ModSettingValue(const mod_pack::ActiveMod& mod, const settings_schema::Field& field);
+
+// The value a presentation script of `mod` set with obl.gui.set_value, UTF-8; nullopt when it has not set one.
+std::optional<std::string> PresentationValue(const std::string& mod, const std::string& name);
 
 // Sets a setting a running or active mod declares (docs/modding/reference/mods.md#settings): `value` must be a value of the field.
 // It is written to openbeach.ini under [Mod.<mod>] (not in scripted test runs, which leave the player's file alone) and the scripts get

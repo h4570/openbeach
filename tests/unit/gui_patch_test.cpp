@@ -1,4 +1,5 @@
 #include "game/ui/gui_patch.h"
+#include "game/ui/gui_variable.h"
 #include "game/ui/own_layer.h"
 
 #include "core/pack_path.h"
@@ -407,6 +408,47 @@ OBL_TEST_CASE("gui_patch.mod_world_actions_are_split_and_the_mod_must_be_active"
     const gp::PatchSource hireSource{"my_mod", "mods/my_mod/gui/main_menu.patch.json", hirePatch};
     OBL_CHECK(gp::ApplyPatches(kSampleMenu, std::span(&hireSource, 1), active, 800, 600, out, error));
     OBL_CHECK(Contains(out.scriptText, "HireStaff:spa_attendant"));
+}
+
+OBL_TEST_CASE("gui_patch.variable_mod_bindings_need_an_active_mod_and_a_valid_key")
+{
+    namespace gv = obl::gui_variable;
+    gv::ModBinding binding;
+    OBL_REQUIRE(gv::ParseModBinding("ModVar:my_mod.score", binding));
+    OBL_CHECK(binding.kind == gv::ModBindingKind::WorldVariable);
+    OBL_CHECK(binding.mod == "my_mod" && binding.name == "score");
+    OBL_REQUIRE(gv::ParseModBinding("GuiValue:my_mod.Status-2", binding));
+    OBL_CHECK(binding.kind == gv::ModBindingKind::PresentationValue);
+    OBL_CHECK(binding.mod == "my_mod" && binding.name == "Status-2");
+    for (const char* bad : {"ModVar:my_mod", "ModVar:my_mod.", "ModVar:.score", "ModVar:my_mod.a.b", "ModVar:my mod.score",
+                 "ModVar:my_mod.sc ore", "GuiValue:my_mod", "Other:my_mod.score"})
+        OBL_CHECK(!gv::ParseModBinding(bad, binding));
+    OBL_CHECK(gv::HasModBindingPrefix("GuiValue:broken"));
+    OBL_CHECK(!gv::HasModBindingPrefix("PlayerMoney"));
+
+    const std::vector<std::string> active = {"my_mod"};
+    const std::string patch = R"json({"format":"obl.gui_patch","version":1,"ops":[
+        {"op":"add_control","dialog":"MainMenu","control":"Variable(0,0,10,10,ModVar:my_mod.score,0,16777215,0) id=world_value"},
+        {"op":"add_control","dialog":"MainMenu","control":"Variable(0,0,10,10,GuiValue:my_mod.status,0,16777215,0) id=script_value"}]})json";
+    const gp::PatchSource source{"my_mod", "mods/my_mod/gui/main_menu.patch.json", patch};
+    gp::ApplyResult out;
+    std::string error;
+    OBL_REQUIRE(gp::ApplyPatches(kSampleMenu, std::span(&source, 1), active, 800, 600, out, error));
+    OBL_CHECK(Contains(out.scriptText, "ModVar:my_mod.score"));
+    OBL_CHECK(Contains(out.scriptText, "GuiValue:my_mod.status"));
+    const std::vector<std::string> none;
+    OBL_CHECK(!gp::ApplyPatches(kSampleMenu, std::span(&source, 1), none, 800, 600, out, error) && Contains(error, "not active"));
+
+    auto expectFail = [&](std::string_view control, std::string_view expected) {
+        const std::string jsonText =
+                std::string(R"json({"format":"obl.gui_patch","version":1,"ops":[{"op":"add_control","dialog":"MainMenu","control":")json") +
+                std::string(control) + R"json("}]})json";
+        const gp::PatchSource bad{"my_mod", "mods/my_mod/gui/main_menu.patch.json", jsonText};
+        OBL_CHECK(!gp::ApplyPatches(kSampleMenu, std::span(&bad, 1), active, 800, 600, out, error));
+        OBL_CHECK(Contains(error, expected));
+    };
+    expectFail("Variable(0,0,10,10,ModVar:my_mod,0,16777215,0)", "expected");
+    expectFail("Variable(0,0,10,10,ModVar:my_mod.abcdefghijklmnopqrst,0,16777215,0)", "longer than");
 }
 
 OBL_TEST_CASE("gui_patch.errors_name_mod_file_and_operation")

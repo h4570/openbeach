@@ -2,10 +2,30 @@
 
 #include "core/char16.h"
 #include <cstdint>
+#include <string_view>
 
 namespace obl::gui_variable {
 
 inline constexpr int kTextCapacity = 1026;
+
+// A `Variable` control key that names an active mod's value: `ModVar:<mod>.<name>` for a shared world mod variable,
+// `GuiValue:<mod>.<name>` for a value a presentation script set with obl.gui.set_value.
+enum class ModBindingKind {
+    None,
+    WorldVariable,
+    PresentationValue,
+};
+
+struct ModBinding {
+    ModBindingKind kind = ModBindingKind::None;
+    std::string_view mod;
+    std::string_view name;
+};
+
+// True when the key starts with one of the mod binding prefixes, also when the rest is malformed.
+bool HasModBindingPrefix(std::string_view key);
+// Splits a mod binding key; each segment uses ASCII letters, digits, `_` and `-`. False for another or a malformed key.
+bool ParseModBinding(std::string_view key, ModBinding& out);
 
 // World::m_{Total,Today}Guest{Arrive,Depart,UnhappyDepart}[2]: guests of the two kinds (boat / bus) the ferry panel counts.
 enum class GuestFlowField {
@@ -128,6 +148,11 @@ public:
     virtual int BuildingMaxStaff(int building) const = 0; // BuildingDef::m_MaxStaff
 
     virtual bool ProviderText(const char* key, Char16* out) const = 0;
+
+    // The shared `ModVar.<mod>.<name>` of the world's scripts, 0 before it is set; false without a world.
+    virtual bool ModVariable(const char* /*mod*/, const char* /*name*/, int32_t& /*value*/) const { return false; }
+    // The value a presentation script of `mod` set; false when it has not set one.
+    virtual bool PresentationValue(const char* /*mod*/, const char* /*name*/, Char16* /*out*/) const { return false; }
 
     using Swprintf = int (*)(Char16* out, const Char16* format, ...);
     virtual Swprintf Format() const = 0;

@@ -30,6 +30,9 @@ constexpr int kInstructionSampleInterval = 1000;
 // Lines one mod may log between Start and Stop; a script printing every frame would bury the log otherwise.
 constexpr int kMaxLogLines = 200;
 constexpr const char* kStoreFormat = "obl.mod_store";
+// A presentation value name fits a GUI patch Variable key; the text is what the control can draw.
+constexpr size_t kMaxGuiValueName = 32;
+constexpr size_t kMaxGuiValueText = 1024;
 // Drawing calls one mod may make per frame; the overlay is redrawn every frame, so more is a script that forgot to stop.
 constexpr int kMaxOverlayOps = 4096;
 // Coordinates beyond this are refused as an error in the script rather than drawn or clicked somewhere far away.
@@ -844,6 +847,32 @@ int ApiGuiSetBarWidth(lua_State* L)
     return RunGui(L, request);
 }
 
+// obl.gui.set_value(name, value): a text a GUI patch Variable with `GuiValue:<mod>.<name>` shows; nil clears it.
+int ApiGuiSetValue(lua_State* L)
+{
+    size_t nameLength = 0;
+    const char* name = luaL_checklstring(L, 1, &nameLength);
+    if (nameLength == 0 || nameLength > kMaxGuiValueName || !IsFieldName(std::string_view(name, nameLength)))
+        return luaL_argerror(L, 1, "a name is 1 to 32 lowercase letters, digits, _ and -");
+    GuiRequest request;
+    request.op = GuiRequest::Op::SetValue;
+    request.name.assign(name, nameLength);
+    const int type = lua_type(L, 2);
+    if (type != LUA_TNONE && type != LUA_TNIL) {
+        if (type != LUA_TNUMBER && type != LUA_TSTRING) return luaL_argerror(L, 2, "a value is a number, a string, or nil to clear it");
+        size_t textLength = 0;
+        const char* text = luaL_tolstring(L, 2, &textLength);
+        if (textLength > kMaxGuiValueText) {
+            lua_pop(L, 1);
+            return luaL_argerror(L, 2, "a text is at most 1024 bytes");
+        }
+        request.value = std::string(text, textLength);
+        lua_pop(L, 1);
+    }
+    request.mod = Of(L).id;
+    return RunGui(L, request);
+}
+
 int ApiGuiBarBounds(lua_State* L)
 {
     if (const auto bar = Of(L).host->BarBounds()) {
@@ -1395,7 +1424,7 @@ void RegisterApi(lua_State* L)
                     {"move_dialog", ApiGuiMoveDialog}, {"select", ApiGuiSelect}, {"place", ApiGuiPlace}, {"cancel", ApiGuiCancel},
                     {"placement", ApiGuiPlacement}, {"nearest_control", ApiGuiNearestControl}, {"front_dialog", ApiGuiFrontDialog},
                     {"set_bar_offset", ApiGuiSetBarOffset}, {"set_bar_visible", ApiGuiSetBarVisible}, {"set_bar_width", ApiGuiSetBarWidth},
-                    {"bar_bounds", ApiGuiBarBounds}});
+                    {"set_value", ApiGuiSetValue}, {"bar_bounds", ApiGuiBarBounds}});
     SetTable(L, "overlay",
             {{"rect", ApiOverlayRect}, {"frame", ApiOverlayFrame}, {"line", ApiOverlayLine}, {"tint", ApiOverlayTint},
                     {"text", ApiOverlayText}, {"measure", ApiOverlayMeasure}, {"image", ApiOverlayImage}, {"view", ApiOverlayView},

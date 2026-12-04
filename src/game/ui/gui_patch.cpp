@@ -3,6 +3,7 @@
 #include "core/ascii_case.h"
 #include "core/pack_path.h"
 #include "formats/data_patch.h"
+#include "game/ui/gui_variable.h"
 
 #include <nlohmann/json.hpp>
 
@@ -777,7 +778,34 @@ SlotDef* FindSlot(ContainerNode& c, std::string_view slotName)
     return nullptr;
 }
 
-bool ValidateButtonActionsRecursive(const ControlNode& ctrl, std::span<const std::string> activeMods, std::string& error)
+bool ValidateVariableBinding(const ControlNode& ctrl, std::span<const std::string> activeMods, std::string& error)
+{
+    // The widget copies the key into a 32-byte field (GuiVariable::m_key), so the prefix and both segments must fit.
+    constexpr size_t kMaxKeyBytes = 31;
+    if (ctrl.tailArgs.empty() || !gui_variable::HasModBindingPrefix(ctrl.tailArgs[0])) return true;
+    const std::string& key = ctrl.tailArgs[0];
+    gui_variable::ModBinding binding;
+    if (!gui_variable::ParseModBinding(key, binding)) {
+        error = "Variable \"" + key +
+                "\": expected <ModVar|GuiValue>:<mod>.<name> (lowercase mod id, letters, digits, _ and - in the name)";
+        return false;
+    }
+    if (key.size() > kMaxKeyBytes) {
+        error = "Variable \"" + key + "\": the key is longer than " + std::to_string(kMaxKeyBytes) + " bytes";
+        return false;
+    }
+    if (!pack_path::PackDirectory(binding.mod)) {
+        error = "Variable \"" + key + "\": \"" + std::string(binding.mod) + "\" is not a valid mod id";
+        return false;
+    }
+    if (std::none_of(activeMods.begin(), activeMods.end(), [&](const std::string& mod) { return mod == binding.mod; })) {
+        error = "Variable \"" + key + "\": it reads mod \"" + std::string(binding.mod) + "\", which is not active";
+        return false;
+    }
+    return true;
+}
+
+bool ValidateControlBindingsRecursive(const ControlNode& ctrl, std::span<const std::string> activeMods, std::string& error)
 {
     if (ctrl.kind == "Button") {
         for (size_t idx : {size_t(2), size_t(3)}) {
@@ -794,8 +822,9 @@ bool ValidateButtonActionsRecursive(const ControlNode& ctrl, std::span<const std
             }
         }
     }
+    if (ctrl.kind == "Variable" && !ValidateVariableBinding(ctrl, activeMods, error)) return false;
     for (const auto& child : ctrl.children) {
-        if (!ValidateButtonActionsRecursive(child, activeMods, error)) return false;
+        if (!ValidateControlBindingsRecursive(child, activeMods, error)) return false;
     }
     return true;
 }
@@ -895,7 +924,7 @@ bool ApplySinglePatch(
             for (auto& child : c.children) child.fromMod = true;
             for (const auto& child : c.children) {
                 std::string actErr;
-                if (!ValidateButtonActionsRecursive(child, activeMods, actErr)) {
+                if (!ValidateControlBindingsRecursive(child, activeMods, actErr)) {
                     error = where + actErr;
                     return false;
                 }
@@ -990,7 +1019,7 @@ bool ApplySinglePatch(
                 }
             }
             std::string actErr;
-            if (!ValidateButtonActionsRecursive(ctrl, activeMods, actErr)) {
+            if (!ValidateControlBindingsRecursive(ctrl, activeMods, actErr)) {
                 error = where + actErr;
                 return false;
             }

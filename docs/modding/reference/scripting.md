@@ -193,6 +193,7 @@ GUI state that is not a game command: nothing here reaches the simulation or a r
 | `obl.gui.select(id)` | selects the object with that id as the player's click does, opening its info dialog |
 | `obl.gui.place(kind, key)` | the build tool for the catalog key, `kind` `"building"` or `"scenery"`: the preview follows the cursor, and the player's click places it (a game command) |
 | `obl.gui.cancel()` | leaves the build tool |
+| `obl.gui.set_value(name, value)` | sets a presentation value for this mod's `GuiValue:<mod>.<name>` [Variable controls](gui-patches.md#mod-values-in-a-variable-control); `value` is a number or a string, `nil` clears it. The value is not saved. **Experimental** |
 | `obl.gui.placement()` | reads the current placement preview, or `nil` when the tool is inactive. Returns a table with `kind` (`"building"`, `"scenery"`, `"pavement"` or `"grass"`), catalog `key`, and the preview's zero-based `direction` for buildings and scenery. **Experimental** |
 | `obl.gui.nearest_control(x, y, max_radius)` | reads the nearest visible interactive control within `max_radius` pixels, or `nil`. Returns `{name, kind, x, y, w, h}`, where `kind` is `"button"`, `"checkbox"`, `"radio"`, `"slider"` or `"tab"`. **Experimental** |
 | `obl.gui.front_dialog()` | reads the front visible dialog, or `nil` when none is open. Returns `{name, x, y, w, h}`. **Experimental** |

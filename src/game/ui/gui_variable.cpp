@@ -2,6 +2,7 @@
 #include "core/char16.h"
 #include "game/ui/gui_variable.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <iterator>
@@ -604,6 +605,54 @@ void MessageText(const Env& env, Output& out)
     env.Format()(out.text, u"%s", env.Text(env.MessageTextKey()));
 }
 
+bool IsBindingSegment(std::string_view text)
+{
+    if (text.empty()) return false;
+    return std::all_of(text.begin(), text.end(), [](char c) {
+        const unsigned char u = static_cast<unsigned char>(c);
+        return (u >= 'a' && u <= 'z') || (u >= 'A' && u <= 'Z') || (u >= '0' && u <= '9') || c == '_' || c == '-';
+    });
+}
+
+bool ParseModBindingTail(std::string_view rest, std::string_view& mod, std::string_view& name)
+{
+    const size_t dot = rest.find('.');
+    if (dot == std::string_view::npos || rest.find('.', dot + 1) != std::string_view::npos) return false;
+    mod = rest.substr(0, dot);
+    name = rest.substr(dot + 1);
+    return IsBindingSegment(mod) && IsBindingSegment(name);
+}
+
+void ModValueText(const Env& env, Output& out, const char* binding, ModBindingKind kind)
+{
+    std::string_view mod, name;
+    if (!ParseModBindingTail(binding, mod, name)) {
+        out.undefined = true;
+        return;
+    }
+    const std::string modText(mod), nameText(name);
+    if (kind == ModBindingKind::WorldVariable) {
+        int32_t value = 0;
+        if (!env.ModVariable(modText.c_str(), nameText.c_str(), value)) {
+            out.undefined = true;
+            return;
+        }
+        env.Format()(out.text, u"%d", value);
+        return;
+    }
+    if (!env.PresentationValue(modText.c_str(), nameText.c_str(), out.text)) out.undefined = true;
+}
+
+void ModVariableText(const Env& env, Output& out, const char* binding)
+{
+    ModValueText(env, out, binding, ModBindingKind::WorldVariable);
+}
+
+void PresentationValueText(const Env& env, Output& out, const char* binding)
+{
+    ModValueText(env, out, binding, ModBindingKind::PresentationValue);
+}
+
 // `swprintf(MAINMENU_VERSION, version)`: the game text is the format, the version a double (1.1f widened).
 void MainVersion(const Env& env, Output& out)
 {
@@ -738,6 +787,8 @@ struct PrefixEntry {
 };
 constexpr PrefixEntry kPrefixEntries[] = {
         {"SCENARIO_OBJ_", &ScenarioObjective},
+        {"ModVar:", &ModVariableText},
+        {"GuiValue:", &PresentationValueText},
 };
 
 // Concrete keys of those families for tests that walk the handled keys: in range, past the count, negative, no digits.
@@ -745,6 +796,31 @@ constexpr const char* kPrefixExamples[] = {"SCENARIO_OBJ_0", "SCENARIO_OBJ_1", "
         "SCENARIO_OBJ_99", "SCENARIO_OBJ_-1", "SCENARIO_OBJ_"};
 
 } // namespace
+
+bool HasModBindingPrefix(std::string_view key)
+{
+    return key.starts_with("ModVar:") || key.starts_with("GuiValue:");
+}
+
+bool ParseModBinding(std::string_view key, ModBinding& out)
+{
+    out = ModBinding{};
+    std::string_view rest;
+    if (key.starts_with("ModVar:")) {
+        out.kind = ModBindingKind::WorldVariable;
+        rest = key.substr(7);
+    } else if (key.starts_with("GuiValue:")) {
+        out.kind = ModBindingKind::PresentationValue;
+        rest = key.substr(9);
+    } else {
+        return false;
+    }
+    if (!ParseModBindingTail(rest, out.mod, out.name)) {
+        out = ModBinding{};
+        return false;
+    }
+    return true;
+}
 
 bool Evaluate(const char* key, const Env& env, uint32_t widgetColor, Output& out)
 {

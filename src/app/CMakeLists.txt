@@ -70,6 +70,7 @@ add_library(openbeach OBJECT
     ../game/ui/sprite_bank.cpp
     ../game/ui/sprite_bank.h
     ../game/ui/gui_variable_draw.cpp
+    ../game/ui/gui_variable_eval.h
     ../game/ui/gui_variable.h
     ../game/ui/gui_variable_lifecycle.cpp
     ../game/ui/gui_variable_lifecycle.h
