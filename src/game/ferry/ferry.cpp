@@ -98,7 +98,14 @@ bool PopDueBoat(Manager* manager, Arrival* out)
 {
     GameEnv env;
     g_calls[Pop].Count();
-    return ferry::PopDueBoat(*manager, env, *out);
+    if (!manager->scriptArrivals.empty()) {
+        Boat boat{};
+        boat.GuestInfo = 1;
+        boat.NumGuests = manager->scriptArrivals.front();
+        manager->scriptArrivals.pop_front();
+        return ferry::FillArrival(*manager, env, boat, *out);
+    }
+    return !manager->arrivalsPaused && ferry::PopDueBoat(*manager, env, *out);
 }
 void ResetCursor(Manager* manager)
 {

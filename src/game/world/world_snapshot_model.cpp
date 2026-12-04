@@ -2,6 +2,7 @@
 #include "game/player/player_state.h"
 #include "game/weather/weather_state.h"
 #include "game/world/world_snapshot_model.h"
+#include "game/world/runtime_controls_save.h"
 #include "game/world/world_save.h"
 #include "game/world/world_script_host.h"
 
@@ -48,6 +49,10 @@ void EmitWorldFields(WorldSnapshot& s, const world::World& w, uint32_t scriptSta
     s.Class("World");
     WorldEmitter emitter{s};
     world_save::VisitFields(w, static_cast<const uint32_t&>(scriptState), emitter);
+    if (w.m_eventManager && w.m_weather && w.m_ferryManager) {
+        const auto controls = world_save::WriteRuntimeControls(*w.m_eventManager, *w.m_weather, *w.m_ferryManager);
+        if (!controls.empty()) s.String("runtime_controls", controls.dump().c_str());
+    }
     if (w.m_scriptDisabledBuildTree) s.Bool("build_tree_disabled", true);
     if (w.m_worldScriptHost && !w.m_worldScriptHost->ModOptions().empty()) {
         s.Class("ModOptions");

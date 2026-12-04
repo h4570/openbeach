@@ -1,0 +1,68 @@
+#obl-script 1 world
+State STATE_WORLD_STARTUP
+	OnEntry
+		Set ModVar.water_started 0;
+		Set ModVar.overcast_started 0;
+		If ( ModOption.block_water == 1 )
+			Set Arg1 "WaterContamination";
+			Set Arg2 1;
+			Function SuppressDisaster;
+		End
+	End
+	OnEvent ModAction pause
+		Set Arg1 EventValue;
+		Function SetWeatherPaused;
+		Function SetArrivalsPaused;
+	End
+	OnEvent ModAction start
+		Set Arg1 "bloom";
+		Set Arg2 1;
+		Function StartDisaster;
+		Set ModVar.queued Result;
+		Set Arg1 "HeavyRain";
+		Set Arg2 0.5;
+		Function SetWeather;
+		Set Arg1 2;
+		Function SpawnFerry;
+	End
+	OnEvent ModAction cancel
+		Set Arg1 "bloom";
+		Set Arg2 1;
+		Function SuppressDisaster;
+	End
+	OnEvent ModAction water
+		Set Arg1 "WaterContamination";
+		Set Arg2 0;
+		Function SuppressDisaster;
+		Set Arg2 0.1;
+		Function StartDisaster;
+	End
+	OnEvent DisasterFinished WaterContamination
+		Add ModVar.water_finished 1;
+	End
+	OnEvent DisasterStarted bloom
+		Add ModVar.bloom_started 1;
+	End
+	OnEvent DisasterFinished bloom
+		Add ModVar.bloom_finished 1;
+	End
+	OnEvent DisasterStarted WaterContamination
+		Add ModVar.water_started 1;
+	End
+	OnEvent DisasterStarted Lightning
+		Add ModVar.lightning_started 1;
+	End
+	OnEvent WeatherChanged HeavyRain
+		Add ModVar.rain_started 1;
+	End
+	OnEvent WeatherChanged Normal
+		Add ModVar.rain_finished 1;
+	End
+	OnEvent WeatherChanged Overcast
+		Add ModVar.overcast_started 1;
+	End
+	OnEvent VehicleLoading
+		Add ModVar.vehicles 1;
+		Add ModVar.passengers EventValue;
+	End
+End

@@ -262,7 +262,25 @@ void RunSchedule(Weather* weatherState)
     World* world = game::GetWorld();
     const uint32_t previous = weatherState->m_currentState;
     ScheduleEnv env(*weatherState);
-    weather::UpdateSchedule(*weatherState, static_cast<uint32_t>(world->m_gameDay), world->m_gameDayTime, env);
+    auto& weather = *weatherState;
+    const float hour = world->m_gameDayTime;
+    const double now = static_cast<double>(world->m_gameDay) * 24 + hour;
+    const auto transition = [&](uint32_t kind) {
+        if (kind == weather.m_currentState) return;
+        weather.m_previousState = weather.m_currentState;
+        weather.m_currentState = kind;
+        weather.m_weatherTime = hour;
+    };
+    if (weather.m_pendingOverride) {
+        if (!weather.m_overrideEndHour) weather.m_weatherBeforeOverride = weather.m_currentState;
+        weather.m_overrideEndHour = now + weather.m_pendingOverride->duration;
+        transition(weather.m_pendingOverride->kind);
+        weather.m_pendingOverride.reset();
+    } else if (weather.m_overrideEndHour && now >= *weather.m_overrideEndHour) {
+        transition(weather.m_weatherBeforeOverride);
+        weather.m_overrideEndHour.reset();
+    }
+    weather::UpdateSchedule(weather, static_cast<uint32_t>(world->m_gameDay), hour, env);
     if (weatherState->m_currentState != previous)
         world::DispatchModWorldEvent(*world, world_script::WorldEvent::WeatherChanged,
                 {world_script_parse::WeatherKindName(weatherState->m_currentState), -1,

@@ -1,0 +1,24 @@
+#obl-script 1 world
+State STATE_WORLD_STARTUP
+	OnEntry
+		LoadScript GuestLogic data/script/object/guest.lgc;
+		LoadScript BuilderLogic data/script/object/builder.lgc;
+		BoatEntry 2300 4000 6 -32 0;
+		BoatPoint 2300 4000;
+		BoatPoint 2112 4000 Unload;
+		BoatPoint 2300 4000 Destroy;
+		BoatExit 2300 4000 6 -32 0;
+		BoatEvent Day 0 Time 9.3 6;
+		Weather Overcast Day 0 Time 9.2;
+		Disaster WaterContamination Day 0 Time 9.3 Duration 1 DisasterValue 0.5;
+		Disaster Lightning Day 0 Time 9.35 Duration 1 Scale 1 Rect 0 0 4096 4096;
+		Create Building KIOSK 66 60 0;
+		Set PlayerCash 20000;
+		ChangeState STATE_WORLD_RUNGAME;
+	End
+End
+
+State STATE_WORLD_RUNGAME
+	OnEntry
+	End
+End

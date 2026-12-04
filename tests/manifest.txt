@@ -131,6 +131,8 @@ l0_mod_world_options.txt @l0
 l0_mod_world_options_default.txt @l0
 l0_mod_world_script_refused.txt @l0
 l0_mod_loan.txt @l0
+l0_mod_runtime_controls.txt @l0
+replay_l0_runtime_controls.txt @l0
 l0_mod_loan_gui.txt @l0
 l0_mod_object_params.txt @l0
 l0_mod_custom_staff.txt @l0

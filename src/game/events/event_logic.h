@@ -85,7 +85,7 @@ template<class Env> void Update(Env& env)
             endDay += days;
             endHour -= static_cast<double>(days) * 24;
         }
-        if (endDay < day || (endDay == day && !(endHour >= hour))) {
+        if (m.suppressedKinds.contains(event.type) || endDay < day || (endDay == day && !(endHour >= hour))) {
             Finish(env, event, index);
             if constexpr (requires { env.OnDisasterFinished(event); }) env.OnDisasterFinished(event);
             env.RemoveActive(i);
@@ -96,6 +96,11 @@ template<class Env> void Update(Env& env)
     while (static_cast<uint32_t>(m.nextEvent) < static_cast<uint32_t>(m.numEvents)) {
         const auto& event = env.Event(m.nextEvent);
         if (day < event.day || (day == event.day && !(hour > event.time))) break;
+        const auto runtime = m.runtimeEvents.find(event.type);
+        if (m.suppressedKinds.contains(event.type) || (runtime != m.runtimeEvents.end() && runtime->second.endHour)) {
+            ++m.nextEvent;
+            continue;
+        }
         Start(env, event, m.nextEvent);
         if constexpr (requires { env.OnDisasterStarted(event); }) env.OnDisasterStarted(event);
         if (event.type != 4) {

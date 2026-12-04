@@ -101,6 +101,8 @@ save written without mods is byte for byte what it was before mods existed.
   and file name, and a script without an entry (or a state name it no longer has) starts in `STATE_WORLD_STARTUP`.
 - World scripts extend the existing `world.available_buildings` list by catalog key. `DisableBuildTree` writes the optional
   `world.build_tree_disabled` flag when used.
+- Optional `world.runtime_controls` stores disaster suppression and active or queued disasters, weather overrides,
+  and paused or queued arrivals from [world scripts](../../modding/reference/world-scripts.md#runtime-disasters-weather-and-arrivals).
 - Scenario-set variables (`SetVar.<name>`) live in optional `world.set_variables` (`{"<name>": <int>}`, omitted when empty),
   so saves of scenarios without set variables stay byte-for-byte identical.
 - Guest groups (experimental) store optional `world.next_group_id` (omitted when 1) and per-guest `group` (`id`, `leader`, `order`, `shared_room`, optional `room_released`; omitted for solo guests), so saves and world hashes of worlds without groups stay byte-for-byte identical.

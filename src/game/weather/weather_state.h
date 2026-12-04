@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <deque>
 #include <memory>
+#include <optional>
 
 namespace obl::weather {
 
@@ -24,7 +25,18 @@ struct LightKey {
 };
 
 // World-owned native state. Runtime lighting and audio fields are not saved.
+struct WeatherOverride {
+    uint32_t kind{};
+    float duration{};
+};
+
+inline constexpr float kMaxOverrideHours = 720;
+
 struct Weather {
+    bool m_schedulePaused{};
+    std::optional<WeatherOverride> m_pendingOverride;
+    std::optional<double> m_overrideEndHour;
+    uint32_t m_weatherBeforeOverride{};
     uint16_t m_toneTables[18][0x80]{};
     LightKey m_lightKeys[24]{};
     uint32_t m_lightIndex{};

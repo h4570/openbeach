@@ -1,6 +1,6 @@
 #include "game/events/disaster_placement.h"
 #include "game/ui/gui_manager_dialogs.h"
-#include "game/weather/weather_state.h"
+#include "game/weather/weather_control.h"
 #include "game/events/event_manager.h"
 #include "game/feedback/feedback_manager.h"
 #include "game/objects/building_api.h"
@@ -153,6 +153,85 @@ struct GameEnv {
     }
 };
 
+// Runtime ids stay stable across loads and are disjoint from the schedule indices carried by sharks.
+constexpr int kRuntimeEventBase = 1 << 30;
+
+Event RuntimeEventFor(const Manager& manager, int type)
+{
+    if (const Event* entry = manager.FindScheduledKind(type)) return *entry;
+
+    Event event{};
+    event.type = type;
+    event.scale = 1;
+    event.disasterValue = 0.5f;
+    if (type == 2 && game::GetWorldParams()->m_numBeers >= 2) {
+        event.replacementBeer = 1;
+        event.replacementStrength = game::GetWorldParams()->m_beers[1].m_AlcStr;
+    }
+    return event;
+}
+
+void UpdateRuntimeEvents(GameEnv& env)
+{
+    const double now = static_cast<double>(env.Day()) * 24 + env.Hour();
+    auto& manager = env.State();
+    for (int type = 0; type < kRuntimeDisasterLimit; ++type) {
+        const auto entry = manager.runtimeEvents.find(type);
+        if (entry == manager.runtimeEvents.end()) continue;
+        const bool suppressed = manager.suppressedKinds.contains(type);
+        if (entry->second.endHour) {
+            if (!suppressed && now < *entry->second.endHour) continue;
+            const Event event = RuntimeEventFor(manager, type);
+            manager.runtimeEvents.erase(entry);
+            if (type == 4) {
+                auto& weather = *game::GetWeather();
+                weather.m_hasStrikeTarget = 0;
+                if (weather.m_strikeLevel == 0) weather.m_strikes = 0;
+            }
+            Finish(env, event, kRuntimeEventBase + type);
+            env.OnDisasterFinished(event);
+        } else if (suppressed) {
+            manager.runtimeEvents.erase(entry);
+        } else {
+            const bool alreadyActive =
+                    std::any_of(manager.active.begin(), manager.active.end(), [&](int index) { return env.Event(index).type == type; });
+            if (alreadyActive) {
+                manager.runtimeEvents.erase(entry);
+                continue;
+            }
+            Event event = RuntimeEventFor(manager, type);
+            if ((type == 0 || type == 3 || type == 4) && (event.rect[0] >= event.rect[2] || event.rect[1] >= event.rect[3])) {
+                std::array<int, 4> area{};
+                std::string error;
+                if (!map_pack::ReadEventArea(map::PackDirectory(), game::GetWorld()->m_grid->m_gridFileName, area, error) ||
+                        area[0] >= area[2] || area[1] >= area[3]) {
+                    manager.runtimeEvents.erase(entry);
+                    continue;
+                }
+                std::copy(area.begin(), area.end(), event.rect);
+            }
+            if (type == 2 && game::GetWorldParams()->m_numBeers < 2) {
+                manager.runtimeEvents.erase(entry);
+                continue;
+            }
+            entry->second.endHour = now + entry->second.duration;
+            if (type == 4) {
+                env.Area(event.rect);
+                if (event.target) {
+                    env.Target(event.target->c_str());
+                } else {
+                    auto& weather = *game::GetWeather();
+                    weather.m_strikes = 1;
+                    weather.m_nextStrikeTime = game::GetWorld()->m_gameTime;
+                }
+            } else {
+                Start(env, event, kRuntimeEventBase + type);
+            }
+            env.OnDisasterStarted(event);
+        }
+    }
+}
+
 test::CallCounter g_addCalls("events.manager-add-event"), g_updateCalls("events.manager-update");
 test::CallCounter g_constructCalls("events.manager-construct"), g_destructCalls("events.manager-destruct"),
         g_loadCalls("events.manager-load");
@@ -185,6 +264,9 @@ bool LoadJson(Manager* manager, const nlohmann::json& in, std::string& error)
     GameEnv env(*manager);
     world_save::PlainTableReader reader("EventManager", nullptr, in, error);
     if (reader.Ok()) disaster::LoadFields(env, reader);
+    const auto beer = manager->runtimeEvents.find(2);
+    if (reader.Ok() && beer != manager->runtimeEvents.end() && beer->second.endHour && game::GetWorldParams()->m_numBeers >= 2)
+        env.Available(RuntimeEventFor(*manager, 2).beerType, false);
     g_loadCalls.Count();
     return reader.Ok();
 }
@@ -216,6 +298,7 @@ void Update(Manager* manager)
 {
     GameEnv env(*manager);
     disaster::Update(env);
+    if (!manager->runtimeEvents.empty()) UpdateRuntimeEvents(env);
     g_updateCalls.Count();
 }
 

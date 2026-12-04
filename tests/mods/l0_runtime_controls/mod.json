@@ -1,0 +1,39 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_runtime_controls",
+  "title": "L0 runtime controls",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "world",
+  "world_options": [
+    {
+      "id": "block_water",
+      "label": "Block scheduled contamination",
+      "type": "toggle",
+      "default": false
+    }
+  ],
+  "world_actions": [
+    {
+      "id": "start",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "pause",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "cancel",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "water",
+      "min": 1,
+      "max": 1
+    }
+  ]
+}

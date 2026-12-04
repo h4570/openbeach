@@ -24,6 +24,18 @@ shortage (a pack without a `MessageOKBox` dialog, such as L0, shows only the lin
 to `OnEvent DisasterStarted jellyfish` and `OnEvent DisasterFinished jellyfish` ([world events](world-scripts.md#world-events)) with the
 [resort effects](world-scripts.md#effects-on-the-resort). `obl.game.resort().disasters` lists a running mod kind by its key.
 
+## Runtime controls
+
+The experimental `StartDisaster` function queues a built-in or mod kind by key with a duration in game hours.
+For built-in kinds, the first scheduled event of that kind supplies its settings. In the absence of a matching entry,
+sharks and lightning use the map's event area, water contamination uses a severity of 0.5, and beer shortage
+replaces the first beer with the second. A strike without a configured target uses the event area. The effects of
+lightning and strikes require thunderstorm weather.
+
+`SuppressDisaster` can be called at start-up with a `ModOption` or during play. It drops due occurrences of the selected
+kind and cancels running ones with the usual `DisasterFinished` event. Allowing that kind again permits future
+occurrences. See [runtime controls](world-scripts.md#runtime-disasters-weather-and-arrivals) for arguments and save behavior.
+
 ## Effects in the world
 Mod world scripts call these functions (registers and limits as for the other [resort effects](world-scripts.md#effects-on-the-resort)).
 Durations are game minutes, above 0 and up to 10080; at most 64 effects run at once. A sprite is the name of a sprite of the pack or of

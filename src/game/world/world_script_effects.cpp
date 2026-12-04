@@ -2,6 +2,9 @@
 #include "game/world/world_script_effects.h"
 
 #include "core/ascii_case.h"
+#include "game/events/event_manager.h"
+#include "game/ferry/ferry_state.h"
+#include "game/weather/weather_state.h"
 #include "game/feedback/feedback_manager.h"
 #include "game/game/command_ranges.h"
 #include "game/game/game_accessors.h"
@@ -591,6 +594,63 @@ std::string PlayOnObject(Registers& r)
     return world_effects::StartOnObject(r.arg[0], *object, r.arg[2], "Arg3");
 }
 
+std::string ControlDisaster(World& world, Registers& registers, bool suppress)
+{
+    const char* key = Text(registers.arg[0]);
+    const int kindCount = tables::kFirstModDisaster + static_cast<int>(game::GetWorldParams()->m_disasters.size());
+    int kind = 0;
+    while (key && kind < kindCount && !ascii::EqualsNoCase(disaster::event_facade::KindKey(kind), key)) ++kind;
+    if (!key || kind == kindCount) return "Arg1 must name a disaster kind";
+
+    auto& manager = *world.m_eventManager;
+    const double value = Number(registers.arg[1]);
+    if (suppress) {
+        if (!IsCount(value, 1)) return "Arg2 must be 0 or 1";
+        if (value == 1)
+            manager.suppressedKinds.insert(kind);
+        else
+            manager.suppressedKinds.erase(kind);
+        return {};
+    }
+    if (!(value > 0 && value <= disaster::kMaxRuntimeDisasterHours)) return "Arg2 must be above 0 and at most 720 game hours";
+    const bool queued = !manager.suppressedKinds.contains(kind) &&
+            std::none_of(manager.active.begin(), manager.active.end(), [&](int index) { return manager.schedule[index].type == kind; }) &&
+            manager.runtimeEvents.try_emplace(kind, disaster::RuntimeEvent{static_cast<float>(value), {}}).second;
+    registers.result = Int(queued ? 1 : 0);
+    return {};
+}
+
+std::string SetWeather(World& world, Registers& registers)
+{
+    const char* key = Text(registers.arg[0]);
+    uint32_t kind = 0;
+    while (key && *api::WeatherKindName(kind) && !ascii::EqualsNoCase(api::WeatherKindName(kind), key)) ++kind;
+    if (!key || !*api::WeatherKindName(kind)) return "Arg1 must name a weather kind";
+    const double hours = Number(registers.arg[1]);
+    if (!(hours > 0 && hours <= weather::kMaxOverrideHours)) return "Arg2 must be above 0 and at most 720 game hours";
+    world.m_weather->m_pendingOverride = weather::WeatherOverride{kind, static_cast<float>(hours)};
+    return {};
+}
+
+std::string SetSchedulePaused(Registers& registers, bool& paused)
+{
+    const double value = Number(registers.arg[0]);
+    if (!IsCount(value, 1)) return "Arg1 must be 0 or 1";
+    paused = value == 1;
+    return {};
+}
+
+std::string SpawnFerry(World& world, Registers& registers)
+{
+    const double guests = Number(registers.arg[0]);
+    if (!IsCount(guests, ferry::kMaxArrivalGuests) || guests == 0) return "Arg1 must be a guest count from 1 to 300";
+    auto& arrivals = world.m_ferryManager->scriptArrivals;
+    const bool queued = arrivals.size() < ferry::kMaxPendingScriptArrivals;
+    if (queued) arrivals.push_back(static_cast<int>(guests));
+    registers.result = Int(queued ? 1 : 0);
+    return {};
+}
+
 std::string PlayMusic(Registers& r)
 {
     const char* name = Text(r.arg[0]);
@@ -635,6 +695,12 @@ std::string Call(World& world, world_script::ModWorldScript& mod, int id, Regist
     case api::kUnlockAllBuildings: return UnlockAllBuildings(world, registers);
     case api::kDisableBuildTree: return DisableBuildTree(world, registers);
     case api::kPlayMusic: return PlayMusic(registers);
+    case api::kStartDisaster: return ControlDisaster(world, registers, false);
+    case api::kSuppressDisaster: return ControlDisaster(world, registers, true);
+    case api::kSetWeather: return SetWeather(world, registers);
+    case api::kSetWeatherPaused: return SetSchedulePaused(registers, world.m_weather->m_schedulePaused);
+    case api::kSpawnFerry: return SpawnFerry(world, registers);
+    case api::kSetArrivalsPaused: return SetSchedulePaused(registers, world.m_ferryManager->arrivalsPaused);
     case api::kBreakBuilding: return BreakBuilding(registers);
     case api::kDamageBuildings: return DamageBuildings(registers);
     case api::kPayMoney: return Pay(world, mod, registers, true);

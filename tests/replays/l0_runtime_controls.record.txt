@@ -1,0 +1,17 @@
+# Re-record with ./tools/replay.ps1 -Record tests/replays/l0_runtime_controls.record.txt
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_runtime_controls
+# @timeout 240
+seed 1
+fixed-dt 0.02
+world-option l0_runtime_controls block_water on
+boot-gameplay scenario 1
+record replays/l0_runtime_controls.replay every 10
+await gameplay
+command mod-action mod=l0_runtime_controls action=pause value=1
+command mod-action mod=l0_runtime_controls action=start value=1
+step 100
+command mod-action mod=l0_runtime_controls action=pause value=0
+step 100
+record end
+quit

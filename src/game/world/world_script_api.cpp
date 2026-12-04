@@ -100,6 +100,12 @@ const NamedRow kModFunctions[] = {
         {kUnlockAllBuildings, "UnlockAllBuildings"},
         {kDisableBuildTree, "DisableBuildTree"},
         {kPlayMusic, "PlayMusic"},
+        {kStartDisaster, "StartDisaster"},
+        {kSuppressDisaster, "SuppressDisaster"},
+        {kSetWeather, "SetWeather"},
+        {kSetWeatherPaused, "SetWeatherPaused"},
+        {kSpawnFerry, "SpawnFerry"},
+        {kSetArrivalsPaused, "SetArrivalsPaused"},
 };
 
 const NamedRow kModValues[] = {

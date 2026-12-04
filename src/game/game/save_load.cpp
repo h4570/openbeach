@@ -19,6 +19,7 @@
 #include "game/cleaning/cleaning_state.h"
 #include "game/feedback/feedback_state.h"
 #include "game/ferry/ferry_state.h"
+#include "game/world/runtime_controls_save.h"
 #include "game/messages/message_state.h"
 #include "game/repair/repair_state.h"
 #include "game/objects/building_queries.h"
@@ -454,6 +455,8 @@ bool WriteDocument(
         document["world"]["arrival_bonus"] = live.m_worldScriptHost->ArrivalBonus();
     if (live.m_worldScriptHost && live.m_worldScriptHost->ArrivalGenderBias() != 0)
         document["world"]["arrival_gender_bias"] = live.m_worldScriptHost->ArrivalGenderBias();
+    auto runtimeControls = world_save::WriteRuntimeControls(*live.m_eventManager, *live.m_weather, *live.m_ferryManager);
+    if (!runtimeControls.empty()) document["world"]["runtime_controls"] = std::move(runtimeControls);
     if (live.m_scriptDisabledBuildTree) document["world"]["build_tree_disabled"] = true;
     if (live.m_nextGroupId > 1) document["world"]["next_group_id"] = live.m_nextGroupId;
     if (live.m_worldScriptHost && !live.m_worldScriptHost->Effects().empty()) {
@@ -683,7 +686,10 @@ bool CheckSections(const QueuedLoad& load, std::string& error)
     auto messages = std::make_unique<obl::messages::Handler>();
     auto cleaning = std::make_unique<obl::cleaning::Manager>();
     obl::object_manager::SavedHeader objects;
-    return world_save::ReadWorldJson(load.document.at("world"), load.context, *world, scriptState, error) &&
+    disaster::Manager events;
+    weather::Weather weather;
+    return world_save::ReadRuntimeControls(load.document.at("world"), events, weather, *ferry, error) &&
+            world_save::ReadWorldJson(load.document.at("world"), load.context, *world, scriptState, error) &&
             world_save::CheckMapJson(load.document.at("map"), error) &&
             world_save::ReadObjectManagerJson(ManagerSection(load, "objects"), load.document.at("objects"), load.context, objects, error) &&
             world_save::ReadPlayerJson(Section(load, "player"), player, error) &&
@@ -715,7 +721,9 @@ uint32_t ReadWorld(obl::world::World& world)
     uint32_t scriptState = 0;
     std::string error;
     const nlohmann::json& worldJson = g_activeLoad->document.at("world");
-    if (!world_save::ReadWorldJson(worldJson, g_activeLoad->context, world, scriptState, error)) ReadFailed(error);
+    if (!world_save::ReadWorldJson(worldJson, g_activeLoad->context, world, scriptState, error) ||
+            !world_save::ReadRuntimeControls(worldJson, *world.m_eventManager, *world.m_weather, *world.m_ferryManager, error))
+        ReadFailed(error);
     if (world.m_worldScriptHost && world.m_worldScriptHost->ModWorldScriptCount() > 0) {
         if (const auto it = worldJson.find("mod_scripts"); it != worldJson.end() && it->is_array()) {
             for (const nlohmann::json& entry : *it) {

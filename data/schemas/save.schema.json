@@ -497,6 +497,101 @@
             "maximum": 1000
           }
         },
+        "runtime_controls": {
+          "type": "object",
+          "properties": {
+            "suppressed_disasters": {
+              "type": "array",
+              "maxItems": 37,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 36
+              }
+            },
+            "disasters": {
+              "type": "array",
+              "maxItems": 37,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 36
+                  },
+                  "hours": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 720
+                  },
+                  "end_hour": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "hours"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "weather_paused": {
+              "type": "boolean"
+            },
+            "pending_weather": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 5
+                },
+                "hours": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 720
+                }
+              },
+              "required": [
+                "kind",
+                "hours"
+              ],
+              "additionalProperties": false
+            },
+            "weather_override": {
+              "type": "object",
+              "properties": {
+                "end_hour": {
+                  "type": "number"
+                },
+                "previous_kind": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 5
+                }
+              },
+              "required": [
+                "end_hour",
+                "previous_kind"
+              ],
+              "additionalProperties": false
+            },
+            "arrivals_paused": {
+              "type": "boolean"
+            },
+            "arrivals": {
+              "type": "array",
+              "maxItems": 16,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 300
+              }
+            }
+          },
+          "additionalProperties": false
+        },
         "build_tree_disabled": {
           "type": "boolean"
         },
