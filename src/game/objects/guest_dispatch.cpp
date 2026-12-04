@@ -232,6 +232,18 @@ struct ScriptEnv {
             NotifyGroupLeaving(guest);
         if (ScriptProgram* program = SelectStateScript(guest, state, &script::ProgramState::m_onEntry))
             ScriptProgramRunOnEntry(*program, &guest, state);
+        // A guest a script creates came by no vehicle, so no MT_LEAVE_VEHICLE is coming. When its GuestLogic still waits in
+        // the entering-world state after the entry ran (and any arrival takeover finished), show it and start the visit
+        // where the script placed it. GuestLogic types that change state in the entry, like L0's, never see this.
+        if (state == kStateEnteringWorld && guest.m_createdByScript != 0 && guest.m_state == kStateEnteringWorld) {
+            guest.m_visible = 1;
+            Message start{};
+            start.sender = static_cast<int>(guest.m_id);
+            start.receiver = static_cast<int>(guest.m_id);
+            start.type = messages::MT_STATECHANGE;
+            start.data = kStateSearchDesire;
+            PostMessage(start);
+        }
     }
     void RunOnExit(int32_t state)
     {

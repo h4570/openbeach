@@ -23,6 +23,7 @@ struct BuildingCreateParams {
 struct GuestCreateParams {
     char m_key[0x40]; // GuestDef key
     float m_pos[3]; // world coordinates
+    uint8_t m_createdByScript = 0; // a guest a script creates, not one that arrives on a vehicle
 };
 
 // Argument of the staff factories CreateServiceStaff/Lifeguard/Mechanic/Cleaner/SecurityGuard/Rep (by pointer).

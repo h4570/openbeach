@@ -54,6 +54,7 @@ l0_mod_guest_needs.txt @l0
 replay_l0_mod_guest_needs.txt @l0
 l0_mod_script_vip.txt @l0 @headless
 l0_mod_script_vip_limits.txt @l0
+l0_mod_script_created_arrival.txt @l0 @headless
 l0_mod_script_queue_host.txt @l0 @headless
 l0_mod_character_work.txt @l0 @headless
 l0_mod_character_work_bad_target.txt @l0

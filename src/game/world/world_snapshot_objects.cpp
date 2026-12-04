@@ -198,7 +198,7 @@ void EmitGuest(WorldSnapshot& s, const object::Guest& o)
         s.Float("guest.script_takeover.time_remaining", o.m_takeoverTimeRemaining);
         if (o.m_pendingArrivalVehicleId >= 0) s.Int("guest.script_takeover.pending_arrival_vehicle", o.m_pendingArrivalVehicleId);
     }
-    if (o.m_createdByScript != 0) s.Byte("guest.script_created", o.m_createdByScript);
+    if (o.m_createdByScript != 0 && o.m_definition && o.m_definition->m_Script.empty()) s.Byte("guest.script_created", o.m_createdByScript);
     if (o.m_fightInitiator >= 0) s.Int("guest.fight_initiator", o.m_fightInitiator);
     if (o.m_groupId > 0) {
         s.Int("guest.group.id", o.m_groupId);

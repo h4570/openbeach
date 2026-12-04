@@ -1,0 +1,26 @@
+# A guest a script creates did not arrive on a vehicle: its GuestLogic waits in STATE_GUEST_ENTERING_WORLD,
+# and the engine starts the visit from the placed point instead.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_created_guest_arrival
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+set-hour 8
+step 5
+
+command mod-action mod=l0_created_guest_arrival action=invite value=1
+step 5
+object-find guest arrival_waiter
+expect-last count 1
+log guest guest=$id
+mod-world-script-report l0_created_guest_arrival/arrive.wsc
+expect-last guest $guest
+object-report $guest
+expect-last state 12
+object-param-report $guest l0_created_guest_arrival arrived
+expect-last value 1
+step 100
+object-report $guest
+expect-last state 12
+quit
