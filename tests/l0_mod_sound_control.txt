@@ -1,0 +1,26 @@
+# Presentation API plays one shot of an L0 pack sound and refuses an unrecognized name without stopping the game. The golden
+# trace is the same seeded world without this presentation mod, so the sound calls stay outside the world.
+# @golden golden_hash_l0_s1
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_sound_control
+# @env OBL_WINDOWED=1
+# @timeout 120
+# @expect-log mod l0_sound_control: played beep and refused an unrecognized sound
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+await frames 60
+speed 8
+step 200
+world-hash every 200
+step 200
+weather-insert 0 0.75
+step 200
+set-cash 12345.5
+step 200
+world-hash expect-same
+world-hash off
+expect-last checkpoint 4
+expect-last steps 600
+quit

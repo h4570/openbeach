@@ -266,6 +266,15 @@ public:
     virtual void SetMode(MusicMode mode) = 0;
 };
 
+// Presentation-only one-shot sounds: the samples of the pack and its active mod layers. Tests supply a fake; outside the game the
+// host answers none, so a script's call does nothing.
+class SoundControl {
+public:
+    virtual ~SoundControl() = default;
+    virtual bool Has(std::string_view name) const = 0;
+    virtual void Play(std::string_view name) = 0;
+};
+
 // What a script may reach beyond its sandbox. The game supplies the real one (presentation_scripts.cpp), unit tests a fake.
 class ScriptHost {
 public:
@@ -280,6 +289,7 @@ public:
     // The runtime checks it against the mod's declared setting and falls back to the default (docs/modding/reference/mods.md#settings).
     virtual std::optional<std::string> ReadSetting(const std::string& mod, const std::string& key) const = 0;
     virtual MusicControl* Music() { return nullptr; }
+    virtual SoundControl* Sound() { return nullptr; }
 
     // The calls of the input, camera, GUI, overlay and information blocks. Each has a default that does nothing (or answers
     // "not available"), so a host offers what it can: the game all of them, a unit test what it checks.
