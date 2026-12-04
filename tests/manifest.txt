@@ -105,6 +105,7 @@ l0_mod_script_world_state.txt @l0
 l0_mod_presentation_queries.txt @l0
 l0_mod_guest_details.txt @l0
 l0_mod_guest_details.golden @l0
+l0_mod_guest_details_thought.txt @l0
 guest_details_hash_l0_s1.golden @l0
 l0_mod_music_control.txt @l0
 l0_mod_sound_control.txt @l0

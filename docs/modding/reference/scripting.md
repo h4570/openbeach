@@ -324,6 +324,7 @@ Outside a world every call answers `nil`. Whole numbers (ids, counts, hours) are
 - `obl.game.guest(id)` gives one guest, or `nil`. A guest is `{id, type, gender, name, thoughts, leave_reason, x, y, happiness, desire,
   desire_value, opinions, drunk, ill, leaving, cash}`. `type` is the catalog key, `name` is the guest's shown name, and `gender` is `"m"` or `"f"`.
   `thoughts` lists up to three recent thoughts, newest first, as `{key, text}` using the thought's text-table key and shown text.
+  Both texts are UTF-8, whatever code page the language's texts use.
   `leave_reason` is present while a guest is marked to leave: `"holiday_over"`, `"unhappy"`, `"no_bed"`, `"safety"` or `"other"`.
   These three fields are experimental. The reason comes from existing departure flags and recent thoughts, so the query writes no world state.
   `desire` is the strongest of the guest's desires
@@ -398,7 +399,9 @@ scope check, `packs`, the API version, `takes_over`. Game tests on L0 with the t
   without it;
 - `tests/l0_mod_presentation_queries.txt` (`l0_presentation_queries`): a mod reading the resort, buildings, guests, sharks, litter
   and scenery every frame keeps the world hashes of a replay recorded without the mod.
-- `tests/l0_mod_guest_details.txt` (`l0_guest_details`): a presentation script reads guest names and thoughts while matching the L0 world-hash trace.
+- `tests/l0_mod_guest_details.txt` (`l0_guest_details`): a presentation script reads guest names while matching the L0 world-hash trace;
+  `tests/l0_mod_guest_details_thought.txt` (`l0_guest_detail_thought` and `l0_guest_details`): a guest with an arrival script pushes a thought, and the
+  script reads the non-ASCII name and thought text as UTF-8.
 - `tests/l0_mod_script_world_state.txt` (`l0_state_world`): a mod reading [world queries](#world-queries) every frame keeps
   the world hashes of a replay recorded without it;
 - `tests/l0_mod_script_mod_var.txt`: `obl.game.mod_var` reads a variable the world scripts of `l0_world_vars_a` set.

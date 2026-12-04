@@ -132,6 +132,7 @@ Table* Create(const char* language)
     for (text::Entry& own : own_texts::ModsScreenTexts(language)) extra.push_back(std::move(own));
     CurrentLanguageCode() = language;
     auto* table = new Table(text::MakeTable(text_load::PackPath(language), SlotModulus(), entries, extra));
+    table->language = language;
     GlobalTable() = table;
     return table;
 }

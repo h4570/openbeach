@@ -1,0 +1,13 @@
+#obl-script 1 object
+State STATE_DETAIL_ARRIVE
+	OnEntry
+		PlayAnimation StandAnimation;
+		Function AddBadLeaveThought;
+		Message MT_DETAIL_DONE Me 0 0 Time 1;
+	End
+	Message MT_DETAIL_DONE
+		OnReceipt
+			Function EndGuestTakeover;
+		End
+	End
+End

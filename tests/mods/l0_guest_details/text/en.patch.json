@@ -2,7 +2,10 @@
   "format": "obl.text_patch",
   "version": 1,
   "entries": {
-    "L0_MALE": "Milo",
-    "L0_SURNAME": "Tide"
+    "L0_MALE": "José",
+    "L0_SURNAME": "Müller",
+    "GUEST_THOUGHT_THIS_IS_CRAP1": "Schöne Grüße von der Küste",
+    "GUEST_THOUGHT_THIS_IS_CRAP2": "Schöne Grüße von der Küste",
+    "GUEST_THOUGHT_THIS_IS_CRAP3": "Schöne Grüße von der Küste"
   }
 }

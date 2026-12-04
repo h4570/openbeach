@@ -56,6 +56,7 @@ struct Table {
     uint32_t modulus = 0;
     int32_t hashed = 0; // occupied slots
     std::string path; // the pack file the pairs came from
+    std::string language; // the code of the language read (`en`, `pl`...), empty for a table made without a pack
 
     // Table::FindKey: index of the first key equal ignoring ASCII case, 0xffffffff when none.
     uint32_t FindKey(const char* key) const;

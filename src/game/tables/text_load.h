@@ -33,6 +33,9 @@ std::string PackLanguage(const std::filesystem::path& pack);
 // The pack-relative file of a language's table: `text/<language>.json`.
 std::string PackPath(std::string_view language);
 
+// Whether `table` holds the Polish language, whose engine units are Windows-1250 bytes; every other language is Windows-1252.
+bool IsPolish(const text::Table& table);
+
 // One converted value in the engine's units: ASCII stays, a code point of the language's code page (Windows-1250 for "pl",
 // Windows-1252 otherwise) becomes its byte, the C1 code point of an undefined byte stays, and any other unit passes through. The Polish
 // table has 17 units above 0xFF: the converter writes them with the code point of their byte, so they fold to that byte as well.
