@@ -39,6 +39,7 @@
 #include <bit>
 #include <cmath>
 #include <cstring>
+#include <memory>
 #include <optional>
 
 namespace obl::mod_script {
@@ -781,7 +782,7 @@ std::string Call(Base& self, int32_t id, Registers& registers)
     case kFineGuest:
     case kRepairBuilding:
     case kCleanDirtyToilet:
-    case kEmptyBin: return WorkOnTarget(&self, id, registers);
+    case kEmptyBin: return WorkOnTarget(std::addressof(self), id, registers);
     case kFindNearestBuilding: return FindNearest(self, registers, false);
     case kFindNearestCommodity: return FindNearest(self, registers, true);
     case kFindBusiestBuilding: return FindBusiestBuilding(registers);
