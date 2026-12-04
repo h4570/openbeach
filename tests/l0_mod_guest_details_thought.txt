@@ -1,0 +1,16 @@
+# Guest detail queries hand pack texts to scripts as UTF-8: the guest's arrival script pushes a thought whose text has
+# non-ASCII letters, and the presentation mod reads the exact name and thought text.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_guest_detail_thought,l0_guest_details
+# @timeout 180
+# @expect-log mod l0_guest_details: checked guest names
+# @expect-log mod l0_guest_details: checked guest thoughts
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+spawn-guests 1 detail_visitor
+step 5
+await frames 5
+quit

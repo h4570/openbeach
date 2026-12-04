@@ -199,6 +199,11 @@ std::string PackPath(std::string_view language)
     return "text/" + std::string(language) + ".json";
 }
 
+bool IsPolish(const text::Table& table)
+{
+    return table.language == "pl";
+}
+
 std::string PackLanguage(const std::filesystem::path& pack)
 {
     std::ifstream file(pack / "pack.json", std::ios::binary);

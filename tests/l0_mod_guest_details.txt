@@ -1,9 +1,9 @@
-# Presentation queries read guest names and recent thoughts without changing the L0 world hash.
+# Presentation queries read guest names as UTF-8 without changing the L0 world hash.
 # @golden guest_details_hash_l0_s1
 # @env OBL_PACK=l0
 # @env OBL_MODS=l0_guest_details
 # @timeout 120
-# @expect-log mod l0_guest_details: checked guest names and thoughts
+# @expect-log mod l0_guest_details: checked guest names
 seed 1
 fixed-dt 0.02
 boot-gameplay scenario 1

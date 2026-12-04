@@ -1,5 +1,7 @@
 #include "core/code_pages.h"
 
+#include "core/code_page.h"
+
 #include <unordered_map>
 
 namespace obl::code_pages {
@@ -68,6 +70,21 @@ bool Encode(bool polish, std::u16string_view text, std::string& bytes)
         bytes.push_back(static_cast<char>(byte));
     }
     return true;
+}
+
+std::string DecodeToUtf8(bool polish, std::u16string_view text)
+{
+    std::u16string wide;
+    wide.reserve(text.size());
+    for (char16_t unit : text) {
+        if (unit < 0x80 || unit > 0xFF) {
+            wide.push_back(unit);
+            continue;
+        }
+        const unsigned code = CodePoint(polish, unit);
+        wide.push_back(static_cast<char16_t>(code == kUndefinedCodePoint ? unit : code));
+    }
+    return code_page::Utf16ToUtf8(wide);
 }
 
 } // namespace obl::code_pages

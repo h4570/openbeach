@@ -21,4 +21,8 @@ bool ByteOf(bool polish, char16_t unit, uint8_t& byte);
 // Every unit of `text` as a byte of the code page; false at the first unit it does not have.
 bool Encode(bool polish, std::u16string_view text, std::string& bytes);
 
+// Engine text units (the code page's byte per unit, as text_load::EngineValue writes them) as UTF-8, the form scripts read. A
+// unit the page has becomes its Unicode code point; a unit above 0xFF, which the table kept as Unicode, passes through.
+std::string DecodeToUtf8(bool polish, std::u16string_view text);
+
 } // namespace obl::code_pages

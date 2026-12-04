@@ -19,6 +19,7 @@
 #include "game/objects/object_shark.h"
 #include "game/objects/object_staff.h"
 #include "game/objects/scenery_names.h"
+#include "game/tables/text_load.h"
 #include "game/tables/text_table.h"
 #include "game/world/world_params_queries.h"
 #include "game/world/world_queries.h"
@@ -102,9 +103,12 @@ D GuestInfo(const object::Guest& guest)
     map.Set("id", D::Number(guest.m_id));
     map.Set("type", D::Text(guest.m_definition ? guest.m_definition->m_key : std::string()));
     map.Set("gender", D::Text(IsFemale(guest) ? "f" : "m"));
-    map.Set("name", D::Text(guest_query_details::Name(guest.m_name)));
+    // The text table holds the language's code-page bytes; scripts read UTF-8.
+    const text::Table* texts = guest_leave_reason::TextTable();
+    const bool polish = texts && text_load::IsPolish(*texts);
+    map.Set("name", D::Text(guest_query_details::Name(guest.m_name, polish)));
     D thoughts = D::List();
-    for (const guest_query_details::Thought& thought : guest_query_details::Thoughts(guest.m_Thoughts, guest_leave_reason::TextTable()))
+    for (const guest_query_details::Thought& thought : guest_query_details::Thoughts(guest.m_Thoughts, texts, polish))
         thoughts.Add(D::Map().Set("key", D::Text(thought.key)).Set("text", D::Text(thought.text)));
     map.Set("thoughts", std::move(thoughts));
     const guest_leave_reason::Reason leaveReason = guest_leave_reason::ForQuery(guest);

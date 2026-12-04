@@ -146,6 +146,7 @@ add_executable(obl_unit_tests
     float_chars_test.cpp
     byte_reader_test.cpp
     code_page_test.cpp
+    code_pages_test.cpp
     wide_format_test.cpp
     runtime_reports_test.cpp
     ini_file_test.cpp
