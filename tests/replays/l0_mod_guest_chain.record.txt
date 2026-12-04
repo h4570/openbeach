@@ -1,0 +1,21 @@
+# Record arriving guests while both extensions are active.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_guest_chain_a,l0_guest_chain_b
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+record replays/l0_mod_guest_chain.replay every 25
+await gameplay
+command mod-action mod=l0_guest_chain_a action=invite value=1
+step 15
+object-find guest visitor
+expect-last count 1
+log chain guest=$id
+object-report $guest
+expect-last state 101
+step 60
+object-report $guest
+expect-last state 102
+step 170
+record end
+quit

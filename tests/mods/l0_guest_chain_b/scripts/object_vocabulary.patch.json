@@ -1,0 +1,11 @@
+{
+  "format": "obl.object_script_vocabulary_patch",
+  "version": 1,
+  "states": [
+    "STATE_CHAIN_B_IDLE",
+    "STATE_CHAIN_OBSERVED"
+  ],
+  "messages": [
+    "MT_CHAIN_B_DONE"
+  ]
+}

@@ -1,0 +1,7 @@
+#obl-script 1 world
+State STATE_WORLD_STARTUP
+	OnEvent ModAction invite
+		Set Arg1 "visitor";
+		Function CreateObject;
+	End
+End

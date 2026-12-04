@@ -1,0 +1,28 @@
+# Both idle takeovers run, then both handlers see the message while the guest heads to a building in load order.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_guest_chain_a,l0_guest_chain_b
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+set-hour 8
+spawn-guests 1 visitor
+step 15
+object-find guest visitor
+expect-last count 1
+log chain guest=$id
+object-report $guest
+expect-last state 101
+step 60
+object-report $guest
+expect-last state 102
+save-obl testlogs/l0_mod_guest_chain.obl.save
+load-obl-save testlogs/l0_mod_guest_chain.obl.save
+await world-loaded
+object-report $guest
+expect-last state 102
+step 170
+object-report $guest
+expect-last state 103
+quit

@@ -3,6 +3,40 @@
   "$id": "obl.guest_set",
   "title": "Guest set (guests/<set>.json)",
   "description": "Guest types of a scenario and the name pools; a missing member of a group map is 0 (game-data.md, 'Guest sets').",
+  "$defs": {
+    "extend_script": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Experimental: optional object script stem (scripts/object/<extend_script>.obs) whose states and message handlers extend GuestLogic instead of replacing it. Cannot be combined with script."
+    },
+    "script_takeovers": {
+      "type": "object",
+      "description": "Experimental: takeover states in extend_script entered at guest lifecycle points.",
+      "properties": {
+        "arrival": {
+          "type": "string",
+          "minLength": 1
+        },
+        "idle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "missed_desire": {
+          "type": "string",
+          "minLength": 1
+        },
+        "after_visit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "before_leaving": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
   "type": "object",
   "properties": {
     "format": {
@@ -35,36 +69,33 @@
             "description": "Optional object script stem (scripts/object/<script>.obs); omitted uses the scenario's GuestLogic."
           },
           "extend_script": {
-            "type": "string",
-            "minLength": 1,
-            "description": "Experimental: optional object script stem (scripts/object/<extend_script>.obs) whose states and message handlers extend GuestLogic instead of replacing it. Cannot be combined with script."
+            "$ref": "#/$defs/extend_script"
           },
           "script_takeovers": {
-            "type": "object",
-            "description": "Experimental: takeover states in extend_script entered at guest lifecycle points.",
-            "properties": {
-              "arrival": {
-                "type": "string",
-                "minLength": 1
+            "$ref": "#/$defs/script_takeovers"
+          },
+          "script_extensions": {
+            "type": "array",
+            "description": "Experimental: guest extensions collected from the active mods in load order.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "mod": {
+                  "type": "string"
+                },
+                "extend_script": {
+                  "$ref": "#/$defs/extend_script"
+                },
+                "script_takeovers": {
+                  "$ref": "#/$defs/script_takeovers"
+                }
               },
-              "idle": {
-                "type": "string",
-                "minLength": 1
-              },
-              "missed_desire": {
-                "type": "string",
-                "minLength": 1
-              },
-              "after_visit": {
-                "type": "string",
-                "minLength": 1
-              },
-              "before_leaving": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "additionalProperties": false
+              "required": [
+                "mod",
+                "extend_script"
+              ],
+              "additionalProperties": false
+            }
           },
           "default_sprite": {
             "type": "integer",

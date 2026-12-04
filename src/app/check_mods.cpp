@@ -299,9 +299,9 @@ void CheckData(const fs::path& pack, const ModFiles& files, const std::set<std::
                 if (!guest.m_Script.empty() &&
                         !IsFile(pack_path::Resolve(pack, fs::path("scripts/object") / (Lower(guest.m_Script) + ".obs"))))
                     errors.push_back(file.string() + ": missing object script " + guest.m_Script);
-                if (!guest.m_ExtendScript.empty() &&
-                        !IsFile(pack_path::Resolve(pack, fs::path("scripts/object") / (Lower(guest.m_ExtendScript) + ".obs"))))
-                    errors.push_back(file.string() + ": missing object script " + guest.m_ExtendScript);
+                for (const auto& extension : guest.m_extensions)
+                    if (!IsFile(pack_path::Resolve(pack, fs::path("scripts/object") / (Lower(extension.m_script) + ".obs"))))
+                        errors.push_back(file.string() + ": missing object script " + extension.m_script);
             }
         } else if (kind == "obl.guest_set") {
             errors.push_back(error);

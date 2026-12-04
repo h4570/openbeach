@@ -5,6 +5,7 @@
 #include "game/world/world_script_load.h"
 #include "core/call_counter.h"
 #include "formats/mod_pack.h"
+#include <string_view>
 
 namespace obl::world {
 namespace {
@@ -21,7 +22,8 @@ struct GameEnv {
     void SetHost(WorldScriptHost* p) { game::SetWorldScriptHost(p); }
     void ReleaseObjectScript(ScriptProgram& p) { object::ReleaseScriptProgramStates(p); }
     void ResetObjectScript(ScriptProgram& p) { object::ResetScriptProgram(p); }
-    void LoadObject(ScriptProgram& p, const char* path) { object::ScriptProgramLoad(p, path); }
+    std::string_view extensionMod;
+    void LoadObject(ScriptProgram& p, const char* path) { object::ScriptProgramLoad(p, path, extensionMod); }
     void DestroyWorld(WorldScript& p) { WorldScriptDestruct(p); }
     void ConstructWorld(WorldScript& p) { WorldScriptConstruct(p); }
     uint32_t LoadWorld(WorldScript& p, const char* path, const char* logicalPath) { return WorldScriptLoad(p, path, logicalPath); }
@@ -93,5 +95,15 @@ script::ScriptProgram* WorldScriptHost::FindOrLoad(const char* name)
     const std::string path = std::string("data/script/object/") + name + ".lgc";
     AddScript(name, path.c_str());
     return FindScriptProgram(name);
+}
+script::ScriptProgram* WorldScriptHost::FindOrLoadExtension(const std::string& name, const std::string& mod)
+{
+    if (mod.empty()) return FindOrLoad(name.c_str());
+    const std::string key = mod + "/" + name;
+    if (auto* found = FindScriptProgram(key.c_str())) return found;
+    const std::string path = "data/script/object/" + name + ".lgc";
+    GameEnv env{mod};
+    AddScriptProgram(key.c_str(), path.c_str(), env);
+    return FindScriptProgram(key.c_str());
 }
 } // namespace obl::world_script_host

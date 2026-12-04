@@ -114,9 +114,7 @@ void Guest::SetupStartValues()
 void Guest::OnUnmetDesire()
 {
     Dispatch<Missed>(this, "objects.guest-missed-desire", g_missed);
-    if (m_extendScript && !m_useScript && m_takeoverKind == kGuestTakeoverNone && m_definition &&
-            !m_definition->m_TakeoverMissedDesire.empty())
-        m_pendingMissedTakeover = 1;
+    if (!m_useScript && m_takeoverKind == kGuestTakeoverNone && HasScriptTakeover(kGuestTakeoverMissedDesire)) m_pendingMissedTakeover = 1;
 }
 
 } // namespace obl::object

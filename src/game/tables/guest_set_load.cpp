@@ -123,7 +123,35 @@ void Needs(GuestDef& d, const json& type, const std::vector<tables::GuestNeedDef
     }
 }
 
-void Guest(GuestDef& d, int index, const json& type, const std::vector<tables::GuestNeedDef>& needs)
+void AddExtension(GuestDef& d, const json& type, const std::string& mod)
+{
+    if (!d.m_Script.empty()) throw std::runtime_error("guest " + d.m_key + ": cannot set both script and extend_script");
+    tables::GuestExtension extension;
+    extension.m_mod = mod;
+    if (type.contains("extend_script")) {
+        const std::string script = type["extend_script"].get<std::string>();
+        for (char c : script)
+            if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-'))
+                throw std::runtime_error("guest extend_script \"" + script + "\": must be a script name without path separators");
+        Text(extension.m_script, script, kGuestKeyCapacity, "guest extend_script");
+    }
+    if (type.contains("script_takeovers")) {
+        if (extension.m_script.empty()) throw std::runtime_error("script_takeovers requires extend_script");
+        const json& takeovers = type["script_takeovers"];
+        auto readTakeover = [&](const char* field, std::string& out) {
+            if (!takeovers.contains(field)) return;
+            Text(out, takeovers[field].get<std::string>(), kGuestKeyCapacity, std::string("guest script_takeovers.") + field);
+        };
+        readTakeover("arrival", extension.m_takeovers[0]);
+        readTakeover("idle", extension.m_takeovers[1]);
+        readTakeover("missed_desire", extension.m_takeovers[2]);
+        readTakeover("before_leaving", extension.m_takeovers[3]);
+        readTakeover("after_visit", extension.m_takeovers[4]);
+    }
+    d.m_extensions.push_back(std::move(extension));
+}
+
+void Guest(GuestDef& d, int index, const json& type, const std::vector<tables::GuestNeedDef>& needs, const std::string& sourceMod)
 {
     d.m_id = index;
     Text(d.m_key, type["key"].get<std::string>(), kGuestKeyCapacity, "guest key");
@@ -136,26 +164,13 @@ void Guest(GuestDef& d, int index, const json& type, const std::vector<tables::G
                 throw std::runtime_error("guest script \"" + script + "\": must be a script name without path separators");
         Text(d.m_Script, script, kGuestKeyCapacity, "guest script");
     }
-    if (type.contains("extend_script")) {
-        if (!d.m_Script.empty()) throw std::runtime_error("guest " + d.m_key + ": cannot set both script and extend_script");
-        const std::string script = type["extend_script"].get<std::string>();
-        for (char c : script)
-            if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-'))
-                throw std::runtime_error("guest extend_script \"" + script + "\": must be a script name without path separators");
-        Text(d.m_ExtendScript, script, kGuestKeyCapacity, "guest extend_script");
-    }
-    if (type.contains("script_takeovers")) {
-        if (d.m_ExtendScript.empty()) throw std::runtime_error("guest " + d.m_key + ": script_takeovers requires extend_script");
-        const json& takeovers = type["script_takeovers"];
-        auto readTakeover = [&](const char* field, std::string& out) {
-            if (!takeovers.contains(field)) return;
-            Text(out, takeovers[field].get<std::string>(), kGuestKeyCapacity, std::string("guest script_takeovers.") + field);
-        };
-        readTakeover("arrival", d.m_TakeoverArrival);
-        readTakeover("idle", d.m_TakeoverIdle);
-        readTakeover("missed_desire", d.m_TakeoverMissedDesire);
-        readTakeover("before_leaving", d.m_TakeoverBeforeLeaving);
-        readTakeover("after_visit", d.m_TakeoverAfterVisit);
+    if (type.contains("extend_script") || type.contains("script_takeovers")) AddExtension(d, type, sourceMod);
+    std::set<std::string> owners;
+    for (const auto& extension : type.value("script_extensions", json::array())) {
+        const auto mod = extension.at("mod").get<std::string>();
+        if (!owners.insert(mod).second || (owners.size() == 1 && !d.m_extensions.empty()))
+            throw std::runtime_error("guest " + d.m_key + ": duplicate extension entries");
+        AddExtension(d, extension, mod);
     }
     d.m_Gender = type["gender"] == "f" ? 1 : 0;
     d.m_DefSprite = type.value("default_sprite", 0);
@@ -256,7 +271,7 @@ void Groups(WorldParams& p, const json& document)
 }
 
 // Fills `p` (zeroed) from the document; every check the file needs beyond the schema is here.
-void Fill(WorldParams& p, const json& document, const std::vector<tables::GuestNeedDef>& needs)
+void Fill(WorldParams& p, const json& document, const std::vector<tables::GuestNeedDef>& needs, const std::string& sourceMod)
 {
     for (const auto& need : needs)
         if (Contains(kPreferenceNames, need.m_key) || Contains(kMaxNames, need.m_key))
@@ -268,7 +283,7 @@ void Fill(WorldParams& p, const json& document, const std::vector<tables::GuestN
     for (size_t i = 0; i < types.size(); ++i) {
         const json& type = types[i];
         if (!keys.insert(type["key"].get<std::string>()).second) throw std::runtime_error("guest key appears twice");
-        Guest(p.m_guests[i], static_cast<int>(i), type, needs);
+        Guest(p.m_guests[i], static_cast<int>(i), type, needs, sourceMod);
     }
     p.m_numGuests = static_cast<int>(types.size());
     Groups(p, document);
@@ -293,7 +308,12 @@ bool LoadPack(const std::filesystem::path& pack, const char* set, WorldParams& o
         const json document = Read(file, schemas);
         // Heap-allocated: a WorldParams is far too large for the stack. Value-initialization zeroes it, like the constructor's reset.
         auto scratch = std::make_unique<WorldParams>();
-        Fill(*scratch, document, out.m_guestNeeds);
+        std::string sourceMod;
+        for (const auto& id : pack_path::ActiveMods()) {
+            const auto directory = pack_path::ModDirectory(pack_path::GameDirectory(pack), id);
+            if (directory && *directory / "guests" / file.filename() == file) sourceMod = id;
+        }
+        Fill(*scratch, document, out.m_guestNeeds, sourceMod);
         // Only the guest part is replaced: the catalog loaded before the guests stays as it is.
         out.m_numGuests = scratch->m_numGuests;
         out.m_guests = scratch->m_guests;

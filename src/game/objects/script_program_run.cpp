@@ -198,6 +198,24 @@ void ScriptProgramRunOnUpdate(ScriptProgram& script, object::Base* object, int32
     if (!UpdateSkipped()) RunList(script, object, state, &ProgramState::m_onUpdate);
 }
 
+bool ScriptProgramRunOnReceiptAt(ScriptProgram& script, object::Base* object, const Message& message, int32_t state)
+{
+    g_receipt.Count();
+    const auto choice = ex::SelectReceipt(script, state, message.type);
+    GameHost host(object);
+    if (choice.list) ex::Perform(host, choice.list);
+    return choice.taken;
+}
+
+bool ScriptProgramRunOnSendAt(ScriptProgram& script, object::Base* object, const Message& message, int32_t state)
+{
+    const auto* commands = ex::SelectSend(script, state, message.type);
+    if (!commands) return false;
+    GameHost host(object);
+    ex::Perform(host, commands);
+    return true;
+}
+
 char ScriptProgramRunOnReceipt(ScriptProgram& script, object::Base* object, const Message& message)
 {
     g_receipt.Count();

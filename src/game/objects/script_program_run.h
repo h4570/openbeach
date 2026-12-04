@@ -22,6 +22,8 @@ inline constexpr int32_t kBuildingScriptStateChangeFlag = 1;
 void ScriptProgramRunOnEntry(script::ScriptProgram& script, object::Base* object, int32_t state);
 void ScriptProgramRunOnExit(script::ScriptProgram& script, object::Base* object, int32_t state);
 void ScriptProgramRunOnUpdate(script::ScriptProgram& script, object::Base* object, int32_t state);
+bool ScriptProgramRunOnReceiptAt(script::ScriptProgram& script, Base* object, const messages::Message& message, int32_t state);
+bool ScriptProgramRunOnSendAt(script::ScriptProgram& script, Base* object, const messages::Message& message, int32_t state);
 char ScriptProgramRunOnReceipt(script::ScriptProgram& script, object::Base* object, const messages::Message& message);
 void ScriptProgramSendMessage(script::ScriptProgram& script, object::Base* object, const messages::Message& message);
 void ScriptProgramSendMessageDelayed(script::ScriptProgram& script, object::Base* object, const messages::Message& message, float delay);

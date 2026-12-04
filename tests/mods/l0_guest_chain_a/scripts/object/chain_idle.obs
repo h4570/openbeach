@@ -1,0 +1,25 @@
+#obl-script 1 object
+State STATE_CHAIN_A_IDLE
+	OnEntry
+		Message MT_CHAIN_A_DONE Me 0 0 Time 1;
+	End
+	Message MT_CHAIN_A_DONE
+		OnReceipt
+			Function EndGuestTakeover;
+		End
+	End
+End
+
+State STATE_GUEST_SEARCH_DESIRE
+	OnEntry
+		Message MT_DO_NEXT_ACTION Me 0 0 Time 0.1;
+	End
+End
+
+State STATE_GUEST_HEADING_DESIRE
+	Message MT_UPDATEOPINIONS
+		OnReceipt
+			Set ActionState 17;
+		End
+	End
+End

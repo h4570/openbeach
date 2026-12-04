@@ -257,13 +257,13 @@ OBL_TEST_CASE("guest_set.optional_extend_script_and_takeovers")
     std::string error;
     OBL_REQUIRE(guest_set::LoadPack(tmp.path, "l0", *loaded, error));
     OBL_REQUIRE(loaded->m_guests.size() == 2u);
-    OBL_CHECK(loaded->m_guests[0].m_ExtendScript.empty());
-    OBL_CHECK(loaded->m_guests[1].m_ExtendScript == "vip_extra");
-    OBL_CHECK(loaded->m_guests[1].m_TakeoverArrival == "STATE_VIP_ARRIVE");
-    OBL_CHECK(loaded->m_guests[1].m_TakeoverIdle == "STATE_VIP_IDLE");
-    OBL_CHECK(loaded->m_guests[1].m_TakeoverMissedDesire == "STATE_VIP_GRUMBLE");
-    OBL_CHECK(loaded->m_guests[1].m_TakeoverBeforeLeaving == "STATE_VIP_FAREWELL");
-    OBL_CHECK(loaded->m_guests[1].m_TakeoverAfterVisit == "STATE_VIP_REVIEW");
+    OBL_CHECK(loaded->m_guests[0].m_extensions.empty());
+    OBL_CHECK(loaded->m_guests[1].m_extensions.at(0).m_script == "vip_extra");
+    OBL_CHECK(loaded->m_guests[1].m_extensions.at(0).m_takeovers[0] == "STATE_VIP_ARRIVE");
+    OBL_CHECK(loaded->m_guests[1].m_extensions.at(0).m_takeovers[1] == "STATE_VIP_IDLE");
+    OBL_CHECK(loaded->m_guests[1].m_extensions.at(0).m_takeovers[2] == "STATE_VIP_GRUMBLE");
+    OBL_CHECK(loaded->m_guests[1].m_extensions.at(0).m_takeovers[3] == "STATE_VIP_FAREWELL");
+    OBL_CHECK(loaded->m_guests[1].m_extensions.at(0).m_takeovers[4] == "STATE_VIP_REVIEW");
 
     // script + extend_script together are refused.
     ordered_json both = DocumentOfTypes(1);

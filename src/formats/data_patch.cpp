@@ -34,6 +34,9 @@ struct Document {
     std::map<std::string, Origin> origins;
     std::string last;
     std::string logical; // the file's logical path, which a conflict names
+    std::map<std::string, std::map<std::string, Json>> guestExtensions; // type pointer (or /types), then mod
+    std::map<std::string, std::string> guestScripts; // type pointer to replacement script owner
+    std::string sourceMod;
 };
 
 std::string Escape(const std::string& key)
@@ -92,6 +95,56 @@ bool Related(const std::string& a, const std::string& b)
     return a == b || a.starts_with(b + "/") || b.starts_with(a + "/");
 }
 
+// Only members of a guest type row have script composition rules.
+std::string GuestTypePointer(const std::string& pointer)
+{
+    if (!pointer.starts_with("/types/")) return {};
+    const auto end = pointer.find('/', 7);
+    return pointer.substr(0, end);
+}
+
+void TakeGuestExtension(Document& doc, Json& row, const std::string& pointer, const std::string& mod)
+{
+    for (const char* field : {"extend_script", "script_takeovers"}) {
+        const auto found = row.find(field);
+        if (found == row.end()) continue;
+        doc.guestExtensions[pointer][mod][field] = std::move(*found);
+        row.erase(found);
+    }
+    if (row.contains("script")) doc.guestScripts[pointer] = mod;
+}
+
+std::string ModLabel(const std::string& mod)
+{
+    return mod.empty() ? "the pack" : "mod " + mod;
+}
+
+void PublishGuestExtensions(Document& doc, std::span<const std::string> mods)
+{
+    const auto types = doc.value.find("types");
+    if (types == doc.value.end() || !types->is_array()) return;
+    const auto wildcard = doc.guestExtensions.find("/types");
+    for (size_t i = 0; i < types->size(); ++i) {
+        auto& row = types->at(i);
+        const auto pointer = "/types/" + std::to_string(i);
+        const auto targeted = doc.guestExtensions.find(pointer);
+        auto add = [&](const std::string& mod) {
+            Json extension = Json::object();
+            if (wildcard != doc.guestExtensions.end() && wildcard->second.contains(mod)) extension = wildcard->second.at(mod);
+            if (targeted != doc.guestExtensions.end() && targeted->second.contains(mod)) extension.update(targeted->second.at(mod), true);
+            if (extension.empty()) return;
+            if (const auto script = doc.guestScripts.find(pointer); script != doc.guestScripts.end())
+                throw std::runtime_error("guest " + row.at("key").dump() + ": script from " + ModLabel(script->second) +
+                        " conflicts with extend_script from " + ModLabel(mod));
+            extension["mod"] = mod;
+            if (!row.contains("script_extensions")) row["script_extensions"] = Json::array();
+            row["script_extensions"].push_back(std::move(extension));
+        };
+        add({});
+        for (const auto& mod : mods) add(mod);
+    }
+}
+
 void Assign(Document& doc, Json& target, const Json& value, const std::string& pointer, const Origin& write, bool merge,
         std::vector<Conflict>& conflicts)
 {
@@ -108,6 +161,16 @@ void Assign(Document& doc, Json& target, const Json& value, const std::string& p
             for (const auto& [key, member] : value.items())
                 Assign(doc, target[key], member, pointer + Escape(key), write, false, conflicts);
             return;
+        }
+    }
+    if (doc.format == "obl.guest_set") {
+        const auto row = GuestTypePointer(pointer);
+        if (!row.empty() && pointer == row + "/script") {
+            const auto previous = doc.guestScripts.find(row);
+            if (previous != doc.guestScripts.end() && !previous->second.empty() && previous->second != write.mod && target != value)
+                throw std::runtime_error("guest " + doc.value.at(Json::json_pointer(row)).at("key").dump() + ": script from " +
+                        ModLabel(write.mod) + " conflicts with script from " + ModLabel(previous->second));
+            if (previous == doc.guestScripts.end() || previous->second.empty()) doc.guestScripts[row] = write.mod;
         }
     }
     for (const auto& [old, previous] : doc.origins)
@@ -132,17 +195,65 @@ void Apply(Document& doc, const fs::path& file, const std::string& mod, std::vec
             const auto path = op.at("path").get<std::string>();
             where += " " + path;
             std::string pointer;
+            const bool guests = doc.format == "obl.guest_set";
+            if (guests && path == "/types" && op.at("op") == "extend_guests") {
+                const auto& extension = op.at("value");
+                if (!extension.is_object() || !extension.contains("extend_script") ||
+                        extension.size() != (extension.contains("script_takeovers") ? 2 : 1))
+                    throw std::runtime_error("extend_guests expects extend_script and optional script_takeovers");
+                doc.guestExtensions["/types"][mod] = extension;
+                doc.last = where;
+                return;
+            }
+            // Resolve extension fields against the mod's contribution so separate set/merge operations can build it.
+            if (guests && path.starts_with("/types[")) {
+                const auto separator = path.find('/');
+                if (separator != std::string::npos) {
+                    const auto field = path.substr(separator + 1);
+                    if (field == "extend_script" || field == "script_takeovers" || field.starts_with("script_takeovers/")) {
+                        Target(doc.value, path.substr(0, separator), pointer, false);
+                        auto& extension = doc.guestExtensions[pointer][mod];
+                        if (extension.is_null()) extension = Json::object();
+                        auto captured = op.at("value");
+                        const auto member = Json::json_pointer("/" + field);
+                        if (op.at("op") == "merge" && captured.is_object() && extension.contains(member) &&
+                                extension.at(member).is_object())
+                            extension.at(member).update(captured, true);
+                        else if (op.at("op") == "set")
+                            extension[member] = std::move(captured);
+                        else
+                            throw std::runtime_error("expected set or merge on an extension field");
+                        doc.last = where;
+                        return;
+                    }
+                }
+            }
             auto& target = Target(doc.value, path, pointer, op.at("op") == "set");
             if (op.at("op") == "append") {
                 if (!target.is_array() || !op.at("items").is_array()) throw std::runtime_error("append expects arrays");
                 for (const auto& item : op.at("items")) {
-                    doc.origins[pointer + "/" + std::to_string(target.size())] = {mod, where, true};
-                    target.push_back(item);
+                    const auto row = pointer + "/" + std::to_string(target.size());
+                    doc.origins[row] = {mod, where, true};
+                    Json entry = item;
+                    if (guests && pointer == "/types") TakeGuestExtension(doc, entry, row, mod);
+                    target.push_back(std::move(entry));
                 }
             } else if (op.at("op") == "merge" || op.at("op") == "set") {
                 const bool merge = op.at("op") == "merge";
                 if (merge && (!target.is_object() || !op.at("value").is_object())) throw std::runtime_error("merge expects objects");
-                Assign(doc, target, op.at("value"), pointer, {mod, where}, merge, conflicts);
+                Json value = op.at("value");
+                if (guests && value.is_object() && pointer == GuestTypePointer(pointer) && !pointer.empty()) {
+                    for (const char* field : {"extend_script", "script_takeovers"}) {
+                        if (!value.contains(field)) continue;
+                        auto& extension = doc.guestExtensions[pointer][mod];
+                        if (merge && extension.contains(field) && extension[field].is_object() && value[field].is_object())
+                            extension[field].update(value[field], true);
+                        else
+                            extension[field] = std::move(value[field]);
+                        value.erase(field);
+                    }
+                }
+                Assign(doc, target, value, pointer, {mod, where}, merge, conflicts);
             } else
                 throw std::runtime_error("unknown operation");
             doc.last = where;
@@ -254,7 +365,16 @@ bool Build(const fs::path& pack, std::span<const std::string> mods, std::vector<
                             pack, logical, *logical.begin() == "sprites" ? std::span<const std::string>(spriteMods) : mods);
                     auto value = Read(source);
                     const auto format = value.at("format").get<std::string>();
-                    it = documents.emplace(logical, Document{std::move(value), format, source, {}, error, logical.generic_string()}).first;
+                    Document document{std::move(value), format, source, {}, error, logical.generic_string(), {}, {}, {}};
+                    if (format == "obl.guest_set") {
+                        for (const auto& id : mods)
+                            if (pack_path::ModDirectory(game, id).value() / logical == source) document.sourceMod = id;
+                        const auto types = document.value.find("types");
+                        if (types != document.value.end() && types->is_array())
+                            for (size_t i = 0; i < types->size(); ++i)
+                                TakeGuestExtension(document, types->at(i), "/types/" + std::to_string(i), document.sourceMod);
+                    }
+                    it = documents.emplace(logical, std::move(document)).first;
                 }
                 Apply(it->second, patch, mod, conflicts, error, errors);
             } catch (const std::exception& failure) {
@@ -268,7 +388,15 @@ bool Build(const fs::path& pack, std::span<const std::string> mods, std::vector<
             report(error);
             return false;
         }
-        for (const auto& [logical, doc] : documents) {
+        for (auto& [logical, doc] : documents) {
+            if (doc.format == "obl.guest_set") {
+                try {
+                    PublishGuestExtensions(doc, mods);
+                } catch (const std::exception& failure) {
+                    if (!report(doc.logical + ": " + failure.what())) return false;
+                    continue;
+                }
+            }
             const auto failures = schemas.Validate(doc.format, doc.value);
             for (const auto& failure : failures) {
                 const auto pointer = failure.substr(0, failure.find(':'));

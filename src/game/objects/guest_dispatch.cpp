@@ -83,22 +83,42 @@ bool BuildingUseAlive(const Guest& guest)
 ScriptProgram* SelectStateScript(const Guest& guest, int32_t state, script::ScriptCommand* script::ProgramState::* list)
 {
     if (guest.m_useScript) return guest.m_useScript;
-    if (guest.m_extendScript && script_program::exec::SelectStateList(*guest.m_extendScript, state, list) != nullptr)
-        return guest.m_extendScript;
+    if (guest.m_takeoverKind != kGuestTakeoverNone) {
+        auto* program = guest.m_extensionScripts[guest.m_takeoverExtension];
+        if (script_program::exec::SelectStateList(*program, state, list)) return program;
+    } else {
+        for (auto* program : guest.m_extensionScripts)
+            if (script_program::exec::SelectStateList(*program, state, list)) return program;
+    }
     return guest.m_script;
 }
 
-bool TryEnterTakeover(Guest& guest, uint8_t kind, const std::string& stateName, int32_t returnState)
+bool TryEnterTakeover(Guest& guest, uint8_t kind, int32_t returnState, size_t start = 0)
 {
-    if (!guest.m_extendScript || stateName.empty()) return false;
-    const int32_t takeoverState = FindObjectStateId(stateName);
-    if (takeoverState < 0 || script_program::exec::FindState(*guest.m_extendScript, takeoverState) == nullptr) return false;
-    guest.m_takeoverKind = kind;
-    guest.m_takeoverReturnState = returnState;
-    guest.m_takeoverTimeRemaining = kMaxBuildingUseSeconds;
-    guest.m_state = takeoverState;
-    ScriptProgramRunOnEntry(*guest.m_extendScript, &guest, takeoverState);
-    return true;
+    if (kind == kGuestTakeoverNone || kind > kGuestTakeoverAfterVisit) return false;
+    for (size_t i = start; i < guest.m_extensionScripts.size(); ++i) {
+        auto* program = guest.m_extensionScripts[i];
+        const auto& stateName = guest.m_definition->m_extensions[i].m_takeovers[kind - 1];
+        const int32_t state = FindObjectStateId(stateName);
+        if (state < 0 || !script_program::exec::FindState(*program, state)) continue;
+        guest.m_takeoverExtension = i;
+        guest.m_takeoverKind = kind;
+        guest.m_takeoverReturnState = returnState;
+        guest.m_takeoverTimeRemaining = kMaxBuildingUseSeconds;
+        guest.m_state = state;
+        ScriptProgramRunOnEntry(*program, &guest, state);
+        return true;
+    }
+    return false;
+}
+
+// Takeover states belong to the active extension. On GuestLogic states each extension sees the same message state.
+template<class Callback> bool DispatchExtensionMessage(Guest& guest, Callback run)
+{
+    if (guest.m_takeoverKind != kGuestTakeoverNone) return run(*guest.m_extensionScripts[guest.m_takeoverExtension]);
+    bool handled = false;
+    for (auto* program : guest.m_extensionScripts) handled |= run(*program);
+    return handled;
 }
 
 // The environment on the game.
@@ -148,12 +168,14 @@ struct ReceiveEnv {
             if (ScriptProgramRunOnReceipt(*guest.m_useScript, &guest, message) != 0) return true;
             return RunTakeoverFallback(message);
         }
-        if (guest.m_extendScript && guest.m_takeoverKind == kGuestTakeoverNone && guest.m_state == kStateSearchDesire &&
-                message.type == messages::MT_DO_NEXT_ACTION && message.extra == kStateSearchDesire && guest.m_definition &&
-                !guest.m_definition->m_TakeoverIdle.empty()) {
-            if (TryEnterTakeover(guest, kGuestTakeoverIdle, guest.m_definition->m_TakeoverIdle, kStateSearchDesire)) return true;
-        }
-        if (guest.m_extendScript && ScriptProgramRunOnReceipt(*guest.m_extendScript, &guest, message) != 0) return true;
+        if (guest.m_takeoverKind == kGuestTakeoverNone && guest.m_state == kStateSearchDesire &&
+                message.type == messages::MT_DO_NEXT_ACTION && message.extra == kStateSearchDesire &&
+                TryEnterTakeover(guest, kGuestTakeoverIdle, kStateSearchDesire))
+            return true;
+        const int32_t state = guest.m_state;
+        if (DispatchExtensionMessage(
+                    guest, [&](ScriptProgram& program) { return ScriptProgramRunOnReceiptAt(program, &guest, message, state); }))
+            return true;
         if (guest.m_script && ScriptProgramRunOnReceipt(*guest.m_script, &guest, message) != 0) return true;
         if (guest.m_takeoverKind == kGuestTakeoverArrival && message.type == messages::MT_LEAVE_VEHICLE && message.sender >= 0 &&
                 message.sender == guest.m_VehicleID) {
@@ -166,16 +188,15 @@ struct ReceiveEnv {
     bool RunTakeoverFallback(const Message& message)
     {
         if (message.type != messages::MT_UPDATEOPINIONS) return false;
-        // The native update schedules the next tick, so ignoring this one stops opinion updates permanently.
+        // The opinion update schedules the next tick, so ignoring this one stops opinion updates permanently.
         guest.UpdateOpinions();
         return true;
     }
     bool Movement(const Message& message)
     {
-        if (guest.m_state == kStateExitBuilding && guest.m_extendScript && !guest.m_useScript &&
-                guest.m_takeoverKind == kGuestTakeoverNone && guest.m_definition && !guest.m_definition->m_TakeoverAfterVisit.empty() &&
-                message.type == messages::MT_STATECHANGE && message.sender == static_cast<int32_t>(guest.m_id) &&
-                message.data != kStateExitBuilding) {
+        if (guest.m_state == kStateExitBuilding && !guest.m_useScript && guest.m_takeoverKind == kGuestTakeoverNone &&
+                guest.HasScriptTakeover(kGuestTakeoverAfterVisit) && message.type == messages::MT_STATECHANGE &&
+                message.sender == static_cast<int32_t>(guest.m_id) && message.data != kStateExitBuilding) {
             // Let the usual exit handler run before the takeover intercepts the next state's entry.
             guest.m_finishingVisit = true;
             const bool handled = guest.Person::ReceiveMessage(const_cast<Message*>(&message));
@@ -192,19 +213,17 @@ struct ScriptEnv {
     {
         const bool finishingVisit = guest.m_finishingVisit;
         guest.m_finishingVisit = false;
-        if (!guest.m_useScript && guest.m_extendScript && guest.m_takeoverKind == kGuestTakeoverNone && guest.m_definition) {
-            if (finishingVisit && TryEnterTakeover(guest, kGuestTakeoverAfterVisit, guest.m_definition->m_TakeoverAfterVisit, state))
-                return;
+        if (!guest.m_useScript && !guest.m_extensionScripts.empty() && guest.m_takeoverKind == kGuestTakeoverNone) {
+            if (finishingVisit && TryEnterTakeover(guest, kGuestTakeoverAfterVisit, state)) return;
             if (state == kStateEnteringWorld && !(guest.m_takeoverDoneMask & (1u << kGuestTakeoverArrival)) &&
-                    TryEnterTakeover(guest, kGuestTakeoverArrival, guest.m_definition->m_TakeoverArrival, kStateEnteringWorld))
+                    TryEnterTakeover(guest, kGuestTakeoverArrival, kStateEnteringWorld))
                 return;
             if (state == kStateLeavingWorld && !(guest.m_takeoverDoneMask & (1u << kGuestTakeoverBeforeLeaving)) &&
-                    TryEnterTakeover(guest, kGuestTakeoverBeforeLeaving, guest.m_definition->m_TakeoverBeforeLeaving, kStateLeavingWorld))
+                    TryEnterTakeover(guest, kGuestTakeoverBeforeLeaving, kStateLeavingWorld))
                 return;
             if (state == kStateSearchDesire && guest.m_pendingMissedTakeover != 0) {
                 guest.m_pendingMissedTakeover = 0;
-                if (TryEnterTakeover(guest, kGuestTakeoverMissedDesire, guest.m_definition->m_TakeoverMissedDesire, kStateSearchDesire))
-                    return;
+                if (TryEnterTakeover(guest, kGuestTakeoverMissedDesire, kStateSearchDesire)) return;
             }
         }
         if (state == kStateLeavingWorld && guest.m_groupId > 0 && guest.m_groupLeaderId == static_cast<int32_t>(guest.m_id))
@@ -223,8 +242,10 @@ struct ScriptEnv {
             ScriptProgramSendMessage(*guest.m_useScript, &guest, message);
             return;
         }
-        if (guest.m_extendScript && script_program::exec::SelectSend(*guest.m_extendScript, guest.m_state, message.type) != nullptr) {
-            ScriptProgramSendMessage(*guest.m_extendScript, &guest, message);
+        const int32_t state = guest.m_state;
+        if (DispatchExtensionMessage(
+                    guest, [&](ScriptProgram& program) { return ScriptProgramRunOnSendAt(program, &guest, message, state); })) {
+            PostMessage(message);
             return;
         }
         if (guest.m_script) ScriptProgramSendMessage(*guest.m_script, &guest, message);
@@ -235,8 +256,11 @@ struct ScriptEnv {
             ScriptProgramSendMessageDelayed(*guest.m_useScript, &guest, message, delay);
             return;
         }
-        if (guest.m_extendScript && script_program::exec::SelectSend(*guest.m_extendScript, guest.m_state, message.type) != nullptr) {
-            ScriptProgramSendMessageDelayed(*guest.m_extendScript, &guest, message, delay);
+        const int32_t state = guest.m_state;
+        if (DispatchExtensionMessage(
+                    guest, [&](ScriptProgram& program) { return ScriptProgramRunOnSendAt(program, &guest, message, state); })) {
+            Message copy = message;
+            messages::message_facade::PostDelayed(Handler(), &copy, delay);
             return;
         }
         if (guest.m_script) ScriptProgramSendMessageDelayed(*guest.m_script, &guest, message, delay);
@@ -302,15 +326,12 @@ bool EndGuestBuildingUse(Guest& guest, bool timedOut)
 bool EndGuestScriptTakeover(Guest& guest, bool timedOut)
 {
     if (guest.m_takeoverKind == kGuestTakeoverNone) return false;
+    if (guest.m_endingTakeover) return true;
     const uint8_t kind = guest.m_takeoverKind;
     const int32_t returnState = guest.m_takeoverReturnState;
+    guest.m_endingTakeover = true;
     guest.OnExitState();
-    const int32_t arrivalVehicleId = guest.m_pendingArrivalVehicleId;
-    guest.m_takeoverKind = kGuestTakeoverNone;
-    guest.m_takeoverReturnState = 0;
-    guest.m_takeoverTimeRemaining = 0.0f;
-    guest.m_pendingArrivalVehicleId = -1;
-    if (kind == kGuestTakeoverArrival || kind == kGuestTakeoverBeforeLeaving) guest.m_takeoverDoneMask |= static_cast<uint8_t>(1u << kind);
+    guest.m_endingTakeover = false;
     if (timedOut) {
         if (guest.m_attachedSprite) {
             kReleaseSprite(ui::GetSpriteBank(), guest.m_attachedSprite);
@@ -322,6 +343,15 @@ bool EndGuestScriptTakeover(Guest& guest, bool timedOut)
         stop.type = messages::MT_MOVESTOP;
         PostMessage(stop);
     }
+    if (TryEnterTakeover(guest, kind, returnState, guest.m_takeoverExtension + 1)) return true;
+
+    const int32_t arrivalVehicleId = guest.m_pendingArrivalVehicleId;
+    guest.m_takeoverKind = kGuestTakeoverNone;
+    guest.m_takeoverExtension = 0;
+    guest.m_takeoverReturnState = 0;
+    guest.m_takeoverTimeRemaining = 0.0f;
+    guest.m_pendingArrivalVehicleId = -1;
+    if (kind == kGuestTakeoverArrival || kind == kGuestTakeoverBeforeLeaving) guest.m_takeoverDoneMask |= static_cast<uint8_t>(1u << kind);
     guest.m_state = returnState;
     if (kind == kGuestTakeoverIdle) {
         guest.PlayAnimation(guest.m_StandAnimation, 0, -1, 1, nullptr);
@@ -340,6 +370,14 @@ bool EndGuestScriptTakeover(Guest& guest, bool timedOut)
 }
 
 // The dispatchers: the per-frame update and the message receiver run the guest's Env-driven logic (guest_update.h).
+bool Guest::HasScriptTakeover(uint8_t kind) const
+{
+    if (m_extensionScripts.empty()) return false;
+    for (const auto& extension : m_definition->m_extensions)
+        if (!extension.m_takeovers[kind - 1].empty()) return true;
+    return false;
+}
+
 bool Guest::Update()
 {
     g_update.Count();

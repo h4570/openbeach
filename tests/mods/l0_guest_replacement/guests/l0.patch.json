@@ -1,0 +1,11 @@
+{
+  "format": "obl.json_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "set",
+      "path": "/types[key=visitor]/script",
+      "value": "guest"
+    }
+  ]
+}

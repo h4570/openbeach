@@ -6,6 +6,7 @@
 #include "game/tables/guest_needs.h"
 
 #include <cstdint>
+#include <vector>
 
 namespace obl::ui {
 struct SpriteInstance;
@@ -24,6 +25,7 @@ struct Guest : Person {
     ~Guest() override;
     // The slots whose function differs from Person's (the game/guest_*.cpp files).
     bool HasState(uint32_t state) override;
+    bool HasScriptTakeover(uint8_t kind) const;
     bool OnEnterState(uint32_t state) override;
     bool Update() override;
     bool OnExitState() override;
@@ -199,9 +201,10 @@ struct Guest : Person {
     int32_t m_useBuildingId = -1;
     int32_t m_useReturnState = 0;
     float m_useTimeRemaining = 0.0f;
-    // Guest script extension (extend_script): m_extendScript overlays m_script without replacing it. Takeover state is saved and hashed
-    // only while a takeover is active or a one-shot takeover has run (outside VisitFields).
-    script::ScriptProgram* m_extendScript = nullptr;
+    // Programs run in the same order as the definition's extensions.
+    std::vector<script::ScriptProgram*> m_extensionScripts;
+    size_t m_takeoverExtension = 0;
+    bool m_endingTakeover = false;
     uint8_t m_takeoverKind = 0; // 0 = none, 1 = arrival, 2 = idle, 3 = missed_desire, 4 = before_leaving, 5 = after_visit
     uint8_t m_takeoverDoneMask = 0; // bitmask (1 << kind) for one-shot takeovers (arrival, before_leaving)
     uint8_t m_pendingMissedTakeover = 0; // set by OnUnmetDesire, consumed on entering STATE_GUEST_SEARCH_DESIRE
