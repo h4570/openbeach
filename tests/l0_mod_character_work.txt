@@ -1,0 +1,102 @@
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_work_medic,l0_work_bouncer,l0_work_handyman
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+place-find building medic_hut
+command place-building key=medic_hut x=$x y=$y dir=0
+step 10
+place-find building bouncer_hut
+command place-building key=bouncer_hut x=$x y=$y dir=0
+step 10
+object-find staff Builder 0
+command set-staff-shift staff=$id start=0 end=23
+object-find staff Builder 1
+command set-staff-shift staff=$id start=0 end=23
+command set-game-speed level=2
+place-find building handyman_hut
+log work site-x=$x site-y=$y
+command place-building key=handyman_hut x=$x y=$y dir=0
+step 3500
+object-find building HANDYMAN_HUT
+object-report $id
+expect-last build-job 0
+object-find staff CustomStaff 2
+object-report $id
+building-visits 30 HANDYMAN_HUT
+object-find staff CustomStaff 0
+command set-object-param object=$id mod=l0_work_medic key=invite value=1
+object-find staff CustomStaff 1
+command set-object-param object=$id mod=l0_work_bouncer key=invite value=1
+command mod-action mod=l0_work_handyman action=damage value=1
+command mod-action mod=l0_work_handyman action=scatter_x value=$site-x
+command mod-action mod=l0_work_handyman action=scatter_y value=$site-y
+step 75
+command mod-action mod=l0_work_bouncer action=tally value=1
+step 5
+object-find guest work_patron
+expect-last count 1
+mod-world-script-report l0_work_bouncer/work.wsc
+expect-last fines 25
+mod-world-script-report l0_work_handyman/work.wsc
+expect-last repairs 1
+expect-last litter 3
+cleaning-report cleared
+expect-last litter 0
+expect-last pending 0
+object-find staff CustomStaff 0
+expect-last count 3
+object-param-report $id l0_work_medic treated
+expect-last value 1
+object-find staff CustomStaff 1
+expect-last count 3
+object-param-report $id l0_work_bouncer sobered
+expect-last value 1
+object-find staff CustomStaff 1
+expect-last count 3
+object-param-report $id l0_work_bouncer fined
+expect-last value 1
+object-find staff CustomStaff 2
+expect-last count 3
+object-param-report $id l0_work_handyman repaired
+expect-last value 1
+object-find building HANDYMAN_HUT
+object-report $id
+expect-last visits 0
+save-obl testlogs/l0_mod_character_work.obl.save
+load-obl-save testlogs/l0_mod_character_work.obl.save
+await world-loaded
+object-find guest work_patron
+expect-last count 1
+mod-world-script-report l0_work_bouncer/work.wsc
+expect-last fines 25
+mod-world-script-report l0_work_handyman/work.wsc
+expect-last repairs 1
+expect-last litter 3
+cleaning-report cleared
+expect-last litter 0
+expect-last pending 0
+object-find staff CustomStaff 0
+expect-last count 3
+object-param-report $id l0_work_medic treated
+expect-last value 1
+object-find staff CustomStaff 1
+expect-last count 3
+object-param-report $id l0_work_bouncer sobered
+expect-last value 1
+object-find staff CustomStaff 1
+expect-last count 3
+object-param-report $id l0_work_bouncer fined
+expect-last value 1
+object-find staff CustomStaff 2
+expect-last count 3
+object-param-report $id l0_work_handyman repaired
+expect-last value 1
+command mod-action mod=l0_work_medic action=patient value=1
+command mod-action mod=l0_work_medic action=remote_care value=1
+step 10
+mod-world-script-report l0_work_medic/work.wsc
+expect-last cured 1
+quit

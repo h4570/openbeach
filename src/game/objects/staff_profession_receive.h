@@ -51,6 +51,12 @@ constexpr int32_t kRepStateWithGuest = 8;
 constexpr int32_t kSecurityPatrolState = 0x78;
 constexpr int32_t kSecurityStopState = 0x77;
 constexpr uint32_t kSecurityOffenceFirst = 0x7d, kSecurityOffenceLast = 0x7f, kSecurityOffenceExtra = 0x83;
+inline bool IsDealingWithOffender(const object::SecurityGuard& guard)
+{
+    const auto state = static_cast<uint32_t>(guard.m_state);
+    return state >= kSecurityOffenceFirst && (state <= kSecurityOffenceLast || (state == kSecurityOffenceExtra && guard.m_cantDoJob == 0));
+}
+
 constexpr int32_t kOffenderReleasedState = 0xc; // the state the offender's own script goes to when the guard stops dealing with it
 constexpr uint32_t kBuilderJobFirst = 0x61, kBuilderJobLast = 0x64, kBuilderJobExtra = 0x67;
 
@@ -286,10 +292,7 @@ template<class Env> bool ReceiveSecurity(object::SecurityGuard& member, const me
     case messages::MT_BUILDING_BEING_REMOVED:
         if (message.sender == member.m_HomeID) {
             // The offender the guard was dealing with is told to go on (state 12 of its own script) when the guard was in one of the offence states.
-            const uint32_t state = static_cast<uint32_t>(member.m_state);
-            const bool dealing = state >= kSecurityOffenceFirst &&
-                    (state <= kSecurityOffenceLast || (state == kSecurityOffenceExtra && member.m_cantDoJob == 0));
-            if (dealing && member.m_offenderId != 0) {
+            if (IsDealingWithOffender(member) && member.m_offenderId != 0) {
                 messages::Message told{};
                 told.sender = static_cast<int32_t>(member.m_id);
                 told.receiver = member.m_offenderId;

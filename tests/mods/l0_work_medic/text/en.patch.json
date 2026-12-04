@@ -1,0 +1,11 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "MEDIC_HUT": "Medic Hut",
+    "BUILDING_NAME_MEDIC_HUT": "Medic Hut",
+    "BUILD_TIPTEXT_MEDIC_HUT": "Medic Hut",
+    "MEDIC": "Medic",
+    "WORK_PATIENT": "Work Patient"
+  }
+}

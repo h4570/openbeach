@@ -1,0 +1,59 @@
+#obl-script 1 object
+State STATE_NULL
+	OnEntry
+		PlayAnimation "D_STAND_NORMAL";
+		ChangeState STATE_STARTUP;
+	End
+End
+
+State STATE_STARTUP
+	OnEntry
+		Message MT_WORK_TICK_HANDYMAN Me 0 0 Time 0.25;
+	End
+	Message MT_WORK_TICK_HANDYMAN
+		OnReceipt
+			Set Arg1 16;
+			Function FindNearestBrokenBuilding;
+			If (Result != NO_OBJECT)
+				Set Arg1 Result;
+				Function RepairBuilding;
+				If (Result > 0)
+				Set Arg4 Result;
+				Set Arg1 -1;
+				Set Arg2 "l0_work_handyman";
+				Set Arg3 "repaired";
+				Function SetObjectParam;
+				End
+			End
+			Set Arg1 16;
+			Function FindNearestLitter;
+			If (Result != NO_OBJECT)
+				Set Arg1 Result;
+				Set Arg1 16;
+				Set Arg2 2;
+				Function RemoveNearbyLitter;
+				If (Result > 0)
+				Set Arg4 Result;
+				Set Arg1 -1;
+				Set Arg2 "l0_work_handyman";
+				Set Arg3 "swept";
+				Function SetObjectParam;
+				End
+			End
+			Set Arg1 "handyman_hut";
+			Function FindNearestBuilding;
+			If (Result != NO_OBJECT)
+				Set Arg1 Result;
+				Function CleanDirtyToilet;
+				If (Result > 0)
+					Set Arg4 Result;
+					Set Arg1 -1;
+					Set Arg2 "l0_work_handyman";
+					Set Arg3 "cleaned";
+					Function SetObjectParam;
+				End
+			End
+			Message MT_WORK_TICK_HANDYMAN Me 0 0 Time 0.25;
+		End
+	End
+End

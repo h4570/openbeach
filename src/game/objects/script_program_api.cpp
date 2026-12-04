@@ -214,6 +214,20 @@ const NamedRow kFunctions[] = {
         {1020, "PlayEffect"},
         {1021, "ChangeGuestsOpinion"},
         {1022, "FindBusiestBuilding"},
+        {1023, "FindNearestIllGuest"},
+        {1024, "FindNearestDrunkGuest"},
+        {1025, "FindNearestBrokenBuilding"},
+        {1026, "FindNearestLitter"},
+        {1027, "FindNearestOffender"},
+        {1028, "CureGuest"},
+        {1029, "SoberGuest"},
+        {1030, "RepairBuilding"},
+        {1031, "CleanDirtyToilet"},
+        {1032, "EmptyBin"},
+        {1033, "FineGuest"},
+        {1034, "CureGuests"},
+        {1035, "SoberGuests"},
+        {1036, "RemoveNearbyLitter"},
 };
 
 const NamedRow kValues[] = {

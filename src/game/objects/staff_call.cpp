@@ -66,6 +66,15 @@ using ui::RepArrivedAtGuest;
 using ui::SecurityChooseAction;
 using ui::SendRepToNextBuilding;
 
+void BookFine(float cost)
+{
+    auto* world = GetWorld();
+    world->m_player->m_cash += cost;
+    world->m_incomeToday += cost;
+    world->m_fineIncomeToday += cost;
+    world->m_totalFines += cost;
+}
+
 namespace {
 using namespace world_data;
 using map::Grid;
@@ -130,11 +139,7 @@ struct SecurityEnv : RepEnv {
         auto* params = GetWorldParams();
         const int32_t id = world::world_params::GetFineId(params, key);
         const float cost = world::world_params::GetFineRecord(params, id)->m_cost;
-        auto* world = GetWorld();
-        world->m_player->m_cash += cost;
-        world->m_incomeToday += cost;
-        world->m_fineIncomeToday += cost;
-        world->m_totalFines += cost;
+        BookFine(cost);
     }
 };
 test::CallCounter g_security("objects.security-guard-call-function");

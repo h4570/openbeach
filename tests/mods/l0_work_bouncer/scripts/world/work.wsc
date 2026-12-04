@@ -1,0 +1,6 @@
+#obl-script 1 world
+State STATE_WORLD_STARTUP
+	OnEvent ModAction tally
+		Set ModVar.fines FinesCollected;
+	End
+End

@@ -1,0 +1,23 @@
+#obl-script 1 object
+State STATE_NULL
+	OnEntry
+		Function SetupStartValues;
+		PlayAnimation "D_STAND_NORMAL";
+		ChangeState STATE_GUEST_SEARCH_DESIRE;
+	End
+End
+
+State STATE_GUEST_SEARCH_DESIRE
+	OnEntry
+		Set Arg1 -1;
+		Set Arg2 "l0_work_bouncer";
+		Set Arg3 "arrived";
+		Function GetObjectParam;
+		If (Result == 0)
+			Set Arg4 1;
+			Function SetObjectParam;
+			Set Drunk 1;
+			Function SetupFightTime;
+		End
+	End
+End

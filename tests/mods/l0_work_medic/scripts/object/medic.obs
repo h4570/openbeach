@@ -1,0 +1,51 @@
+#obl-script 1 object
+State STATE_NULL
+	OnEntry
+		PlayAnimation "D_STAND_NORMAL";
+		ChangeState STATE_STARTUP;
+	End
+End
+
+State STATE_STARTUP
+	OnEntry
+		Message MT_WORK_TICK_MEDIC Me 0 0 Time 0.25;
+	End
+	Message MT_WORK_TICK_MEDIC
+		OnReceipt
+			Set Arg1 -1;
+			Set Arg2 "l0_work_medic";
+			Set Arg3 "test_limit";
+			Function GetObjectParam;
+			If (Result > 0)
+				Set Arg1 1;
+				Set Arg2 17;
+				Function CureGuests;
+			End
+			Set Arg1 -1;
+			Set Arg2 "l0_work_medic";
+			Set Arg3 "invite";
+			Function GetObjectParam;
+			If (Result > 0)
+				Set Arg4 0;
+				Function SetObjectParam;
+				Set Arg1 "work_patient";
+				Set Arg2 Me;
+				Function CreateObject;
+			End
+			Set Arg1 16;
+			Function FindNearestIllGuest;
+			If (Result != NO_OBJECT)
+				Set Arg1 Result;
+				Function CureGuest;
+				If (Result > 0)
+				Set Arg4 Result;
+				Set Arg1 -1;
+				Set Arg2 "l0_work_medic";
+				Set Arg3 "treated";
+				Function SetObjectParam;
+				End
+			End
+			Message MT_WORK_TICK_MEDIC Me 0 0 Time 0.25;
+		End
+	End
+End

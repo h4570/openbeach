@@ -1,0 +1,12 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "BOUNCER_HUT": "Bouncer Hut",
+    "BUILDING_NAME_BOUNCER_HUT": "Bouncer Hut",
+    "BUILD_TIPTEXT_BOUNCER_HUT": "Bouncer Hut",
+    "BOUNCER": "Bouncer",
+    "SERIOUS": "Serious",
+    "WORK_PATRON": "Work Patron"
+  }
+}

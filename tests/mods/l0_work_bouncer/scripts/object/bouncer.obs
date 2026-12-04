@@ -1,0 +1,56 @@
+#obl-script 1 object
+State STATE_NULL
+	OnEntry
+		PlayAnimation "D_STAND_NORMAL";
+		ChangeState STATE_STARTUP;
+	End
+End
+
+State STATE_STARTUP
+	OnEntry
+		Message MT_WORK_TICK_BOUNCER Me 0 0 Time 0.25;
+	End
+	Message MT_WORK_TICK_BOUNCER
+		OnReceipt
+			Set Arg1 -1;
+			Set Arg2 "l0_work_bouncer";
+			Set Arg3 "invite";
+			Function GetObjectParam;
+			If (Result > 0)
+				Set Arg4 0;
+				Function SetObjectParam;
+				Set Arg1 "work_patron";
+				Set Arg2 Me;
+				Function CreateObject;
+			End
+			Set Arg1 16;
+			Function FindNearestDrunkGuest;
+			If (Result != NO_OBJECT)
+				Set Arg1 Result;
+				Set Arg2 1;
+				Function SoberGuest;
+				If (Result > 0)
+				Set Arg4 Result;
+				Set Arg1 -1;
+				Set Arg2 "l0_work_bouncer";
+				Set Arg3 "sobered";
+				Function SetObjectParam;
+				End
+			End
+			Set Arg1 6;
+			Function FindNearestOffender;
+			If (Result != NO_OBJECT)
+				Set Arg1 Result;
+				Function FineGuest;
+				If (Result > 0)
+				Set Arg4 Result;
+				Set Arg1 -1;
+				Set Arg2 "l0_work_bouncer";
+				Set Arg3 "fined";
+				Function SetObjectParam;
+				End
+			End
+			Message MT_WORK_TICK_BOUNCER Me 0 0 Time 0.25;
+		End
+	End
+End

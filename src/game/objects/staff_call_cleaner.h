@@ -8,6 +8,34 @@
 
 namespace obl::staff::call {
 
+template<class Env> void FinishLitterRemoval(object::Base& target, Env& env)
+{
+    messages::Message message{};
+    message.sender = target.m_id;
+    message.receiver = target.m_id;
+    message.type = 3;
+    message.data = 3;
+    env.Post(message);
+    env.SetMoving(&target, false);
+    env.SetCalledCleaning(&target, false);
+    target.m_waitingForDeath = 1;
+}
+
+template<class Env> void ClearCleaningClaim(object::Base& target, Env& env)
+{
+    env.SetCleanerClaimed(&target, false);
+    env.SetMoving(&target, false);
+    env.SetCalledCleaning(&target, false);
+}
+
+inline int FinishToiletCleaning(object::Building& building)
+{
+    const int count = building.m_NumTimesCleanedToday + 1;
+    building.m_VisitsSinceCleaned = 0;
+    building.m_NumTimesCleanedToday = count;
+    return count;
+}
+
 template<class Env> void CleanerCallFunction(object::Cleaner& employee, int32_t id, Env& env)
 {
     switch (id) {
@@ -25,17 +53,7 @@ template<class Env> void CleanerCallFunction(object::Cleaner& employee, int32_t 
     case 0x6f: {
         env.CancelJob(employee.m_DestObjectID);
         auto* object = env.Object(employee.m_DestObjectID);
-        if (object) {
-            messages::Message message{};
-            message.sender = object->m_id;
-            message.receiver = object->m_id;
-            message.type = 3;
-            message.data = 3;
-            env.Post(message);
-            env.SetMoving(object, false);
-            env.SetCalledCleaning(object, false);
-            object->m_waitingForDeath = 1;
-        }
+        if (object) FinishLitterRemoval(*object, env);
         ++employee.m_LitterToday;
         env.PushThought(0x40);
         return;
@@ -44,9 +62,7 @@ template<class Env> void CleanerCallFunction(object::Cleaner& employee, int32_t 
     case 0x71: env.FaceSameDirection(employee.m_DestObjectID); return;
     case 0x72: {
         auto* object = env.Object(employee.m_DestObjectID);
-        env.SetCleanerClaimed(object, false);
-        env.SetMoving(object, false);
-        env.SetCalledCleaning(object, false);
+        ClearCleaningClaim(*object, env);
         env.SetBinFill(object, 0);
         env.PushThought(8);
         env.CancelJob(employee.m_DestObjectID);
@@ -56,17 +72,13 @@ template<class Env> void CleanerCallFunction(object::Cleaner& employee, int32_t 
     case 0x73: {
         auto* object = env.Object(employee.m_DestObjectID);
         auto& building = *static_cast<object::Building*>(object);
-        const int32_t count = building.m_NumTimesCleanedToday + 1;
-        building.m_VisitsSinceCleaned = 0;
-        building.m_NumTimesCleanedToday = count;
+        const int32_t count = FinishToiletCleaning(building);
         if (count > 2) {
             employee.m_BusyToilet = employee.m_DestObjectID;
             employee.m_RequiredFeedback = 0;
             employee.m_FeedbackStatus &= ~2;
         }
-        env.SetCleanerClaimed(object, false);
-        env.SetMoving(object, false);
-        env.SetCalledCleaning(object, false);
+        ClearCleaningClaim(*object, env);
         env.PushThought(0x10);
         env.CancelJob(employee.m_DestObjectID);
         ++employee.m_ToiletsToday;
