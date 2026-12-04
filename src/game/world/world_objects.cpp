@@ -7,6 +7,7 @@
 #include "game/game/game_accessors.h"
 #include "core/call_counter.h"
 #include "game/objects/object_building.h"
+#include "game/objects/guest_leave_reason.h"
 #include "game/world/world_objects_logic.h"
 #include "game/world/world_script.h"
 #include "game/world/world_script_host.h"
@@ -81,7 +82,7 @@ void NotifyObjectDeletingEntry(World* world, object::Base* object)
     if (guestLeaving) {
         const auto& guest = static_cast<const object::Guest&>(*object);
         leaveContext = {guest.m_definition ? guest.m_definition->m_key : std::string(), static_cast<int32_t>(guest.m_id),
-                guest.m_leavingEarly != 0 ? 1 : 0};
+                guest.m_leavingEarly != 0 ? 1 : 0, -1, {}, static_cast<int32_t>(guest_leave_reason::ForDeparture(guest))};
     }
     if (object->m_type == ObjectType::Guest) object::OnGuestRemovedFromGroup(*static_cast<object::Guest*>(object));
     GameEnv env(*world);

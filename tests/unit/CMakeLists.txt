@@ -93,6 +93,8 @@ add_executable(obl_unit_tests
     guest_script_functions_test.cpp
     guest_beach_points_test.cpp
     guest_lifecycle_test.cpp
+    guest_leave_reason_test.cpp
+    guest_query_details_test.cpp
     guest_construction_test.cpp
     guest_actions_test.cpp
     guest_conflict_test.cpp

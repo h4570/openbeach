@@ -61,15 +61,18 @@ matches the filter (ignoring ASCII case). A state may hold several `OnEvent` blo
 none); every matching block runs in script order.
 
 Inside an `OnEvent` block, read-only values carry the event's arguments (outside `OnEvent`, `EventKey` is `""`,
-`EventObjectId` is `-1` and `EventValue` is `0`):
+`EventObjectId` is `-1`, `EventValue` is `0` and `EventLeaveReason` is `""`):
 - `EventKey`: primary key or kind (building key, guest type, weather kind, disaster kind, show key, beer key, `"BUS"`/`"FERRY"`).
   Compare it with `If ( EventKey == "KIOSK" )`.
 - `EventObjectId`: the relevant object's id, or `-1` when there is no single object.
 - `EventValue`: event-specific integer (see the table).
 - `EventObjectId2`: the second object's id, or `-1` when absent.
 - `EventDetailKey`: an additional catalog key, or `""` when absent. In `Purchase`, this is the commodity key.
+- `EventLeaveReason`: the reason a guest is leaving during `GuestLeft`; it is empty for other events. The values are `"holiday_over"`,
+  `"unhappy"`, `"no_bed"`, `"safety"` and `"other"`. `EventValue` remains `1` for a guest marked as leaving early and `0` otherwise.
+  The reason comes from existing departure flags and recent thoughts; the engine stores no additional state for it.
 
-The two added arguments default to `-1` and `""` for earlier events and outside an event handler.
+`EventObjectId2` and `EventDetailKey` default to `-1` and `""` for earlier events and outside an event handler.
 
 | Event | When | `EventKey` | `EventObjectId` | `EventValue` |
 |---|---|---|---|---|
@@ -303,7 +306,7 @@ or has no `STATE_WORLD_STARTUP`, more than 10 states, or a syntax error. Every o
 ## Values and commands
 - Read in `If ( <left> <op> <right> )` and on the right of `Set`, `Add`, `Minus`, `Divide`, `Multiply`: the script's own
   `Flag<n>`, `Var<n>` and `ModVar.<name>`, shared `ModVar.<modId>.<name>`, the event arguments `EventKey`, `EventObjectId` and
-  `EventValue`, and the world's values (`GameDay`, `GameTime`, `PlayerCash`, `IncomeToday`, `ProfitToday`, `GuestCount`,
+  `EventValue`, `EventLeaveReason`, and the world's values (`GameDay`, `GameTime`, `PlayerCash`, `IncomeToday`, `ProfitToday`, `GuestCount`,
   `ResortRating`, `BuildingCount<KEY>`, `ScenarioObj<n>`, ... as listed in the pack's `scripts/world_vocabulary.json`).
 - Written: `Flag<n>`, `Var<n>`, `ModVar.<name>`, `ModVar.<modId>.<name>`, `PlayerCash`, `GameTime` (only in
   `STATE_WORLD_STARTUP`), `DemoTime`, `ScenarioObj<n>` (the objective marks the player sees; they do not win),
@@ -324,7 +327,7 @@ or has no `STATE_WORLD_STARTUP`, more than 10 states, or a syntax error. Every o
 `AllBuildingsOperating`, `GuestPartyCount`, `GuestTottyLevel`, `GuestBeautyLevel`, `DiffConstructCount`, `BuildTreeExist`,
 `GuestsEaten`, `GuestsDrowned`, `FinesCollected`, `GuestShagCount`, `GuestPissedCount`, `WeatherDayOffset`, `IncomeToday`,
 `GuestSafetyLevel`, `BarsBuilt`, `DisasterDayOffset`, `Me`, `GameTime`, `ResortRating`, `GameDay`, `PlayerCash`, `EventKey`,
-`EventObjectId`, `EventValue`, `EventObjectId2`, `EventDetailKey`, `ArrivalBonus`, `ArrivalGenderBias`.
+`EventObjectId`, `EventValue`, `EventObjectId2`, `EventDetailKey`, `EventLeaveReason`, `ArrivalBonus`, `ArrivalGenderBias`.
 
 ## Saves and replays
 Mod scripts are simulation, so their mod is recorded in saves and replays ([mods.md](mods.md#saves-and-replays)). A save stores
@@ -338,15 +341,16 @@ when active.
 
 ## Tests
 - Unit: `world_script_mod_test` (the scenario's script and two mod scripts in order on one tick, a state budget per script,
-  refused calls, `OnEvent` blocks, this page against the code) and `world_receive_test` (a mod script's `ChangeState` stays in
-  that mod; messages reach the scenario, then the mods).
+  refused calls, `OnEvent` blocks, this page against the code), `guest_leave_reason_test` (the reason mapping),
+  `guest_query_details_test` (guest name and thought text), and
+  `world_receive_test` (a mod script's `ChangeState` stays in that mod; messages reach the scenario, then the mods).
 - Game, L0, experimental script effects: `tests/l0_mod_script_vip.txt` and `tests/l0_mod_script_vip_limits.txt` (`tests/mods/l0_script_vip`: a guest with `extend_script` created, read, graded and made ill; the creation limit), `tests/l0_mod_script_disaster.txt` (`tests/mods/l0_script_disaster`: found and damaged buildings, prices, litter), `tests/l0_mod_script_queue_host.txt` (`tests/mods/l0_script_host`: a custom staff member walks to the busiest ride) and `tests/replay_l0_script_resort_effects.txt` (these effects recorded and replayed).
 - Game, L0: `tests/l0_mod_arrival_steering.txt` (`tests/mods/l0_arrival_steering`: `arrival_weight`, `ArrivalWeight<TYPE>`, `ArrivalBonus`, `ArrivalGenderBias`, `OnEvent VehicleLoading` and save/load), `tests/l0_mod_world_effects.txt` (every effect function, a save reloaded), `tests/l0_mod_world_effects_bad_*.txt` (wrong arguments stop the game naming the line), `tests/replay_l0_mod_world_effects.txt` and its `_refused` twin, `tests/l0_mod_world_script.txt` (the mod `tests/mods/l0_world_script` pays 5000 each day: checked after two days
   and after a save written before midnight), `tests/replay_l0_mod_world_script.txt` and
   `tests/replay_l0_mod_world_script_refused.txt` (the replay recorded with the mod matches with it and is refused without it),
   `tests/l0_world_music_hint.txt` (`PlayMusic` cues the synthetic L0 track without moving the unmodded world-hash golden),
   `tests/l0_mod_world_events.txt` (`tests/mods/l0_world_events` counts each event), `tests/l0_mod_world_events_ext.txt`
-  (`tests/mods/l0_world_events_ext` covers all world events, header filters, `EventKey`/`EventObjectId`/`EventValue` and
+  (`tests/mods/l0_world_events_ext` covers all world events, header filters, `EventKey`/`EventObjectId`/`EventValue`/`EventLeaveReason` and
   save/load), `tests/l0_mod_world_vars.txt` (`tests/mods/l0_world_vars_a` and `l0_world_vars_b` cover >32 `ModVar.<name>`
   variables, cross-mod `ModVar.<modId>.<name>`, load-order precedence and save/load), `tests/l0_mod_world_script_refused.txt`
   (`tests/mods/l0_world_refused` opens `ScenarioWon` and stops the start), `tests/l0_mods_world_scripts.txt` (two world

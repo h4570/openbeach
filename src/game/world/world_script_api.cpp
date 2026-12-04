@@ -69,6 +69,7 @@ const NamedRow kValues[] = {
         {world_script::kScriptValueArrivalGenderBias, "ArrivalGenderBias"},
         {world_script::kScriptValueEventObjectId2, "EventObjectId2"},
         {world_script::kScriptValueEventDetailKey, "EventDetailKey"},
+        {world_script::kScriptValueEventLeaveReason, "EventLeaveReason"},
 };
 
 const NamedRow kModFunctions[] = {

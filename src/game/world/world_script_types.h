@@ -99,6 +99,7 @@ constexpr int kScriptValueArrivalBonus = 0xf7;
 constexpr int kScriptValueArrivalGenderBias = 0xfd;
 constexpr int kScriptValueEventObjectId2 = 0xfe;
 constexpr int kScriptValueEventDetailKey = 0xff;
+constexpr int kScriptValueEventLeaveReason = 0x100;
 
 // World events that mod world scripts can handle with `OnEvent <Name> [Filter] ... End` inside a state.
 // Each fires at a fixed point of the simulation tick in mod load order.
@@ -135,13 +136,14 @@ enum class WorldEvent : uint8_t {
 };
 constexpr size_t kWorldEventCount = static_cast<size_t>(WorldEvent::Count);
 
-// Arguments supplied to an `OnEvent` handler while it executes (`EventKey`, `EventObjectId`, `EventValue`).
+// Arguments supplied to an `OnEvent` handler while it executes (`EventKey`, `EventObjectId`, `EventValue`, `EventLeaveReason`).
 struct WorldEventContext {
     std::string key;
     int32_t objectId = -1;
     int32_t value = 0;
     int32_t objectId2 = -1;
     std::string detailKey = {};
+    int32_t leaveReason = 0;
 };
 
 // One `OnEvent <Name> [Filter] ... End` handler attached to a state.
