@@ -1,0 +1,57 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_work_medic",
+  "title": "Medic work test",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "world",
+  "object_params": [
+    {
+      "object": "staff:medic",
+      "key": "treated",
+      "min": 0,
+      "max": 16,
+      "default": 0,
+      "player": false
+    },
+    {
+      "object": "staff:medic",
+      "key": "test_limit",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "player": true
+    },
+    {
+      "object": "staff:medic",
+      "key": "invite",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "player": true
+    }
+  ],
+  "world_actions": [
+    {
+      "id": "patient",
+      "min": 1,
+      "max": 1
+    },
+    {
+      "id": "remote_care",
+      "min": 1,
+      "max": 1
+    },
+    {
+      "id": "bad_target",
+      "min": 1,
+      "max": 1
+    },
+    {
+      "id": "bad_limit",
+      "min": 1,
+      "max": 1
+    }
+  ]
+}

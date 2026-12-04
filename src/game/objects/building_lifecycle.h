@@ -298,7 +298,8 @@ struct RepairReport {
 //   void Post(const messages::Message&)         the building's virtual Send, a post to the message handler
 //   void NotifyRepaired(bool noPower)         feedback::Feedback::AddText(feedback queue, text, id, 4)
 template<class Env>
-RepairReport RepairMessage(Env& env, object::Building& building, const messages::Message& message, const LifecycleWorld& world)
+RepairReport RepairMessage(
+        Env& env, object::Building& building, const messages::Message& message, const LifecycleWorld& world, bool replyToMechanic = true)
 {
     RepairReport report;
     uint32_t& wear = building.m_RepairState;
@@ -309,12 +310,12 @@ RepairReport RepairMessage(Env& env, object::Building& building, const messages:
     reply.receiver = message.sender;
     if (wear != 0) {
         reply.type = messages::MT_MORE_REPAIRS;
-        env.Post(reply);
+        if (replyToMechanic) env.Post(reply);
         report.more = true;
         return report;
     }
     reply.type = messages::MT_REPAIRS_FINISHED;
-    env.Post(reply);
+    if (replyToMechanic) env.Post(reply);
     report.finished = true;
     building.m_repairing = 0; // the mechanic's claim is released
     building.m_calledRepairing = 0;

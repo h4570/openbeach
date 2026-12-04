@@ -1,0 +1,17 @@
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_work_medic
+# @expect-exit 1
+# @expect-log FatalError: A mod object script failed at line 22: Function CureGuests: Arg2 must be a whole target count from 1 to 16
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+place-find building medic_hut
+command place-building key=medic_hut x=$x y=$y dir=0
+step 10
+object-find staff CustomStaff
+expect-last count 1
+command set-object-param object=$id mod=l0_work_medic key=test_limit value=1
+step 50
+quit

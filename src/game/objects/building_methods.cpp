@@ -931,6 +931,21 @@ char RunOnExitState(Building* building)
     return 1;
 }
 
+bool RepairBuildingStep(Building* building, const Message& message, bool replyToMechanic)
+{
+    LifecycleEnv env(*building);
+    const uint32_t previousWear = building->m_RepairState;
+    const RepairReport report = RepairMessage(env, *building, message, LifecycleWorldOf(*GetWorld()), replyToMechanic);
+    (report.more ? g_receiveRepairMore : g_receiveRepairDone).Count();
+    if (report.notified) g_receiveRepairNotified.Count();
+    if (report.noPower) g_receiveRepairNoPower.Count();
+    if (previousWear > 0 && report.finished) {
+        world::DispatchModWorldEvent(*game::GetWorld(), world_script::WorldEvent::BuildingRepaired,
+                {building->m_definition->m_key, static_cast<int32_t>(building->m_id), report.notified ? 1 : 0});
+    }
+    return report.finished;
+}
+
 // The building handles 19 message types itself (docs/architecture/objects.md); every other type is the static object's, whose own ReceiveMessage the
 // `default` case calls. Where no result is meaningful (MT_REPAIR, EVENT_FINISHED, NEW_DAY, RE_POLL_FLAG_STATE,
 // GUEST_LEFT_VEHICLE, COMMOD_QUALITY, IM_READY, REQUEST_COMMOD, PRICE_OK, PRICE_NOT_OK, BUILDERS_LEFT_BASEPLATE and a BOARD_VEHICLE nobody matched; the callers do
@@ -940,16 +955,7 @@ char RunReceiveMessage(Building* building, Message* message)
     switch (message->type) {
     case messages::MT_REPAIR: {
         g_receive.Count();
-        LifecycleEnv env(*building);
-        const uint32_t previousWear = building->m_RepairState;
-        const RepairReport report = RepairMessage(env, *building, *message, LifecycleWorldOf(*GetWorld()));
-        (report.more ? g_receiveRepairMore : g_receiveRepairDone).Count();
-        if (report.notified) g_receiveRepairNotified.Count();
-        if (report.noPower) g_receiveRepairNoPower.Count();
-        if (previousWear > 0 && report.finished) {
-            world::DispatchModWorldEvent(*game::GetWorld(), world_script::WorldEvent::BuildingRepaired,
-                    {building->m_definition->m_key, static_cast<int32_t>(building->m_id), report.notified ? 1 : 0});
-        }
+        RepairBuildingStep(building, *message, true);
         return 0;
     }
     case messages::MT_EVENT_FINISHED:
@@ -1282,6 +1288,14 @@ test::CallCounter g_hire("objects.building-hire-staff");
 test::CallCounter g_initialStaff("objects.building-spawn-initial-staff");
 
 } // namespace
+
+void RestoreBuildingCondition(Building& building)
+{
+    repair::repair_facade::RemoveJob(GetWorld()->m_repairManager, building.m_id);
+    // Wear above two always steps down to two, so three visits suffice.
+    for (int step = 0; step < 3; ++step)
+        if (RepairBuildingStep(&building, {}, false)) return;
+}
 
 // The building's own steps (building_methods.h).
 void BuildingSpawnVehicles(Building* building)

@@ -25,7 +25,11 @@ constexpr int32_t kFindNearestBuilding = 1000, kFindNearestCommodity = 1001, kWa
                   kChangeGuestsDesire = 1004, kPayMoney = 1005, kChargeMoney = 1006, kCreateObject = 1007, kRemoveObject = 1008,
                   kSendToNearby = 1009, kGetGuestDesire = 1010, kEndBuildingUse = 1011, kEndGuestTakeover = 1012, kGetObjectParam = 1013,
                   kSetObjectParam = 1014, kFollowObject = 1015, kGroupLeader = 1016, kGroupSize = 1017, kGroupMember = 1018,
-                  kSendToGroup = 1019, kPlayEffect = 1020, kChangeGuestsOpinion = 1021, kFindBusiestBuilding = 1022, kLastFunction = 1022;
+                  kSendToGroup = 1019, kPlayEffect = 1020, kChangeGuestsOpinion = 1021, kFindBusiestBuilding = 1022,
+                  kFindNearestIllGuest = 1023, kFindNearestDrunkGuest = 1024, kFindNearestBrokenBuilding = 1025, kFindNearestLitter = 1026,
+                  kFindNearestOffender = 1027, kCureGuest = 1028, kSoberGuest = 1029, kRepairBuilding = 1030, kCleanDirtyToilet = 1031,
+                  kEmptyBin = 1032, kFineGuest = 1033, kCureGuests = 1034, kSoberGuests = 1035, kRemoveNearbyLitter = 1036,
+                  kLastFunction = kRemoveNearbyLitter;
 
 // The limits a script cannot pass.
 constexpr int kMaxRadius = 16; // tiles
@@ -71,6 +75,15 @@ constexpr const char* kOpinionKeyError = "must be an opinion key (for example \"
 // Creates a guest of the mod guest type `key` (a type with `script` or `extend_script`) at the world point, under the limits above. Returns "" and the new
 // id in `id`, or the text of the error (naming Arg1, the type, like the object function).
 std::string CreateModGuest(const char* key, const float* point, int32_t& id);
+
+constexpr int kMaxWorkTargets = 16;
+bool IsIll(const object::Guest& guest);
+bool CureGuest(object::Guest& guest);
+bool SoberGuest(object::Guest& guest, float amount);
+std::string CheckWorkCount(const script::ScriptValue& value, const char* argument);
+std::string CheckSoberAmount(const script::ScriptValue& value, const char* argument);
+// A world script can work on a named target anywhere in the resort.
+std::string WorkOnTarget(const object::Base* caller, int32_t id, Registers& registers);
 
 // Runs function `id` for `self`; the answer goes to registers.result. Returns "" or the error text.
 std::string Call(object::Base& self, int32_t id, Registers& registers);

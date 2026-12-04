@@ -1,0 +1,20 @@
+{
+  "format": "obl.staff",
+  "version": 2,
+  "key": "bouncer",
+  "name": "BOUNCER",
+  "gender": "f",
+  "sprite": "dummy",
+  "script": "CUSTOM",
+  "object_script": "bouncer",
+  "menu": "CleanerInfo",
+  "wage": 15,
+  "recommended_wage": 15,
+  "scale": 0.0002,
+  "expectation_growth": 1.0,
+  "initial_happiness": 0.85,
+  "hours": [
+    0,
+    24
+  ]
+}

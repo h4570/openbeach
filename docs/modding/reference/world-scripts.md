@@ -169,6 +169,13 @@ End
 | `ChangeGuestsDesire` | Arg1: desire or need key (text), Arg2: change | guests changed | The same for one desire (such as "SNACKS") or a mod [guest need](guest-needs.md) (only guests whose type names the need). |
 | `ChangeGuestsOpinion` | Arg1: opinion key, Arg2: delta (-1..1) | guests affected | Experimental: adds the delta to the named [opinion](object-scripts.md#generic-functions-for-mod-characters) of the selected guests, clamped to 0..1. |
 | `MakeGuestsIll` | none | guests newly ill | Experimental: gives the selected guests who are not ill yet the normal stomach illness. |
+| `CureGuests` | Arg1: target count (1 to 16) | guests treated | Experimental: clears food illness for up to this many selected guests, in ascending object id order. |
+| `SoberGuests` | Arg1: target count (1 to 16), Arg2: reduction above 0 and at most 1 | guests treated | Experimental: reduces drunkenness for up to this many selected guests, in ascending object id order. |
+| `CureGuest` | Arg1: guest id | 0 or 1 | Experimental: clears one guest's food illness anywhere in the resort. |
+| `SoberGuest` | Arg1: guest id, Arg2: reduction above 0 and at most 1 | 0 or 1 | Experimental: reduces one guest's drunkenness anywhere in the resort. |
+| `RepairBuilding` | Arg1: building id | 0 or 1 | Experimental: restores one building's condition. |
+| `CleanDirtyToilet` | Arg1: toilet id | 0 or 1 | Experimental: cleans one toilet. |
+| `EmptyBin` | Arg1: bin id | 0 or 1 | Experimental: empties one working bin. |
 | `GetGuestHappiness` | Arg1: guest id | happiness (0..1) | Experimental: reads the guest's current happiness. |
 | `GetGuestOpinion` | Arg1: guest id, Arg2: opinion key | opinion (0..1) | Experimental: reads the named opinion. |
 | `GetObjectParam` | Arg1: object id, Arg2: mod id, Arg3: parameter key | integer parameter value | Experimental: reads a declared [object parameter](object-scripts.md#object-parameters). |
@@ -199,6 +206,9 @@ The selection of `SelectGuests` / `SelectGuestsAround` stays for the rest of the
 
 Building pool additions and the runtime build-tree override survive save and reload. An open build panel closes when its
 availability changes and shows the updated list when reopened.
+
+The repair and cleaning effects use the eligibility rules of [object scripts](object-scripts.md#character-work)
+and can reach a target anywhere in the resort. The single-target effects return 1 when work was done.
 
 ### Runtime disasters, weather and arrivals
 

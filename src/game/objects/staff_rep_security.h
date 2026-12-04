@@ -191,6 +191,16 @@ template<class Env> bool ArrivedAtGuest(object::Rep& employee, Env& env)
 // last offender nor the fight partner `m_fightWithId`) or 3 (severity 2; not the last offender) becomes the offender: its id goes to `m_offenderId`,
 // its position to `m_MisdemeanourPos` (x with a NaN quieted, y and z raw) and the answer is 1. No such guest: 0 (and the severity untouched when the
 // list is empty).
+inline int OffenceSeverity(uint32_t offence)
+{
+    switch (offence) {
+    case 1: return 1;
+    case 2:
+    case 3: return 2;
+    default: return 0;
+    }
+}
+
 template<class Env> bool FindOffender(object::SecurityGuard& employee, Env& env, uint8_t& found)
 {
     const object::Base* building = nullptr;
@@ -213,15 +223,8 @@ template<class Env> bool FindOffender(object::SecurityGuard& employee, Env& env,
         if (object->m_type != object::ObjectType::Guest || !env.IsApproachable(object)) continue;
         const int32_t offence = static_cast<object::Guest*>(object)->m_OffenceState;
         const int32_t objectId = detail::Id(*object);
-        int32_t severity;
-        if (offence == 1 && objectId != employee.m_offenderId)
-            severity = 1;
-        else if (offence == 2 && objectId != employee.m_offenderId && objectId != employee.m_fightWithId)
-            severity = 2;
-        else if (offence == 3 && objectId != employee.m_offenderId)
-            severity = 2;
-        else
-            continue;
+        const int severity = OffenceSeverity(offence);
+        if (!severity || objectId == employee.m_offenderId || (offence == 2 && objectId == employee.m_fightWithId)) continue;
         employee.m_severity = severity;
         employee.m_offenderId = objectId;
         const object::Base* located = env.Object(objectId);

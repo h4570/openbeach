@@ -1,0 +1,15 @@
+{
+  "format": "obl.catalog_index_patch",
+  "version": 1,
+  "add": {
+    "buildings": [
+      "bouncer_hut"
+    ],
+    "staff": [
+      "bouncer"
+    ],
+    "fines": [
+      "serious"
+    ]
+  }
+}

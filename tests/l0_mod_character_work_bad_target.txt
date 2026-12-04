@@ -1,0 +1,12 @@
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_work_medic
+# @expect-exit 1
+# @expect-log FatalError: A mod world script failed at line 20: l0_work_medic scripts/world/work.wsc: Function CureGuest: Arg1 must be a whole object id
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 20
+command mod-action mod=l0_work_medic action=bad_target value=1
+step 20
+quit

@@ -73,6 +73,7 @@ The engine's fixed list of `Function <name>;` targets (matched ignoring ASCII ca
 - **Security:** `FindMisdemeanour`, `IncNumSeriousFines`, `IncNumMinorFines`, `IncNumJailed`, `IncNumCautioned`, `GoToFineOffsetAtHut`, `SetFacingDir`, `ChooseAction`, `SendDetainTickerMsg`, `Move2Hotel`
 - **Lifeguard:** `Move2Tower`, `FindBeachPoint`, `FnMove2SeaEntry`, `Move2SeaEntryPoint`, `SearchForGuests`, `PullGuest`, `FaceLadder`, `FindBeach`, `GuestDrowned`, `GuestSaved`, `IsInMyArea`, `OffsetAfterRescue`, `SetGuestInvisible`, `SetGuestVisible`, `CheckGuestStillAlive`
 - **Mod characters (mod scripts only):** `FindNearestBuilding`, `FindNearestCommodity`, `FindBusiestBuilding`, `WalkToObject`, `ChangeGuestsHappiness`, `ChangeGuestsDesire`, `ChangeGuestsOpinion`, `PayMoney`, `ChargeMoney`, `CreateObject`, `RemoveObject`, `SendToNearby`, `GetGuestDesire`, `EndBuildingUse`, `EndGuestTakeover`, `GetObjectParam`, `SetObjectParam`, `FollowObject`, `GroupLeader`, `GroupSize`, `GroupMember`, `SendToGroup`, `PlayEffect` (details in the sections below)
+- **Character work (mod scripts only)** `FindNearestIllGuest`, `FindNearestDrunkGuest`, `FindNearestBrokenBuilding`, `FindNearestLitter`, `FindNearestOffender`, `CureGuest`, `SoberGuest`, `RepairBuilding`, `CleanDirtyToilet`, `EmptyBin`, `FineGuest`, `CureGuests`, `SoberGuests`, `RemoveNearbyLitter`
 - **Mechanic & rep & shared staff:** `FindJob`, `LookForBetterJob`, `LookWatering`, `DidNotRepair`, `FinishedRepairs`, `Repairing`, `GetWateringPos`, `FacePlant`, `MoveToNextBuilding`, `LookForGuests`, `ArrivedAtGuest`, `AddToBoostTotal`, `PatrollingThought`, `AddOpinionData`, `DecIdleTime`, `ResetDirectingStaff`, `SendToJob`, `StartShift`, `EndShift`, `DrawAttention`, `GotAttention`, `ForgetAttention`
 
 ## Values
@@ -94,7 +95,7 @@ The engine's fixed list of script variables and constants (matched ignoring ASCI
 
 > **Experimental:** The generic functions for mod characters, their argument registers (`Arg1`..`Arg4`, `Result`) and their limits are experimental and may change before stabilizing, until a real mod (official or ported) uses them.
 
-A mod script (never a pack script: the parser refuses these names there) can use thirteen generic functions to make a character that does something, such as a busker or a vendor. A function reads its arguments from the registers Arg1 to Arg4 and leaves its answer in Result. Set the arguments with `Set`, read the answer with `If` or `Set`:
+A mod script (never a pack script: the parser refuses these names there) can use generic functions to make a character that does something, such as a busker or a vendor. A function reads its arguments from the registers Arg1 to Arg4 and leaves its answer in Result. Set the arguments with `Set`, read the answer with `If` or `Set`:
 
 ```text
 Set Arg1 "kiosk";
@@ -135,6 +136,36 @@ End
 | GroupMember | Arg1: 0-based index | member object id, or NO_OBJECT | Experimental: returns the `Arg1`-th live member of the caller's guest group in join order (`0` is the first leader), or `NO_OBJECT` when out of range or solo. |
 | SendToGroup | Arg1: message, Arg2: data, Arg3: flags (optional) | members reached | Experimental: sends the message from the caller to every other live member of its guest group. |
 | PlayEffect | Arg1: sprite (text), Arg2: game minutes | none | Experimental: a [sprite effect](disasters.md#effects-in-the-world) on the caller. |
+
+### Character work
+
+> **Experimental:** These functions and limits may change.
+
+Searches return the nearest eligible object id or `NO_OBJECT`. Distance is measured from the objects' positions, with ties
+going to the lowest id. Radius is a whole number from 0 to 16 tiles, measured in a square around the caller. Building range
+uses the entrance when present. Single-target jobs require the target to be within one tile and return 1 for work done or 0
+when out of range or ineligible. Batch jobs work in ascending object id order and affect up to the requested count (1 to 16).
+
+| Function | Arguments | Answer in Result | What it does |
+|---|---|---|---|
+| FindNearestIllGuest | Arg1 radius | guest id | Finds a guest with food illness. |
+| FindNearestDrunkGuest | Arg1 radius | guest id | Finds a guest with positive drunkenness. |
+| FindNearestBrokenBuilding | Arg1 radius | building id | Finds a building that has broken down and is free for repairs. |
+| FindNearestLitter | Arg1 radius | scenery id | Finds litter that staff have not claimed. |
+| FindNearestOffender | Arg1 radius, at most 6 | guest id | Finds an approachable guest with a current offence whom a security guard is not handling. |
+| CureGuest | Arg1 guest id | 0 or 1 | Clears the illness level and flag. |
+| SoberGuest | Arg1 guest id, Arg2 reduction above 0 and at most 1 | 0 or 1 | Reduces drunkenness, down to a minimum of zero. |
+| CureGuests | Arg1 radius, Arg2 target count | guests treated | Clears food illness for nearby guests. |
+| SoberGuests | Arg1 radius, Arg2 target count, Arg3 reduction above 0 and at most 1 | guests treated | Reduces nearby guests' drunkenness. |
+| RepairBuilding | Arg1 building id | 0 or 1 | Restores building condition and clears the repair request. |
+| CleanDirtyToilet | Arg1 toilet id | 0 or 1 | Cleans a toilet and clears its cleaning request. |
+| EmptyBin | Arg1 bin id | 0 or 1 | Empties a bin in working condition and clears its cleaning request. |
+| RemoveNearbyLitter | Arg1 radius, Arg2 target count | pieces removed | Removes nearby litter that staff have not claimed. |
+| FineGuest | Arg1 guest id | 0 or 1 | Charges the catalog's `MINOR` fine for littering or `SERIOUS` fine for fighting or vandalism, credits resort fines and clears the offence. |
+
+Repairs and cleaning skip targets already claimed by a cleaner or mechanic. Buildings under construction or due for
+demolition are also skipped. A fine uses the same eligibility rules as the offender search, and the catalog must define the
+fine for that offence. See [world-scripts.md](world-scripts.md#effects-on-the-resort) for resort-wide treatment.
 
 Waiting is not a function: send a message to yourself with `Time`, or use `ChangeState ... Time`. Walking to a fixed point stays `Message MT_MOVE2POINT Me <y> <x>` (world coordinates, such as a guest's `WalkPointY WalkPointX`).
 

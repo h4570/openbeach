@@ -1,0 +1,5 @@
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_work_medic,l0_work_bouncer,l0_work_handyman
+replay replays/l0_mod_character_work.replay
+expect-last mismatches 0
+quit

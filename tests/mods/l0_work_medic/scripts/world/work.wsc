@@ -1,0 +1,26 @@
+#obl-script 1 world
+State STATE_WORLD_STARTUP
+	OnEvent ModAction patient
+		Set Arg1 "medic_hut";
+		Function FindBuildingByKey;
+		Set Arg2 Result;
+		Set Arg1 "work_patient";
+		Function CreateObject;
+		Set ModVar.guest Result;
+	End
+	OnEvent ModAction remote_care
+		Set Arg1 "work_patient";
+		Function SelectGuests;
+		Set Arg1 1;
+		Function CureGuests;
+		Set ModVar.cured Result;
+	End
+	OnEvent ModAction bad_target
+		Set Arg1 "bad target";
+		Function CureGuest;
+	End
+	OnEvent ModAction bad_limit
+		Set Arg1 17;
+		Function CureGuests;
+	End
+End

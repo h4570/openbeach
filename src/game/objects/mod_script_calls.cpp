@@ -2,6 +2,17 @@
 #include "game/objects/mod_script_functions.h"
 
 #include "core/ascii_case.h"
+#include "game/cleaning/cleaning_manager.h"
+#include "game/objects/building_api.h"
+#include "game/objects/building_methods.h"
+#include "game/objects/object_moving.h"
+#include "game/objects/object_scenery.h"
+#include "game/objects/scenery_names.h"
+#include "game/objects/staff_call.h"
+#include "game/objects/staff_call_cleaner.h"
+#include "game/objects/staff_profession_receive.h"
+#include "game/objects/staff_rep_security.h"
+#include "game/world/world_params_queries.h"
 #include "game/game/game_accessors.h"
 #include "game/messages/message_handler.h"
 #include "game/messages/message_state.h"
@@ -28,6 +39,7 @@
 #include <bit>
 #include <cmath>
 #include <cstring>
+#include <memory>
 #include <optional>
 
 namespace obl::mod_script {
@@ -513,9 +525,264 @@ std::string CreateModGuest(const char* key, const float* point, int32_t& id)
     return {};
 }
 
+bool IsIll(const object::Guest& guest)
+{
+    return guest.m_imIll || guest.m_foodIll > 0;
+}
+
+bool CureGuest(object::Guest& guest)
+{
+    if (guest.m_waitingForDeath || !IsIll(guest)) return false;
+    guest.m_foodIll = 0;
+    guest.m_imIll = 0;
+    return true;
+}
+
+bool SoberGuest(object::Guest& guest, float amount)
+{
+    if (guest.m_waitingForDeath || !(guest.m_drunk > 0)) return false;
+    guest.m_drunk = std::max(0.0f, guest.m_drunk - amount);
+    return true;
+}
+
+namespace {
+
+constexpr int kWorkRange = 1;
+constexpr int kSecurityRange = 6;
+using object::ObjectType;
+
+bool IsNumeric(const script::ScriptValue& value)
+{
+    return value.type == 2 || value.type == kTypeFloat;
+}
+
+bool IsWholeInRange(const script::ScriptValue& value, double minimum, double maximum)
+{
+    if (!IsNumeric(value)) return false;
+    const double number = Number(value);
+    return number >= minimum && number <= maximum && std::floor(number) == number;
+}
+
+bool InWorkRange(const Base& caller, const Base& target, int radius)
+{
+    int from[2], to[2];
+    TileOf(caller.m_WorldXYZ, from);
+    TileOf(ReachPoint(target), to);
+    return std::abs(from[0] - to[0]) <= radius && std::abs(from[1] - to[1]) <= radius;
+}
+
+bool IsFreeProp(const object::Prop& prop)
+{
+    return !prop.IsCleanerClaimed() && !prop.IsMechanicClaimed();
+}
+
+bool IsWorkableBuilding(const object::Building& building)
+{
+    return building.m_definition && IsFreeProp(building) && !object::building_api::HasBuildJob(&building) &&
+            !object::building_api::HasDemolishJob(&building);
+}
+
+bool CanFine(object::Guest& guest, int severity)
+{
+    if (!severity || !object::GuestIsApproachable(guest)) return false;
+    for (const Base* member :
+            object::object_manager::GetListByClass(game::GetObjectManager(), static_cast<int>(ObjectType::SecurityGuard))) {
+        const auto& guard = static_cast<const object::SecurityGuard&>(*member);
+        if (!guard.m_waitingForDeath && guard.m_offenderId == static_cast<int32_t>(guest.m_id) &&
+                staff::profession_receive::IsDealingWithOffender(guard))
+            return false;
+    }
+    return true;
+}
+
+struct CleaningWork {
+    void SetMoving(Base* target, bool value) { object::SetMovingFlag(*target, value); }
+    void SetCalledCleaning(Base* target, bool value) { static_cast<object::Prop*>(target)->SetUrgentCleaningCalled(value); }
+    void SetCleanerClaimed(Base* target, bool value) { static_cast<object::Prop*>(target)->SetCleanerClaimed(value); }
+    void Post(messages::Message& message) { messages::message_facade::Post(messages::message_facade::Current(), &message); }
+};
+
+bool RemoveLitter(object::Scenery& litter)
+{
+    if (!IsFreeProp(litter) || litter.m_waitingForDeath) return false;
+    CleaningWork work;
+    staff::call::FinishLitterRemoval(litter, work);
+    cleaning::cleaning_facade::RemoveJob(game::GetWorld()->m_cleaningManager, litter.m_id);
+    return true;
+}
+
+bool CleanProp(Base& target)
+{
+    auto& prop = static_cast<object::Prop&>(target);
+    if (!IsFreeProp(prop)) return false;
+    CleaningWork work;
+    if (target.m_type == ObjectType::Building) {
+        auto& toilet = static_cast<object::Building&>(target);
+        if (!IsWorkableBuilding(toilet) || toilet.m_VisitsSinceCleaned <= 0) return false;
+        staff::call::FinishToiletCleaning(toilet);
+        staff::call::ClearCleaningClaim(prop, work);
+    } else {
+        auto& bin = static_cast<object::Scenery&>(target);
+        if (bin.m_NumItems <= 0 || bin.m_vandalised || bin.m_RepairState) return false;
+        staff::call::ClearCleaningClaim(prop, work);
+        bin.SetBinFill(0);
+    }
+    prop.m_calledCleaning = 0;
+    cleaning::cleaning_facade::RemoveJob(game::GetWorld()->m_cleaningManager, target.m_id);
+    return true;
+}
+
+std::string ReadWorkRadius(const script::ScriptValue& value, int maximum)
+{
+    if (IsWholeInRange(value, 0, maximum)) return {};
+    return "Arg1 must be a whole radius from 0 to " + std::to_string(maximum) + " tiles";
+}
+
+bool WorkCandidate(Base& target, int32_t id)
+{
+    if (target.m_waitingForDeath) return false;
+    switch (id) {
+    case kFindNearestLitter:
+    case kRemoveNearbyLitter:
+        return target.m_type == ObjectType::Scenery && scenery_names::IsLitter(target.m_Name) &&
+                IsFreeProp(static_cast<const object::Scenery&>(target));
+    case kFindNearestBrokenBuilding: {
+        const auto& building = static_cast<const object::Building&>(target);
+        return IsWorkableBuilding(building) && building.m_RepairState >= 3;
+    }
+    default: {
+        if (target.m_type != ObjectType::Guest) return false;
+        auto& guest = static_cast<object::Guest&>(target);
+        if (id == kFindNearestOffender) return CanFine(guest, staff::repsec::OffenceSeverity(guest.m_OffenceState));
+        if (id == kFindNearestIllGuest || id == kCureGuests) return IsIll(guest);
+        return guest.m_drunk > 0;
+    }
+    }
+}
+
+std::string WorkAround(Base& caller, int32_t id, Registers& r, bool search)
+{
+    if (std::string error = ReadWorkRadius(r.arg[0], id == kFindNearestOffender ? kSecurityRange : kMaxRadius); !error.empty())
+        return error;
+    if (!search) {
+        if (std::string error = CheckWorkCount(r.arg[1], "Arg2"); !error.empty()) return error;
+        if (id == kSoberGuests)
+            if (std::string error = CheckSoberAmount(r.arg[2], "Arg3"); !error.empty()) return error;
+    }
+    const int radius = static_cast<int>(Number(r.arg[0]));
+    auto* manager = game::GetObjectManager();
+    const bool scenery = id == kFindNearestLitter || id == kRemoveNearbyLitter;
+    auto candidates = scenery                  ? object::object_manager::GetListByClass(manager, static_cast<int>(ObjectType::Scenery))
+            : id == kFindNearestBrokenBuilding ? manager->m_buildings
+                                               : Around(caller, radius);
+    std::erase_if(candidates, [&](Base* target) { return !InWorkRange(caller, *target, radius) || !WorkCandidate(*target, id); });
+    if (search) {
+        const auto best = std::min_element(candidates.begin(), candidates.end(), [&](const Base* a, const Base* b) {
+            const double da = Distance2(caller, *a), db = Distance2(caller, *b);
+            return da < db || (da == db && a->m_id < b->m_id);
+        });
+        r.result = Int(best == candidates.end() ? -1 : static_cast<int32_t>((*best)->m_id));
+        return {};
+    }
+    std::sort(candidates.begin(), candidates.end(), [](const Base* a, const Base* b) { return a->m_id < b->m_id; });
+    const auto limit = static_cast<size_t>(Number(r.arg[1]));
+    int count = 0;
+    for (size_t i = 0; i < std::min(candidates.size(), limit); ++i) {
+        Base& target = *candidates[i];
+        if (scenery)
+            count += RemoveLitter(static_cast<object::Scenery&>(target));
+        else if (id == kCureGuests)
+            count += CureGuest(static_cast<object::Guest&>(target));
+        else
+            count += SoberGuest(static_cast<object::Guest&>(target), static_cast<float>(Number(r.arg[2])));
+    }
+    r.result = Int(count);
+    return {};
+}
+
+} // namespace
+
+std::string CheckWorkCount(const script::ScriptValue& value, const char* argument)
+{
+    if (IsWholeInRange(value, 1, kMaxWorkTargets)) return {};
+    return std::string(argument) + " must be a whole target count from 1 to " + std::to_string(kMaxWorkTargets);
+}
+
+std::string CheckSoberAmount(const script::ScriptValue& value, const char* argument)
+{
+    const double amount = Number(value);
+    if (IsNumeric(value) && amount > 0 && amount <= 1) return {};
+    return std::string(argument) + " must be a reduction above 0 and at most 1";
+}
+
+std::string WorkOnTarget(const Base* caller, int32_t id, Registers& r)
+{
+    if (!IsWholeInRange(r.arg[0], 0, 2147483647.0)) return "Arg1 must be a whole object id";
+    Base* target = Find(Number(r.arg[0]));
+    const ObjectType expected = id == kEmptyBin                  ? ObjectType::Scenery
+            : (id == kRepairBuilding || id == kCleanDirtyToilet) ? ObjectType::Building
+                                                                 : ObjectType::Guest;
+    if (!target || target->m_type != expected) {
+        if (expected == ObjectType::Guest) return "Arg1 is not a guest";
+        return expected == ObjectType::Building ? "Arg1 is not a building" : "Arg1 is not a bin";
+    }
+    if (id == kEmptyBin && !scenery_names::IsBin(target->m_Name)) return "Arg1 is not a bin";
+    if (id == kCleanDirtyToilet) {
+        const auto* definition = static_cast<object::Building*>(target)->m_definition;
+        if (!definition || !definition->m_Traits.toilet) return "Arg1 is not a toilet";
+    }
+    if (id == kSoberGuest)
+        if (std::string error = CheckSoberAmount(r.arg[1], "Arg2"); !error.empty()) return error;
+    r.result = Int(0);
+    if (target->m_waitingForDeath || (caller && !InWorkRange(*caller, *target, kWorkRange))) return {};
+    switch (id) {
+    case kCureGuest: r.result = Int(CureGuest(static_cast<object::Guest&>(*target))); break;
+    case kSoberGuest: r.result = Int(SoberGuest(static_cast<object::Guest&>(*target), static_cast<float>(Number(r.arg[1])))); break;
+    case kFineGuest: {
+        auto& guest = static_cast<object::Guest&>(*target);
+        const int severity = staff::repsec::OffenceSeverity(guest.m_OffenceState);
+        if (!CanFine(guest, severity)) break;
+        const auto* params = game::GetWorldParams();
+        const int fine = world_params_queries::FindFineId(*params, severity == 1 ? "MINOR" : "SERIOUS");
+        if (fine < 0) return "the catalog must define the fine for this offence";
+        const float cost = world::world_params::GetFineRecord(game::GetWorldParams(), fine)->m_cost;
+        guest.m_cash -= cost;
+        guest.m_OffenceState = 0;
+        object::BookFine(cost);
+        r.result = Int(1);
+        break;
+    }
+    case kRepairBuilding: {
+        auto& building = static_cast<object::Building&>(*target);
+        if (IsWorkableBuilding(building) && building.m_RepairState) {
+            object::RestoreBuildingCondition(building);
+            r.result = Int(1);
+        }
+        break;
+    }
+    case kCleanDirtyToilet:
+    case kEmptyBin: r.result = Int(CleanProp(*target)); break;
+    }
+    return {};
+}
+
 std::string Call(Base& self, int32_t id, Registers& registers)
 {
     switch (id) {
+    case kFindNearestIllGuest:
+    case kFindNearestDrunkGuest:
+    case kFindNearestBrokenBuilding:
+    case kFindNearestLitter:
+    case kFindNearestOffender: return WorkAround(self, id, registers, true);
+    case kCureGuests:
+    case kSoberGuests:
+    case kRemoveNearbyLitter: return WorkAround(self, id, registers, false);
+    case kCureGuest:
+    case kSoberGuest:
+    case kFineGuest:
+    case kRepairBuilding:
+    case kCleanDirtyToilet:
+    case kEmptyBin: return WorkOnTarget(std::addressof(self), id, registers);
     case kFindNearestBuilding: return FindNearest(self, registers, false);
     case kFindNearestCommodity: return FindNearest(self, registers, true);
     case kFindBusiestBuilding: return FindBusiestBuilding(registers);

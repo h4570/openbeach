@@ -150,15 +150,18 @@ std::string SelectGuests(Registers& r, bool around, bool inWater = false)
     return {};
 }
 
+bool IsSelectedGuest(const GuestSelection& selection, const Base& guest)
+{
+    return IsType(guest, selection.type) && (!selection.inWater || InWater(guest)) &&
+            (!selection.around || InRadius(guest, selection.x, selection.y, selection.radius));
+}
+
 // Applies `change` to each selected guest; counts the ones it returns true for.
 template<class Change> int32_t ForSelectedGuests(const GuestSelection& selection, Change&& change)
 {
     int32_t changed = 0;
     for (Base* object : game::GetObjectManager()->m_guests) {
-        if (!IsType(*object, selection.type)) continue;
-        if (selection.inWater && !InWater(*object)) continue;
-        if (selection.around && !InRadius(*object, selection.x, selection.y, selection.radius)) continue;
-        if (change(*static_cast<object::Guest*>(object))) ++changed;
+        if (IsSelectedGuest(selection, *object) && change(*static_cast<object::Guest*>(object))) ++changed;
     }
     return changed;
 }
@@ -210,6 +213,35 @@ std::string MakeGuestsIll(Registers& r)
         return true;
     }));
     return {};
+}
+
+std::string TreatSelectedGuests(Registers& r, bool sober)
+{
+    if (std::string error = mod_script::CheckWorkCount(r.arg[0], "Arg1"); !error.empty()) return error;
+    if (sober)
+        if (std::string error = mod_script::CheckSoberAmount(r.arg[1], "Arg2"); !error.empty()) return error;
+    const int limit = static_cast<int>(Number(r.arg[0]));
+    auto guests = game::GetObjectManager()->m_guests;
+    std::sort(guests.begin(), guests.end(), [](const Base* a, const Base* b) { return a->m_id < b->m_id; });
+    const auto amount = static_cast<float>(sober ? Number(r.arg[1]) : 0);
+    int count = 0;
+    for (Base* object : guests) {
+        if (!IsSelectedGuest(r.guests, *object)) continue;
+        auto& guest = static_cast<object::Guest&>(*object);
+        const bool changed = sober ? mod_script::SoberGuest(guest, amount) : mod_script::CureGuest(guest);
+        if (changed && ++count == limit) break;
+    }
+    r.result = Int(count);
+    return {};
+}
+
+std::string WorkOnTarget(Registers& r, int id)
+{
+    mod_script::Registers work;
+    std::copy(std::begin(r.arg), std::end(r.arg), std::begin(work.arg));
+    std::string error = mod_script::WorkOnTarget(nullptr, id, work);
+    r.result = work.result;
+    return error;
 }
 
 std::string ReadGuest(Registers& r, bool readOpinion)
@@ -685,6 +717,13 @@ std::string Call(World& world, world_script::ModWorldScript& mod, int id, Regist
     case api::kGetGuestHappiness: return ReadGuest(registers, false);
     case api::kGetGuestOpinion: return ReadGuest(registers, true);
     case api::kGetObjectParam: return GetObjectParam(registers);
+    case api::kCureGuests: return TreatSelectedGuests(registers, false);
+    case api::kSoberGuests: return TreatSelectedGuests(registers, true);
+    case api::kCureGuest: return WorkOnTarget(registers, mod_script::kCureGuest);
+    case api::kSoberGuest: return WorkOnTarget(registers, mod_script::kSoberGuest);
+    case api::kRepairBuilding: return WorkOnTarget(registers, mod_script::kRepairBuilding);
+    case api::kCleanDirtyToilet: return WorkOnTarget(registers, mod_script::kCleanDirtyToilet);
+    case api::kEmptyBin: return WorkOnTarget(registers, mod_script::kEmptyBin);
     case api::kMakeGuestsIll: return MakeGuestsIll(registers);
     case api::kSpawnLitter: return SpawnLitter(world, registers);
     case api::kFindBuildingByKey: return FindBuildingByKey(registers);

@@ -1,0 +1,10 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "HANDYMAN_HUT": "Handyman Hut",
+    "BUILDING_NAME_HANDYMAN_HUT": "Handyman Hut",
+    "BUILD_TIPTEXT_HANDYMAN_HUT": "Handyman Hut",
+    "HANDYMAN": "Handyman"
+  }
+}

@@ -48,6 +48,12 @@ replay_l0_mod_guest_needs.txt @l0
 l0_mod_script_vip.txt @l0 @headless
 l0_mod_script_vip_limits.txt @l0
 l0_mod_script_queue_host.txt @l0 @headless
+l0_mod_character_work.txt @l0 @headless
+l0_mod_character_work_bad_target.txt @l0
+l0_mod_character_work_bad_limit.txt @l0
+l0_mod_character_work_object_limit.txt @l0
+replays/l0_mod_character_work.record.txt @hidden @l0
+replay_l0_mod_character_work.txt @l0
 l0_mod_script_disaster.txt @l0 @headless
 l0_mod_guest_extend.txt @l0
 l0_mod_guest_chain.txt @l0

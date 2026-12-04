@@ -1,0 +1,27 @@
+#obl-script 1 world
+State STATE_WORLD_STARTUP
+	OnEntry
+		Set Arg1 1;
+		Function SetArrivalsPaused;
+	End
+	OnEvent ModAction damage
+		Set Arg1 "handyman_hut";
+		Function FindBuildingByKey;
+		Set Arg1 Result;
+		Function BreakBuilding;
+	End
+	OnEvent ModAction scatter_x
+		Set ModVar.x EventValue;
+	End
+	OnEvent ModAction scatter_y
+		Set Arg1 3;
+		Set Arg2 ModVar.x;
+		Set Arg3 EventValue;
+		Set Arg4 "work_litter";
+		Function SpawnLitter;
+		Set ModVar.litter Result;
+	End
+	OnEvent BuildingRepaired handyman_hut
+		Add ModVar.repairs 1;
+	End
+End

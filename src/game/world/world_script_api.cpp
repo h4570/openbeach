@@ -106,6 +106,13 @@ const NamedRow kModFunctions[] = {
         {kSetWeatherPaused, "SetWeatherPaused"},
         {kSpawnFerry, "SpawnFerry"},
         {kSetArrivalsPaused, "SetArrivalsPaused"},
+        {kCureGuests, "CureGuests"},
+        {kSoberGuests, "SoberGuests"},
+        {kCureGuest, "CureGuest"},
+        {kSoberGuest, "SoberGuest"},
+        {kRepairBuilding, "RepairBuilding"},
+        {kCleanDirtyToilet, "CleanDirtyToilet"},
+        {kEmptyBin, "EmptyBin"},
 };
 
 const NamedRow kModValues[] = {

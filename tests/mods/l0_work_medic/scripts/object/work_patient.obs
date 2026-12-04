@@ -1,0 +1,15 @@
+#obl-script 1 object
+State STATE_NULL
+	OnEntry
+		Function SetupStartValues;
+		PlayAnimation "D_STAND_NORMAL";
+		ChangeState STATE_GUEST_SEARCH_DESIRE;
+	End
+End
+
+State STATE_GUEST_SEARCH_DESIRE
+	OnEntry
+		Set FoodIll 1;
+		Set ImIll 1;
+	End
+End
