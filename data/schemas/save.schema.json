@@ -5525,8 +5525,45 @@
         },
         "upgrades": {
           "type": "object",
-          "description": "Experimental: per-instance building stats written by world mods, each field owned by the mod that wrote it. Absent on a building without an override.",
+          "description": "Experimental: per-instance building stats, looks and names written by world mods, each field owned by the mod that wrote it. Absent on a building without an override.",
           "properties": {
+            "look": {
+              "type": "object",
+              "properties": {
+                "mod": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "variant": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "mod",
+                "variant"
+              ],
+              "additionalProperties": false
+            },
+            "name": {
+              "type": "object",
+              "properties": {
+                "mod": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 31
+                }
+              },
+              "required": [
+                "mod",
+                "text"
+              ],
+              "additionalProperties": false
+            },
             "capacity": {
               "type": "object",
               "properties": {

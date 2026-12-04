@@ -31,6 +31,7 @@
 #include "game/ui/gui_manager_types.h"
 #include "game/ui/gui_types.h"
 #include "game/ui/sprite.h"
+#include "game/objects/building_upgrade.h"
 #include "game/ui/gui_containers_types.h"
 #include "game/ui/gui_controls_types.h"
 #include "game/objects/object_base.h"
@@ -544,6 +545,11 @@ CommandResult Apply(const ModAction& c)
     context.key = c.action;
     context.objectId = object ? static_cast<int32_t>(object->m_id) : -1;
     context.value = c.value;
+    if (c.text) {
+        if (!object) return Reject("text requires a building id");
+        if (const char* reason = building_upgrade::CheckName(*c.text)) return Reject(reason);
+        context.text = *c.text;
+    }
     if (!world::DispatchModWorldEventTo(*GetWorld(), c.mod, world_script::WorldEvent::ModAction, context))
         return Reject("the mod has no world script");
     return kApplied;

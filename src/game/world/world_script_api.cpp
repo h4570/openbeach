@@ -70,6 +70,7 @@ const NamedRow kValues[] = {
         {world_script::kScriptValueEventObjectId2, "EventObjectId2"},
         {world_script::kScriptValueEventDetailKey, "EventDetailKey"},
         {world_script::kScriptValueEventLeaveReason, "EventLeaveReason"},
+        {world_script::kScriptValueEventText, "EventText"},
 };
 
 const NamedRow kModFunctions[] = {
@@ -117,6 +118,8 @@ const NamedRow kModFunctions[] = {
         {kCleanDirtyToilet, "CleanDirtyToilet"},
         {kEmptyBin, "EmptyBin"},
         {kSetBuildingStat, "SetBuildingStat"},
+        {kSetBuildingLook, "SetBuildingLook"},
+        {kSetBuildingName, "SetBuildingName"},
 };
 
 const NamedRow kModValues[] = {

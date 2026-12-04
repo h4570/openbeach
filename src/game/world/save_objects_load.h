@@ -85,6 +85,8 @@ struct ObjectLoadCallbacks {
     std::function<void(object::Building&, const BuildingEventsJson&)> buildingEvents;
     std::function<void(object::Building&, const BuildingQueueJson&)> buildingQueue;
     std::function<void(object::Building&, const std::vector<BuildingThoughtJson>&)> buildingThoughts;
+    std::function<void(object::Building&)> buildingLook;
+    bool reportDroppedUpgrades = true;
 };
 
 // Whether ReadObjectJson reads the class of this object type yet (the families done so far).

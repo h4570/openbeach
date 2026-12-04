@@ -9,6 +9,7 @@
 #include "game/ui/gui_modes_tools.h"
 #include "game/objects/building_events_state.h"
 #include "game/objects/building_upgrade.h"
+#include "game/ui/sprite.h"
 #include "game/map/grid_state.h"
 #include "game/map/grid_cell.h"
 #include "game/objects/object_base.h"
@@ -204,6 +205,11 @@ void ReportObject(const std::vector<std::string>& args)
                 building->m_Commod_Price[1], building->m_Commod_Price[2], building->m_Commod_Price[3], building->m_Commod_Price[4],
                 building->m_BeerType, building_upgrade::GuestCapacity(*building), building_upgrade::MaxQueue(*building),
                 building->m_upgrade ? 1 : 0);
+        const auto* sprite = static_cast<const ui::SpriteInstance*>(building->m_sprite);
+        const auto& name = building->m_upgrade ? building->m_upgrade->name : std::nullopt;
+        used += std::snprintf(line + used, sizeof(line) - used, " sprite=%s name=%s",
+                command::EncodeString(sprite && sprite->m_name ? sprite->m_name : "").c_str(),
+                command::EncodeString(name ? name->value : "").c_str());
         if (const object::BuildingEvents* events = building->m_events) {
             std::snprintf(line + used, sizeof(line) - used,
                     " events=1 event-price0=%g event-price1=%g event-price2=%g event-id0=%d event-id1=%d event-id2=%d",

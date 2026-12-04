@@ -468,12 +468,14 @@ struct ModAction {
     std::string mod; // mod id
     std::string action; // WorldAction::id
     int32_t value = 0;
+    std::optional<std::string> text = std::nullopt;
     template<class Self, class F> static void Fields(Self& command, F&& f)
     {
         f("object", command.object);
         f("mod", command.mod);
         f("action", command.action);
         f("value", command.value);
+        f("text", command.text);
     }
     bool operator==(const ModAction&) const = default;
 };

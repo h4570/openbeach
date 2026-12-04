@@ -97,6 +97,31 @@
       "minLength": 1,
       "description": "Experimental: optional object script stem (scripts/object/<name>.obs) run by guests while visiting this building."
     },
+    "variants": {
+      "type": "object",
+      "description": "Experimental per-instance looks keyed by variant name.",
+      "propertyNames": {
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "sprite": {
+            "type": "string",
+            "minLength": 1
+          },
+          "palette": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "sprite",
+          "palette"
+        ],
+        "additionalProperties": false
+      }
+    },
     "sprite": {
       "$ref": "obl.common#/$defs/key"
     },

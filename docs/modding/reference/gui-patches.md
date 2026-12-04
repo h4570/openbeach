@@ -156,6 +156,20 @@ A patch may add a single-line text field that edits one of the mod's presentatio
 - This is presentation only. The text is not saved, enters no world hash and no replay, and reading or editing it changes no
   simulation state.
 
+A world mod can pass confirmed text to an [experimental world action](world-scripts.md#instance-look-and-name-experimental).
+Read the selected building when the field confirms, then submit its concrete id with the text.
+
+```lua
+function on_input(event)
+  if event.kind == "text" and event.phase == "confirm" and event.name == "name" then
+    local building = obl.game.selected()
+    if building and building.kind == "building" then
+      obl.command("mod-action", {mod = "my_mod", action = "rename", object = building.id, value = 0, text = event.text})
+    end
+  end
+end
+```
+
 ## Tests
 
 - Unit tests: `gui_patch_test` (`tests/unit/gui_patch_test.cpp`) covers every operation, slot ordering across two mods, 4:3 and 16:9 anchors, every error condition, deterministic ID derivation and collision refusal on all L0 layouts, and byte-identical pass-through when no patches are active.

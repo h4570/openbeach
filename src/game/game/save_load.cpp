@@ -543,6 +543,7 @@ world_save::ObjectLoadCallbacks LiveObjectCallbacks()
     callbacks.buildingEvents = &object::BuildingLoadEventsJson;
     callbacks.buildingQueue = &object::BuildingLoadQueueJson;
     callbacks.buildingThoughts = &object::BuildingLoadThoughtsJson;
+    callbacks.buildingLook = &building_upgrade::RefreshLook;
     return callbacks;
 }
 
@@ -574,6 +575,7 @@ template<class T> bool CheckObject(const nlohmann::json& in, const world_save::R
     callbacks.buildingEvents = [](obl::object::Building&, const world_save::BuildingEventsJson&) {};
     callbacks.buildingQueue = [](obl::object::Building&, const world_save::BuildingQueueJson&) {};
     callbacks.buildingThoughts = [](obl::object::Building&, const std::vector<world_save::BuildingThoughtJson>&) {};
+    callbacks.reportDroppedUpgrades = false;
     const bool read = world_save::ReadObjectJson(in, context, callbacks, *object, error);
     if constexpr (std::is_base_of_v<obl::object::Mover, T>) obl::path::ReleaseCursor(object->m_pathCursor);
     if constexpr (std::is_same_v<T, obl::object::Guest>) ::operator delete(object->m_name); // the heap name the reader made

@@ -2,6 +2,8 @@
 
 #include "core/ascii_case.h"
 #include "game/objects/object_building.h"
+
+#include "core/code_page.h"
 #include "game/tables/world_params_leaves.h"
 
 #include <algorithm>
@@ -101,8 +103,37 @@ inline const std::optional<BuildingUpgradeField>& Field(const BuildingUpgrade& u
 
 inline bool IsEmpty(const BuildingUpgrade& upgrade)
 {
-    return !upgrade.capacity && !upgrade.queue && !upgrade.appeal && !upgrade.income && !upgrade.cost && !upgrade.breakdown;
+    return !upgrade.capacity && !upgrade.queue && !upgrade.appeal && !upgrade.income && !upgrade.cost && !upgrade.breakdown &&
+            !upgrade.look && !upgrade.name;
 }
+
+constexpr size_t kBuildingNameUnits = 31;
+constexpr size_t kBuildingNameBytes = kBuildingNameUnits * 3;
+
+inline const char* CheckName(std::string_view value)
+{
+    if (value.size() > kBuildingNameBytes) return "name exceeds 31 UTF-16 code units";
+    const auto text = code_page::Utf8ToUtf16(value);
+    if (text.size() > kBuildingNameUnits) return "name exceeds 31 UTF-16 code units";
+    if (code_page::Utf16ToUtf8(text) != value) return "name must be valid UTF-8";
+    for (char16_t ch : text)
+        if (ch < 0x20 || (ch >= 0x7f && ch <= 0x9f)) return "name contains a control character";
+    return nullptr;
+}
+
+inline void ApplyText(
+        Building& building, std::optional<object::BuildingUpgradeText> BuildingUpgrade::* field, std::string value, std::string mod)
+{
+    if (!value.empty()) {
+        if (!building.m_upgrade) building.m_upgrade = std::make_unique<BuildingUpgrade>();
+        building.m_upgrade.get()->*field = object::BuildingUpgradeText{std::move(value), std::move(mod)};
+    } else if (building.m_upgrade) {
+        (building.m_upgrade.get()->*field).reset();
+        if (IsEmpty(*building.m_upgrade)) building.m_upgrade.reset();
+    }
+}
+
+void RefreshLook(Building& building);
 
 // Writes one stat into the sparse record; zero removes it and, when no field is left, the record itself.
 inline void Apply(Building& building, Stat stat, int32_t value, std::string mod)

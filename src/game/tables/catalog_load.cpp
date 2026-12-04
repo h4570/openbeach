@@ -1,15 +1,18 @@
 #include "game/tables/catalog_load.h"
+
 #include "catalog_schemas.h"
 #include "core/code_page.h"
 #include "core/json_schema.h"
 #include "core/pack_path.h"
 #include "formats/cell_state.h"
 #include "formats/data_patch.h"
+#include "formats/sprite_pack.h"
 #include "game/objects/guest_desire_names.h"
 #include "core/ascii_case.h"
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstring>
 #include <fstream>
 #include <limits>
@@ -285,6 +288,7 @@ private:
     void Table(tables::TableDef& t, const json& d);
     void Building(tables::BuildingDef& b, const json& d);
     void Footprint(tables::BuildingDef& b, const json& d);
+    void BuildingVariants(tables::BuildingDef& b, const json& variants);
     const std::filesystem::path m_root;
     std::unique_ptr<WorldParams> m_params;
     std::map<std::string, std::vector<json>> m_docs;
@@ -505,10 +509,54 @@ void Reader::Table(tables::TableDef& t, const json& d)
     t.m_waitWaiterAnim = Text(d, "/waiter/wait_anim");
 }
 
+void Reader::BuildingVariants(tables::BuildingDef& b, const json& variants)
+{
+    if (!variants.is_object()) throw std::runtime_error("variants must be an object");
+    if (variants.empty()) return;
+    const pack_path::DirectoryResolver sprites(m_root / "sprites");
+    const auto readSprite = [&](const std::string& key) {
+        sprite_pack::Sprite sprite;
+        std::string error;
+        if (!sprite_pack::ReadSprite(sprites, key, false, sprite, error, sprite_pack::ReadMode::Metadata)) throw std::runtime_error(error);
+        return sprite;
+    };
+    const auto base = readSprite(b.m_Sprite);
+    constexpr uint32_t kBuildingSprite = 5;
+    const auto logical = [](int pixels, double scale) { return std::lround(pixels / scale); };
+    const auto dimension = [&](int pixels, double scale) { return std::max(1L, logical(pixels, scale)); };
+    for (const auto& [key, record] : variants.items()) {
+        try {
+            if (key.empty() || !record.is_object() || record.size() != 2 || !record.at("palette").is_number_integer())
+                throw std::runtime_error("expected a nonempty key, sprite and integer palette");
+            tables::BuildingVariant variant{record.at("sprite").get<std::string>(), 0};
+            const auto sprite = readSprite(variant.sprite);
+            if (sprite.type != kBuildingSprite) throw std::runtime_error("sprite kind must be building");
+            const auto& palette = record.at("palette");
+            if (palette < 0 || palette >= sprite.paletteCount) throw std::runtime_error("palette index outside the sprite's palette count");
+            variant.palette = palette.get<int>();
+            if (sprite.anims.size() != base.anims.size()) throw std::runtime_error("sprite animation count differs from the base sprite");
+            for (size_t i = 0; i < base.anims.size(); ++i) {
+                const auto& a = base.anims[i];
+                const auto& v = sprite.anims[i];
+                if (a.name != v.name || a.plane != v.plane || a.frames != v.frames || a.directions != v.directions ||
+                        dimension(a.width, base.m_scale) != dimension(v.width, sprite.m_scale) ||
+                        dimension(a.height, base.m_scale) != dimension(v.height, sprite.m_scale) ||
+                        logical(a.hotspotX, base.m_scale) != logical(v.hotspotX, sprite.m_scale) ||
+                        logical(a.hotspotY, base.m_scale) != logical(v.hotspotY, sprite.m_scale))
+                    throw std::runtime_error("sprite animation layout differs from the base at " + a.name);
+            }
+            b.m_variants.emplace(key, std::move(variant));
+        } catch (const std::exception& failure) {
+            throw std::runtime_error("variant " + key + ": " + failure.what());
+        }
+    }
+}
+
 void Reader::Building(tables::BuildingDef& b, const json& d)
 {
     String(b.m_Name, d, "/name", 0x80);
     String(b.m_Sprite, d, "/sprite", 0x100);
+    if (d.contains("variants")) BuildingVariants(b, d.at("variants"));
     String(b.m_IconSprite, d, "/icon_sprite", 0x100);
     String(b.m_IconLockedSprite, d, "/icon_locked_sprite", 0x100);
     String(b.m_PreviewSprite, d, "/preview_sprite", 0x100);

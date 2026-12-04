@@ -391,6 +391,8 @@ public:
         put("income", b.m_upgrade->income);
         put("cost", b.m_upgrade->cost);
         put("breakdown", b.m_upgrade->breakdown);
+        if (const auto& look = b.m_upgrade->look) out["look"] = {{"mod", look->mod}, {"variant", look->value}};
+        if (const auto& name = b.m_upgrade->name) out["name"] = {{"mod", name->mod}, {"text", name->value}};
     }
 
     // The base object's records after the identity records (kBaseFields): the head's flags and state, the draw fields, the sprite.

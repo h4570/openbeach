@@ -131,6 +131,18 @@ A few special cases belong to one imported building's fixed geometry, UI, or sch
 
 Setting `"object_script": "<stem>"` attaches `scripts/object/<stem>.obs` ([object-scripts.md](object-scripts.md)) to the building while it stands (after construction finishes and before demolition begins). The script has its own state (starting in `STATE_NULL`, separate from the building's construction/demolition lifecycle), can use `ChangeState`, `Message`, `GameTime`, `PlaySound`, and the mod-only functions such as `ChangeGuestsHappiness` and `PayMoney`, and saves its state by name in `obl.save` only when `object_script` is set.
 
+## Instance look variants (experimental)
+
+Add a catalog field such as `"variants": { "blue": { "sprite": "my_kiosk_blue", "palette": 0 } }`.
+A world script can apply a key like `blue` to one building through
+[SetBuildingLook](world-scripts.md#instance-look-and-name-experimental). The building keeps its catalog definition,
+footprint, walk points, and attached animation sprites.
+
+Each variant sprite must resolve to a sprite of kind `building`. Its animation count, names, planes, frame counts
+and directions must match the base sprite in order. Dimensions and hotspots must match in logical units using the
+[HD asset scale](hd-assets.md). The zero-based palette index must exist on the variant sprite. A mismatch prevents
+the mod from loading and identifies the catalog record and variant.
+
 ## Sprites and icons
 
 Run `tools/make_sprite.py` to convert PNG frames into an indexed `obl.sprite` v1 asset:
