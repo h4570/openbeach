@@ -57,7 +57,7 @@ The runtime starts with the first game frame after the start-up check. Every fun
 | `on_frame(dt)` | every game frame after the state's update, in load order; `dt` is the frame's seconds (game tests with `fixed-dt` get that value) |
 | `on_setting(id, value)` | after the player changed a setting the mod declares ([Settings](#settings)): once per changed setting, in load order, with the new value |
 | `on_action(event)` | when the player clicks a button of a GUI patch whose action is `Mod:<this mod's id>.<event>` ([gui-patches.md](gui-patches.md)), or presses a key of one of the mod's own actions, with the action's id ([actions.md](actions.md)) |
-| `on_stop()` | when the game ends, the last mod first; then the stores are written |
+| `on_stop()` | when the game ends, the last mod first; then the per-mod stores are written |
 
 ## Input events
 `event` holds `kind` and `phase`:
@@ -102,7 +102,7 @@ does its work with the calls below.
 ## Errors
 A script error, an error while loading a file, a used-up budget or the memory cap switches off that mod: the game logs
 `presentation scripts: mod "<id>" is switched off: <file>:<line>: <message>` and keeps running with the other mods. The mod's
-`on_stop` is not called; its store is still written.
+`on_stop` is not called; its per-mod store is still written.
 
 ## Sandbox
 - Libraries: `base`, `coroutine`, `math`, `string`, `table`, `utf8`. The interpreter is built without `io`, `os`, `package`
@@ -136,6 +136,8 @@ an error of the script, which switches off the mod like any other error.
 | `obl.sound.play(name)` | plays one shot of the sound `name`: the file under `sounds/` without `.wav`, such as `"beep"`. An unrecognized name is a script error. **Experimental** |
 | `obl.store.get(key)` | the value stored under `key`, or `nil` |
 | `obl.store.set(key, value)` | stores a boolean, number or string under `key` (1 to 256 bytes); `nil` removes it |
+| `obl.game_store.get(key)` | the value stored under `key` for the current game, or `nil`. **Experimental** |
+| `obl.game_store.set(key, value)` | stores a boolean, number or string under `key` (1 to 256 bytes) for the current game; `nil` removes it. **Experimental** |
 
 **Experimental:** `obl.music` and `obl.sound` control presentation audio only. They do not change the world, saves, replays or world
 hashes. With no playlist, `tracks()` is an empty list and playback calls do nothing; `current()` is `nil` when audio or the playlist is
@@ -349,9 +351,15 @@ Outside a world every call answers `nil`. Whole numbers (ids, counts, hours) are
   declared range and a script-only parameter). See [object-scripts.md](object-scripts.md#object-parameters).
 
 ### Store
-A small key-value store per mod, `<game dir>/mod-data/<id>.json`, kept outside saves and outside the mod's directory, so
-updating the mod keeps it. Keys and string values may take 64 KiB per mod. It is written when the game ends or the mod is
-switched off. The browser build keeps no mods yet, so neither does it keep stores.
+`obl.store` is a small key-value store per mod, `<game dir>/mod-data/<id>.json`, kept outside saves and outside the mod's
+directory, so updating the mod keeps it. Keys and string values may take 64 KiB per mod. It is written when the game ends or the
+mod is switched off. The browser build keeps no mods yet, so neither does it keep stores.
+
+### Game store
+**Experimental.** `obl.game_store` has the same value rules and limits as `obl.store`, but its values belong to the current game:
+the game writes them into the save and restores them on load. A new game starts empty, and loading another save replaces them.
+It is presentation data: the simulation, replays and world hashes never read it. A save without values writes no section, so
+saves without them stay byte-identical. `obl.store` keeps its values across games and stays outside saves.
 
 ### Settings
 `settings` in `mod.json` ([mods.md](mods.md#settings)) declares toggles, choices and numbers. `obl.settings.get("wide")` gives
@@ -376,7 +384,7 @@ script error unwinds the engine's frames as an exception, also in the WebAssembl
 
 ## Tests
 `script_runtime_test` (unit): load order, an error switches off only its mod, the budget stops endless loops, the memory cap,
-sandbox escapes (`io`, `os`, `require`, `load`, ...), the command list, the store, the settings (typed values, a bad value, `on_setting`, the `[Mod.<id>]` section), consume and observe, taking over and the safety
+sandbox escapes (`io`, `os`, `require`, `load`, ...), the command list, the stores, the settings (typed values, a bad value, `on_setting`, the `[Mod.<id>]` section), consume and observe, taking over and the safety
 net, GUI actions, the calls of each block against a fake host (including every `obl.music` call and its argument errors), and this page's lists. `input_events_test`: events from the input
 update, consumed keys and buttons hidden from the game, made-up clicks, the script's pointer, finger events. `mod_pack_test`: the
 scope check, `packs`, the API version, `takes_over`. Game tests on L0 with the test mods of `tests/mods/`:
@@ -384,6 +392,7 @@ scope check, `packs`, the API version, `takes_over`. Game tests on L0 with the t
   the mod, the replay `l0_mod_script.record.txt` recorded with it;
 - `tests/l0_mod_music_control.txt` (`l0_music_control`): queries the synthetic L0 playlist, requests track and mode changes, and matches the unmodded world-hash golden;
 - `tests/l0_mod_sound_control.txt` (`l0_sound_control`): plays a sound of the L0 pack, checks that an unrecognized name is a script error, and matches the unmodded world-hash golden;
+- `tests/l0_mod_game_store.txt` (`l0_game_store`): values of the per-game store survive save and load, a save without them loads empty, a new game starts empty, and the run matches the unmodded world-hash golden;
 - `tests/replays/l0_mod_script_commands.record.txt` (`l0_script_commands`): the script calls for repair and hires a cleaner;
   `tests/replay_l0_mod_script_commands.txt` checks the same world hashes with the mod disabled;
 - `tests/l0_mod_settings.txt` (`l0_settings`): settings and `on_setting`;

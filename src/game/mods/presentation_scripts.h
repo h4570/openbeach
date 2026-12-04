@@ -43,6 +43,9 @@ void ClearTestKeyBindings();
 // Builds the key table again from the mods and the player's lines, as a restart does (the `reload-keys` test command).
 void ReloadKeyBindings();
 
+// Empties the per-game store (obl.game_store) when a new game starts; a save load replaces it instead.
+void ClearGameStore();
+
 // on_stop and the stores: at the end of the game.
 void StopPresentationScripts();
 // Stops the scripts; the next PresentationFrame starts those of mod_pack::Active() again (the mods screen changed the list).

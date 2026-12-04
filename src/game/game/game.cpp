@@ -587,14 +587,17 @@ void Update(Game* game)
         if (game->m_currentState == loadGame || (game->m_currentState == worldTest && previousState != loadGame))
             ClockConstruct(&game->m_worldClock, os::TickMs());
         // A recording or replay already captured the active world mod hashes before requesting this transition.
-        if (game->m_currentState == worldTest && !static_cast<const WorldTestState*>(worldTest)->m_loadingSave && !HasTickListener()) {
-            const auto changes = mods::dev::BeforeNewGame();
-            if (changes.gui) {
-                gui::gui_content::Reload();
-                gui::gui_layouts::Reload();
+        if (game->m_currentState == worldTest && !static_cast<const WorldTestState*>(worldTest)->m_loadingSave) {
+            mods::ClearGameStore();
+            if (!HasTickListener()) {
+                const auto changes = mods::dev::BeforeNewGame();
+                if (changes.gui) {
+                    gui::gui_content::Reload();
+                    gui::gui_layouts::Reload();
+                }
+                if (changes.texts) ReloadModTexts(game);
+                if (changes.music) platform::RefreshModPlaylist(audio::GetMusicPlayer());
             }
-            if (changes.texts) ReloadModTexts(game);
-            if (changes.music) platform::RefreshModPlaylist(audio::GetMusicPlayer());
         }
         game->m_currentState->Enter();
         UpdateClocks(game);

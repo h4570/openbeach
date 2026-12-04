@@ -85,6 +85,8 @@ struct FakeHost : mods::ScriptHost {
     mods::MusicControl* Music() override { return music; }
     mods::SoundControl* sound = nullptr;
     mods::SoundControl* Sound() override { return sound; }
+    mods::GameStore gameStore;
+    mods::GameStore* GameStoreValues() override { return &gameStore; }
     std::optional<std::string> ReadSetting(const std::string& mod, const std::string& key) const override
     {
         const auto it = settings.find(mod + "." + key);
@@ -532,6 +534,69 @@ OBL_TEST_CASE("script_runtime.music_calls_are_safe_without_a_player")
     runtime.Start(std::vector<mods::ScriptMod>{mod});
     OBL_CHECK(host.Logged("mod headless: headless music calls passed"));
     OBL_CHECK(runtime.RunningMods() == std::vector<std::string>{"headless"});
+}
+
+OBL_TEST_CASE("script_runtime.game_store_values_belong_to_the_game_and_check_arguments")
+{
+    test::TempPath game("scripts-game-store");
+    const auto mod = Mod(game.path, "keeper", R"(
+        function on_start()
+          assert(obl.game_store.get("missing") == nil)
+          obl.game_store.set("name", "beach")
+          obl.game_store.set("count", 7)
+          obl.game_store.set("flag", true)
+          obl.game_store.set("ratio", 0.25)
+          assert(obl.game_store.get("name") == "beach")
+          assert(math.type(obl.game_store.get("count")) == "integer")
+          assert(obl.game_store.get("flag") == true)
+          assert(math.type(obl.game_store.get("ratio")) == "float")
+          obl.game_store.set("ratio", nil)
+          assert(obl.game_store.get("ratio") == nil)
+          local ok, err = pcall(obl.game_store.get, "")
+          assert(not ok and string.find(err, "obl.game_store: a key is 1 to 256 bytes", 1, true))
+          ok, err = pcall(obl.game_store.set, string.rep("k", 257), 1)
+          assert(not ok and string.find(err, "obl.game_store: a key is 1 to 256 bytes", 1, true))
+          ok, err = pcall(obl.game_store.set, "k", {})
+          assert(not ok and string.find(err, "obl.game_store: a value is nil, a boolean, a number or a string", 1, true))
+          obl.log("game store values and argument checks passed")
+        end
+    )");
+    FakeHost host;
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(std::vector<mods::ScriptMod>{mod});
+    OBL_CHECK(host.Logged("mod keeper: game store values and argument checks passed"));
+    const nlohmann::json* values = host.gameStore.Find("keeper");
+    OBL_REQUIRE(values != nullptr);
+    OBL_CHECK((*values)["name"] == "beach");
+    OBL_CHECK((*values)["count"] == 7);
+    OBL_CHECK((*values)["flag"] == true);
+    OBL_CHECK(!values->contains("ratio"));
+    OBL_CHECK(host.gameStore.Write().dump() == R"({"keeper":{"count":7,"flag":true,"name":"beach"}})");
+
+    mods::ScriptLimits limits;
+    limits.storeBytes = 100;
+    mods::ScriptRuntime small(host, limits);
+    small.Start(
+            std::vector<mods::ScriptMod>{Mod(game.path, "big", "function on_start() obl.game_store.set('k', string.rep('x', 200)) end")});
+    OBL_REQUIRE(small.Failures().size() == 1u);
+    OBL_CHECK(Contains(small.Failures()[0], "exceed 100 bytes"));
+}
+
+OBL_TEST_CASE("script_runtime.game_store_save_section_round_trips_and_starts_empty")
+{
+    mods::GameStore store;
+    store.Set("keeper", nlohmann::json{{"name", "beach"}, {"count", 7}, {"flag", true}});
+    const nlohmann::ordered_json saved = store.Write();
+    store.Clear();
+    OBL_CHECK(store.IsEmpty());
+    store.Read(saved);
+    const nlohmann::json* values = store.Find("keeper");
+    OBL_REQUIRE(values != nullptr);
+    OBL_CHECK((*values)["name"] == "beach");
+    OBL_CHECK((*values)["count"] == 7);
+    OBL_CHECK((*values)["flag"] == true);
+    store.Read(nlohmann::json());
+    OBL_CHECK(store.IsEmpty());
 }
 
 OBL_TEST_CASE("script_runtime.sound_calls_use_the_fake_player_and_validate_arguments")

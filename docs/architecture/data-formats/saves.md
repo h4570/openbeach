@@ -91,6 +91,9 @@ save written without mods is byte for byte what it was before mods existed.
   `{"<mod id>": {"<option id>": <int>}}`, written only when an active world mod declares options; a load restores them for the world's scripts.
 - Presentation mods (`"scope": "presentation"`) cannot change the simulation and are not in the list (`mod_pack::Recorded`); a
   save neither records nor asks for them.
+- The presentation scripts' per-game store (`obl.game_store`) lives in optional top-level `game_store` as
+  `{"<mod id>": {"<key>": <boolean|number|string>}}`, written only when a mod keeps a value. A save without it stays byte-for-byte
+  as before, and a load without it starts empty. It is presentation data: the snapshot, replays and world hashes never read it.
 - Mod world scripts ([world-scripts.md](../../modding/reference/world-scripts.md)) store their state in `world.mod_scripts`: one
   entry per script with `mod`, `script` (the file name), `state` (the state's name), `flags`, the 32 `variables` and optional
   `named_variables` (`ModVar.<name>` map, omitted when empty). Shared cross-mod variables (`ModVar.<modId>.<name>`) live in

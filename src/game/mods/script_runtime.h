@@ -2,6 +2,7 @@
 
 #include "core/settings_schema.h"
 #include "game/game/command.h"
+#include "game/mods/game_store.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -290,6 +291,9 @@ public:
     virtual std::optional<std::string> ReadSetting(const std::string& mod, const std::string& key) const = 0;
     virtual MusicControl* Music() { return nullptr; }
     virtual SoundControl* Sound() { return nullptr; }
+    // The per-game store (obl.game_store): the values a mod keeps for the current save. The game supplies the store of the running
+    // game, tests a local one; null means the calls do nothing.
+    virtual GameStore* GameStoreValues() { return nullptr; }
 
     // The calls of the input, camera, GUI, overlay and information blocks. Each has a default that does nothing (or answers
     // "not available"), so a host offers what it can: the game all of them, a unit test what it checks.
@@ -343,11 +347,12 @@ struct ScriptLimits {
     uint64_t instructionsPerCall = 10'000'000;
     // Bytes the mod's Lua state may hold.
     size_t memoryPerMod = 32u << 20;
-    // Bytes of keys and values the mod's store may hold.
+    // Bytes of keys and values each store of the mod may hold (obl.store and obl.game_store).
     size_t storeBytes = 64u << 10;
 };
 
-// A mod whose scripts to run: `directory` holds scripts/presentation/*.lua, `storeFile` its obl.store (kept outside saves).
+// A mod whose scripts to run: `directory` holds scripts/presentation/*.lua, `storeFile` its obl.store (kept outside saves; the
+// per-game store lives in the game and its save).
 struct ScriptMod {
     std::string id;
     std::filesystem::path directory;

@@ -469,6 +469,7 @@ public:
     }
     MusicControl* Music() override { return &m_music; }
     SoundControl* Sound() override { return &m_sound; }
+    GameStore* GameStoreValues() override { return &CurrentGameStore(); }
 
     void SynthesizeInput(const SyntheticInput& input) override { g_synthetic.push_back(input); }
 
@@ -1036,6 +1037,11 @@ void ClearTestKeyBindings()
     g_testKeys.clear();
     RebuildKeys(false);
     SyncAreas();
+}
+
+void ClearGameStore()
+{
+    CurrentGameStore().Clear();
 }
 
 void StopPresentationScripts()

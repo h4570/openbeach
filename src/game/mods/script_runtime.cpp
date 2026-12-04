@@ -29,7 +29,6 @@ namespace {
 constexpr int kInstructionSampleInterval = 1000;
 // Lines one mod may log between Start and Stop; a script printing every frame would bury the log otherwise.
 constexpr int kMaxLogLines = 200;
-constexpr size_t kMaxStoreKey = 256;
 constexpr const char* kStoreFormat = "obl.mod_store";
 // Drawing calls one mod may make per frame; the overlay is redrawn every frame, so more is a script that forgot to stop.
 constexpr int kMaxOverlayOps = 4096;
@@ -229,35 +228,41 @@ size_t StoreSize(const nlohmann::json& store)
     return size;
 }
 
-std::string StoreKey(lua_State* L)
+std::string StoreKey(lua_State* L, const char* api)
 {
     size_t size = 0;
     const char* key = luaL_checklstring(L, 1, &size);
-    if (size == 0 || size > kMaxStoreKey) luaL_error(L, "obl.store: a key is 1 to %d bytes", static_cast<int>(kMaxStoreKey));
+    if (size == 0 || size > kStoreKeyBytes) luaL_error(L, "%s: a key is 1 to %d bytes", api, static_cast<int>(kStoreKeyBytes));
     return std::string(key, size);
+}
+
+void PushStoreValue(lua_State* L, const nlohmann::json& value)
+{
+    if (value.is_boolean())
+        lua_pushboolean(L, value.get<bool>());
+    else if (value.is_number_integer())
+        lua_pushinteger(L, value.get<lua_Integer>());
+    else if (value.is_number())
+        lua_pushnumber(L, value.get<lua_Number>());
+    else
+        lua_pushstring(L, value.get_ref<const std::string&>().c_str());
 }
 
 int ApiStoreGet(lua_State* L)
 {
-    const std::string key = StoreKey(L);
+    const std::string key = StoreKey(L, "obl.store");
     const nlohmann::json& store = Of(L).store;
     const auto it = store.find(key);
     if (it == store.end())
         lua_pushnil(L);
-    else if (it->is_boolean())
-        lua_pushboolean(L, it->get<bool>());
-    else if (it->is_number_integer())
-        lua_pushinteger(L, it->get<lua_Integer>());
-    else if (it->is_number())
-        lua_pushnumber(L, it->get<lua_Number>());
     else
-        lua_pushstring(L, it->get_ref<const std::string&>().c_str());
+        PushStoreValue(L, *it);
     return 1;
 }
 
 int ApiStoreSet(lua_State* L)
 {
-    const std::string key = StoreKey(L);
+    const std::string key = StoreKey(L, "obl.store");
     Mod& mod = Of(L);
     nlohmann::json value;
     switch (lua_type(L, 2)) {
@@ -282,6 +287,58 @@ int ApiStoreSet(lua_State* L)
         return luaL_error(L, "obl.store: the store would exceed %d bytes", static_cast<int>(mod.limits->storeBytes));
     mod.store = std::move(changed);
     mod.storeDirty = true;
+    return 0;
+}
+
+int ApiGameStoreGet(lua_State* L)
+{
+    const std::string key = StoreKey(L, "obl.game_store");
+    const Mod& mod = Of(L);
+    GameStore* store = mod.host->GameStoreValues();
+    if (!store) {
+        lua_pushnil(L);
+        return 1;
+    }
+    const nlohmann::json* values = store->Find(mod.id);
+    if (!values) {
+        lua_pushnil(L);
+        return 1;
+    }
+    const auto it = values->find(key);
+    if (it == values->end())
+        lua_pushnil(L);
+    else
+        PushStoreValue(L, *it);
+    return 1;
+}
+
+int ApiGameStoreSet(lua_State* L)
+{
+    const std::string key = StoreKey(L, "obl.game_store");
+    Mod& mod = Of(L);
+    GameStore* store = mod.host->GameStoreValues();
+    if (!store) return 0;
+    const nlohmann::json* found = store->Find(mod.id);
+    nlohmann::json values = found ? *found : nlohmann::json::object();
+    switch (lua_type(L, 2)) {
+    case LUA_TNIL:
+    case LUA_TNONE:
+        values.erase(key);
+        store->Set(mod.id, std::move(values));
+        return 0;
+    case LUA_TBOOLEAN: values[key] = static_cast<bool>(lua_toboolean(L, 2)); break;
+    case LUA_TNUMBER:
+        if (lua_isinteger(L, 2))
+            values[key] = static_cast<int64_t>(lua_tointeger(L, 2));
+        else
+            values[key] = static_cast<double>(lua_tonumber(L, 2));
+        break;
+    case LUA_TSTRING: values[key] = std::string(lua_tostring(L, 2)); break;
+    default: return luaL_error(L, "obl.game_store: a value is nil, a boolean, a number or a string");
+    }
+    if (StoreSize(values) > mod.limits->storeBytes)
+        return luaL_error(L, "obl.game_store: the store would exceed %d bytes", static_cast<int>(mod.limits->storeBytes));
+    store->Set(mod.id, std::move(values));
     return 0;
 }
 
@@ -1315,6 +1372,7 @@ void RegisterApi(lua_State* L)
                     {"litter", ApiGameLitter}, {"scenery", ApiGameScenery}, {"mod_var", ApiGameModVar},
                     {"object_param", ApiGameObjectParam}});
     SetTable(L, "store", {{"get", ApiStoreGet}, {"set", ApiStoreSet}});
+    SetTable(L, "game_store", {{"get", ApiGameStoreGet}, {"set", ApiGameStoreSet}});
     SetTable(L, "settings", {{"get", ApiSettingsGet}});
     SetTable(L, "actions", {{"list", ApiActionsList}, {"bind", ApiActionsBind}});
     SetTable(L, "music",
@@ -1493,7 +1551,7 @@ void LoadStore(Mod& mod)
         return;
     }
     for (const auto& [key, value] : doc["values"].items())
-        if (!key.empty() && key.size() <= kMaxStoreKey && (value.is_boolean() || value.is_number() || value.is_string()))
+        if (!key.empty() && key.size() <= kStoreKeyBytes && (value.is_boolean() || value.is_number() || value.is_string()))
             mod.store[key] = value;
 }
 
