@@ -489,7 +489,7 @@ template<class Env> void EnterDepart(Vehicle& vehicle, Env& env)
     }
     env.PlayRideAnimation(vehicle, env.WorldTime());
     const uint8_t moveType = vehicle.m_definition->m_MoveType;
-    if (moveType == 1) {
+    if (moveType == 1 && vehicle.m_circuitPoints != nullptr) {
         // POINTS: out to the start of the circuit. The vehicle's own dock cells are freed for the path it asks for, the lane beside the
         // dock is closed while the path is found.
         const float* unload = vehicle.m_WayPoints[vehicle.m_UnloadPoint];
@@ -515,7 +515,8 @@ template<class Env> void EnterDepart(Vehicle& vehicle, Env& env)
         if (vehicle.m_vehicleType == lifecycle::Pedaloe) Block(cell);
         env.UnblockDepartLane(tile[0], tile[1], vehicle.m_unloadDir);
         if (vehicle.m_vehicleType == lifecycle::FishBoat && vehicle.m_gotGrid) SetBlocked(vehicle, env, true);
-    } else if (moveType == 2) {
+    } else if (moveType == 1 || moveType == 2) {
+        // A vehicle without circuit points (banana boat) moves to its next way point like a boundary vehicle.
         env.Post(vehicle.MoveTo(obl::messages::MT_MOVE2SEAPOINT, vehicle.m_currentWayPoint));
     }
     for (uint32_t i = 0; i < static_cast<uint32_t>(vehicle.m_currCap); ++i) env.TeleportGuest(vehicle.m_Guests[i], vehicle.m_WorldXYZ);

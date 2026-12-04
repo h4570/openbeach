@@ -143,6 +143,8 @@ public:
     void SetAnimType(void* sprite, int32_t type) { static_cast<SpriteInstance*>(sprite)->m_animType = type; }
     float StartAnim(void* sprite, const char* anim, float startTime, const float* world)
     {
+        // Some vehicle types have no animation for a part; the helpers pass no name then.
+        if (!anim) return 0;
         return (static_cast<SpriteInstance*>(sprite))->SetAnimByName(anim, startTime, const_cast<float*>(world));
     }
 
