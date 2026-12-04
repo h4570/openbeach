@@ -1,0 +1,54 @@
+# The per-game store of the presentation scripts (docs/modding/reference/scripting.md) follows the save: values written for one
+# game come back on load, a save without them loads empty, and a new game starts empty. The golden trace is the same seeded world
+# without this presentation mod, so the store stays outside the simulation and the world hashes.
+# @golden golden_hash_l0_s1
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_game_store
+# @env OBL_WINDOWED=1
+# @timeout 180
+# @expect-log mod l0_game_store: start: store empty
+# @expect-log mod l0_game_store: wrote: marker=beach count=7 flag=true
+# @expect-log mod l0_game_store: report 1: store empty
+# @expect-log mod l0_game_store: report 2: marker=beach count=7 flag=true
+# @expect-log mod l0_game_store: report 3: store empty
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+await frames 60
+speed 8
+step 200
+world-hash every 200
+step 200
+weather-insert 0 0.75
+step 200
+set-cash 12345.5
+step 200
+world-hash expect-same
+world-hash off
+expect-last checkpoint 4
+expect-last steps 600
+# A save without values writes no game_store section; then values are written and saved.
+save-obl testlogs/l0_game_store_empty.obl.save
+mod-setting l0_game_store write 1
+step 1
+save-obl testlogs/l0_game_store.obl.save
+# The empty save replaces the store with nothing.
+load-obl-save testlogs/l0_game_store_empty.obl.save
+await world-loaded
+step 2
+mod-setting l0_game_store report 1
+step 1
+# The save with values restores them.
+load-obl-save testlogs/l0_game_store.obl.save
+await world-loaded
+step 2
+mod-setting l0_game_store report 2
+step 1
+# A new game starts empty.
+boot-gameplay scenario 1
+await gameplay
+step 2
+mod-setting l0_game_store report 3
+step 1
+quit

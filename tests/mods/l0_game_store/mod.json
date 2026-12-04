@@ -1,0 +1,14 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_game_store",
+  "title": "L0 game store test mod",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "presentation",
+  "api": 1,
+  "settings": [
+    { "id": "write", "type": "toggle", "label": "Write values" },
+    { "id": "report", "type": "number", "label": "Report", "min": 0, "max": 100, "step": 1, "default": 0 }
+  ]
+}

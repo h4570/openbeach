@@ -1631,6 +1631,35 @@
         "camera"
       ],
       "additionalProperties": false
+    },
+    "game_store": {
+      "description": "Values presentation scripts keep for this game (obl.game_store), by mod id and key. Absent when no mod keeps one; a save without it loads with an empty store.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "obl.common#/$defs/pack_id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "additionalProperties": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "maxLength": 65536
+            }
+          ]
+        }
+      }
     }
   },
   "required": [

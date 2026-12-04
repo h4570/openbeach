@@ -183,9 +183,11 @@ back (the table is rebuilt from the running mods). Nothing here reads the simula
 - `tests/replays/l0_mod_script.replay` is recorded with the presentation test mod `l0_script` and replayed without it
   (`tests/replay_l0_mod_script.txt`).
 
-## Settings and the store
+## Settings and the stores
 No setting in `openbeach.ini` changes the simulation. The per-mod store of the presentation scripts (`<game dir>/mod-data/<id>.json`)
-lives outside saves and is never read by the simulation.
+lives outside saves and is never read by the simulation. Their per-game store (`obl.game_store`) is written into the save's optional
+top-level `game_store` section and restored on load; a new game starts empty. It is presentation data too, so the world hashes and
+replays never read it.
 
 **Settings schema.** `src/core/settings_schema.h` describes a setting once (toggle, choice or number, label, hint, default,
 options) and turns the text of an ini file into one canonical value. The engine's own settings are described with it

@@ -7,6 +7,7 @@
 #include "formats/save_document.h"
 #include "formats/save_records.h"
 #include "formats/schemas.h"
+#include "game/mods/game_store.h"
 #include "game/mods/mod_catalog.h"
 #include "game/tables/commodity_providers.h"
 #include "game/objects/object_base.h"
@@ -509,6 +510,8 @@ bool WriteDocument(
     nlohmann::ordered_json& moved = document["managers"];
     world_save::WriteCommoditiesJson(GetCommodityProviders()->complaints, moved["commodities"]);
     world_save::WriteBeerJson(ServedBeerCounter(), moved["beer"]);
+    // Presentation data (obl.game_store): no key when no mod keeps a value, so such saves stay byte-identical to saves before it.
+    if (!mods::CurrentGameStore().IsEmpty()) document["game_store"] = mods::CurrentGameStore().Write();
     return true;
 }
 
@@ -1021,6 +1024,11 @@ bool QueueOblSave(const std::filesystem::path& file, std::string& error)
         g_activeLoad = nullptr;
         mod_pack::EndLoadWorldOptions();
         ApplyDroppedFields(fields);
+        // The store follows the game; a save without the section starts empty (docs/modding/reference/scripting.md).
+        if (const auto it = load->document.find("game_store"); it != load->document.end())
+            mods::CurrentGameStore().Read(*it);
+        else
+            mods::CurrentGameStore().Read(nlohmann::json());
     };
     ui::QueueSaveLoad(std::move(pending));
     return true;

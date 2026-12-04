@@ -1,6 +1,8 @@
 add_library(obl_common STATIC
     mods/ed25519.cpp
     mods/ed25519.h
+    mods/game_store.cpp
+    mods/game_store.h
     mods/game_queries.cpp
     mods/game_queries.h
     mods/game_snapshot.cpp
