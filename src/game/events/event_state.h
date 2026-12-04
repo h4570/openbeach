@@ -1,7 +1,11 @@
 #pragma once
 
+#include "game/tables/disaster_kinds.h"
+
 #include <cstdint>
+#include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -23,7 +27,18 @@ struct Event {
     friend bool operator==(const Event&, const Event&) = default;
 };
 
+struct RuntimeEvent {
+    float duration = 0;
+    std::optional<double> endHour;
+    friend bool operator==(const RuntimeEvent&, const RuntimeEvent&) = default;
+};
+
+inline constexpr int kRuntimeDisasterLimit = tables::kFirstModDisaster + tables::kMaxDisasterKinds;
+inline constexpr float kMaxRuntimeDisasterHours = 720;
+
 struct Manager {
+    std::map<int, RuntimeEvent> runtimeEvents;
+    std::set<int> suppressedKinds;
     std::vector<Event> schedule; // ordered by day and time; the world script fills it
     std::vector<int> active; // schedule indices of the running events
     int nextEvent = 0; // the next schedule index to start
@@ -31,6 +46,12 @@ struct Manager {
     int numCurEvents = 0; // the running count
     int dayOffset = 0;
     int curDayOffset = 0;
+    const Event* FindScheduledKind(int kind) const
+    {
+        for (const Event& event : schedule)
+            if (event.type == kind) return &event;
+        return nullptr;
+    }
     friend bool operator==(const Manager&, const Manager&) = default;
 };
 

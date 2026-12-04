@@ -1,0 +1,7 @@
+# Runtime disaster, weather and arrival controls play back with the same world hashes.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_runtime_controls
+# @timeout 240
+replay replays/l0_runtime_controls.replay
+expect-last mismatches 0
+quit

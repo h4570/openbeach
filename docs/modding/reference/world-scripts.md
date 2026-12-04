@@ -82,8 +82,8 @@ Inside an `OnEvent` block, three read-only values carry the event's arguments (o
 | `GuestLeft` | A departing guest leaves the world. Read its final happiness, opinions and parameters using its id during this event. | Guest type key | Guest id | `1` if unhappy, `0` otherwise |
 | `GuestDrowned` | A guest drowns. | Guest type key | Guest id | `0` |
 | `GuestEaten` | A guest is eaten by a shark. | Guest type key | Guest id | `0` |
-| `WeatherChanged` | The weather schedule switches to another weather. | Weather kind (`HeatWave`, `Normal`, `Overcast`, `LightRain`, `HeavyRain`, `ThunderStorm`) | `-1` | Weather index |
-| `DisasterStarted` | A scheduled disaster starts. | Disaster kind (`Sharks`, `WaterContamination`, `BeerShortage`, `Lightning`, `Strike`, or a [mod kind](disasters.md)'s key) | `-1` | Disaster index |
+| `WeatherChanged` | The weather update switches to another kind. | Weather kind (`HeatWave`, `Normal`, `Overcast`, `LightRain`, `HeavyRain`, `ThunderStorm`) | `-1` | Weather index |
+| `DisasterStarted` | A scheduled or scripted disaster starts. | Disaster kind (`Sharks`, `WaterContamination`, `BeerShortage`, `Lightning`, `Strike`, or a [mod kind](disasters.md)'s key) | `-1` | Disaster index |
 | `DisasterFinished` | An active disaster finishes. | Disaster kind | `-1` | Disaster index |
 | `StaffHired` | A staff member is hired at a home building. | Building key | Building id | `0` |
 | `StaffFired` | A staff member is dismissed from a home building. | Building key | Staff id | `0` |
@@ -199,6 +199,28 @@ The selection of `SelectGuests` / `SelectGuestsAround` stays for the rest of the
 
 Building pool additions and the runtime build-tree override survive save and reload. An open build panel closes when its
 availability changes and shows the updated list when reopened.
+
+### Runtime disasters, weather and arrivals
+
+These world-script functions are **experimental**. They work in `OnUpdate` and event blocks, including `OnEvent ModAction`.
+Durations are game hours above 0 and up to 720. Kind keys ignore ASCII case.
+
+| Function | Arguments | Result | Effect |
+|---|---|---|---|
+| `StartDisaster` | Arg1: disaster kind, Arg2: hours | 1 if queued, 0 if suppressed or already pending or active | Starts a [disaster](disasters.md#runtime-controls) during the disaster update. |
+| `SuppressDisaster` | Arg1: disaster kind, Arg2: 1 to suppress, 0 to allow | none | Skips due events of that kind and ends active ones during the disaster update. |
+| `SetWeather` | Arg1: weather kind, Arg2: hours | none | Switches on the weather update and holds the schedule until the override expires. A new call replaces the override. |
+| `SetWeatherPaused` | Arg1: 1 to pause, 0 to resume | none | Holds scheduled transitions. On resume, due transitions catch up after any override. |
+| `SpawnFerry` | Arg1: base guest count (1..300) | 1 if queued, 0 if the queue has 16 requests | Dispatches a ferry or bus according to the map, even while scheduled arrivals are paused. Arrival steering applies. |
+| `SetArrivalsPaused` | Arg1: 1 to pause, 0 to resume | none | Holds scheduled arrivals. Vehicles already in the world continue their routes. |
+
+`SetWeather` uses the weather keys listed under [world events](#world-events) and preserves the scheduled guest desire
+modifiers. When the override expires, weather returns to the kind it replaced, then applies any due scheduled transitions
+if the schedule is running. Lighting, rain and `WeatherChanged` follow the weather update as usual.
+
+Pending requests, active overrides and pause or suppression settings survive reload in `world.runtime_controls`. The save
+and world hash omit the field when the controls have no state to preserve. Replays run the same scripts and record the
+player's `mod-action` commands.
 
 ### Labelled money lines
 `PayMoney` and `ChargeMoney` book the amount on the line of the key for the current game day, as cents in the named variables `fin.day`,

@@ -243,19 +243,26 @@ ScriptData QueryResort()
     D shortageBeers = D::List();
     std::unordered_set<int> beerIds;
     const tables::WorldParams* params = world->m_worldParams.get();
-    if (const disaster::Manager* events = world->m_eventManager)
+    const auto addDisaster = [&](int type, int beer) {
+        if (type == 2 && params && beer >= 0 && static_cast<size_t>(beer) < params->m_beers.size() && beerIds.insert(beer).second)
+            shortageBeers.Add(D::Text(params->m_beers[beer].m_key));
+        const auto* mod = params ? world_params_queries::FindModDisaster(*params, type) : nullptr;
+        disasters.Add(D::Text(type >= 0 && type < static_cast<int>(std::size(kDisasters)) ? kDisasters[type]
+                        : mod && !mod->m_key.empty()                                      ? mod->m_key.c_str()
+                                                                                          : "other"));
+    };
+    if (const disaster::Manager* events = world->m_eventManager) {
         for (const int index : events->active)
             if (index >= 0 && index < static_cast<int>(events->schedule.size())) {
                 const disaster::Event& event = events->schedule[static_cast<size_t>(index)];
-                const int type = event.type;
-                if (type == 2 && params && event.beerType >= 0 && static_cast<size_t>(event.beerType) < params->m_beers.size() &&
-                        beerIds.insert(event.beerType).second)
-                    shortageBeers.Add(D::Text(params->m_beers[event.beerType].m_key));
-                const auto* mod = params ? world_params_queries::FindModDisaster(*params, type) : nullptr;
-                disasters.Add(D::Text(type >= 0 && type < static_cast<int>(std::size(kDisasters)) ? kDisasters[type]
-                                : mod && !mod->m_key.empty()                                      ? mod->m_key.c_str()
-                                                                                                  : "other"));
+                addDisaster(event.type, event.beerType);
             }
+        for (const auto& [type, event] : events->runtimeEvents) {
+            if (!event.endHour) continue;
+            const auto* scheduled = type == 2 ? events->FindScheduledKind(type) : nullptr;
+            addDisaster(type, scheduled ? scheduled->beerType : 0);
+        }
+    }
     map.Set("disasters", std::move(disasters));
     map.Set("shortage_beers", std::move(shortageBeers));
     D objectives = D::List();

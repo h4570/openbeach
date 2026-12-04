@@ -1,0 +1,8 @@
+{
+  "format": "obl.disaster",
+  "version": 1,
+  "key": "bloom",
+  "name": "BLOOM_NAME",
+  "warning": "BLOOM_WARNING",
+  "duration": 1
+}

@@ -1,0 +1,8 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "BLOOM_NAME": "Algal bloom",
+    "BLOOM_WARNING": "An algal bloom has reached the resort."
+  }
+}

@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <list>
 #include <optional>
 
@@ -46,7 +48,11 @@ struct Arrival {
     int groupedGuestGroup[kMaxArrivalGuests] = {}; // 0 = solo, 1..numGroups = group slot on this vehicle
 };
 
+inline constexpr size_t kMaxPendingScriptArrivals = 16;
+
 struct Manager {
+    bool arrivalsPaused = false;
+    std::deque<int> scriptArrivals;
     std::list<Boat> schedule; // the daily and one-off boats, ordered by time
     // The next boat of the schedule. Empty until the first schedule insert (or a load) points it; end() is past the last boat.
     std::optional<std::list<Boat>::iterator> cursor;

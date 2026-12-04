@@ -1,0 +1,53 @@
+# Runtime controls survive a save during a mod disaster and weather override.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_runtime_controls
+# @timeout 240
+seed 1
+fixed-dt 0.02
+world-option l0_runtime_controls block_water on
+boot-gameplay scenario 1
+await gameplay
+set-hour 9
+command mod-action mod=l0_runtime_controls action=pause value=1
+command mod-action mod=l0_runtime_controls action=start value=1
+step 5
+mod-world-script-report l0_runtime_controls/controls.wsc
+expect-last queued 1
+expect-last bloom_started 1
+expect-last rain_started 1
+expect-last vehicles 1
+expect-last passengers 2
+save-obl testlogs/l0_mod_runtime_controls.obl.save
+load-obl-save testlogs/l0_mod_runtime_controls.obl.save
+await world-loaded
+set-hour 9.4
+step 5
+mod-world-script-report l0_runtime_controls/controls.wsc
+expect-last bloom_started 1
+expect-last lightning_started 1
+expect-last water_started 0
+expect-last overcast_started 0
+expect-last vehicles 1
+set-hour 9.7
+step 5
+mod-world-script-report l0_runtime_controls/controls.wsc
+expect-last rain_finished 1
+command mod-action mod=l0_runtime_controls action=cancel value=1
+step 5
+mod-world-script-report l0_runtime_controls/controls.wsc
+expect-last bloom_finished 1
+command mod-action mod=l0_runtime_controls action=pause value=0
+step 5
+mod-world-script-report l0_runtime_controls/controls.wsc
+expect-last overcast_started 1
+expect-last vehicles 2
+expect-last passengers 8
+command mod-action mod=l0_runtime_controls action=water value=1
+step 5
+mod-world-script-report l0_runtime_controls/controls.wsc
+expect-last water_started 1
+set-hour 10.1
+step 5
+mod-world-script-report l0_runtime_controls/controls.wsc
+expect-last water_finished 1
+quit

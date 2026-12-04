@@ -136,31 +136,8 @@ void FillArrivalWithGroups(Env& env, Arrival& out, int targetCount, int types, c
     if (out.numGroups == 0) out.groupedGuestCount = 0;
 }
 
-// Takes the next due boat (a pending performance first, else the schedule at its cursor) and fills `out` with its guests. Returns false
-// when nothing is due, and moves a day-bound schedule boat past its cursor when its day has not come.
-template<class Env> bool PopDueBoat(Manager& manager, Env& env, Arrival& out)
+template<class Env> bool FillArrival(Manager& manager, Env& env, const Boat& boat, Arrival& out)
 {
-    if ((manager.cursor && *manager.cursor == manager.schedule.end()) || (manager.schedule.empty() && manager.performance.empty()))
-        return false;
-    // A schedule without a cursor is impossible: the first schedule insert and every load set one. A performance boat with another flag
-    // than 3 comes only from a load, which sets the cursor too.
-    const bool fromPerformance = !manager.performance.empty();
-    Schedule& owner = fromPerformance ? manager.performance : manager.schedule;
-    const auto node = fromPerformance ? manager.performance.begin() : *manager.cursor;
-    const Boat boat = *node;
-    if (!(env.Hour() >= boat.Time)) return false;
-    if ((boat.TimeFlags == 0 || boat.TimeFlags == 2) && env.Day() < static_cast<uint32_t>(boat.Day)) {
-        manager.cursor = std::next(*manager.cursor);
-        return false;
-    }
-    // Consume this schedule entry before the event, which can add boats of its own.
-    const int flags = boat.TimeFlags;
-    // The schedule cursor moves past the boat for every flag but 3, also when the boat came from the performances.
-    if (flags != 3 && manager.cursor) *manager.cursor = std::next(*manager.cursor);
-    if (flags == 0 || flags == 3) {
-        if (!fromPerformance && manager.cursor && *manager.cursor == node) *manager.cursor = std::next(node);
-        owner.erase(node);
-    }
     if constexpr (requires { env.BeforeArrival(boat); }) env.BeforeArrival(boat);
     out.performance = 0;
     out.numGuests = 0;
@@ -343,6 +320,34 @@ template<class Env> bool PopDueBoat(Manager& manager, Env& env, Arrival& out)
     manager.guests.iHappyLeavers = manager.guests.iUnhappyLeavers = 0;
     for (int i = 0; i < types; ++i) manager.guests.fAvgHapp[i] = 0;
     return true;
+}
+
+// Takes the next due boat (a pending performance first, else the schedule at its cursor) and fills `out` with its guests. Returns false
+// when nothing is due, and moves a day-bound schedule boat past its cursor when its day has not come.
+template<class Env> bool PopDueBoat(Manager& manager, Env& env, Arrival& out)
+{
+    if ((manager.cursor && *manager.cursor == manager.schedule.end()) || (manager.schedule.empty() && manager.performance.empty()))
+        return false;
+    // A schedule without a cursor is impossible: the first schedule insert and every load set one. A performance boat with another flag
+    // than 3 comes only from a load, which sets the cursor too.
+    const bool fromPerformance = !manager.performance.empty();
+    Schedule& owner = fromPerformance ? manager.performance : manager.schedule;
+    const auto node = fromPerformance ? manager.performance.begin() : *manager.cursor;
+    const Boat boat = *node;
+    if (!(env.Hour() >= boat.Time)) return false;
+    if ((boat.TimeFlags == 0 || boat.TimeFlags == 2) && env.Day() < static_cast<uint32_t>(boat.Day)) {
+        manager.cursor = std::next(*manager.cursor);
+        return false;
+    }
+    // Consume this schedule entry before the event, which can add boats of its own.
+    const int flags = boat.TimeFlags;
+    // The schedule cursor moves past the boat for every flag but 3, also when the boat came from the performances.
+    if (flags != 3 && manager.cursor) *manager.cursor = std::next(*manager.cursor);
+    if (flags == 0 || flags == 3) {
+        if (!fromPerformance && manager.cursor && *manager.cursor == node) *manager.cursor = std::next(node);
+        owner.erase(node);
+    }
+    return FillArrival(manager, env, boat, out);
 }
 
 inline double GetNextBoatTime(const Manager& manager, uint32_t day, float hour, int todayOnly, uint32_t& outDay)

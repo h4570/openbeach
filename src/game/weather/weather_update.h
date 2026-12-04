@@ -28,7 +28,8 @@ inline constexpr int kRainKindNone = 0, kRainKindLight = 2, kRainKindHeavy = 3;
 template<class Env> void UpdateSchedule(weather::Weather& weather, uint32_t day, float hour, Env& env)
 {
     // Entries whose time has come, in order. The index is re-read from the struct on every round because a delivered message may run scripts.
-    while (static_cast<uint32_t>(weather.m_nextEvent) < static_cast<uint32_t>(weather.m_eventCount)) {
+    const bool scheduleRunning = !weather.m_schedulePaused && !weather.m_overrideEndHour;
+    while (scheduleRunning && static_cast<uint32_t>(weather.m_nextEvent) < static_cast<uint32_t>(weather.m_eventCount)) {
         const weather::WeatherEntry& entry = env.Entry(static_cast<uint32_t>(weather.m_nextEvent));
         if (!EntryDue(entry, day, hour)) break;
         weather.m_previousState = weather.m_currentState;
@@ -52,7 +53,7 @@ template<class Env> void UpdateSchedule(weather::Weather& weather, uint32_t day,
     env.UpdateLighting();
 
     // The schedule ran out: with a day offset it starts over, every entry moved by that many days.
-    if (weather.m_nextEvent == weather.m_eventCount && weather.m_dayOffset != 0) {
+    if (scheduleRunning && weather.m_nextEvent == weather.m_eventCount && weather.m_dayOffset != 0) {
         weather.m_currentDayOffset =
                 static_cast<int>(static_cast<uint32_t>(weather.m_currentDayOffset) + static_cast<uint32_t>(weather.m_dayOffset));
         weather.m_nextEvent = 0;
