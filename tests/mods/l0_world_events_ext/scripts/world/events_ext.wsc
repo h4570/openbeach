@@ -66,6 +66,25 @@ State STATE_ACTIVE
 	End
 	OnEvent GuestLeft
 		Add ModVar.guests_out 1;
+		If ( EventLeaveReason == "holiday_over" )
+			Add ModVar.leave_known 1;
+		End
+		If ( EventLeaveReason == "unhappy" )
+			Add ModVar.leave_known 1;
+			Add ModVar.leave_unhappy 1;
+			If ( EventValue == 1 )
+				Add ModVar.leave_unhappy_value 1;
+			End
+		End
+		If ( EventLeaveReason == "no_bed" )
+			Add ModVar.leave_known 1;
+		End
+		If ( EventLeaveReason == "safety" )
+			Add ModVar.leave_known 1;
+		End
+		If ( EventLeaveReason == "other" )
+			Add ModVar.leave_known 1;
+		End
 	End
 	OnEvent GuestDrowned
 		Add ModVar.drowned 1;

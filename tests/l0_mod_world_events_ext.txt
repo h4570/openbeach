@@ -31,6 +31,7 @@ expect-last buses 1
 expect-last bus_guests 6
 expect-last guests_in 6
 expect-last guests_out 6
+expect-last leave_known 6
 expect-last disaster_start 1
 expect-last disaster_end 1
 
@@ -122,4 +123,5 @@ expect-last vandalism 1
 expect-last ferries 1
 expect-last shows 1
 expect-last beers 1
+expect-last leave_known 6
 quit

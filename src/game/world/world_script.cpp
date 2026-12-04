@@ -33,6 +33,7 @@
 #include "game/ui/sprite.h"
 #include "game/objects/object_moving.h"
 #include "game/objects/object_guest.h"
+#include "game/objects/guest_leave_reason.h"
 #include "game/tables/world_params_leaves.h"
 #include "game/world/world_script_types.h"
 #include "game/objects/object_building.h"
@@ -342,6 +343,12 @@ ScriptValue GetScriptValue(World& world, int key, const int32_t* data)
     case world_script::kScriptValueEventDetailKey:
         return {kString, script::text::Id(g_activeEvent ? g_activeEvent->detailKey.c_str() : "")};
     case world_script::kScriptValueEventValue: return {kInt, g_activeEvent ? g_activeEvent->value : 0};
+    case world_script::kScriptValueEventLeaveReason: {
+        const char* reason = g_activeEvent && g_activeEvent->leaveReason != 0
+                ? guest_leave_reason::Name(static_cast<guest_leave_reason::Reason>(g_activeEvent->leaveReason))
+                : "";
+        return {kString, script::text::Id(reason)};
+    }
     case world_script_parse::kScriptValueArg1:
     case world_script_parse::kScriptValueArg1 + 1:
     case world_script_parse::kScriptValueArg1 + 2:

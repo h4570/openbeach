@@ -1,0 +1,16 @@
+# Seeded guest simulation used by the guest details presentation hash comparison.
+# @env OBL_PACK=l0
+# @timeout 120
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+spawn-guests 3
+world-hash every 200
+step 10
+await frames 60
+step 2000
+world-hash
+world-hash off
+quit

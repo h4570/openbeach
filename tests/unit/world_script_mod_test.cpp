@@ -52,7 +52,8 @@ Vocabulary ModVocabulary()
             {{0xee, "PlayerCash"}, {0xc2, "Var"}, {obl::world_script::kScriptValueEventKey, "EventKey"},
                     {obl::world_script::kScriptValueEventObjectId, "EventObjectId"},
                     {obl::world_script::kScriptValueEventValue, "EventValue"},
-                    {obl::world_script::kScriptValueArrivalBonus, "ArrivalBonus"}},
+                    {obl::world_script::kScriptValueArrivalBonus, "ArrivalBonus"},
+                    {obl::world_script::kScriptValueEventLeaveReason, "EventLeaveReason"}},
             {}, {}};
 }
 
@@ -239,6 +240,11 @@ OBL_TEST_CASE("world_script_mod.named_and_shared_mod_variables_parse_and_validat
                             "    If ( EventKey == \"KIOSK\" )\n"
                             "      Set ModVar.last_id EventObjectId;\n"
                             "      Set ModVar.last_val EventValue;\n"
+                            "    End\n"
+                            "  End\n"
+                            "  OnEvent GuestLeft\n"
+                            "    If ( EventLeaveReason == \"unhappy\" )\n"
+                            "      Set ModVar.leave_reason_set 1;\n"
                             "    End\n"
                             "  End\n"
                             "End\n"));

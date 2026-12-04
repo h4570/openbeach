@@ -316,9 +316,14 @@ Outside a world every call answers `nil`. Whole numbers (ids, counts, hours) are
   (the building's current sale price).
 - `obl.game.guests(filter)` gives a list of guests, never more than 500 a call. `filter` is an optional table: `offset` (guests to
   skip), `limit` (default 100), and `ill`, `drunk`, `leaving`, each of which keeps only the guests with that flag. Guests come in
-  the object list's order, so a mod that needs all of them reads pages (`offset = 100`, ...) over several frames.
-- `obl.game.guest(id)` gives one guest, or `nil`. A guest is `{id, type, gender, x, y, happiness, desire, desire_value, opinions, drunk, ill,
-  leaving, cash}`. `type` is the catalog key and `gender` is `"m"` or `"f"`. `desire` is the strongest of the guest's desires
+  the object list's order, with the same fields as `guest(id)` below, so a mod that needs all of them reads pages (`offset = 100`, ...)
+  over several frames.
+- `obl.game.guest(id)` gives one guest, or `nil`. A guest is `{id, type, gender, name, thoughts, leave_reason, x, y, happiness, desire,
+  desire_value, opinions, drunk, ill, leaving, cash}`. `type` is the catalog key, `name` is the guest's shown name, and `gender` is `"m"` or `"f"`.
+  `thoughts` lists up to three recent thoughts, newest first, as `{key, text}` using the thought's text-table key and shown text.
+  `leave_reason` is present while a guest is marked to leave: `"holiday_over"`, `"unhappy"`, `"no_bed"`, `"safety"` or `"other"`.
+  These three fields are experimental. The reason comes from existing departure flags and recent thoughts, so the query writes no world state.
+  `desire` is the strongest of the guest's desires
   (the engine's name, such as `"SNACKS"`; absent
   while none is above zero), `opinions` the seven opinions as in `resort()`, `leaving` set for a guest who goes early.
 - `obl.game.staff()` gives a list of `{id, profession, key, name, x, y, home, shift_start, shift_end, wage, happiness, state,
@@ -389,6 +394,7 @@ scope check, `packs`, the API version, `takes_over`. Game tests on L0 with the t
   without it;
 - `tests/l0_mod_presentation_queries.txt` (`l0_presentation_queries`): a mod reading the resort, buildings, guests, sharks, litter
   and scenery every frame keeps the world hashes of a replay recorded without the mod.
+- `tests/l0_mod_guest_details.txt` (`l0_guest_details`): a presentation script reads guest names and thoughts while matching the L0 world-hash trace.
 - `tests/l0_mod_script_world_state.txt` (`l0_state_world`): a mod reading [world queries](#world-queries) every frame keeps
   the world hashes of a replay recorded without it;
 - `tests/l0_mod_script_mod_var.txt`: `obl.game.mod_var` reads a variable the world scripts of `l0_world_vars_a` set.

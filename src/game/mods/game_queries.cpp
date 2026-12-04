@@ -10,6 +10,8 @@
 #include "game/objects/building_queries.h"
 #include "game/objects/building_queue_state.h"
 #include "game/objects/guest_desire_names.h"
+#include "game/objects/guest_leave_reason.h"
+#include "game/objects/guest_query_details.h"
 #include "game/objects/object_building.h"
 #include "game/objects/object_guest.h"
 #include "game/objects/object_manager_state.h"
@@ -17,6 +19,7 @@
 #include "game/objects/object_shark.h"
 #include "game/objects/object_staff.h"
 #include "game/objects/scenery_names.h"
+#include "game/tables/text_table.h"
 #include "game/world/world_params_queries.h"
 #include "game/world/world_queries.h"
 #include "game/world/world_script_host.h"
@@ -99,6 +102,13 @@ D GuestInfo(const object::Guest& guest)
     map.Set("id", D::Number(guest.m_id));
     map.Set("type", D::Text(guest.m_definition ? guest.m_definition->m_key : std::string()));
     map.Set("gender", D::Text(IsFemale(guest) ? "f" : "m"));
+    map.Set("name", D::Text(guest_query_details::Name(guest.m_name)));
+    D thoughts = D::List();
+    for (const guest_query_details::Thought& thought : guest_query_details::Thoughts(guest.m_Thoughts, guest_leave_reason::TextTable()))
+        thoughts.Add(D::Map().Set("key", D::Text(thought.key)).Set("text", D::Text(thought.text)));
+    map.Set("thoughts", std::move(thoughts));
+    const guest_leave_reason::Reason leaveReason = guest_leave_reason::ForQuery(guest);
+    if (leaveReason != guest_leave_reason::Reason::None) map.Set("leave_reason", D::Text(guest_leave_reason::Name(leaveReason)));
     SetTile(map, guest);
     map.Set("happiness", D::Number(guest.m_happiness));
     // The strongest desire: the largest of the 26 desire values; none while they are all zero.
