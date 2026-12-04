@@ -34,6 +34,7 @@ void SetTextInputActive(bool active)
 namespace {
 
 namespace own = own_widgets;
+constexpr uint32_t kSunkenLine = 0xc6d6ff;
 using Field = ui::GuiTextField;
 
 test::CallCounter g_counter("ui.gui-text-field");
@@ -244,10 +245,11 @@ void Draw(Field& field)
     const int x0 = field.m_x0, y0 = field.m_y0, x1 = field.m_x1, y1 = field.m_y1;
     if (x1 - x0 < 4 || y1 - y0 < 4) return;
     const uint32_t border = field.m_focused ? palette.sea : palette.seaDark;
-    own::Fill(x0, y0, x1, y1, palette.foam);
+    // White reads as an input box on the blue dialog panels, where the cream of the own screens stood out as a foreign style.
+    own::Fill(x0, y0, x1, y1, palette.white);
     own::Frame(x0, y0, x1, y1, border);
-    // A second, lighter line under the frame: the sunken look of the game's own input boxes.
-    own::Fill(x0 + 1, y1 - 2, x1 - 1, y1 - 1, palette.border);
+    // A second, light blue line under the frame gives the box its sunken look.
+    own::Fill(x0 + 1, y1 - 2, x1 - 1, y1 - 1, kSunkenLine);
 
     const int width = x1 - x0 - 8;
     const size_t start = VisibleStart(field, width);
