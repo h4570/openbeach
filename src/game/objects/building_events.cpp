@@ -19,6 +19,8 @@
 #include "game/objects/building_methods.h"
 #include "game/world/save_objects_load.h"
 
+#include <cstring>
+
 namespace obl::object {
 using game::GetGrid;
 using game::GetObjectManager;
@@ -56,6 +58,11 @@ const tables::EventDef* Definition(int id)
 {
     // The lookup keeps the EVENT table bug and its unchecked -1 fallback: event references depend on it.
     return world::world_params::GetEventDefinition(GetWorldParams(), id);
+}
+building_events::Cast CastOf(const tables::EventDef& definition)
+{
+    if (definition.m_hasCast) return {definition.m_castType, definition.m_castCount, definition.m_castRandomVariant != 0};
+    return building_events::GetCast(definition.m_key.c_str());
 }
 void Post(BuildingEvents* events, int receiver, int type, int flags = 0)
 {
@@ -149,7 +156,7 @@ void DelayGuests(BuildingEvents* events, Message* message, float delay)
         messages::message_facade::PostDelayed(Handler(), message, jitter);
     }
 }
-void SpawnActor(BuildingEvents* events, int type, int variant)
+void SpawnActor(BuildingEvents* events, int type, int variant, const char* customSprite)
 {
     auto* building = Owner(events);
     auto* sprite = static_cast<ui::SpriteInstance*>(building->m_sprite);
@@ -157,7 +164,13 @@ void SpawnActor(BuildingEvents* events, int type, int variant)
     building->GetTilePosition(tile);
     const grid_math::PathPoint pos = GetGrid()->GetFootprintOffsetPoint(tile[0], tile[1], building->m_definition->m_GridWidth,
             building->m_definition->m_GridHeight, -122.0f, -286.0f, sprite->m_direction);
-    object::BuildingEventActorParams actor{variant, {pos.x, pos.y, 0.0f}, events->m_OwnerID};
+    object::BuildingEventActorParams actor{};
+    actor.m_variant = variant;
+    actor.m_position[0] = pos.x;
+    actor.m_position[1] = pos.y;
+    actor.m_position[2] = 0.0f;
+    actor.m_owner = events->m_OwnerID;
+    if (customSprite) std::strncpy(actor.m_sprite, customSprite, sizeof(actor.m_sprite) - 1);
     Message command{-2, -2, 0, 0, type};
     world::PostPlaceCommand(command, &actor);
 }
@@ -167,7 +180,7 @@ void Update(BuildingEvents* events)
     if (events->m_eventActive) {
         if (!building_events::PastEnd(Current(events), hour)) return;
         // Custom shows with no cast have no actor to send the reply that advances the schedule.
-        if (building_events::GetCast(Definition(Current(events).m_EventID)->m_key.c_str()).count == 0) {
+        if (CastOf(*Definition(Current(events).m_EventID)).count == 0) {
             Advance(events);
             return;
         }
@@ -184,8 +197,11 @@ void Update(BuildingEvents* events)
     }
     if (!building_events::CanStart(Current(events), hour)) return;
     Current(events).m_NumActors = 0;
-    auto cast = building_events::GetCast(Definition(Current(events).m_EventID)->m_key.c_str());
-    for (int i = 0; i < cast.count; ++i) SpawnActor(events, cast.type, cast.randomVariant ? Rand() % 2 : i);
+    const tables::EventDef* definition = Definition(Current(events).m_EventID);
+    const auto cast = CastOf(*definition);
+    for (int i = 0; i < cast.count; ++i)
+        SpawnActor(
+                events, cast.type, cast.randomVariant ? Rand() % 2 : i, definition->m_hasCast ? definition->m_castSprite.c_str() : nullptr);
     for (int i = 0, id = 0; i < Current(events).m_NumGuests; ++i)
         if (IdAt(Current(events).m_guests, i, id)) PostDelayed(events, id, messages::MT_EVENT_STARTING, 2.0f);
     events->m_eventActive = 1; // Unknown event keys also become active, without an actor.

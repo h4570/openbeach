@@ -1,0 +1,13 @@
+OBL-replay 1
+start scenario 2
+seed 1
+fixed-dt 0.02
+hash-schema 3
+mods l0_show_cast@214f883dfe180fd84dd43e8fd2ca16e53916f63f9efc12e675b1fd8fbb4f2d77,l0_vehicle_behavior@770b4347fb3a102b2990474af5a8cac5e4df528948393f4d89ec34376cecd3ce
+@0 hash 030df93632d8f45c world=8ff51d20/55 economy=789a9828/18 map=127b6893/32772 objects=7c9a0111/7 buildings=1e3e1366/260 staff=dd4ebccc/125 ferry=09f31930/40 repair=216add6a/7 feedback=4802b83e/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=fd910039/2 other=83b71db8/5
+@1 hash c4bf285a98f6f6dd world=0a4f09bb/55 economy=789a9828/18 map=127b6893/32772 objects=7c9a0111/7 buildings=1e3e1366/260 staff=2a731879/125 ferry=09f31930/40 repair=216add6a/7 feedback=4802b83e/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=b21dfa26/2 other=83b71db8/5
+@2 hash 04429b101ce83649 world=32bd45a4/55 economy=789a9828/18 map=127b6893/32772 objects=7c9a0111/7 buildings=1e3e1366/260 staff=f37662f5/125 ferry=09f31930/40 repair=216add6a/7 feedback=4802b83e/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=79d2c58b/2 other=83b71db8/5
+@3 hash e83a382d94a4ebb4 world=9fb37b8a/55 economy=789a9828/18 map=127b6893/32772 objects=7c9a0111/7 buildings=1e3e1366/260 staff=ad2fc30d/125 ferry=09f31930/40 repair=216add6a/7 feedback=4802b83e/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=40be1890/2 other=83b71db8/5
+@4 hash 75ad10e361f06bbb world=b04b73c6/55 economy=789a9828/18 map=127b6893/32772 objects=7c9a0111/7 buildings=1e3e1366/260 staff=e09c20af/125 ferry=09f31930/40 repair=216add6a/7 feedback=4802b83e/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=c96cba5d/2 other=83b71db8/5
+@5 hash b176f3982be666a8 world=f70ec86e/55 economy=789a9828/18 map=127b6893/32772 objects=7c9a0111/7 buildings=1e3e1366/260 staff=c44d141b/125 ferry=09f31930/40 repair=216add6a/7 feedback=4802b83e/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=04ae65ca/2 other=83b71db8/5
+end 5

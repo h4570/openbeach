@@ -1,0 +1,12 @@
+# Records and replays a modded catalog world with matching deterministic hashes.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_show_cast,l0_vehicle_behavior
+# @timeout 240
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 2
+record replays/l0_mod_catalog_cast_behavior.replay every 1
+await gameplay
+step 5
+record end
+quit

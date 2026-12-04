@@ -1,0 +1,9 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_show_cast",
+  "title": "L0 Show Cast Fixture",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "world"
+}

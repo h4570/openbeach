@@ -77,6 +77,9 @@ template<class Env> object::Base* CreatePerformer(Env& env, const object::Perfor
 {
     object::Base* object = env.CreatePerformerObject();
     env.SetVariant(object, record.m_variant);
+    if (record.m_sprite[0]) {
+        if constexpr (requires { env.SetCustomSprite(object, record.m_sprite); }) env.SetCustomSprite(object, record.m_sprite);
+    }
     if (kind.typeBeforeState) {
         env.SetType(object, kind.type);
         env.SetState(object, 0);

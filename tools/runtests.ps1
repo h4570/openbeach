@@ -159,8 +159,9 @@ if ($gameTests.Count -gt 0) {
         New-Item -ItemType Directory -Path $modsInstalled -Force | Out-Null
         $mods = @(Get-ChildItem -LiteralPath $modsSource -Directory | Where-Object Name -ne 'broken')
         if ($source -eq 'tests\mods') {
-            # The stand-alone refusal test stages this one fixture. The checker runs the rest in an isolated directory.
+            # Stand-alone refusal tests stage these fixtures. The checker runs the rest in an isolated directory.
             $mods += Get-Item -LiteralPath (Join-Path $modsSource 'broken\l0_world_refused')
+            $mods += Get-Item -LiteralPath (Join-Path $modsSource 'broken\bad_event_cast')
         }
         foreach ($mod in $mods) {
             $target = Join-Path $modsInstalled $mod.Name

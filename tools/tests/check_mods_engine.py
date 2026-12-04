@@ -97,6 +97,7 @@ class ModChecker(unittest.TestCase):
             "bad_schema", "bad_sprite.json",
             "bad_presentation_sprite", 'animation structure differs from the underlying sprite at "l0_play_button"',
             "l0_world_refused", "may not call ShowMenu ScenarioWon",
+            "bad_event_cast", "l0_mod_runway",
             "bad_recipe_schema", "obl.asset_recipe schema",
             "bad_recipe_operation", "crop",
             "bad_recipe_duplicate", "duplicate recipe output",

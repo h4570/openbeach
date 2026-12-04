@@ -47,6 +47,7 @@ struct PerformerCreateParams {
     int m_variant; // SetVariant chooses the sprite and first frame for the act or outfit
     float m_pos[3]; // world coordinates, passed to the Teleport slot
     int m_buildingId; // AttachToBuilding assigns the building whose events the performer joins
+    char m_sprite[0x40]; // optional sprite replacing the class default after SetVariant
 };
 
 // Argument of CreateShark (by pointer).

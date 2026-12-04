@@ -1,0 +1,39 @@
+# A declared cast and vehicle behavior work on new catalog keys and survive saves.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_show_cast,l0_vehicle_behavior
+# @timeout 240
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 2
+await gameplay
+object-find building CLEANERSHACK
+expect-last count 1
+log pavilion pavilion=$id
+event-select 1 l0_mod_runway
+event-cancel 0
+set-hour 13.5
+step 5
+event-check-actors 3 17 1
+save-obl testlogs/l0_mod_catalog_cast_behavior_show.obl.save
+seed 1
+load-obl-save testlogs/l0_mod_catalog_cast_behavior_show.obl.save
+await world-loaded
+event-check-actors 3 17 1
+spawn-vehicle l0_banana_ride 4000 4000
+vehicle-ride l0_banana_ride
+step 1
+object-find vehicle l0_banana_ride
+expect-last count 1
+log banana vehicle=$id
+object-report $vehicle
+expect-last vehicle-type 3
+expect-last state 69
+save-obl testlogs/l0_mod_catalog_cast_behavior_vehicle.obl.save
+seed 1
+load-obl-save testlogs/l0_mod_catalog_cast_behavior_vehicle.obl.save
+await world-loaded
+object-find vehicle l0_banana_ride
+object-report $id
+expect-last vehicle-type 3
+expect-last state 69
+quit

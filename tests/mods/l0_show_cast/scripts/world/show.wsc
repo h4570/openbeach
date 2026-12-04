@@ -1,0 +1,11 @@
+#obl-script 1 world
+State STATE_WORLD_STARTUP
+	OnEntry
+		Set EventActiveL0_MOD_RUNWAY 1;
+		Set GameTime 9.5;
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End

@@ -313,6 +313,14 @@ void CheckData(const fs::path& pack, const ModFiles& files, const std::set<std::
                 if (key != value.end() && key->is_string() && !key->get_ref<const std::string&>().empty())
                     sprites.insert(key->get<std::string>());
             }
+            if (kind == "obl.event") {
+                const auto cast = value.find("cast");
+                if (cast != value.end() && cast->is_object()) {
+                    const auto sprite = cast->find("sprite");
+                    if (sprite != cast->end() && sprite->is_string() && !sprite->get_ref<const std::string&>().empty())
+                        sprites.insert(sprite->get<std::string>());
+                }
+            }
             for (const auto* field : {"object_script", "guest_use_script"}) {
                 const auto script = value.find(field);
                 if (script != value.end() && script->is_string() &&

@@ -23,6 +23,33 @@
     "intensity": {
       "description": "[men, women].",
       "$ref": "obl.common#/$defs/vec2"
+    },
+    "cast": {
+      "type": "object",
+      "description": "Experimental: declares the performers for this show.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["weightlifter", "singer", "aerobic", "cabaret", "catwalk", "wet_tshirt"],
+          "description": "Performer category used by the show."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16,
+          "description": "Number of performers created when the show starts."
+        },
+        "random_variant": {
+          "type": "boolean",
+          "description": "Whether each performer picks a random variant."
+        },
+        "sprite": {
+          "$ref": "obl.common#/$defs/key",
+          "description": "Optional sprite key for the mod's performer art."
+        }
+      },
+      "required": ["kind", "count", "random_variant"],
+      "additionalProperties": false
     }
   },
   "required": [

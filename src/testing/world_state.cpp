@@ -22,6 +22,8 @@
 #include "game/objects/object_building.h"
 #include "game/objects/object_guest.h"
 #include "game/objects/object_scenery.h"
+#include "game/objects/object_vehicle.h"
+#include "game/objects/vehicle_messages.h"
 #include "core/ascii_case.h"
 #include "core/log.h"
 #include "test_util.h"
@@ -148,6 +150,24 @@ object::Building* SpawnBuilding(const std::string& name, int tx, int ty, int age
     return building;
 }
 
+object::Vehicle* SpawnVehicle(const std::string& name, float x, float y)
+{
+    auto* world = World();
+    tables::WorldParams* params = game::GetWorldParams();
+    bool found = false;
+    for (int i = 0; i < params->m_numVehicles; ++i)
+        if (ascii::EqualsNoCase(name, params->m_vehicles[i].m_key)) found = true;
+    if (!found || name.size() >= sizeof(object::VehicleCreateParams::m_key)) {
+        OBL_LOG("autotest: FAILED spawn-vehicle no such key %s", name.c_str());
+        return nullptr;
+    }
+    object::VehicleCreateParams record{};
+    std::memcpy(record.m_key, name.c_str(), name.size() + 1);
+    record.m_pos[0] = x;
+    record.m_pos[1] = y;
+    return static_cast<object::Vehicle*>(world::CreateObject(*world, object::ObjectType::Vehicle, &record));
+}
+
 bool ExecuteWorldStateCommand(const std::string& name, const std::vector<std::string>& args)
 {
     if (name != "spawn-building" && name != "remove-building" && name != "set-cash" && name != "set-hour" && name != "spawn-guests" &&
@@ -156,7 +176,7 @@ bool ExecuteWorldStateCommand(const std::string& name, const std::vector<std::st
             name != "queue-blocks" && name != "staff-list" && name != "staff-direct" && name != "staff-direct-object" &&
             name != "staff-demolish-target" && name != "staff-sack" && name != "staff-setvar" && name != "building-setvar" &&
             name != "staff-gettext" && name != "object-select" && name != "force-pause" && name != "lounger-stale-seat" &&
-            name != "sprite-cool-switch")
+            name != "sprite-cool-switch" && name != "spawn-vehicle" && name != "vehicle-ride")
         return false;
     auto world = World();
     if (!world || GameStateIndex() != 0 || Game()->m_guiReloadPending) {
@@ -172,6 +192,27 @@ bool ExecuteWorldStateCommand(const std::string& name, const std::vector<std::st
             if (args.size() == 4) building->m_builtByUser = 1;
             OBL_LOG("autotest: spawn-building %s id=%d", args[0].c_str(), building->m_id);
         }
+    } else if (name == "spawn-vehicle" && args.size() == 3) {
+        float posX = 0, posY = 0;
+        if (!Real(args[1], posX) || !Real(args[2], posY)) {
+            OBL_LOG("autotest: FAILED spawn-vehicle invalid position");
+            return true;
+        }
+        if (auto* vehicle = SpawnVehicle(args[0], posX, posY)) OBL_LOG("autotest: spawn-vehicle %s id=%u", args[0].c_str(), vehicle->m_id);
+    } else if (name == "vehicle-ride" && args.size() == 1) {
+        object::Vehicle* vehicle = nullptr;
+        for (object::Base* member :
+                object::object_manager::GetListByClass(world->m_objectManager, static_cast<int>(object::ObjectType::Vehicle))) {
+            auto* candidate = static_cast<object::Vehicle*>(member);
+            if (candidate->m_definition && ascii::EqualsNoCase(args[0], candidate->m_definition->m_key)) vehicle = candidate;
+        }
+        if (!vehicle) {
+            OBL_LOG("autotest: FAILED vehicle-ride no such vehicle %s", args[0].c_str());
+            return true;
+        }
+        messages::Message message = vehicle->StateChange(obl::vehicle::messages::StateRide);
+        messages::message_facade::Post(messages::message_facade::Current(), &message);
+        OBL_LOG("autotest: vehicle-ride %s id=%u", args[0].c_str(), vehicle->m_id);
     } else if (name == "remove-building" && args.size() <= 1 && (args.empty() || Integer(args[0], g_lastBuildingId))) {
         object::Manager* manager = world->m_objectManager;
         object::Base* building = nullptr;

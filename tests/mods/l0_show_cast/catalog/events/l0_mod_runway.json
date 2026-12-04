@@ -1,0 +1,13 @@
+{
+  "format": "obl.event",
+  "version": 2,
+  "key": "l0_mod_runway",
+  "cost": 12,
+  "price": 3,
+  "intensity": [0.25, 0.3],
+  "cast": {
+    "kind": "catwalk",
+    "count": 3,
+    "random_variant": false
+  }
+}

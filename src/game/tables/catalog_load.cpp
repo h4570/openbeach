@@ -347,6 +347,15 @@ void Reader::Populate()
         Number(r.m_cost, d.at("cost"));
         Number(r.m_price, d.at("price"));
         Pair(r.m_intensity, d.at("intensity"));
+        if (d.contains("cast")) {
+            const auto& cast = d.at("cast");
+            constexpr int kCastTypes[] = {16, 15, 20, 14, 17, 18};
+            r.m_hasCast = 1;
+            r.m_castType = kCastTypes[Enum(cast.at("kind"), {"weightlifter", "singer", "aerobic", "cabaret", "catwalk", "wet_tshirt"})];
+            Number(r.m_castCount, cast.at("count"));
+            r.m_castRandomVariant = cast.at("random_variant").get<bool>();
+            String(r.m_castSprite, d, "/cast/sprite", 0x40);
+        }
     });
     Records("beers", p.m_beers, p.m_numBeers, [&](auto& r, const auto& d) {
         String(r.m_Brand, d, "/brand");
@@ -362,6 +371,7 @@ void Reader::Populate()
     Records("vehicles", p.m_vehicles, p.m_numVehicles, [&](auto& r, const auto& d) {
         String(r.m_Name, d, "/name");
         String(r.m_Sprite, d, "/sprite");
+        String(r.m_Behavior, d, "/behavior");
         String(r.m_Towed, d, "/towed");
         String(r.m_AnimSet, d, "/anim_set");
         Number(r.m_GridWidth, d.at("size").at(0));
