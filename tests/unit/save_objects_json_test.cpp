@@ -371,8 +371,10 @@ OBL_TEST_CASE("save_objects_json.guest_writes_name_arrays_and_catalog_building_k
     OBL_CHECK(error.find("best_type") != std::string::npos);
 
     // Mod guest needs: omitted when the guest type has none, written as [rate, desire] pairs when present.
+    // Write again first: the failed write above replaced `out`, so `g` no longer points into it.
     guest->m_BestType = 4;
-    OBL_CHECK(!g.contains("needs"));
+    OBL_REQUIRE(world_save::WriteObjectJson(*guest, context, out, error));
+    OBL_CHECK(!out["guest"].contains("needs"));
     tables::GuestDef def{};
     def.m_Needs.push_back({"yoga", "yoga", "GUEST_DESIRE_YOGA", true, {0.1f, 0.2f}, 2});
     guest->m_definition = &def;
