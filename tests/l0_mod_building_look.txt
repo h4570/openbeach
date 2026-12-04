@@ -1,0 +1,64 @@
+# A catalog variant and name affect only one building and leave the world hash alone.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_building_look
+# @expect-log object-report .*sprite=l0_kiosk_plain name=( |$)
+# @expect-log object-report .*sprite=l0_kiosk_blue name=Blue%20Kiosk
+# @expect-log object-report .*sprite=l0_kiosk_plain name=Beach%20Club
+# @check python tools/tests/check_building_look_save.py {run}/testlogs
+# @timeout 240
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+command set-game-speed level=2
+spawn-building kiosk 57 62
+step 500
+object-find building KIOSK 0
+log first first=$id
+object-find building KIOSK 1
+log second second=$id
+object-report $second
+expect-last build-job 0
+object-select Building
+await gui-open-dialogs == 1 5000
+await gui-animating == 0
+gui-click L0Building id name_field
+gui-type Beach Club
+gui-key Enter
+await frames 5
+step 10
+object-report $second
+expect-gui-text L0Building Variable 0 Beach Club
+gui-close-all
+command mod-action object=$second mod=l0_building_look action=rename value=0 text=
+step 5
+save-obl testlogs/l0_building_look_base.obl.save
+seed 1
+load-obl-save testlogs/l0_building_look_base.obl.save
+await world-loaded
+step 10
+world-hash
+
+seed 1
+load-obl-save testlogs/l0_building_look_base.obl.save
+await world-loaded
+command mod-action object=$second mod=l0_building_look action=decorate value=1
+command mod-action object=$second mod=l0_building_look action=rename value=0 text=Blue%20Kiosk
+step 10
+world-hash expect-same
+object-report $first
+object-report $second
+save-obl testlogs/l0_building_look_named.obl.save
+
+seed 1
+load-obl-save testlogs/l0_building_look_named.obl.save
+await world-loaded
+object-report $second
+save-obl testlogs/l0_building_look_loaded.obl.save
+command mod-action object=$second mod=l0_building_look action=decorate value=0
+command mod-action object=$second mod=l0_building_look action=rename value=0 text=
+step 5
+object-report $second
+save-obl testlogs/l0_building_look_cleared.obl.save
+quit

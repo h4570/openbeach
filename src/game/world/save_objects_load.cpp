@@ -166,7 +166,6 @@ public:
     {
         const json* v = Find("building.upgrades");
         if (!v || v->is_null()) return;
-        m_hadUpgrades = true;
         if (!v->is_object()) return Fail("building.upgrades", "not an object");
         const auto idIt = m_in.find("id");
         const json* idValue = idIt == m_in.end() ? nullptr : &*idIt;
@@ -176,7 +175,7 @@ public:
                 if (active.manifest.id == mod && mod_pack::Recorded(active)) return true;
             return false;
         };
-        const auto read = [&](const char* name, building_upgrade::Stat stat) {
+        const auto readOwned = [&](const char* name, auto readValue) {
             const json* in = Member(*v, name);
             if (!in || in->is_null()) return;
             const std::string key = std::string("building.upgrades.") + name;
@@ -184,17 +183,22 @@ public:
             const json* mod = Member(*in, "mod");
             if (!mod || !mod->is_string()) return Fail(key.c_str(), "missing mod");
             const std::string modId = mod->get_ref<const std::string&>();
-            const int32_t value = static_cast<int32_t>(Integer((key + ".value").c_str(), Member(*in, "value")));
-            if (!m_error.empty()) return;
-            if (const char* reason = building_upgrade::CheckValue(stat, value)) return Fail((key + ".value").c_str(), reason);
-            if (value == 0) return;
             if (!isActiveWorldMod(modId)) {
-                OBL_LOG("obl.save: building %u: dropped %s upgrade owned by mod \"%s\", which is not an active world mod", id, name,
-                        modId.c_str());
+                if (m_callbacks.reportDroppedUpgrades)
+                    OBL_LOG("obl.save: building %u: dropped %s upgrade owned by mod \"%s\", which is not an active world mod", id, name,
+                            modId.c_str());
                 return;
             }
-            if (!b.m_upgrade) b.m_upgrade = std::make_unique<object::BuildingUpgrade>();
-            building_upgrade::Field(*b.m_upgrade, stat) = object::BuildingUpgradeField{value, modId};
+            readValue(*in, key, modId);
+        };
+        const auto read = [&](const char* name, building_upgrade::Stat stat) {
+            m_hadUpgrades |= v->contains(name);
+            readOwned(name, [&](const json& in, const std::string& key, const std::string& modId) {
+                const int32_t value = static_cast<int32_t>(Integer((key + ".value").c_str(), Member(in, "value")));
+                if (!m_error.empty()) return;
+                if (const char* reason = building_upgrade::CheckValue(stat, value)) return Fail((key + ".value").c_str(), reason);
+                building_upgrade::Apply(b, stat, value, modId);
+            });
         };
         read("capacity", building_upgrade::Stat::Capacity);
         read("queue", building_upgrade::Stat::Queue);
@@ -202,6 +206,26 @@ public:
         read("income", building_upgrade::Stat::Income);
         read("cost", building_upgrade::Stat::Cost);
         read("breakdown", building_upgrade::Stat::Breakdown);
+        readOwned("look", [&](const json& in, const std::string& key, const std::string& modId) {
+            const json* variant = Member(in, "variant");
+            if (!variant || !variant->is_string()) return Fail(key.c_str(), "missing variant");
+            const auto& value = variant->get_ref<const std::string&>();
+            if (value.empty()) return Fail(key.c_str(), "empty variant");
+            // Preflight uses a scratch definition. Resolve against the live building when its sprite can be refreshed.
+            if (m_callbacks.buildingLook && !b.m_definition->m_variants.contains(value)) {
+                OBL_LOG("obl.save: building %u: dropped look variant \"%s\" owned by mod \"%s\", which is absent from the building catalog",
+                        id, value.c_str(), modId.c_str());
+                return;
+            }
+            building_upgrade::ApplyText(b, &object::BuildingUpgrade::look, value, modId);
+        });
+        readOwned("name", [&](const json& in, const std::string& key, const std::string& modId) {
+            const json* text = Member(in, "text");
+            if (!text || !text->is_string()) return Fail(key.c_str(), "missing text");
+            const auto& value = text->get_ref<const std::string&>();
+            if (const char* reason = building_upgrade::CheckName(value)) return Fail(key.c_str(), reason);
+            building_upgrade::ApplyText(b, &object::BuildingUpgrade::name, value, modId);
+        });
     }
 
     // The building's parts with their own records (object_building.h VisitFields).
@@ -615,6 +639,7 @@ bool ReadObjectJson(const json& in, const ReadContext& context, const ObjectLoad
         reader.Base(static_cast<object::Prop&>(building));
         reader.BuildingScriptState(building);
         reader.Rotation(building);
+        if (error.empty() && building.m_upgrade && building.m_upgrade->look && callbacks.buildingLook) callbacks.buildingLook(building);
         break;
     }
     case ObjectType::Guest: guest_load::ReadGuest(static_cast<object::Guest&>(o), reader, in, context, callbacks, where, error); break;

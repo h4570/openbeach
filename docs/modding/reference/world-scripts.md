@@ -71,6 +71,7 @@ Inside an `OnEvent` block, read-only values carry the event's arguments (outside
 - `EventLeaveReason`: the reason a guest is leaving during `GuestLeft`; it is empty for other events. The values are `"holiday_over"`,
   `"unhappy"`, `"no_bed"`, `"safety"` and `"other"`. `EventValue` remains `1` for a guest marked as leaving early and `0` otherwise.
   The reason comes from existing departure flags and recent thoughts; the engine stores no additional state for it.
+- `EventText`: the text of a `ModAction` sent with `text` (experimental), or `""` when absent.
 
 `EventObjectId2` and `EventDetailKey` default to `-1` and `""` for earlier events and outside an event handler.
 
@@ -198,6 +199,8 @@ End
 | `CleanDirtyToilet` | Arg1: toilet id | 0 or 1 | Experimental: cleans one toilet. |
 | `EmptyBin` | Arg1: bin id | 0 or 1 | Experimental: empties one working bin. |
 | `SetBuildingStat` | Arg1: building id, Arg2: stat key, Arg3: value | none | Experimental: sets one instance stat of that building (see [instance stats](#instance-stats-experimental)). Zero removes the field; a value outside the stat's bounds stops the game naming the script line. |
+| `SetBuildingLook` | Arg1: building id, Arg2: variant key | none | Experimental: shows a catalog look variant on that building; an empty key restores the base sprite (see [instance look and name](#instance-look-and-name-experimental)). |
+| `SetBuildingName` | Arg1: building id, Arg2: name | none | Experimental: gives that building its own name; an empty name restores the catalog text (see [instance look and name](#instance-look-and-name-experimental)). |
 | `GetGuestHappiness` | Arg1: guest id | happiness (0..1) | Experimental: reads the guest's current happiness. |
 | `GetGuestOpinion` | Arg1: guest id, Arg2: opinion key | opinion (0..1) | Experimental: reads the named opinion. |
 | `GetObjectParam` | Arg1: object id, Arg2: mod id, Arg3: parameter key | integer parameter value | Experimental: reads a declared [object parameter](object-scripts.md#object-parameters). |
@@ -227,6 +230,30 @@ A guest that `CreateObject` makes did not arrive on a bus or ferry. If its `Gues
 
 A text key (of `PayMoney`, `ChargeMoney` and `NotifyPlayer`) is a key of the text table, with letters, digits and `_`; a mod adds it with a text patch.
 The selection of `SelectGuests` / `SelectGuestsAround` stays for the rest of the run; call one again to change it.
+
+### Instance look and name (experimental)
+
+- `SetBuildingLook` takes the building id in `Arg1` and a [catalog variant key](buildings.md#instance-look-variants-experimental)
+  in `Arg2`. An empty string restores the base sprite. The building keeps its rotation.
+- `SetBuildingName` takes the building id in `Arg1` and a name in `Arg2`. Names use up to 31 UTF-16 code units
+  and exclude control characters. An empty string clears the name and restores the catalog text. The instance name
+  is stored in UTF-8 and appears through `BUILDING_NAME` in building dialogs.
+
+A `mod-action` with a building `object` may carry optional `text` alongside its bounded integer `value`.
+The text uses the same limits as the name and reaches the event handler in `EventText`. An omitted text field
+yields an empty string. The recording stores the concrete object id, action, integer value and text, with the
+usual command string escaping. A handler can use the payload like this.
+
+```text
+OnEvent ModAction rename
+    Set Arg1 EventObjectId;
+    Set Arg2 EventText;
+    Function SetBuildingName;
+End
+```
+
+For a player-entered name, submit this action when a [TextField](gui-patches.md#text-field) confirms in Lua.
+Both fields are saved with their writer mod and are excluded from the world hash.
 
 ### Instance stats (experimental)
 `SetBuildingStat` changes one building beside its catalog definition. The stat names are the save and hash keys:
@@ -339,7 +366,7 @@ or has no `STATE_WORLD_STARTUP`, more than 10 states, or a syntax error. Every o
 ## Values and commands
 - Read in `If ( <left> <op> <right> )` and on the right of `Set`, `Add`, `Minus`, `Divide`, `Multiply`: the script's own
   `Flag<n>`, `Var<n>` and `ModVar.<name>`, shared `ModVar.<modId>.<name>`, the event arguments `EventKey`, `EventObjectId` and
-  `EventValue`, `EventLeaveReason`, and the world's values (`GameDay`, `GameTime`, `PlayerCash`, `IncomeToday`, `ProfitToday`, `GuestCount`,
+  `EventValue`, `EventLeaveReason`, `EventText`, and the world's values (`GameDay`, `GameTime`, `PlayerCash`, `IncomeToday`, `ProfitToday`, `GuestCount`,
   `ResortRating`, `BuildingCount<KEY>`, `ScenarioObj<n>`, ... as listed in the pack's `scripts/world_vocabulary.json`).
 - Written: `Flag<n>`, `Var<n>`, `ModVar.<name>`, `ModVar.<modId>.<name>`, `PlayerCash`, `GameTime` (only in
   `STATE_WORLD_STARTUP`), `DemoTime`, `ScenarioObj<n>` (the objective marks the player sees; they do not win),
@@ -360,7 +387,7 @@ or has no `STATE_WORLD_STARTUP`, more than 10 states, or a syntax error. Every o
 `AllBuildingsOperating`, `GuestPartyCount`, `GuestTottyLevel`, `GuestBeautyLevel`, `DiffConstructCount`, `BuildTreeExist`,
 `GuestsEaten`, `GuestsDrowned`, `FinesCollected`, `GuestShagCount`, `GuestPissedCount`, `WeatherDayOffset`, `IncomeToday`,
 `GuestSafetyLevel`, `BarsBuilt`, `DisasterDayOffset`, `Me`, `GameTime`, `ResortRating`, `GameDay`, `PlayerCash`, `EventKey`,
-`EventObjectId`, `EventValue`, `EventObjectId2`, `EventDetailKey`, `EventLeaveReason`, `ArrivalBonus`, `ArrivalGenderBias`.
+`EventObjectId`, `EventValue`, `EventObjectId2`, `EventDetailKey`, `EventLeaveReason`, `EventText`, `ArrivalBonus`, `ArrivalGenderBias`.
 
 ## Saves and replays
 Mod scripts are simulation, so their mod is recorded in saves and replays ([mods.md](mods.md#saves-and-replays)). A save stores

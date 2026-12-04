@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -303,6 +304,12 @@ struct BuildingFootprint {
 };
 
 // BUILD_<key> - building type. The fields are the reader contract of the building parser and the catalog loader.
+struct BuildingVariant {
+    bool operator==(const BuildingVariant&) const = default;
+    std::string sprite;
+    int palette = 0;
+};
+
 struct BuildingDef {
     bool operator==(const BuildingDef&) const = default;
     int m_id{};
@@ -310,6 +317,7 @@ struct BuildingDef {
     std::string m_Name;
     std::string m_Sprite;
     int m_Icon{};
+    std::map<std::string, BuildingVariant, std::less<>> m_variants;
     std::string m_IconSprite; // optional own sprite for the build-panel icon and BUILD_THUMB (overrides UI3_bp_thumb)
     std::string m_IconLockedSprite; // optional own sprite when locked in the build tree (overrides UI3_bp_thumb_grey)
     std::string m_PreviewSprite; // optional own sprite for BUILD_LARGE_PREVIEW (overrides UI3_bp_preview)

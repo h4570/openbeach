@@ -46,7 +46,12 @@ struct BuildingUpgradeField {
     std::string mod;
 };
 
-// The sparse per-instance stats of a building beside its catalog definition (building_upgrade.h). A field that no mod
+struct BuildingUpgradeText {
+    std::string value;
+    std::string mod;
+};
+
+// The sparse per-instance overrides of a building beside its catalog definition (building_upgrade.h). A field that no mod
 // set is absent, and the record itself is absent until the first field.
 struct BuildingUpgrade {
     std::optional<BuildingUpgradeField> capacity; // delta to BuildingDef::m_GuestCapacity, clamped to 1..255 when read
@@ -55,6 +60,8 @@ struct BuildingUpgrade {
     std::optional<BuildingUpgradeField> income; // percent on the booked sale income
     std::optional<BuildingUpgradeField> cost; // percent on the booked sale cost
     std::optional<BuildingUpgradeField> breakdown; // percent on the breakdown chance
+    std::optional<BuildingUpgradeText> look;
+    std::optional<BuildingUpgradeText> name;
 };
 
 struct Building : Prop {

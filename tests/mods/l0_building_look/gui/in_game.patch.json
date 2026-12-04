@@ -1,0 +1,12 @@
+{
+  "format": "obl.gui_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "add_control",
+      "dialog": "L0Building",
+      "id": "name_field",
+      "control": "TextField(12, 215, 240, 239, GuiValue:l0_building_look.name, 0, 0)"
+    }
+  ]
+}

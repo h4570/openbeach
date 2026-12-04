@@ -1,0 +1,9 @@
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_building_look
+# @expect-log object-report .*sprite=l0_kiosk_blue name=Blue%20Kiosk
+# @timeout 300
+replay replays/l0_mod_building_look.replay
+expect-last mismatches 0
+object-find building KIOSK 1
+object-report $id
+quit

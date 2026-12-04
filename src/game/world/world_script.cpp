@@ -12,6 +12,7 @@
 #include "game/objects/script_text.h"
 #include "game/world/world_queries.h"
 #include "game/objects/building_api.h"
+#include "game/objects/building_upgrade.h"
 #include "game/objects/object_registry_api.h"
 #include "game/world/world_queries_api.h"
 #include "game/events/event_manager.h"
@@ -81,6 +82,16 @@ struct ActiveModScript {
 };
 ActiveModScript g_activeMod;
 const world_script::WorldEventContext* g_activeEvent = nullptr;
+// Script text ids refer to addresses. Reuse one buffer for the duration of a handler.
+std::array<char, building_upgrade::kBuildingNameBytes + 1> g_eventText{};
+
+void SetEventText(const world_script::WorldEventContext* context)
+{
+    const std::string_view text = context ? std::string_view(context->text) : std::string_view{};
+    const size_t count = std::min(text.size(), g_eventText.size() - 1);
+    std::copy_n(text.begin(), count, g_eventText.begin());
+    g_eventText[count] = 0;
+}
 // The registers (Arg1..Arg4, Result) and the guest selection of the mod world functions for the run in progress.
 world_script_effects::Registers g_modRegisters;
 
@@ -107,8 +118,16 @@ private:
 
 class ScopedEventContext {
 public:
-    explicit ScopedEventContext(const world_script::WorldEventContext* context) : m_previous(g_activeEvent) { g_activeEvent = context; }
-    ~ScopedEventContext() { g_activeEvent = m_previous; }
+    explicit ScopedEventContext(const world_script::WorldEventContext* context) : m_previous(g_activeEvent)
+    {
+        g_activeEvent = context;
+        SetEventText(context);
+    }
+    ~ScopedEventContext()
+    {
+        g_activeEvent = m_previous;
+        SetEventText(m_previous);
+    }
     ScopedEventContext(const ScopedEventContext&) = delete;
     ScopedEventContext& operator=(const ScopedEventContext&) = delete;
 
@@ -342,6 +361,7 @@ ScriptValue GetScriptValue(World& world, int key, const int32_t* data)
     case world_script::kScriptValueEventObjectId2: return {kInt, g_activeEvent ? g_activeEvent->objectId2 : -1};
     case world_script::kScriptValueEventDetailKey:
         return {kString, script::text::Id(g_activeEvent ? g_activeEvent->detailKey.c_str() : "")};
+    case world_script::kScriptValueEventText: return {kString, script::text::Id(g_eventText.data())};
     case world_script::kScriptValueEventValue: return {kInt, g_activeEvent ? g_activeEvent->value : 0};
     case world_script::kScriptValueEventLeaveReason: {
         const char* reason = g_activeEvent && g_activeEvent->leaveReason != 0

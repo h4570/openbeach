@@ -440,6 +440,25 @@ std::string SetBuildingStat(Registers& r, const std::string& mod)
     return {};
 }
 
+std::string SetBuildingPresentation(Registers& r, const std::string& mod, bool look)
+{
+    Base* target = ObjectOf(r.arg[0]);
+    if (!target || target->m_type != object::ObjectType::Building) return "Arg1 is not a building";
+    const char* text = Text(r.arg[1]);
+    if (!text) return "Arg2 must be text";
+    auto& building = static_cast<object::Building&>(*target);
+    if (look) {
+        if (*text && !building.m_definition->m_variants.contains(text)) return "Arg2 is not a variant of this building";
+        const bool changed = building.m_upgrade && building.m_upgrade->look ? building.m_upgrade->look->value != text : *text != 0;
+        building_upgrade::ApplyText(building, &object::BuildingUpgrade::look, text, mod);
+        if (changed) building_upgrade::RefreshLook(building);
+    } else {
+        if (const char* reason = building_upgrade::CheckName(text)) return reason;
+        building_upgrade::ApplyText(building, &object::BuildingUpgrade::name, text, mod);
+    }
+    return {};
+}
+
 std::string SpawnLitter(World& world, Registers& r)
 {
     const double count = Number(r.arg[0]);
@@ -743,6 +762,8 @@ std::string Call(World& world, world_script::ModWorldScript& mod, int id, Regist
     case api::kCleanDirtyToilet: return WorkOnTarget(registers, mod_script::kCleanDirtyToilet);
     case api::kEmptyBin: return WorkOnTarget(registers, mod_script::kEmptyBin);
     case api::kSetBuildingStat: return SetBuildingStat(registers, mod.modId);
+    case api::kSetBuildingLook: return SetBuildingPresentation(registers, mod.modId, true);
+    case api::kSetBuildingName: return SetBuildingPresentation(registers, mod.modId, false);
     case api::kMakeGuestsIll: return MakeGuestsIll(registers);
     case api::kSpawnLitter: return SpawnLitter(world, registers);
     case api::kFindBuildingByKey: return FindBuildingByKey(registers);

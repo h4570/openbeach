@@ -1,0 +1,22 @@
+#obl-script 1 world
+State STATE_WORLD_STARTUP
+	OnEntry
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+	OnEvent ModAction decorate
+		Set Arg1 EventObjectId;
+		Set Arg2 "";
+		If ( EventValue == 1 )
+			Set Arg2 "blue";
+		End
+		Function SetBuildingLook;
+	End
+	OnEvent ModAction rename
+		Set Arg1 EventObjectId;
+		Set Arg2 EventText;
+		Function SetBuildingName;
+	End
+End

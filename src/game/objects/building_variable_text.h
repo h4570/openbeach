@@ -194,6 +194,10 @@ template<class Env> void GuestCounterText(const int (&pair)[2], Char16* out, Env
 template<class Env> void GetVariableText(const object::Building& building, const char* key, Char16* out, Env& env)
 {
     if (std::strcmp(key, "BUILDING_NAME") == 0) {
+        if (building.m_upgrade && building.m_upgrade->name) {
+            text16::Copy(out, code_page::Utf8ToUtf16(building.m_upgrade->name->value).c_str());
+            return;
+        }
         std::string textKey = "BUILDING_NAME_";
         textKey += building.m_definition->m_key;
         text16::Copy(out, env.Lookup(textKey.c_str()));

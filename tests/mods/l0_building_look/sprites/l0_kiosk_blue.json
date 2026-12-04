@@ -1,0 +1,68 @@
+{
+  "format": "obl.sprite",
+  "version": 1,
+  "name": "l0_kiosk_blue",
+  "kind": "building",
+  "pixels": "indexed",
+  "palettes": "l0_kiosk_blue.palettes.png",
+  "palette_colors": 256,
+  "palette_count": 1,
+  "animations": [
+    {
+      "name": "color",
+      "directions": 4,
+      "frames": 1,
+      "size": [
+        48,
+        56
+      ],
+      "hotspot": [
+        -24,
+        -53
+      ],
+      "sheets": [
+        "l0_kiosk_blue/color.png"
+      ],
+      "columns": 1,
+      "unique_frames": 1,
+      "plane": "color",
+      "frame_map": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "depth",
+      "directions": 4,
+      "frames": 1,
+      "size": [
+        48,
+        56
+      ],
+      "hotspot": [
+        -24,
+        -53
+      ],
+      "sheets": [
+        "l0_kiosk_blue/depth.png"
+      ],
+      "columns": 1,
+      "unique_frames": 1,
+      "plane": "depth",
+      "frame_map": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "depth_extents": [
+    255,
+    255,
+    255,
+    255
+  ]
+}

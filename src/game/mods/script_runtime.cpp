@@ -203,7 +203,12 @@ int ApiCommand(lua_State* L)
                             : command::FormatFloat(static_cast<float>(number));
                 }
                 break;
-            case LUA_TSTRING: value = command::EncodeString(lua_tostring(L, -1)); break;
+            case LUA_TSTRING: {
+                size_t size = 0;
+                const char* bytes = lua_tolstring(L, -1, &size);
+                value = command::EncodeString(std::string_view(bytes, size));
+                break;
+            }
             default:
                 return luaL_error(L, "obl.command: \"%s\": field %s is not a boolean, number or string", name.c_str(), lua_tostring(L, -2));
             }

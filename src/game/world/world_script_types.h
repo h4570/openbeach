@@ -100,6 +100,7 @@ constexpr int kScriptValueArrivalGenderBias = 0xfd;
 constexpr int kScriptValueEventObjectId2 = 0xfe;
 constexpr int kScriptValueEventDetailKey = 0xff;
 constexpr int kScriptValueEventLeaveReason = 0x100;
+constexpr int kScriptValueEventText = 0x101;
 
 // World events that mod world scripts can handle with `OnEvent <Name> [Filter] ... End` inside a state.
 // Each fires at a fixed point of the simulation tick in mod load order.
@@ -144,6 +145,7 @@ struct WorldEventContext {
     int32_t objectId2 = -1;
     std::string detailKey = {};
     int32_t leaveReason = 0;
+    std::string text = {};
 };
 
 // One `OnEvent <Name> [Filter] ... End` handler attached to a state.

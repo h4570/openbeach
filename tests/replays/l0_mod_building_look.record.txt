@@ -1,0 +1,20 @@
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_building_look
+# @timeout 300
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+record replays/l0_mod_building_look.replay every 100
+await gameplay
+command set-game-speed level=2
+step 50
+place-find building KIOSK
+command place-building key=KIOSK x=$x y=$y dir=0
+step 500
+object-find building KIOSK 1
+log upgraded upgraded=$id
+command mod-action object=$upgraded mod=l0_building_look action=decorate value=1
+command mod-action object=$upgraded mod=l0_building_look action=rename value=0 text=Blue%20Kiosk
+step 300
+record end
+quit
