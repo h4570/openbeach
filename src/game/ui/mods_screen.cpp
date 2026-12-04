@@ -2040,7 +2040,7 @@ struct GuiModsPanel final : ui::GuiLeaf<ui::GuiWidget> {
         if (m_editingUrl) {
             const int fy = buttonsY - 16 - 32;
             if (m_drawing) {
-                own::Box(x0 + 24, fy, x1 - 24, fy + 32, m_round ? 6 : 0, m_pal.foam, m_pal.sea);
+                own::Box(x0 + 24, fy, x1 - 24, fy + 32, m_round ? 6 : 0, m_pal.white, m_pal.sea);
                 // The end of a long address is the part being typed, so a long one shows its tail.
                 std::u16string shown = m_urlDraft.empty() ? u"https://" : Utf8ToEngine(m_urlDraft + "_");
                 const int fieldW = kW - 64;
