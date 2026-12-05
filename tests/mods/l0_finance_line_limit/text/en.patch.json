@@ -1,0 +1,23 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "LIMIT_LINE_01": "Test line 1",
+    "LIMIT_LINE_02": "Test line 2",
+    "LIMIT_LINE_03": "Test line 3",
+    "LIMIT_LINE_04": "Test line 4",
+    "LIMIT_LINE_05": "Test line 5",
+    "LIMIT_LINE_06": "Test line 6",
+    "LIMIT_LINE_07": "Test line 7",
+    "LIMIT_LINE_08": "Test line 8",
+    "LIMIT_LINE_09": "Test line 9",
+    "LIMIT_LINE_10": "Test line 10",
+    "LIMIT_LINE_11": "Test line 11",
+    "LIMIT_LINE_12": "Test line 12",
+    "LIMIT_LINE_13": "Test line 13",
+    "LIMIT_LINE_14": "Test line 14",
+    "LIMIT_LINE_15": "Test line 15",
+    "LIMIT_LINE_16": "Test line 16",
+    "LIMIT_LINE_17": "Test line 17"
+  }
+}

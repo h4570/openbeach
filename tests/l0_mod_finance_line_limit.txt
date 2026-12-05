@@ -1,0 +1,31 @@
+# A label can appear on both tabs while using one slot in the daily budget.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_finance_line_limit
+# @expect-exit 1
+# @expect-log FatalError: A mod world script failed at line 109: l0_finance_line_limit scripts/world/limit.wsc: Function PayMoney: the limit of 16 money lines a day is reached
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 20
+set-cash 0
+command mod-action mod=l0_finance_line_limit action=fill value=1
+step 5
+expect cash 15
+expect income-today 30
+expect costs-today 15
+mod-world-script-report l0_finance_line_limit/limit.wsc
+expect-last fin.c.LIMIT_LINE_01 100
+expect-last fin.i.LIMIT_LINE_16 200
+command mod-action mod=l0_finance_line_limit action=pair value=1
+step 5
+expect cash 18
+expect income-today 34
+expect costs-today 16
+mod-world-script-report l0_finance_line_limit/limit.wsc
+expect-last fin.i.LIMIT_LINE_01 200
+expect-last fin.c.LIMIT_LINE_16 100
+expect-last fin.i.LIMIT_LINE_16 400
+command mod-action mod=l0_finance_line_limit action=overflow value=1
+step 5
+quit
