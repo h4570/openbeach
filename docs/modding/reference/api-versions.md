@@ -23,7 +23,7 @@ that affects existing mods, and tightening an identifier rule or limit are break
 with a compatible default, a new function or an opt-in event is additive and keeps the existing marker. Interfaces
 explicitly marked experimental may still change in a minor release.
 
-For a planned removal or rename, ship the replacement and keep the old name working with its original behavior for at
+For a planned removal or rename, ship the replacement and keep the old name working with its earlier behavior for at
 least one minor release. For other breaking changes, give authors an equivalent migration period with the old interface
 still available. During that period, [`--check-mods`](check-mods.md) and the start-up log must identify the deprecated use
 and its replacement. Remove the alias only when the surface's version marker changes, and describe the migration in the
