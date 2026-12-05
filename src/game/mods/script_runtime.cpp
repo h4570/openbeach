@@ -68,6 +68,7 @@ struct ScriptRuntime::Mod {
     std::string id;
     std::filesystem::path directory;
     std::filesystem::path storeFile;
+    std::map<std::string, std::filesystem::path> overlayImages;
     lua_State* L = nullptr;
     size_t used = 0; // bytes the state holds now
     uint64_t counted = 0; // instructions of the current call, in kInstructionSampleInterval steps
@@ -1063,18 +1064,21 @@ int ApiOverlayImage(lua_State* L)
         op.w = CheckCoordinate(L, 4);
         op.h = CheckCoordinate(L, 5);
     }
-    const auto shipped = Of(L).directory / mod_pack::kOverlayImages / name;
-    const auto& store = Of(L).storeFile;
-    const auto gameDirectory = (store.empty() ? Of(L).directory : store).parent_path().parent_path();
-    std::error_code ec;
-    if (std::filesystem::is_regular_file(shipped, ec)) {
-        op.image = shipped;
-    } else if (const auto cache = pack_path::ModCacheDirectory(gameDirectory, Of(L).id)) {
-        const auto cached = *cache / mod_pack::kOverlayImages / name;
-        op.image = std::filesystem::is_regular_file(cached, ec) ? cached : shipped;
-    } else {
-        op.image = shipped;
+    Mod& mod = Of(L);
+    auto image = mod.overlayImages.find(name);
+    if (image == mod.overlayImages.end()) {
+        const auto shipped = mod.directory / mod_pack::kOverlayImages / name;
+        const auto gameDirectory = pack_path::GameDirectory(pack_path::Selected());
+        std::error_code ec;
+        std::filesystem::path selected = shipped;
+        if (!std::filesystem::is_regular_file(shipped, ec))
+            if (const auto cache = pack_path::ModCacheDirectory(gameDirectory, mod.id)) {
+                const auto cached = *cache / mod_pack::kOverlayImages / name;
+                if (std::filesystem::is_regular_file(cached, ec)) selected = cached;
+            }
+        image = mod.overlayImages.emplace(name, std::move(selected)).first;
     }
+    op.image = image->second;
     Draw(L, op);
     return 0;
 }
