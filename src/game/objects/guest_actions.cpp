@@ -12,6 +12,7 @@
 #include "game/ui/map_view_math.h"
 #include "core/float_to_int.h"
 #include "game/objects/guest_actions.h"
+#include "game/objects/guest_conflict.h"
 #include "game/messages/message_state.h"
 #include "game/objects/object_moving.h"
 #include "game/objects/object_guest.h"
@@ -59,14 +60,18 @@ void Post(uint32_t sender, int32_t receiver, int32_t type, int32_t flags, int32_
 void DecideSwim(Guest& guest)
 {
     map::Grid* grid = GetGrid();
-    const auto target = guest_actions::DecideSwimTarget(
+    const std::optional<guest_actions::SwimTarget> target = guest_actions::DecideSwimTarget(
             guest.m_WorldXYZ[0], guest.m_WorldXYZ[1], guest.m_definition->m_SwimDist, [] { return Rand(); },
             [&](float x, float y) {
                 const grid_math::TileXY tile = grid->WorldPointToTile(x, y);
                 return grid->Cell(tile.x, tile.y).m_flags;
             });
+    if (!target) { // no free sea in reach: back to the desires instead of a swim that cannot be placed
+        Post(guest.m_id, static_cast<int32_t>(guest.m_id), messages::MT_STATECHANGE, 0, guest_conflict::kStateSearchDesire);
+        return;
+    }
     // MT_SWIM2SEAPOINT: the target in flags (x) and data (y), truncated toward zero.
-    Post(guest.m_id, static_cast<int32_t>(guest.m_id), messages::MT_SWIM2SEAPOINT, FloatToIntWrap(target.x), FloatToIntWrap(target.y));
+    Post(guest.m_id, static_cast<int32_t>(guest.m_id), messages::MT_SWIM2SEAPOINT, FloatToIntWrap(target->x), FloatToIntWrap(target->y));
 }
 
 // ---- UpdateDrowning ------------------------------------------------------------------------------------------------------------

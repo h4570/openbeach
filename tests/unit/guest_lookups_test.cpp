@@ -286,12 +286,13 @@ OBL_TEST_CASE("guest_lookups.consume_spot_draws_x_then_y_and_retries_from_home")
     size_t next = 0;
     std::vector<Point3> asked;
     const Point3 first{1000.0f, 2000.0f, 3.0f}, home{500.0f, 700.0f, 9.0f};
-    const Point3 spot = FindConsumeSpot(
+    const std::optional<Point3> spot = FindConsumeSpot(
             first, home, [&] { return draws[next++]; },
             [&](float x, float y, float z) {
                 asked.push_back({x, y, z});
                 return asked.size() < 3 ? 0u : 0x80u; // the third try fits
             });
+    OBL_REQUIRE(spot.has_value());
     OBL_CHECK_EQ(next, 6u);
     OBL_REQUIRE(asked.size() == 3u);
     OBL_CHECK_EQ(asked[0].x, 1000.0f);
@@ -300,9 +301,9 @@ OBL_TEST_CASE("guest_lookups.consume_spot_draws_x_then_y_and_retries_from_home")
     OBL_CHECK_EQ(asked[1].x, 350.0f);
     OBL_CHECK_EQ(asked[1].y, 550.0f);
     OBL_CHECK_EQ(asked[1].z, 9.0f); // every retry from home
-    OBL_CHECK_EQ(spot.x, 510.0f);
-    OBL_CHECK_EQ(spot.y, 705.0f);
-    OBL_CHECK_EQ(spot.z, 9.0f);
+    OBL_CHECK_EQ(spot->x, 510.0f);
+    OBL_CHECK_EQ(spot->y, 705.0f);
+    OBL_CHECK_EQ(spot->z, 9.0f);
 }
 
 OBL_TEST_CASE("guest_lookups.consume_spot_off_the_map_is_retried_even_when_the_cell_fits")
@@ -310,12 +311,22 @@ OBL_TEST_CASE("guest_lookups.consume_spot_off_the_map_is_retried_even_when_the_c
     // a fitting cell outside 0..4096 x 0..8192 draws again.
     std::vector<int32_t> draws = {0, 0, 250, 250}; // the first point is 250 left of x = 100, the second is on the spot
     size_t next = 0;
-    const Point3 spot = FindConsumeSpot(
+    const std::optional<Point3> spot = FindConsumeSpot(
             Point3{100.0f, 100.0f, 0.0f}, Point3{100.0f, 100.0f, 0.0f}, [&] { return draws[next++]; },
             [](float, float, float) { return 0x80u; });
+    OBL_REQUIRE(spot.has_value());
     OBL_CHECK_EQ(next, 4u);
-    OBL_CHECK_EQ(spot.x, 100.0f);
-    OBL_CHECK_EQ(spot.y, 100.0f);
+    OBL_CHECK_EQ(spot->x, 100.0f);
+    OBL_CHECK_EQ(spot->y, 100.0f);
+}
+
+OBL_TEST_CASE("guest_lookups.consume_spot_gives_up_when_nothing_around_fits")
+{
+    int32_t draws = 0;
+    const std::optional<Point3> spot = FindConsumeSpot(
+            Point3{100.0f, 100.0f, 0.0f}, Point3{100.0f, 100.0f, 0.0f}, [&] { return draws++; }, [](float, float, float) { return 0x0u; });
+    OBL_CHECK(!spot.has_value());
+    OBL_CHECK_EQ(draws, 2 * kConsumeAttempts); // x and y per attempt, then the search ends
 }
 
 OBL_TEST_CASE("guest_lookups.totty_taste_matches_equal_and_unordered_values")

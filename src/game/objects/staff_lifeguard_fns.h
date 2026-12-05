@@ -38,6 +38,7 @@ constexpr int32_t kMsgSwim2SeaPoint = 11; // MT_SWIM2SEAPOINT
 constexpr int32_t kMsgPathThroughScenery = 13; // MT_PATH_THROUGH_SCENERY
 constexpr uint32_t kPathBlockedLimit = 10; // FindBeachPoint: from this many blocked paths on, the counter resets and the message changes
 constexpr uint32_t kPathBlockedStuck = 0x14; // ... and at exactly this many it is MT_PATH_THROUGH_SCENERY
+constexpr uint32_t kBeachPointAttempts = 1000; // FindBeachPoint: redraws before an area with no free land tile gives up
 
 namespace detail {
 
@@ -108,7 +109,8 @@ inline bool FindBeach(const map::Grid& grid, object::Lifeguard& employee)
 
 // ---- finding a beach point () ---------------------------------------------------------------------------------------------------
 // A random sand tile of the lifeguard's beach node (`m_beachArea`): per axis `trunc(rand * 3.0518509e-5 * float(max - min) + float(min))`, x first,
-// redrawn until the tile is land (flag 2) without a building (0x10); no bound on the retries. Then the lifeguard sends itself a walk to the tile
+// redrawn until the tile is land (flag 2) without a building (0x10). After kBeachPointAttempts redraws the area has no such tile: the lifeguard sends
+// itself a walk to where it already stands, so it arrives and picks its next action instead of hanging the game. With a tile, the lifeguard sends itself a walk to the tile
 // origin (truncated x in flags, y in data): MT_PAVEMENT2POINT while fewer than 10 paths were blocked; otherwise the counter resets and it is
 // MT_PATH_THROUGH_SCENERY when it was exactly 20 and MT_MOVE2POINT for any other value.
 template<class Env> bool FindBeachPoint(const map::Grid& grid, object::Lifeguard& employee, Env& env)
@@ -125,9 +127,15 @@ template<class Env> bool FindBeachPoint(const map::Grid& grid, object::Lifeguard
         return static_cast<uint32_t>(FloatToIntWrap(scaled + static_cast<double>(base)));
     };
     uint32_t x = draw(spanX, baseX), y = draw(spanY, baseY);
+    uint32_t attempt = 0;
     for (;;) {
         const uint32_t flags = grid.Cell(x, y).m_flags;
         if ((flags & 2) != 0 && (flags & 0x10) == 0) break;
+        if (attempt++ == kBeachPointAttempts) {
+            env.Post(
+                    detail::Make(employee, kMsgMove2Point, FloatToIntWrap(employee.m_WorldXYZ[0]), FloatToIntWrap(employee.m_WorldXYZ[1])));
+            return true;
+        }
         x = draw(spanX, baseX);
         y = draw(spanY, baseY);
     }
