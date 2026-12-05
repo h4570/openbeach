@@ -262,3 +262,25 @@ OBL_TEST_CASE("data_patch.leaves_gui_layout_patches_to_the_gui")
     OBL_CHECK(obl::data_patch::PatchFormat(game.game.path / "mods" / "early" / "gui/main_menu.patch.json") ==
             obl::data_patch::kGuiPatchFormat);
 }
+
+OBL_TEST_CASE("data_patch.guest_extension_member_paths_and_extension_only_set")
+{
+    PatchGame game;
+    game.Patch("early",
+            {Op("set", "/types[key=visitor]/extend_script", "value", "early_ext.sc"),
+                    Op("merge", "/types[key=visitor]/script_takeovers", "value", Json::object({{"idle", "EARLY_IDLE"}})),
+                    Op("set", "/types[key=visitor]/script_takeovers/arrival", "value", "EARLY_ARRIVE")});
+    game.Patch("late", {Op("set", "/types[key=visitor]", "value", Json::object({{"extend_script", "late_ext.sc"}}))});
+    OBL_REQUIRE(game.Prepare());
+    const auto guest = game.Read()["types"][0];
+    OBL_CHECK(guest["money"] == 100);
+    OBL_REQUIRE(guest.contains("script_extensions") && guest["script_extensions"].size() == 2);
+    const auto& early = guest["script_extensions"][0];
+    OBL_CHECK(early["mod"] == "early");
+    OBL_CHECK(early["extend_script"] == "early_ext.sc");
+    OBL_CHECK(early["script_takeovers"]["idle"] == "EARLY_IDLE");
+    OBL_CHECK(early["script_takeovers"]["arrival"] == "EARLY_ARRIVE");
+    const auto& late = guest["script_extensions"][1];
+    OBL_CHECK(late["mod"] == "late");
+    OBL_CHECK(late["extend_script"] == "late_ext.sc");
+}

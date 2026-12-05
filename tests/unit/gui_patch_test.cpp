@@ -517,6 +517,24 @@ OBL_TEST_CASE("gui_patch.errors_name_mod_file_and_operation")
     expectFail(
             R"json({"format":"obl.gui_patch","version":1,"ops":[{"op":"add_dialog","dialog":"DialogItem MainMenu(0,0,100,100,None,0,0){}"}]})json",
             "add_dialog", "already exists");
+    expectFail(
+            R"json({"format":"obl.gui_patch","version":1,"ops":[{"op":"add_control","dialog":"MainMenu","control":"Button(3000000000,0,10,10,b,None,ExitDialog,None)"}]})json",
+            "add_control", "invalid bounds coordinate");
+    expectFail(
+            R"json({"format":"obl.gui_patch","version":1,"ops":[{"op":"add_dialog","dialog":"DialogItem OverflowSlot(0,0,100,100,None,0,0){ Slot(s,0,0,10,10,column,3000000000) }"}]})json",
+            "add_dialog", "invalid spacing");
+    expectFail(
+            R"json({"format":"obl.gui_patch","version":1,"ops":[{"op":"move_control","id":"MainMenu.Button.ShowScenSel","x":3000000000,"y":0}]})json",
+            "move_control", "integer");
+    expectFail(
+            R"json({"format":"obl.gui_patch","version":1,"ops":[{"op":"move_control","id":"MainMenu.Button.ShowScenSel","x":-3000000000,"y":0}]})json",
+            "move_control", "integer");
+    expectFail(
+            R"json({"format":"obl.gui_patch","version":1,"ops":[{"op":"add_control","dialog":"MainMenu","at":[0,0,3000000000,10],"control":"Button(0,0,10,10,b,None,ExitDialog,None)"}]})json",
+            "add_control", "\"at\"");
+    expectFail(
+            R"json({"format":"obl.gui_patch","version":1,"ops":[{"op":"add_control","dialog":"MainMenu","id":"bad id!","control":"Button(0,0,10,10,b,None,ExitDialog,None)"}]})json",
+            "add_control", "invalid \"id\"");
 }
 
 OBL_TEST_CASE("gui_patch.no_patches_returns_base_text_byte_identical")

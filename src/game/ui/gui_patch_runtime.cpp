@@ -165,7 +165,8 @@ void BindEntries(ui::GuiManager* manager, std::span<const gui_patch::ControlBind
         }
         if (!widget) continue;
         // Only one HUD layout was instantiated by the parser.
-        if (!hud || (manager->m_renderer->m_width == 640) == (b.containerName == "MainItem640")) g_controlNames.try_emplace(widget, b.id);
+        if (!hud || (manager->m_renderer && (manager->m_renderer->m_width == 640) == (b.containerName == "MainItem640")))
+            g_controlNames.try_emplace(widget, b.id);
         if (b.inspectionOnly) continue;
         widget->m_modAdded = b.fromMod ? 1 : 0;
         g_controlsById.emplace(b.id, BoundControl{widget, b.containerName});

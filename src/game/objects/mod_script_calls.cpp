@@ -148,7 +148,7 @@ std::string FindNearest(Base& self, Registers& r, bool byFamily)
         }
         if (!match) continue;
         const double distance = Distance2(self, *object);
-        if (!best || distance < bestDistance) {
+        if (!best || distance < bestDistance || (distance == bestDistance && object->m_id < best->m_id)) {
             best = object;
             bestDistance = distance;
         }

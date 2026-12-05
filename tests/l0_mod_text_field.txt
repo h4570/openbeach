@@ -13,9 +13,12 @@ gui-open L0TextFieldDialog
 await gui-open-dialogs == 1 5000
 await gui-animating == 0
 expect-gui-text L0TextFieldDialog id echo waiting
+gui-type Stale
+gui-key Backspace
 gui-click L0TextFieldDialog id name_field
 gui-type Lost
 gui-key Escape
+gui-type Dropped
 await frames 3
 expect-gui-text L0TextFieldDialog id echo waiting
 gui-click L0TextFieldDialog id name_field

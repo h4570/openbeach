@@ -207,7 +207,7 @@ void Apply(Document& doc, const fs::path& file, const std::string& mod, std::vec
             }
             // Resolve extension fields against the mod's contribution so separate set/merge operations can build it.
             if (guests && path.starts_with("/types[")) {
-                const auto separator = path.find('/');
+                const auto separator = path.find('/', 1);
                 if (separator != std::string::npos) {
                     const auto field = path.substr(separator + 1);
                     if (field == "extend_script" || field == "script_takeovers" || field.starts_with("script_takeovers/")) {
@@ -216,10 +216,15 @@ void Apply(Document& doc, const fs::path& file, const std::string& mod, std::vec
                         if (extension.is_null()) extension = Json::object();
                         auto captured = op.at("value");
                         const auto member = Json::json_pointer("/" + field);
-                        if (op.at("op") == "merge" && captured.is_object() && extension.contains(member) &&
-                                extension.at(member).is_object())
-                            extension.at(member).update(captured, true);
-                        else if (op.at("op") == "set")
+                        if (op.at("op") == "merge") {
+                            if (!captured.is_object()) throw std::runtime_error("merge expects objects");
+                            if (extension.contains(member)) {
+                                if (!extension.at(member).is_object()) throw std::runtime_error("merge expects objects");
+                                extension.at(member).update(captured, true);
+                            } else {
+                                extension[member] = std::move(captured);
+                            }
+                        } else if (op.at("op") == "set")
                             extension[member] = std::move(captured);
                         else
                             throw std::runtime_error("expected set or merge on an extension field");
@@ -242,10 +247,13 @@ void Apply(Document& doc, const fs::path& file, const std::string& mod, std::vec
                 const bool merge = op.at("op") == "merge";
                 if (merge && (!target.is_object() || !op.at("value").is_object())) throw std::runtime_error("merge expects objects");
                 Json value = op.at("value");
+                bool tookExtension = false;
                 if (guests && value.is_object() && pointer == GuestTypePointer(pointer) && !pointer.empty()) {
                     for (const char* field : {"extend_script", "script_takeovers"}) {
                         if (!value.contains(field)) continue;
+                        tookExtension = true;
                         auto& extension = doc.guestExtensions[pointer][mod];
+                        if (extension.is_null()) extension = Json::object();
                         if (merge && extension.contains(field) && extension[field].is_object() && value[field].is_object())
                             extension[field].update(value[field], true);
                         else
@@ -253,7 +261,7 @@ void Apply(Document& doc, const fs::path& file, const std::string& mod, std::vec
                         value.erase(field);
                     }
                 }
-                Assign(doc, target, value, pointer, {mod, where}, merge, conflicts);
+                if (!tookExtension || !value.empty()) Assign(doc, target, value, pointer, {mod, where}, merge, conflicts);
             } else
                 throw std::runtime_error("unknown operation");
             doc.last = where;
