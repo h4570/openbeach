@@ -15,6 +15,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <optional>
 #include <sstream>
 #include <unordered_map>
@@ -191,8 +192,10 @@ struct Parser {
         if (!ReadArgToken(tok, endedByComma)) return false;
         if (tok.empty()) return false;
         char* endPtr = nullptr;
+        errno = 0;
         const long long v = std::strtoll(tok.c_str(), &endPtr, 10);
-        if (endPtr == tok.c_str()) return false;
+        if (endPtr == tok.c_str() || errno == ERANGE || v < std::numeric_limits<int32_t>::min() || v > std::numeric_limits<int32_t>::max())
+            return false;
         if (*endPtr != '\0') {
             if (!allowSpaceSeparator || *endPtr != ' ') return false;
             const char* next = endPtr;
@@ -303,8 +306,10 @@ struct Parser {
         }
         if (rest.size() >= 2) {
             char* endPtr = nullptr;
+            errno = 0;
             const long long v = std::strtoll(rest[1].c_str(), &endPtr, 10);
-            if (!endPtr || *endPtr != '\0') {
+            if (!endPtr || endPtr == rest[1].c_str() || *endPtr != '\0' || errno == ERANGE || v < std::numeric_limits<int32_t>::min() ||
+                    v > std::numeric_limits<int32_t>::max()) {
                 error = "Slot \"" + slot.name + "\": invalid spacing";
                 return false;
             }
@@ -853,21 +858,35 @@ bool ValidateControlBindingsRecursive(const ControlNode& ctrl, std::span<const s
     return true;
 }
 
+bool ReadInt32(const json& value, int32_t& out)
+{
+    if (value.is_number_unsigned()) {
+        const uint64_t v = value.get<uint64_t>();
+        if (v > static_cast<uint64_t>(std::numeric_limits<int32_t>::max())) return false;
+        out = static_cast<int32_t>(v);
+        return true;
+    }
+    if (!value.is_number_integer()) return false;
+    const int64_t v = value.get<int64_t>();
+    if (v < std::numeric_limits<int32_t>::min() || v > std::numeric_limits<int32_t>::max()) return false;
+    out = static_cast<int32_t>(v);
+    return true;
+}
+
 bool ReadIntField(const json& obj, const char* key, int32_t& out)
 {
     const auto it = obj.find(key);
-    if (it == obj.end() || !it->is_number_integer()) return false;
-    out = it->get<int32_t>();
-    return true;
+    return it != obj.end() && ReadInt32(*it, out);
 }
 
 bool ReadBoundsArray(const json& obj, const char* key, Rect& out)
 {
     const auto it = obj.find(key);
     if (it == obj.end() || !it->is_array() || it->size() != 4) return false;
+    int32_t vals[4] = {};
     for (size_t i = 0; i < 4; ++i)
-        if (!(*it)[i].is_number_integer()) return false;
-    out = {(*it)[0].get<int32_t>(), (*it)[1].get<int32_t>(), (*it)[2].get<int32_t>(), (*it)[3].get<int32_t>()};
+        if (!ReadInt32((*it)[i], vals[i])) return false;
+    out = {vals[0], vals[1], vals[2], vals[3]};
     return true;
 }
 
@@ -1034,7 +1053,12 @@ bool ApplySinglePatch(
                     error = where + "\"id\" must be a non-empty string";
                     return false;
                 }
-                ctrl.explicitId = idIt->get<std::string>();
+                const std::string id = idIt->get<std::string>();
+                if (!std::all_of(id.begin(), id.end(), IsIdentChar)) {
+                    error = where + "invalid \"id\" \"" + id + "\"";
+                    return false;
+                }
+                ctrl.explicitId = id;
             }
             if (const auto anchorIt = opObj.find("anchor"); anchorIt != opObj.end()) {
                 if (!anchorIt->is_string() || !ParseAnchor(anchorIt->get<std::string>(), ctrl.anchor)) {

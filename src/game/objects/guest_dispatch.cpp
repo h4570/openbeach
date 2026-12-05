@@ -386,7 +386,7 @@ bool EndGuestScriptTakeover(Guest& guest, bool timedOut)
 // The dispatchers: the per-frame update and the message receiver run the guest's Env-driven logic (guest_update.h).
 bool Guest::HasScriptTakeover(uint8_t kind) const
 {
-    if (m_extensionScripts.empty()) return false;
+    if (kind == kGuestTakeoverNone || kind > kGuestTakeoverAfterVisit || m_extensionScripts.empty() || !m_definition) return false;
     for (const auto& extension : m_definition->m_extensions)
         if (!extension.m_takeovers[kind - 1].empty()) return true;
     return false;

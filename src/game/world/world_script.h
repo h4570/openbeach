@@ -3,6 +3,7 @@
 #include "game/world/world_state.h"
 #include "game/messages/message_state.h"
 #include "game/objects/script_types.h"
+#include "game/world/world_script_effects.h"
 #include "game/world/world_script_types.h"
 
 #include <cstdint>
@@ -60,6 +61,7 @@ public:
 private:
     world_script::ModWorldScript* m_previousMod;
     uint32_t m_previousIndex;
+    world_script_effects::Registers m_previousRegisters;
 };
 
 // Mod world scripts (`scripts/world/*.wsc`), run in load order beside the scenario script.

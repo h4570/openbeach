@@ -246,8 +246,10 @@ void PushStoreValue(lua_State* L, const nlohmann::json& value)
         lua_pushinteger(L, value.get<lua_Integer>());
     else if (value.is_number())
         lua_pushnumber(L, value.get<lua_Number>());
-    else
-        lua_pushstring(L, value.get_ref<const std::string&>().c_str());
+    else {
+        const auto& s = value.get_ref<const std::string&>();
+        lua_pushlstring(L, s.data(), s.size());
+    }
 }
 
 int ApiStoreGet(lua_State* L)
@@ -280,7 +282,12 @@ int ApiStoreSet(lua_State* L)
         else
             value = static_cast<double>(lua_tonumber(L, 2));
         break;
-    case LUA_TSTRING: value = std::string(lua_tostring(L, 2)); break;
+    case LUA_TSTRING: {
+        size_t size = 0;
+        const char* bytes = lua_tolstring(L, 2, &size);
+        value = std::string(bytes, size);
+        break;
+    }
     default: return luaL_error(L, "obl.store: a value is nil, a boolean, a number or a string");
     }
     nlohmann::json changed = mod.store;
@@ -335,7 +342,12 @@ int ApiGameStoreSet(lua_State* L)
         else
             values[key] = static_cast<double>(lua_tonumber(L, 2));
         break;
-    case LUA_TSTRING: values[key] = std::string(lua_tostring(L, 2)); break;
+    case LUA_TSTRING: {
+        size_t size = 0;
+        const char* bytes = lua_tolstring(L, 2, &size);
+        values[key] = std::string(bytes, size);
+        break;
+    }
     default: return luaL_error(L, "obl.game_store: a value is nil, a boolean, a number or a string");
     }
     if (StoreSize(values) > mod.limits->storeBytes)

@@ -98,6 +98,7 @@ void ForgetFocus()
 {
     if (g_focused) g_focused->m_focused = 0;
     g_focused = nullptr;
+    g_pending.clear();
     SetTextInputActive(false);
 }
 
@@ -303,6 +304,7 @@ bool ParseKeyName(std::string_view name, Key& key)
 
 void PushText(std::string_view utf8)
 {
+    if (!g_focused) return;
     std::u16string units = code_page::Utf8ToUtf16(utf8);
     units.erase(std::remove_if(units.begin(), units.end(), [](char16_t unit) { return unit < 0x20 || unit == 0x7f; }), units.end());
     if (units.empty()) return;
@@ -311,6 +313,7 @@ void PushText(std::string_view utf8)
 
 void PushKey(Key key)
 {
+    if (!g_focused) return;
     g_pending.push_back(PendingEvent{false, {}, key});
 }
 
@@ -321,7 +324,10 @@ bool IsEditing()
 
 void Blur()
 {
-    if (g_focused) ForgetFocus();
+    if (g_focused)
+        ForgetFocus();
+    else
+        g_pending.clear();
 }
 
 } // namespace obl::gui::text_field
@@ -332,7 +338,11 @@ GuiTextField::GuiTextField(int x0, int y0, int x1, int y1, const char* key, int 
 {
     m_font = font;
     m_color = color;
-    std::memcpy(m_key, key, std::strlen(key) + 1);
+    if (key) {
+        const size_t length = std::min(std::strlen(key), sizeof(m_key) - 1);
+        std::memcpy(m_key, key, length);
+        m_key[length] = '\0';
+    }
     m_type = static_cast<int32_t>(GuiType::TextField);
 }
 

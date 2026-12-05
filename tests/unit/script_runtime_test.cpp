@@ -1526,3 +1526,23 @@ OBL_TEST_CASE("script_runtime.bad_world_query_arguments_are_errors")
     fails("obl.game.litter({ limit = 'many' })", "obl.game.litter: 'limit' must be an integer");
     fails("obl.game.scenery({ offset = 1.5 })", "obl.game.scenery: 'offset' must be an integer");
 }
+
+OBL_TEST_CASE("script_runtime.stores_preserve_embedded_nul_bytes")
+{
+    test::TempPath game("scripts-store-nul");
+    const std::string script = R"(
+        function on_start()
+          local s = "a\0b"
+          obl.store.set("k", s)
+          assert(obl.store.get("k") == s and #obl.store.get("k") == 3)
+          obl.game_store.set("gk", s)
+          assert(obl.game_store.get("gk") == s and #obl.game_store.get("gk") == 3)
+        end)";
+    const std::vector<mods::ScriptMod> list = {Mod(game.path, "nul_mod", script)};
+    FakeHost host;
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(list);
+    OBL_CHECK(runtime.Failures().empty());
+    OBL_REQUIRE(host.gameStore.Find("nul_mod") != nullptr);
+    OBL_CHECK_EQ(host.gameStore.Find("nul_mod")->at("gk").get<std::string>(), std::string("a\0b", 3));
+}

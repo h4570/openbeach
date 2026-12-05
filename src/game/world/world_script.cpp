@@ -1145,14 +1145,17 @@ void WorldScriptExecute(script::ScriptCommand& command)
     Execute(*game::GetWorld(), command);
 }
 
-ScenarioScriptScope::ScenarioScriptScope() : m_previousMod(g_activeMod.mod), m_previousIndex(g_activeMod.index)
+ScenarioScriptScope::ScenarioScriptScope()
+    : m_previousMod(g_activeMod.mod), m_previousIndex(g_activeMod.index), m_previousRegisters(std::move(g_modRegisters))
 {
     g_activeMod = {};
+    g_modRegisters = {};
 }
 
 ScenarioScriptScope::~ScenarioScriptScope()
 {
     g_activeMod = {m_previousMod, m_previousIndex};
+    g_modRegisters = std::move(m_previousRegisters);
 }
 
 namespace {

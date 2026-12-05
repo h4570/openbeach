@@ -1074,18 +1074,23 @@ void ClearGameStore()
 void StopPresentationScripts()
 {
     if (g_runtime) g_runtime->Stop();
-    g_runtime.reset();
     SetTouchHandler(nullptr);
     gui_patch_runtime::SetModActionHandler(nullptr);
     const bool hadWidth = bar_layout::Current().width != 0;
     bar_layout::Reset();
     if (hadWidth)
         if (auto* manager = game::GetGuiManager()) manager->ReloadBar();
+    // Sync before resetting g_runtime so RebuildKeys sees zero running scripted mods and uninstalls their bindings.
     SyncAreas();
+    g_runtime.reset();
     g_events.Reset();
     g_synthetic.clear();
     g_overlay.clear();
     g_worldOverlay.clear();
+    g_overlayShown = true;
+    g_lastPointer.clear();
+    g_snapshot.reset();
+    g_snapshotTaken = false;
     g_guiValues.clear();
     g_pendingText.clear();
     ReleaseOverlayResources();
