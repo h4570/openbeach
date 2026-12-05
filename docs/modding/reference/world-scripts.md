@@ -331,7 +331,7 @@ more than one page. The amounts are included in the existing attraction income a
 | Buildings of one `DamageRandomBuildings` call | 0 to 16 |
 | Items of one `SpawnLitter` call | 0 to 20 (and the resort holds at most 500 pieces of litter) |
 | Price of `SetBuildingPrice` and `SetBeerPrice` | 0 to 999.99 |
-| Different money lines of one script in a day | 16 |
+| Distinct money line keys of one script in a day, shared by income and costs | 16 |
 | Objects of mod types created a day, and of one mod type | 20 and 40, counted as for the [object functions](object-scripts.md#limits) |
 
 The L0 test mod `tests/mods/l0_world_effects` runs every function.

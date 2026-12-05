@@ -553,16 +553,23 @@ std::string BookLine(World& world, world_script::ModWorldScript& mod, bool incom
         for (auto it = vars.begin(); it != vars.end();) it = IsFinanceVar(it->first) ? vars.erase(it) : std::next(it);
         vars[kFinanceDayVar] = world.m_gameDay;
     }
-    const std::string name = std::string(income ? kFinanceIncomePrefix : kFinanceCostPrefix) + label;
-    if (vars.find(name) == vars.end()) {
-        // Income and cost of one label are two entries but one line.
+    const std::string incomeName = std::string(kFinanceIncomePrefix) + label;
+    const std::string costName = std::string(kFinanceCostPrefix) + label;
+    if (!vars.contains(incomeName) && !vars.contains(costName)) {
+        // Every income entry represents one label, as does each cost with no matching income.
+        const std::string_view costPrefix = kFinanceCostPrefix;
         int lines = 0;
-        for (const auto& [key, value] : vars) lines += IsFinanceVar(key) && key != kFinanceDayVar;
-        const std::string other = std::string(income ? kFinanceCostPrefix : kFinanceIncomePrefix) + label;
-        if (vars.find(other) != vars.end()) --lines;
+        for (const auto& [key, value] : vars) {
+            if (key.starts_with(kFinanceIncomePrefix)) {
+                ++lines;
+            } else if (key.starts_with(costPrefix) && !vars.contains(kFinanceIncomePrefix + key.substr(costPrefix.size()))) {
+                ++lines;
+            }
+        }
         if (lines >= kMaxFinanceLines) return "the limit of " + std::to_string(kMaxFinanceLines) + " money lines a day is reached";
     }
-    vars[name] = SaturatedAdd(vars[name], std::llround(amount * 100.0));
+    auto& total = vars[income ? incomeName : costName];
+    total = SaturatedAdd(total, std::llround(amount * 100.0));
     return {};
 }
 

@@ -1,0 +1,26 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_finance_line_limit",
+  "title": "L0 finance line limit",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "world",
+  "world_actions": [
+    {
+      "id": "fill",
+      "min": 1,
+      "max": 1
+    },
+    {
+      "id": "pair",
+      "min": 1,
+      "max": 1
+    },
+    {
+      "id": "overflow",
+      "min": 1,
+      "max": 1
+    }
+  ]
+}
