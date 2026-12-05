@@ -12,6 +12,8 @@
     { "id": "lower", "min": 1, "max": 1 },
     { "id": "raise_near", "min": 1, "max": 1 },
     { "id": "desire", "min": 1, "max": 1 },
+    { "id": "read_stat", "min": 1, "max": 1 },
+    { "id": "set_param", "min": 1, "max": 1 },
     { "id": "count", "min": 1, "max": 1 },
     { "id": "break", "min": 0, "max": 100000 },
     { "id": "damage_none", "min": 1, "max": 1 },
@@ -23,5 +25,8 @@
     { "id": "bad_radius", "min": 1, "max": 1 },
     { "id": "bad_key", "min": 1, "max": 1 },
     { "id": "bad_chance", "min": 1, "max": 1 }
+  ],
+  "object_params": [
+    { "object": "building:kiosk", "key": "mode", "min": 0, "max": 9, "default": 0 }
   ]
 }

@@ -4,6 +4,8 @@
 #include "game/objects/object_building.h"
 #include "game/objects/object_guest.h"
 #include "game/objects/object_manager_state.h"
+#include "game/objects/object_scenery.h"
+#include "game/objects/object_staff.h"
 #include "game/player/player_state.h"
 #include "game/ui/map_view.h"
 #include "game/weather/weather_state.h"
@@ -41,9 +43,35 @@ ObjectInfo Describe(const object::Base& object)
     ObjectInfo info;
     info.id = object.m_id;
     info.kind = KindName(object.m_type);
-    if (object.m_type == object::ObjectType::Building) {
+    switch (object.m_type) {
+    case object::ObjectType::Building: {
         const auto& building = static_cast<const object::Building&>(object);
         if (building.m_definition) info.key = building.m_definition->m_key;
+        break;
+    }
+    case object::ObjectType::Guest: {
+        const auto& guest = static_cast<const object::Guest&>(object);
+        if (guest.m_definition) info.key = guest.m_definition->m_key;
+        break;
+    }
+    case object::ObjectType::Scenery: {
+        const auto& scenery = static_cast<const object::Scenery&>(object);
+        info.key = scenery.m_definition ? scenery.m_definition->m_key : scenery.m_ObjectName;
+        break;
+    }
+    case object::ObjectType::ServiceStaff:
+    case object::ObjectType::Lifeguard:
+    case object::ObjectType::Mechanic:
+    case object::ObjectType::Rep:
+    case object::ObjectType::Builder:
+    case object::ObjectType::Cleaner:
+    case object::ObjectType::SecurityGuard:
+    case object::ObjectType::CustomStaff: {
+        const auto& staff = static_cast<const object::Staff&>(object);
+        if (staff.m_staffDefinition) info.key = staff.m_staffDefinition->m_key;
+        break;
+    }
+    default: break;
     }
     // The static conversion, not Base::GetTilePosition: that one is counted for the call-counter tests.
     const auto tile = ui::MapView::WorldToTile(object.m_WorldXYZ.begin());

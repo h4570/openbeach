@@ -1,10 +1,10 @@
-# Of an extend_script type only the guests a script created count toward the CreateObject limits: 45 that arrived on their own leave
+# Of an extend_script type only the guests a script created count toward the CreateGuest limits: 45 that arrived on their own leave
 # the whole daily allowance, and the 20 created ones still count after a reload.
 # @env OBL_PACK=l0
 # @env OBL_MODS=l0_script_vip
 # @timeout 120
 # @expect-exit 1
-# @expect-log FatalError: .*Function CreateObject: the limit of 20 mod objects created a day
+# @expect-log FatalError: .*Function CreateGuest: the limit of 20 mod objects created a day
 seed 1
 fixed-dt 0.02
 boot-gameplay scenario 1

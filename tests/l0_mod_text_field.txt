@@ -27,7 +27,7 @@ gui-key Backspace
 shot l0_text_field
 gui-key Enter
 await frames 5
-expect-gui-text L0TextFieldDialog id echo name=Beach Club/Beach Club
+expect-gui-text L0TextFieldDialog id echo name=Beach Club/Beach Club/l0_text_field
 step 20
-expect-gui-text L0TextFieldDialog id echo name=Beach Club/Beach Club
+expect-gui-text L0TextFieldDialog id echo name=Beach Club/Beach Club/l0_text_field
 quit

@@ -1,7 +1,7 @@
 # @env OBL_PACK=l0
 # @env OBL_MODS=l0_work_medic
 # @expect-exit 1
-# @expect-log FatalError: A mod world script failed at line 24: l0_work_medic scripts/world/work.wsc: Function CureGuests: Arg1 must be a whole target count from 1 to 16
+# @expect-log FatalError: A mod world script failed at line 24: l0_work_medic scripts/world/work.wsc: Function CureSelectedGuests: Arg1 must be a whole target count from 1 to 16
 seed 1
 fixed-dt 0.02
 boot-gameplay scenario 1

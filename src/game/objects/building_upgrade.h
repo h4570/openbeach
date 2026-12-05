@@ -151,6 +151,15 @@ inline void Apply(Building& building, Stat stat, int32_t value, std::string mod)
     field = BuildingUpgradeField{value, std::move(mod)};
 }
 
+// The override a mod stored for one stat, or 0 when the field is unset. This is the raw value SetBuildingStat wrote, not
+// the effective value the stat produces from the definition.
+inline int32_t Value(const Building& building, Stat stat)
+{
+    if (!building.m_upgrade) return 0;
+    const std::optional<BuildingUpgradeField>& field = Field(*building.m_upgrade, stat);
+    return field ? field->value : 0;
+}
+
 // The accessors below are the simulation reads of the delta and percentage stats. A building without an override gets
 // exactly the definition's value, so an unmodded world stays byte-identical.
 inline int32_t GuestCapacity(const Building& building)

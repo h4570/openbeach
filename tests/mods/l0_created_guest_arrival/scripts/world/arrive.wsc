@@ -8,7 +8,7 @@ End
 State STATE_CREATED_GUEST
 	OnEvent ModAction invite
 		Set Arg1 "arrival_waiter";
-		Function CreateObject;
+		Function CreateGuest;
 		Set ModVar.guest Result;
 	End
 End

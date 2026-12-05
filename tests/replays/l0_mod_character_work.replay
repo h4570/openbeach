@@ -3,7 +3,7 @@ start scenario 1
 seed 1
 fixed-dt 0.02
 hash-schema 3
-mods l0_work_medic@828da951cc9d2c9f82743d2e0f7d5b82fd6f0abf6263c67bcedbc1823988a75e,l0_work_bouncer@b3979263a4db52b3a4b570f3e2874e2a5148376d3d70a0ab1a0f415cd2d2933b,l0_work_handyman@689cb00e4e1e679ea4b1e02878912b131d29e9872d3887705a28fae0655632df
+mods l0_work_medic@99a7495d66c3a282582abf32e053df99366cb8f14adbd0c9df19569b05e7f8ae,l0_work_bouncer@b3979263a4db52b3a4b570f3e2874e2a5148376d3d70a0ab1a0f415cd2d2933b,l0_work_handyman@689cb00e4e1e679ea4b1e02878912b131d29e9872d3887705a28fae0655632df
 @0 hash ae9cdbb45917ebeb world=d5a2ff56/56 economy=789a9828/18 map=d35709af/32772 objects=3f3f5aaa/7 buildings=36b3a59b/195 staff=292a594a/84 ferry=09f31930/40 repair=216add6a/7 feedback=ffb7c4d6/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=511f88fc/2 other=b4389c90/13
 @50 place-building key=medic_hut x=57 y=62 dir=0
 @60 place-building key=bouncer_hut x=69 y=62 dir=0

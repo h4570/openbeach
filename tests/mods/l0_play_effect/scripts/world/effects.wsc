@@ -10,7 +10,7 @@ State STATE_EFFECT_TEST
 		Set Arg1 "effect_test_guest";
 		Set Arg2 62;
 		Set Arg3 62;
-		Function CreateObject;
+		Function CreateGuest;
 		Set ModVar.guest Result;
 	End
 	OnEvent ModAction follow
@@ -22,21 +22,21 @@ State STATE_EFFECT_TEST
 		Set Arg2 61;
 		Set Arg3 62;
 		Set Arg4 120;
-		Function PlayEffect;
+		Function PlayEffectAt;
 	End
 	OnEvent ModAction bad_sprite
 		Set Arg1 "no_such_effect_sprite";
 		Set Arg2 62;
 		Set Arg3 62;
 		Set Arg4 120;
-		Function PlayEffect;
+		Function PlayEffectAt;
 	End
 	OnEvent ModAction bad_duration
 		Set Arg1 "l0_wind_marker";
 		Set Arg2 62;
 		Set Arg3 62;
 		Set Arg4 0;
-		Function PlayEffect;
+		Function PlayEffectAt;
 	End
 	OnEvent ModAction bad_object
 		Set Arg1 "l0_wind_marker";

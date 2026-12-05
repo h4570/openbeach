@@ -1,8 +1,8 @@
-# PlayEffect refuses an unknown sprite.
+# PlayEffectAt refuses an unknown sprite.
 # @env OBL_PACK=l0
 # @env OBL_MODS=l0_play_effect
 # @expect-exit 1
-# @expect-log FatalError: A mod world script failed at line [0-9]+: l0_play_effect scripts/world/effects.wsc: Function PlayEffect: Arg1 must be the name of a sprite of the pack
+# @expect-log FatalError: A mod world script failed at line [0-9]+: l0_play_effect scripts/world/effects.wsc: Function PlayEffectAt: Arg1 must be the name of a sprite of the pack
 seed 1
 fixed-dt 0.02
 boot-gameplay scenario 1

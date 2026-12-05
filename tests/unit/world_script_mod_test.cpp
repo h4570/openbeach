@@ -297,13 +297,13 @@ OBL_TEST_CASE("world_script_mod.effect_functions_and_registers_parse_with_their_
     Script script;
     std::string error;
     // Line 1 is the header the reader strips, so the first line of the text is line 2 of the file.
-    OBL_REQUIRE(script.Load("State STATE_WORLD_STARTUP OnEntry\nSet Arg1 \"SNACKS\";\nSet Arg2 0.5;\nFunction ChangeGuestsDesire;\n"
+    OBL_REQUIRE(script.Load("State STATE_WORLD_STARTUP OnEntry\nSet Arg1 \"SNACKS\";\nSet Arg2 0.5;\nFunction ChangeSelectedGuestsDesire;\n"
                             "Set Var0 Result;\nEnd OnUpdate End OnExit End End\n",
             &error));
     const auto* call = script.script.m_states[0].m_onEntry->m_next->m_next;
     OBL_REQUIRE(call && call->m_opcode == obl::world_script::kScriptOpFunction);
     const auto& data = *static_cast<const obl::world_script::ScriptFunctionData*>(call->m_data);
-    OBL_CHECK_EQ(data.m_function, kChangeGuestsDesire);
+    OBL_CHECK_EQ(data.m_function, kChangeSelectedGuestsDesire);
     OBL_CHECK_EQ(data.m_line, 5);
     OBL_CHECK(IsModFunction(data.m_function));
     OBL_CHECK(ValidateModWorldScript(script.script, error));

@@ -228,6 +228,8 @@ const NamedRow kFunctions[] = {
         {1034, "CureGuests"},
         {1035, "SoberGuests"},
         {1036, "RemoveNearbyLitter"},
+        {1037, "GetGuestHappiness"},
+        {1038, "GetGuestOpinion"},
 };
 
 const NamedRow kValues[] = {

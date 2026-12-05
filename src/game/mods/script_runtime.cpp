@@ -81,7 +81,7 @@ struct ScriptRuntime::Mod {
     std::vector<std::string> takesOver;
     bool consumed = false; // the event of the current on_input call was consumed
     int overlayOps = 0; // drawing calls since the frame began
-    bool worldLayer = false; // obl.overlay.layer: the layer the next drawing calls go to
+    bool worldLayer = false; // obl.overlay.set_layer: the layer the next screen-space drawing calls go to
     const std::vector<float>* frameTimes = nullptr;
 };
 
@@ -350,12 +350,16 @@ int ApiGameStoreGet(lua_State* L)
     return 1;
 }
 
+// obl.game_store.set(key, value): true when the value was stored or removed, false outside a world (there is no game store).
 int ApiGameStoreSet(lua_State* L)
 {
     const std::string key = StoreKey(L, "obl.game_store");
     Mod& mod = Of(L);
     GameStore* store = mod.host->GameStoreValues();
-    if (!store) return 0;
+    if (!store) {
+        lua_pushboolean(L, false);
+        return 1;
+    }
     const nlohmann::json* found = store->Find(mod.id);
     nlohmann::json values = found ? *found : nlohmann::json::object();
     switch (lua_type(L, 2)) {
@@ -363,7 +367,8 @@ int ApiGameStoreSet(lua_State* L)
     case LUA_TNONE:
         values.erase(key);
         store->Set(mod.id, std::move(values));
-        return 0;
+        lua_pushboolean(L, true);
+        return 1;
     case LUA_TBOOLEAN: values[key] = static_cast<bool>(lua_toboolean(L, 2)); break;
     case LUA_TNUMBER:
         if (lua_isinteger(L, 2))
@@ -382,7 +387,8 @@ int ApiGameStoreSet(lua_State* L)
     if (StoreSize(values) > mod.limits->storeBytes)
         return luaL_error(L, "obl.game_store: the store would exceed %d bytes", static_cast<int>(mod.limits->storeBytes));
     store->Set(mod.id, std::move(values));
-    return 0;
+    lua_pushboolean(L, true);
+    return 1;
 }
 
 const settings_schema::Field* FindField(const Mod& mod, const std::string& id)
@@ -714,6 +720,22 @@ int ApiCameraScreenToTile(lua_State* L)
     return PushPoint(L, Of(L).host->ScreenToTile(x, y));
 }
 
+// obl.camera.tile_to_world(x, y): the centre of the tile in world coordinates, for calls that take a world point (for example
+// send-staff); nil outside a world or off the map.
+int ApiCameraTileToWorld(lua_State* L)
+{
+    const int x = CheckCoordinate(L, 1), y = CheckCoordinate(L, 2);
+    const auto point = Of(L).host->TileToWorld(x, y);
+    if (!point) {
+        lua_pushnil(L);
+        return 1;
+    }
+    lua_pushnumber(L, point->x);
+    lua_pushnumber(L, point->y);
+    lua_pushnumber(L, point->z);
+    return 3;
+}
+
 // obl.camera.object_to_screen(id): where the object stands in the image; nil when it is off the screen or gone.
 int ApiCameraObjectToScreen(lua_State* L)
 {
@@ -963,7 +985,8 @@ void Draw(lua_State* L, const OverlayOp& op)
     Mod& mod = Of(L);
     if (++mod.overlayOps > kMaxOverlayOps) luaL_error(L, "obl.overlay: more than %d drawing calls in one frame", kMaxOverlayOps);
     OverlayOp placed = op;
-    placed.world = op.kind == OverlayOp::Kind::Tint || mod.worldLayer;
+    // Tint and tile draw in the world whatever the layer says: their coordinates and meaning are the world's, not the screen's.
+    placed.world = op.kind == OverlayOp::Kind::Tint || op.kind == OverlayOp::Kind::Tile || mod.worldLayer;
     mod.host->Draw(placed);
 }
 
@@ -1068,8 +1091,9 @@ int ApiOverlayTile(lua_State* L)
     return 0;
 }
 
-// obl.overlay.layer(name): "screen" (over everything, the default each frame) or "world" (after the world, under the GUI and cursor).
-int ApiOverlayLayer(lua_State* L)
+// obl.overlay.set_layer(name): the layer the screen-space calls draw to: "screen" (over everything, the default each frame) or
+// "world" (after the world, under the GUI and cursor). Tint and tile always draw in the world.
+int ApiOverlaySetLayer(lua_State* L)
 {
     const std::string name = luaL_checkstring(L, 1);
     if (name != "screen" && name != "world") return luaL_argerror(L, 1, "a layer is \"screen\" or \"world\"");
@@ -1465,7 +1489,7 @@ void RegisterApi(lua_State* L)
     SetTable(L, "settings", {{"get", ApiSettingsGet}});
     SetTable(L, "actions", {{"list", ApiActionsList}, {"bind", ApiActionsBind}});
     SetTable(L, "music",
-            {{"current", ApiMusicCurrent}, {"tracks", ApiMusicTracks}, {"next", ApiMusicNext}, {"prev", ApiMusicPrevious},
+            {{"current", ApiMusicCurrent}, {"tracks", ApiMusicTracks}, {"next", ApiMusicNext}, {"previous", ApiMusicPrevious},
                     {"play", ApiMusicPlay}, {"set_mode", ApiMusicSetMode}});
     SetTable(L, "sound", {{"play", ApiSoundPlay}});
     // Input, camera, GUI, overlay and information (docs/modding/reference/scripting.md).
@@ -1478,7 +1502,7 @@ void RegisterApi(lua_State* L)
     SetTable(L, "camera",
             {{"position", ApiCameraPosition}, {"set_position", ApiCameraSetPosition}, {"pan", ApiCameraPan}, {"zoom", ApiCameraZoom},
                     {"set_zoom", ApiCameraSetZoom}, {"tile_to_screen", ApiCameraTileToScreen}, {"screen_to_tile", ApiCameraScreenToTile},
-                    {"object_to_screen", ApiCameraObjectToScreen}});
+                    {"tile_to_world", ApiCameraTileToWorld}, {"object_to_screen", ApiCameraObjectToScreen}});
     SetTable(L, "gui",
             {{"show", ApiGuiShow}, {"hide", ApiGuiHide}, {"move", ApiGuiMove}, {"open", ApiGuiOpen}, {"close", ApiGuiClose},
                     {"move_dialog", ApiGuiMoveDialog}, {"select", ApiGuiSelect}, {"place", ApiGuiPlace}, {"cancel", ApiGuiCancel},
@@ -1488,7 +1512,7 @@ void RegisterApi(lua_State* L)
     SetTable(L, "overlay",
             {{"rect", ApiOverlayRect}, {"frame", ApiOverlayFrame}, {"line", ApiOverlayLine}, {"tint", ApiOverlayTint},
                     {"text", ApiOverlayText}, {"measure", ApiOverlayMeasure}, {"image", ApiOverlayImage}, {"view", ApiOverlayView},
-                    {"tile", ApiOverlayTile}, {"layer", ApiOverlayLayer}});
+                    {"tile", ApiOverlayTile}, {"set_layer", ApiOverlaySetLayer}});
     SetTable(L, "screen", {{"size", ApiScreenSize}, {"aspect", ApiScreenAspect}, {"safe_area", ApiScreenSafeArea}});
     SetTable(L, "stats", {{"frame_ms", ApiStatsFrameMs}, {"fps", ApiStatsFps}});
     lua_setglobal(L, "obl");
@@ -1875,13 +1899,24 @@ void ScriptRuntime::TextConfirmed(std::string_view modId, std::string_view name,
     event.phase = "confirm";
     event.name = std::string(name);
     event.text = std::string(text);
+    // The confirm is an input event like the others: only the field's own mod gets on_input, but consume() and the observing mods
+    // work as they do for a click or a key.
+    std::string consumedBy;
     DispatchRequest request{"on_input"};
     request.event = &event;
     for (auto& mod : m_mods) {
         if (!mod->running || mod->id != modId) continue;
+        mod->consumed = false;
         std::string error;
-        if (!Protected(*mod, Dispatch, &request, error)) SwitchOff(*mod, error);
+        if (!Protected(*mod, Dispatch, &request, error))
+            SwitchOff(*mod, error);
+        else if (mod->consumed)
+            consumedBy = mod->id;
     }
+    DispatchRequest observe{"on_input_observe"};
+    observe.event = &event;
+    observe.consumedBy = &consumedBy;
+    CallAll(true, observe);
 }
 
 void ScriptRuntime::SettingsChanged()

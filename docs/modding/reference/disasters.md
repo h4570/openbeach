@@ -1,7 +1,8 @@
 # Disasters and effects of mods
 
 > **Experimental:** the `obl.disaster` record, mod kinds in `Disaster`, the effect functions, `SelectGuestsInWater`, the object
-> function `PlayEffect` and the saved `world.effects` may change before stabilizing, until a real mod (official or ported) uses them.
+> function `PlayEffect` (world scripts call `PlayEffectAt`) and the saved `world.effects` may change before stabilizing, until a
+> real mod (official or ported) uses them.
 
 ## A disaster kind
 A world mod adds a kind with `catalog/disasters/<key>.json` and names it in its `catalog/index.patch.json` (`"add": {"disasters":
@@ -43,7 +44,7 @@ an active mod.
 
 | Function | Arguments | What it does |
 |---|---|---|
-| `PlayEffect` | Arg1: sprite (text), Arg2: tile column, Arg3: tile row, Arg4: minutes | The sprite's first animation at the tile. |
+| `PlayEffectAt` | Arg1: sprite (text), Arg2: tile column, Arg3: tile row, Arg4: minutes | The sprite's first animation at the tile. |
 | `PlayEffectOn` | Arg1: sprite, Arg2: object id, Arg3: minutes | The same following an object; it ends when the object is gone. |
 | `TintScreen` | Arg1: colour (text, `"RRGGBB"`), Arg2: strength above 0 up to 1, Arg3: minutes | Colours the world under the GUI. |
 | `FlashScreen` | as `TintScreen` | The colour fades out over the time. |

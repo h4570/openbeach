@@ -1,6 +1,6 @@
 # Guest needs
 
-> **Experimental:** The guest-needs format (`obl.guest_need` v1), guest-set need fields, and `GetGuestDesire` / need-key `ChangeGuestsDesire` script calls are experimental and may change before stabilizing.
+> **Experimental:** The guest-needs format (`obl.guest_need` v1), guest-set need fields, and `GetGuestDesire` / need-key `ChangeGuestsDesire` (object) or `ChangeSelectedGuestsDesire` (world) script calls are experimental and may change before stabilizing.
 
 A world mod (`"scope": "world"`) can declare extra guest needs alongside the 26 built-in desires of the pack. Pack desires keep their fixed slots, growth rates, weather modifiers, and complaint counters unchanged; mod needs follow them in mod load order. For a step-by-step walkthrough, see [first-need.md](../guides/first-need.md).
 
@@ -69,8 +69,8 @@ In `guests/<set>.json` (typically via `guests/<set>.patch.json`), any guest type
 
 ## Object scripts
 
-- `ChangeGuestsDesire` ([object-scripts.md](object-scripts.md#generic-functions-for-mod-characters)) accepts a need key in `Arg2` and updates only guests whose type names that need.
-- `GetGuestDesire` reads a guest's desire or need value (`Arg1` guest id, `Arg2` desire or need key; returns `0` for a need the guest's type does not name).
+- `ChangeGuestsDesire` ([object-scripts.md](object-scripts.md#generic-functions-for-mod-characters)) accepts a need key in `Arg2` and updates only guests whose type names that need. The world script form is [`ChangeSelectedGuestsDesire`](world-scripts.md#effects-on-the-resort).
+- `GetGuestDesire` reads a guest's desire or need value (`Arg1` guest id, `Arg2` desire or need key; returns `0` for a need the guest's type does not name). It exists in both script types with the same arguments.
 
 ## Saves and world hashes
 
