@@ -5,8 +5,8 @@ the simulation, in a sandbox, and reach the world only through game commands, so
 them. Engine overview: [mods/index.md](../../architecture/mods/index.md). Code: `src/game/mods/script_runtime.cpp` (the runtime),
 `src/game/mods/presentation_scripts.cpp` (frames, input, commands and the overlay of the game).
 
-**API version 1 is experimental** until the official mods are ported: until then a breaking change may happen without a new
-version. After that, a breaking change raises the version, and the old one keeps working or the mods screen says why not.
+**API version 1 is experimental.** See [Mod API and format versions](api-versions.md) for the compatibility policy
+that applies as interfaces become stable.
 
 ## Files and manifest
 ```json

@@ -42,8 +42,8 @@ Players install it from the [Mods screen](../players/mods-screen.md#installing-a
   fact ([catalogs.md](../catalogs.md)).
 - `scope` (optional): `"world"` (the default) or `"presentation"`. A presentation mod reaches the simulation only through game
   commands, so it ships no data the simulation reads, and saves and replays leave it out ([scripting.md](scripting.md#scope)).
-- `api` (optional): the presentation script API version the mod's scripts were written for; a mod with
-  `scripts/presentation/*.lua` must name it ([scripting.md](scripting.md)).
+- `api` (optional): the [presentation script API version](api-versions.md). A mod with
+  `scripts/presentation/*.lua` must name it.
 - `settings` (optional): what the player can set for the mod, see [Settings](#settings); presentation mods only.
 - `world_options` (optional): choices a world mod offers at a new game, fixed for the world and recorded in saves and replays; world mods
   only, experimental, see [world-options.md](world-options.md).
@@ -163,7 +163,4 @@ are in [world-scripts.md](world-scripts.md#tests), those of the world options in
 `mod_pack_test` also covers `world_actions`.
 
 ## Compatibility
-The mod formats and script APIs are a public interface. A game version that stops existing mods from working raises the major
-version; adding fields, events or functions does not. An API documented as experimental (see [scripting.md](scripting.md)) may
-still change in a minor version. A mod names the oldest game version it needs in `engine_min` (#171); there is no newest
-version in `mod.json`, because an author cannot know which future version breaks the mod.
+See [Mod API and format versions](api-versions.md) for version markers, breaking changes and the deprecation policy.
