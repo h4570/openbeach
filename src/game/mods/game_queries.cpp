@@ -157,13 +157,6 @@ bool Matches(const object::Guest& guest, const GuestQuery& query)
     return (!query.ill || guest.m_imIll) && (!query.drunk || guest.m_drunk > 0) && (!query.leaving || guest.m_leavingEarly);
 }
 
-const object::Building* FindBuilding(const object::Manager& manager, uint32_t id)
-{
-    for (const object::Base* building : manager.m_buildings)
-        if (building && building->m_id == id) return static_cast<const object::Building*>(building);
-    return nullptr;
-}
-
 void SetBeerInfo(D& map, const object::Building& building, const tables::WorldParams& params)
 {
     if (building.m_BeerType < 0 || static_cast<size_t>(building.m_BeerType) >= params.m_beers.size()) return;
@@ -311,8 +304,9 @@ ScriptData QueryBuilding(uint32_t id)
     const world::World* world = game::GetWorld();
     const object::Manager* manager = game::GetObjectManager();
     if (!world || !manager) return {};
-    const object::Building* building = FindBuilding(*manager, id);
-    if (!building) return {};
+    const object::Base* base = manager->Resolve(id);
+    if (!base || base->m_id != id || base->m_type != object::ObjectType::Building) return {};
+    const auto* building = static_cast<const object::Building*>(base);
     D map = D::Map();
     map.Set("id", D::Number(building->m_id));
     map.Set("kind", D::Text("building"));
@@ -393,9 +387,9 @@ ScriptData QueryGuest(uint32_t id)
 {
     const object::Manager* manager = game::GetObjectManager();
     if (!manager) return {};
-    for (const object::Base* base : manager->m_guests)
-        if (base && base->m_id == id) return GuestInfo(static_cast<const object::Guest&>(*base));
-    return {};
+    const object::Base* base = manager->Resolve(id);
+    if (!base || base->m_id != id || base->m_type != object::ObjectType::Guest) return {};
+    return GuestInfo(static_cast<const object::Guest&>(*base));
 }
 
 ScriptData QueryStaff()
