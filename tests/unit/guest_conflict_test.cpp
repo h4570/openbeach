@@ -38,8 +38,10 @@ OBL_TEST_CASE("guest_conflict.nearest_bar_keeps_the_first_of_equals")
 {
     NearestBar nearest;
     OBL_CHECK_EQ(nearest.index, 0u);
+    OBL_CHECK(!nearest.found);
     OBL_CHECK_EQ(nearest.best, kNoBarDistance);
     nearest.Offer(3, 12.0);
+    OBL_CHECK(nearest.found);
     OBL_CHECK_EQ(nearest.index, 3u);
     nearest.Offer(5, 12.0); // a tie keeps the first
     OBL_CHECK_EQ(nearest.index, 3u);
@@ -54,6 +56,23 @@ OBL_TEST_CASE("guest_conflict.nearest_bar_keeps_the_first_of_equals")
     OBL_CHECK_EQ(rounded.best, 1.0f);
     rounded.Offer(2, 1.00000000005);
     OBL_CHECK_EQ(rounded.index, 1u);
+}
+
+OBL_TEST_CASE("guest_conflict.nearest_bar_falls_back_to_the_first_building_only_with_a_list")
+{
+    uint32_t chosen = 99;
+    // No building at all: the search fails instead of reading entry 0 of an empty list.
+    OBL_CHECK(!NearestBar{}.Chosen(0, chosen));
+    OBL_CHECK_EQ(chosen, 99u);
+    // No open bar, but a building: the first building of the list is the fallback (normal play).
+    NearestBar none;
+    OBL_CHECK(none.Chosen(4, chosen));
+    OBL_CHECK_EQ(chosen, 0u);
+    // An open bar wins.
+    NearestBar bar;
+    bar.Offer(2, 10.0);
+    OBL_CHECK(bar.Chosen(4, chosen));
+    OBL_CHECK_EQ(chosen, 2u);
 }
 
 OBL_TEST_CASE("guest_conflict.nothing_is_nearer_than_the_start_value")
@@ -81,7 +100,7 @@ OBL_TEST_CASE("guest_conflict.fight_tile_redraws_until_walkable_and_inside")
             14, 7}; // (7, 0) walkable
     size_t next = 0;
     int flagCalls = 0;
-    const FightTile tile = PickFightTile(
+    const std::optional<FightTile> tile = PickFightTile(
             0, 0, [&] { return draws[next++]; },
             [&](int32_t x, int32_t y) -> uint32_t {
                 ++flagCalls;
@@ -89,19 +108,31 @@ OBL_TEST_CASE("guest_conflict.fight_tile_redraws_until_walkable_and_inside")
                         : (x < 0 || y < 0) ? 0x80u
                                            : 0x0u; // negative tiles look walkable through the wrapped cell
             });
-    OBL_CHECK_EQ(tile.x, 7);
-    OBL_CHECK_EQ(tile.y, 0);
+    OBL_REQUIRE(tile.has_value());
+    OBL_CHECK_EQ(tile->x, 7);
+    OBL_CHECK_EQ(tile->y, 0);
     OBL_CHECK_EQ(next, draws.size());
     OBL_CHECK_EQ(flagCalls, 3);
     // Draws come in the order x, y.
-    const FightTile asymmetric =
+    const std::optional<FightTile> asymmetric =
             PickFightTile(20, 50, [n = 0]() mutable { return n++ == 0 ? 3 : 9; }, [](int32_t, int32_t) { return 0x80u; });
-    OBL_CHECK_EQ(asymmetric.x, 20 - 7 + 3);
-    OBL_CHECK_EQ(asymmetric.y, 50 - 7 + 9);
+    OBL_REQUIRE(asymmetric.has_value());
+    OBL_CHECK_EQ(asymmetric->x, 20 - 7 + 3);
+    OBL_CHECK_EQ(asymmetric->y, 50 - 7 + 9);
     // The edges of the grid: 127 is inside, 128 is not.
-    const FightTile edge = PickFightTile(127, 127, [n = 0]() mutable { return n++ < 2 ? 14 : 7; }, [](int32_t, int32_t) { return 0x80u; });
-    OBL_CHECK_EQ(edge.x, 127);
-    OBL_CHECK_EQ(edge.y, 127);
+    const std::optional<FightTile> edge =
+            PickFightTile(127, 127, [n = 0]() mutable { return n++ < 2 ? 14 : 7; }, [](int32_t, int32_t) { return 0x80u; });
+    OBL_REQUIRE(edge.has_value());
+    OBL_CHECK_EQ(edge->x, 127);
+    OBL_CHECK_EQ(edge->y, 127);
+}
+
+OBL_TEST_CASE("guest_conflict.fight_tile_gives_up_when_nothing_near_is_walkable")
+{
+    int32_t draws = 0;
+    const std::optional<FightTile> tile = PickFightTile(40, 40, [&] { return draws++; }, [](int32_t, int32_t) { return 0x0u; });
+    OBL_CHECK(!tile.has_value());
+    OBL_CHECK_EQ(draws, 2 * kFightTileAttempts); // x and y per attempt, then the search ends
 }
 
 OBL_TEST_CASE("guest_conflict.opponent_approach_is_a_float_subtraction")
