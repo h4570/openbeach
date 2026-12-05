@@ -1518,6 +1518,7 @@ OBL_TEST_CASE("script_runtime.reads_presentation_objects_from_the_world")
           assert(r.disasters[1] == "beer_shortage" and r.disasters[3] == "festival")
           local post = obl.game.building(10)
           assert(post.kind == "building")
+          assert(obl.game.guest(10) == nil)
           assert(post.repair_interval == 32 and post.beach_open and post.swimming_area == 1)
           assert(post.beer_key == nil and post.beer_strength == nil and post.beer_price == nil)
           local bar = obl.game.building(11)
@@ -1529,6 +1530,7 @@ OBL_TEST_CASE("script_runtime.reads_presentation_objects_from_the_world")
           assert(#guests == 3 and guests[1].gender == "m" and guests[2].gender == "f")
           local g20 = obl.game.guest(20)
           assert(g20.key ~= nil and g20.type == nil)
+          assert(obl.game.building(20) == nil)
           assert(g20.desire == "ACCOMDTN" and math.abs(g20.desire_value - 0.5) < 1e-5)
           local g21 = obl.game.guest(21)
           assert(g21.gender == "f" and g21.opinions.attractiveness ~= nil and g21.opinions.totty == nil)
@@ -1597,6 +1599,7 @@ OBL_TEST_CASE("script_runtime.reads_presentation_objects_from_the_world")
     barDef.m_NumCommodities = 2;
     barDef.m_Commodity[1] = 1;
     object::Building post{}, bar{}, unfinished{};
+    post.m_type = bar.m_type = unfinished.m_type = object::ObjectType::Building;
     post.m_id = 10;
     post.m_definition = &postDef;
     post.m_InfluenceArea = 1;
@@ -1615,6 +1618,7 @@ OBL_TEST_CASE("script_runtime.reads_presentation_objects_from_the_world")
     maleDef.m_Needs = {{.m_key = "yoga", .m_named = true}};
     femaleDef.m_Needs = {{.m_key = "yoga", .m_named = true}};
     object::Guest male{}, female{}, otherGuest{};
+    male.m_type = female.m_type = otherGuest.m_type = object::ObjectType::Guest;
     male.m_id = 20;
     male.m_definition = &maleDef;
     male.m_desires[0] = 0.5f;
@@ -1680,7 +1684,15 @@ OBL_TEST_CASE("script_runtime.reads_presentation_objects_from_the_world")
 
     object::Manager manager;
     manager.m_buildings = {&post, &bar, &unfinished};
+    manager.m_buildingIds = {10, 11, 12};
     manager.m_guests = {&male, &female, &otherGuest};
+    manager.m_guestIds = {20, 21, 22};
+    manager.Index(10, &post);
+    manager.Index(11, &bar);
+    manager.Index(12, &unfinished);
+    manager.Index(20, &male);
+    manager.Index(21, &female);
+    manager.Index(22, &otherGuest);
     manager.m_others = {&bin, &shark, &firstLitter, nullptr, &lamp, &secondLitter, &cleaner, &spa, &jr};
     // Populate more than one maximum-size page to check the Lua cap.
     manager.m_others.insert(manager.m_others.end(), 501, &lamp);

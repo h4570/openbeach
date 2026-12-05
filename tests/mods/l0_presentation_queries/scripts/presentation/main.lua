@@ -22,6 +22,7 @@ function on_frame()
   for _, entry in ipairs(obl.game.buildings()) do
     local building = obl.game.building(entry.id)
     assert(building.kind == "building" and entry.kind == building.kind)
+    assert(obl.game.guest(entry.id) == nil)
     assert(math.type(building.repair_interval) == "integer")
     if entry.key then assert(building.key == entry.key) end
     local wx, wy, wz = obl.camera.tile_to_world(entry.x, entry.y)
@@ -40,6 +41,7 @@ function on_frame()
     local same = obl.game.guest(guest.id)
     check_gender(same)
     assert(same.key == guest.key)
+    assert(obl.game.building(guest.id) == nil)
   end
   for _, shark in ipairs(obl.game.sharks()) do
     check_position(shark)
