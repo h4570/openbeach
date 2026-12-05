@@ -8,42 +8,42 @@ the same fields and executor checks. Replays record them like any other command.
 
 | Command | Fields | Status of script access |
 |---|---|---|
-| `set-paused` | `paused` | |
-| `resume-game` | | |
-| `set-game-speed` | `level` | |
-| `place-building` | `key x y dir` | |
-| `place-scenery` | `key x y dir` | |
-| `paint-surface` | `key x y` | |
-| `dozer` | `x y` | Experimental |
-| `demolish` | `building` | Experimental |
-| `hire-staff` | `profession`, optional `home` | Experimental |
-| `dismiss-staff` | `staff` | Experimental |
-| `set-staff-wage` | `staff wage` | Experimental |
-| `copy-staff-wage` | `staff wage` | Experimental |
-| `set-staff-shift` | `staff start end` | Experimental |
-| `send-staff` | `staff x y z` | Experimental |
-| `send-staff-to` | `staff target` | Experimental |
-| `set-cleaner-toilets` | `staff value` | Experimental |
-| `set-cleaner-bins` | `staff value` | Experimental |
-| `set-cleaner-litter` | `staff value` | Experimental |
-| `set-mechanic-repair` | `staff value` | Experimental |
-| `set-mechanic-vandals` | `staff value` | Experimental |
-| `set-mechanic-water` | `staff value` | Experimental |
-| `set-rep-guest-time` | `staff value` | Experimental |
-| `set-security-harshness` | `staff value` | Experimental |
-| `set-building-open` | `building open` | Experimental |
-| `call-repair` | `building` | Experimental |
-| `call-cleaner` | `building` | Experimental |
-| `set-price` | `building slot price` | Experimental |
-| `set-event-price` | `building slot price` | Experimental |
-| `set-beer` | `building key` | Experimental |
-| `set-beer-strength` | `building value` | Experimental |
-| `set-beer-price` | `building price` | Experimental |
-| `set-show` | `building slot key` | Experimental |
-| `set-repair-interval` | `building value` | Experimental |
-| `set-beach-open-policy` | `object value` | Experimental |
-| `mod-action` | optional `object text`, `mod action value` | Experimental: a world mod's declared player action; `object` is a live building passed as `EventObjectId` ([world-scripts.md](world-scripts.md#player-actions-mod-action)) |
-| `set-object-param` | `object mod key value` | Experimental: a mod's declared integer parameter of one building, staff member or guest ([object-scripts.md](object-scripts.md#object-parameters)) |
+| `set-paused` | `paused` | **Stability:** `stable` |
+| `resume-game` |  | **Stability:** `stable` |
+| `set-game-speed` | `level` | **Stability:** `stable` |
+| `place-building` | `key x y dir` | **Stability:** `stable` |
+| `place-scenery` | `key x y dir` | **Stability:** `stable` |
+| `paint-surface` | `key x y` | **Stability:** `stable` |
+| `dozer` | `x y` | **Stability:** `experimental` |
+| `demolish` | `building` | **Stability:** `experimental` |
+| `hire-staff` | `profession`, optional `home` | **Stability:** `experimental` |
+| `dismiss-staff` | `staff` | **Stability:** `experimental` |
+| `set-staff-wage` | `staff wage` | **Stability:** `experimental` |
+| `copy-staff-wage` | `staff wage` | **Stability:** `experimental` |
+| `set-staff-shift` | `staff start end` | **Stability:** `experimental` |
+| `send-staff` | `staff x y z` | **Stability:** `experimental` |
+| `send-staff-to` | `staff target` | **Stability:** `experimental` |
+| `set-cleaner-toilets` | `staff value` | **Stability:** `experimental` |
+| `set-cleaner-bins` | `staff value` | **Stability:** `experimental` |
+| `set-cleaner-litter` | `staff value` | **Stability:** `experimental` |
+| `set-mechanic-repair` | `staff value` | **Stability:** `experimental` |
+| `set-mechanic-vandals` | `staff value` | **Stability:** `experimental` |
+| `set-mechanic-water` | `staff value` | **Stability:** `experimental` |
+| `set-rep-guest-time` | `staff value` | **Stability:** `experimental` |
+| `set-security-harshness` | `staff value` | **Stability:** `experimental` |
+| `set-building-open` | `building open` | **Stability:** `experimental` |
+| `call-repair` | `building` | **Stability:** `experimental` |
+| `call-cleaner` | `building` | **Stability:** `experimental` |
+| `set-price` | `building slot price` | **Stability:** `experimental` |
+| `set-event-price` | `building slot price` | **Stability:** `experimental` |
+| `set-beer` | `building key` | **Stability:** `experimental` |
+| `set-beer-strength` | `building value` | **Stability:** `experimental` |
+| `set-beer-price` | `building price` | **Stability:** `experimental` |
+| `set-show` | `building slot key` | **Stability:** `experimental` |
+| `set-repair-interval` | `building value` | **Stability:** `experimental` |
+| `set-beach-open-policy` | `object value` | **Stability:** `experimental` |
+| `mod-action` | optional `object text`, `mod action value` | **Stability:** `experimental` |
+| `set-object-param` | `object mod key value` | **Stability:** `experimental` |
 
 `send-staff` takes a world point (`x y z`), while the presentation queries return tiles; `obl.camera.tile_to_world(x, y)`
 ([scripting.md](scripting.md#camera)) gives the point for a tile, or use `send-staff-to` with the target's id.

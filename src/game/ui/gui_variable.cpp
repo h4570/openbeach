@@ -1,5 +1,6 @@
 #include "core/ascii_case.h"
 #include "core/char16.h"
+#include "game/ui/gui_patch.h"
 #include "game/ui/gui_variable.h"
 
 #include "core/mod_names.h"
@@ -780,8 +781,8 @@ struct PrefixEntry {
 };
 constexpr PrefixEntry kPrefixEntries[] = {
         {"SCENARIO_OBJ_", &ScenarioObjective},
-        {"ModVar:", &ModVariableText},
-        {"ModValue:", &PresentationValueText},
+        {gui_patch::kModVariablePrefix.data(), &ModVariableText},
+        {gui_patch::kModValuePrefix.data(), &PresentationValueText},
 };
 
 // Concrete keys of those families for tests that walk the handled keys: in range, past the count, negative, no digits.
@@ -792,19 +793,19 @@ constexpr const char* kPrefixExamples[] = {"SCENARIO_OBJ_0", "SCENARIO_OBJ_1", "
 
 bool HasModBindingPrefix(std::string_view key)
 {
-    return key.starts_with("ModVar:") || key.starts_with("ModValue:");
+    return key.starts_with(gui_patch::kModVariablePrefix) || key.starts_with(gui_patch::kModValuePrefix);
 }
 
 bool ParseModBinding(std::string_view key, ModBinding& out)
 {
     out = ModBinding{};
     std::string_view rest;
-    if (key.starts_with("ModVar:")) {
+    if (key.starts_with(gui_patch::kModVariablePrefix)) {
         out.kind = ModBindingKind::WorldVariable;
-        rest = key.substr(7);
-    } else if (key.starts_with("ModValue:")) {
+        rest = key.substr(gui_patch::kModVariablePrefix.size());
+    } else if (key.starts_with(gui_patch::kModValuePrefix)) {
         out.kind = ModBindingKind::PresentationValue;
-        rest = key.substr(9);
+        rest = key.substr(gui_patch::kModValuePrefix.size());
     } else {
         return false;
     }

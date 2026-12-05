@@ -1,6 +1,6 @@
 # Disasters and effects of mods
 
-> **Experimental:** the `obl.disaster` record, mod kinds in `Disaster`, the effect functions, `SelectGuestsInWater`, the object
+> **Stability:** `experimental` — the `obl.disaster` record, mod kinds in `Disaster`, the effect functions, `SelectGuestsInWater`, the object
 > function `PlayEffect` (world scripts call `PlayEffectAt`) and the saved `world.effects` may change before stabilizing, until a
 > real mod (official or ported) uses them.
 

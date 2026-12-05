@@ -15,6 +15,20 @@
 
 namespace obl::world_script_parse {
 
+inline constexpr std::string_view kModOptionPrefix = "ModOption.";
+inline constexpr std::string_view kSetVarPrefix = "SetVar.";
+inline constexpr std::string_view kModVarPrefix = "ModVar.";
+inline constexpr std::string_view kArrivalWeightPrefix = "ArrivalWeight";
+inline constexpr std::string_view kRandDwordPrefix = "RandDWORD";
+inline constexpr std::string_view kRandomPrefix = "Random";
+inline constexpr std::string_view kFlagPrefix = "Flag";
+inline constexpr std::string_view kVarPrefix = "Var";
+inline constexpr std::string_view kScenarioObjectPrefix = "ScenarioObj";
+inline constexpr std::string_view kBeerActivePrefix = "BeerActive";
+inline constexpr std::string_view kDefaultBeerPrefix = "DefaultBeer";
+inline constexpr std::string_view kBuildingCountPrefix = "BuildingCount";
+inline constexpr std::string_view kEventActivePrefix = "EventActive";
+
 // The functions of mod world scripts (`Function <name>;` with the Arg1..Arg4 / Result registers; docs/modding/reference/world-scripts.md). They sit
 // above the scenario functions of EngineFunctions(), and only a mod world script may call them (the start-up check refuses them in a mod
 // scenario's script).
@@ -54,6 +68,13 @@ const std::vector<NamedId>& EngineValues();
 
 // World events available to `OnEvent <Name> [Filter] ... End` blocks in world scripts.
 std::span<const WorldEventInfo> WorldEvents();
+std::span<const std::string_view> WorldValuePrefixes();
+struct WorldKindAlias {
+    std::string_view domain;
+    std::string_view name;
+    std::string_view replacement;
+};
+std::vector<WorldKindAlias> WorldKindAliases();
 std::optional<world_script::WorldEvent> FindWorldEvent(std::string_view name);
 const char* WorldEventName(world_script::WorldEvent event);
 const char* WeatherKindName(uint32_t state);

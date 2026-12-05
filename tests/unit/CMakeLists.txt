@@ -380,6 +380,7 @@ add_executable(obl_unit_tests
     mod_catalog_test.cpp
     mod_pack_test.cpp
     mod_list_test.cpp
+    api_surface_test.cpp
     script_runtime_test.cpp
     input_events_test.cpp
     key_actions_test.cpp

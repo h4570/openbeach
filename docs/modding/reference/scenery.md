@@ -11,9 +11,9 @@ Scenery icon lists scroll when they have more rows than the panel can show.
 | Field | Type | Meaning |
 |---|---|---|
 | `icon` | integer >= 0 | Frame index in the icon sheet (default `0`). |
-| `icon_sprite` | key | **Experimental:** own sprite (`kind: "ui"`) for the scenery panel icon and the large preview (`BUILD_SCENERY_PREVIEW`), drawn at frame `icon`. Omitted: the shared thumbnail sheet of the category (`UI3_sc_thumb_*`) at frame `icon`, and the shared preview sheet (`UI3_bp_preview`) for the large preview. |
+| `icon_sprite` | key | **Stability:** `experimental` — own sprite (`kind: "ui"`) for the scenery panel icon and the large preview (`BUILD_SCENERY_PREVIEW`), drawn at frame `icon`. Omitted: the shared thumbnail sheet of the category (`UI3_sc_thumb_*`) at frame `icon`, and the shared preview sheet (`UI3_bp_preview`) for the large preview. |
 
-> **Experimental:** `icon_sprite` on scenery records may change before stabilizing.
+> **Stability:** `experimental` — `icon_sprite` on scenery records may change before stabilizing.
 
 - A path or grass record (category `paths`) with `icon_sprite` shows that sprite in the surface list instead of the path or grass
   thumbnail, at frame `icon`.

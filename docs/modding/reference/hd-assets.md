@@ -54,7 +54,7 @@ A UI sprite (`--kind ui`) has the one `color` animation. The build-panel icon an
 
 ## Presentation mods and world hashes
 
-Presentation-scoped sprite overrides are experimental. A `"scope": "presentation"` mod may ship
+**Stability:** `experimental` — Presentation-scoped sprite overrides. A `"scope": "presentation"` mod may ship
 `sprites/<key>.json` with `scale` greater than 1 and its own sheet PNGs under `sprites/`. The startup check
 requires an existing sprite with matching kind, animation keys and planes, frame counts, directions,
 logical sizes and hotspots. Indexed planes inherit the underlying palette colors and variants.

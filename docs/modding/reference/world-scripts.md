@@ -52,7 +52,7 @@ A state may hold `OnEntry`, `OnExit`, `OnUpdate`, `Message <MT_NAME> OnReceipt .
 blocks. Every mod script needs `STATE_WORLD_STARTUP`.
 
 ## World events
-> **Experimental:** The `OnEvent` blocks, their event list and the event argument values are experimental and may change before stabilizing, until a real mod (official or ported) uses them.
+> **Stability:** `experimental` — The `OnEvent` blocks, their event list and the event argument values are experimental and may change before stabilizing, until a real mod (official or ported) uses them.
 
 An `OnEvent <Event> [Filter] ... End` block runs when the event happens while the script is in that state. Events reach the mod
 scripts in load order at a fixed point of the tick, so they are as deterministic as the rest of the simulation. Scenario scripts
@@ -119,7 +119,7 @@ purchase limit. A cached subscription bit skips purchase dispatch when no script
 states and filters before building the payload.
 
 ## Player actions (`mod-action`)
-> **Experimental:** `world_actions`, the `mod-action` command, `OnEvent ModAction` and the `ModWorld:` button action may change before stabilizing, until a real mod (official or ported) uses them.
+> **Stability:** `experimental` — `world_actions`, the `mod-action` command, `OnEvent ModAction` and the `ModWorld:` button action may change before stabilizing, until a real mod (official or ported) uses them.
 
 A world script cannot see the player's mouse, so a decision of the player ("take a loan", "start a party tonight", "pick a branch")
 reaches it as a command. The mod declares its actions in `mod.json`, each with an integer range:
@@ -164,7 +164,7 @@ A button of the HUD (an `add_control` on `MainItem`) with `ModWorld:my_mod.ask=0
 enters the simulation only when a button submits `mod-action`. The L0 test mod `tests/mods/l0_loan` does exactly this.
 
 ## Effects on the resort
-> **Experimental:** The effect functions below, the registers `Arg1`..`Arg4` and `Result`, the guest selection and the labelled money lines may change before stabilizing, until a real mod (official or ported) uses them.
+> **Stability:** `experimental` — The effect functions below, the registers `Arg1`..`Arg4` and `Result`, the guest selection and the labelled money lines may change before stabilizing, until a real mod (official or ported) uses them.
 
 A mod world script (never the scenario's own script: the start-up check refuses them there) can change the whole resort with generic
 functions, in the way the [object functions](object-scripts.md#generic-functions-for-mod-characters) change what is around a character.
@@ -199,54 +199,56 @@ functions of the same base name.
 | `SelectGuestsAround` | Arg1: tile column, Arg2: tile row, Arg3: radius in tiles, Arg4: guest type key (optional) | none | The same for the guests whose tile lies within the radius of that tile. |
 | `ChangeSelectedGuestsHappiness` | Arg1: change from -1 to 1 | guests changed | Adds the change to the happiness of the selected guests, kept between 0 and 1. Without a selection: every guest. |
 | `ChangeSelectedGuestsDesire` | Arg1: desire or need key (text), Arg2: change | guests changed | The same for one desire (such as "SNACKS") or a mod [guest need](guest-needs.md) (only guests whose type names the need). |
-| `ChangeSelectedGuestsOpinion` | Arg1: opinion key, Arg2: delta (-1..1) | guests affected | Experimental: adds the delta to the named [opinion](object-scripts.md#generic-functions-for-mod-characters) of the selected guests, clamped to 0..1. |
-| `MakeGuestsIll` | none | guests newly ill | Experimental: gives the selected guests who are not ill yet the normal stomach illness. |
-| `CureSelectedGuests` | Arg1: target count (1 to 16) | guests treated | Experimental: clears food illness for up to this many selected guests, in ascending object id order. |
-| `SoberSelectedGuests` | Arg1: target count (1 to 16), Arg2: reduction above 0 and at most 1 | guests treated | Experimental: reduces drunkenness for up to this many selected guests, in ascending object id order. |
-| `CureGuest` | Arg1: guest id | 0 or 1 | Experimental: clears one guest's food illness anywhere in the resort. |
-| `SoberGuest` | Arg1: guest id, Arg2: reduction above 0 and at most 1 | 0 or 1 | Experimental: reduces one guest's drunkenness anywhere in the resort. |
-| `RepairBuilding` | Arg1: building id | 0 or 1 | Experimental: restores one building's condition. |
-| `CleanDirtyToilet` | Arg1: toilet id | 0 or 1 | Experimental: cleans one toilet. |
-| `EmptyBin` | Arg1: bin id | 0 or 1 | Experimental: empties one working bin. |
-| `SetBuildingStat` | Arg1: building id, Arg2: stat key, Arg3: value | none | Experimental: sets one instance stat of that building (see [instance stats](#instance-stats-experimental)). Zero removes the field; a value outside the stat's bounds stops the game naming the script line. |
-| `SetBuildingLook` | Arg1: building id, Arg2: variant key | none | Experimental: shows a catalog look variant on that building; an empty key restores the base sprite (see [instance look and name](#instance-look-and-name-experimental)). |
-| `SetBuildingName` | Arg1: building id, Arg2: name | none | Experimental: gives that building its own name; an empty name restores the catalog text (see [instance look and name](#instance-look-and-name-experimental)). |
-| `GetGuestHappiness` | Arg1: guest id | happiness (0..1) | Experimental: reads the guest's current happiness. |
-| `GetGuestOpinion` | Arg1: guest id, Arg2: opinion key | opinion (0..1) | Experimental: reads the named opinion. |
-| `GetGuestDesire` | Arg1: guest id, Arg2: desire or need key (text) | value (0..1, `0` for a need the type does not name) | Experimental: reads one pack desire or mod [guest need](guest-needs.md) of the given guest. |
-| `GetObjectParam` | Arg1: object id, Arg2: mod id, Arg3: parameter key | integer parameter value | Experimental: reads a declared [object parameter](object-scripts.md#object-parameters). |
-| `SetObjectParam` | Arg1: object id, Arg2: mod id, Arg3: parameter key, Arg4: whole number | none | Experimental: sets a declared object parameter of any object (the object-script function is limited to the caller and a staff member's home). |
-| `GetBuildingStat` | Arg1: building id, Arg2: stat key | the stored value, `0` when unset | Experimental: reads the instance stat field `SetBuildingStat` writes, not the effective catalog value. |
+| `ChangeSelectedGuestsOpinion` | Arg1: opinion key, Arg2: delta (-1..1) | guests affected | **Stability:** `experimental` — adds the delta to the named [opinion](object-scripts.md#generic-functions-for-mod-characters) of the selected guests, clamped to 0..1. |
+| `MakeGuestsIll` | none | guests newly ill | **Stability:** `experimental` — gives the selected guests who are not ill yet the normal stomach illness. |
+| `CureSelectedGuests` | Arg1: target count (1 to 16) | guests treated | **Stability:** `experimental` — clears food illness for up to this many selected guests, in ascending object id order. |
+| `SoberSelectedGuests` | Arg1: target count (1 to 16), Arg2: reduction above 0 and at most 1 | guests treated | **Stability:** `experimental` — reduces drunkenness for up to this many selected guests, in ascending object id order. |
+| `CureGuest` | Arg1: guest id | 0 or 1 | **Stability:** `experimental` — clears one guest's food illness anywhere in the resort. |
+| `SoberGuest` | Arg1: guest id, Arg2: reduction above 0 and at most 1 | 0 or 1 | **Stability:** `experimental` — reduces one guest's drunkenness anywhere in the resort. |
+| `RepairBuilding` | Arg1: building id | 0 or 1 | **Stability:** `experimental` — restores one building's condition. |
+| `CleanDirtyToilet` | Arg1: toilet id | 0 or 1 | **Stability:** `experimental` — cleans one toilet. |
+| `EmptyBin` | Arg1: bin id | 0 or 1 | **Stability:** `experimental` — empties one working bin. |
+| `SetBuildingStat` | Arg1: building id, Arg2: stat key, Arg3: value | none | **Stability:** `experimental` — sets one instance stat of that building (see [instance stats](#instance-stats)). Zero removes the field; a value outside the stat's bounds stops the game naming the script line. |
+| `SetBuildingLook` | Arg1: building id, Arg2: variant key | none | **Stability:** `experimental` — shows a catalog look variant on that building; an empty key restores the base sprite (see [instance look and name](#instance-look-and-name)). |
+| `SetBuildingName` | Arg1: building id, Arg2: name | none | **Stability:** `experimental` — gives that building its own name; an empty name restores the catalog text (see [instance look and name](#instance-look-and-name)). |
+| `GetGuestHappiness` | Arg1: guest id | happiness (0..1) | **Stability:** `experimental` — reads the guest's current happiness. |
+| `GetGuestOpinion` | Arg1: guest id, Arg2: opinion key | opinion (0..1) | **Stability:** `experimental` — reads the named opinion. |
+| `GetGuestDesire` | Arg1: guest id, Arg2: desire or need key (text) | value (0..1, `0` for a need the type does not name) | **Stability:** `experimental` — reads one pack desire or mod [guest need](guest-needs.md) of the given guest. |
+| `GetObjectParam` | Arg1: object id, Arg2: mod id, Arg3: parameter key | integer parameter value | **Stability:** `experimental` — reads a declared [object parameter](object-scripts.md#object-parameters). |
+| `SetObjectParam` | Arg1: object id, Arg2: mod id, Arg3: parameter key, Arg4: whole number | none | **Stability:** `experimental` — sets a declared object parameter of any object (the object-script function is limited to the caller and a staff member's home). |
+| `GetBuildingStat` | Arg1: building id, Arg2: stat key | the stored value, `0` when unset | **Stability:** `experimental` — reads the instance stat field `SetBuildingStat` writes, not the effective catalog value. |
 | `BreakBuilding` | Arg1: building id | 1 if it broke, else 0 | The building breaks down at once through the normal breakdown (the notice, the repair job, then `BuildingBroken`). A building that is not working (broken, a site, demolished) is left as it is. |
 | `DamageBuildings` | Arg1: tile column, Arg2: tile row, Arg3: radius, Arg4: chance from 0 to 1 | buildings broken | Each building within the radius breaks as above with that chance. The draws use the game's random numbers, in the order of the building ids. |
-| `FindBuildingByKey` | Arg1: building catalog key | building id, or -1 | Experimental: the working building of that key with the lowest id (built and not broken), closed ones included. The answer is a float, not a whole number, because `If` compares whole numbers unsigned; `-1.0` is thus below zero, so `If (Result >= 0)` tells whether one was found. |
-| `AllowBuilding` | Arg1: building catalog key | 1 if added, 0 if already present | Experimental. Adds one building to the running world's pool and keeps its prerequisite. |
-| `UnlockAllBuildings` | none | number added | Experimental. Adds all catalog buildings with a build-panel category and a named catalog prerequisite. The active build tree still applies. |
-| `DisableBuildTree` | none | 0 | Experimental. Drops all prerequisites in the running world, as with `build_tree: "none"`. |
-| `PlayMusic` | Arg1: playlist filename | none | Experimental. Cues that playlist track when audio is available; a headless run, or a name that is not exactly one playlist track, does nothing. It does not affect the world hash or replay. |
-| `DamageRandomBuildings` | Arg1: number (0..16), Arg2: building catalog key (optional) | buildings broken | Experimental: draws that many different working buildings anywhere on the map (of that key, if given) and breaks them as `BreakBuilding` does. |
-| `SetBuildingPrice` | Arg1: building id, Arg2: zero-based commodity slot, Arg3: price | none | Experimental: sets the price of a commodity slot (0..999.99), like the player's price control. |
-| `SetBeerPrice` | Arg1: building id, Arg2: price | none | Experimental: sets the price of the building's beer slot (0..999.99); a building that sells no beer is refused. |
-| `SpawnLitter` | Arg1: count (0..20), Arg2/Arg3: tile column and row (optional), Arg4: litter scenery key (optional) | items placed | Experimental: drops litter on walkable tiles within one tile of the given point. With no coordinates it samples walkable tiles occupied by guests. With no key it uses the first litter entry in the scenery catalog. The normal resort litter settings and global cap apply. |
+| `FindBuildingByKey` | Arg1: building catalog key | building id, or -1 | **Stability:** `experimental` — the working building of that key with the lowest id (built and not broken), closed ones included. The answer is a float, not a whole number, because `If` compares whole numbers unsigned; `-1.0` is thus below zero, so `If (Result >= 0)` tells whether one was found. |
+| `AllowBuilding` | Arg1: building catalog key | 1 if added, 0 if already present | **Stability:** `experimental`. Adds one building to the running world's pool and keeps its prerequisite. |
+| `UnlockAllBuildings` | none | number added | **Stability:** `experimental`. Adds all catalog buildings with a build-panel category and a named catalog prerequisite. The active build tree still applies. |
+| `DisableBuildTree` | none | 0 | **Stability:** `experimental`. Drops all prerequisites in the running world, as with `build_tree: "none"`. |
+| `PlayMusic` | Arg1: playlist filename | none | **Stability:** `experimental`. Cues that playlist track when audio is available; a headless run, or a name that is not exactly one playlist track, does nothing. It does not affect the world hash or replay. |
+| `DamageRandomBuildings` | Arg1: number (0..16), Arg2: building catalog key (optional) | buildings broken | **Stability:** `experimental` — draws that many different working buildings anywhere on the map (of that key, if given) and breaks them as `BreakBuilding` does. |
+| `SetBuildingPrice` | Arg1: building id, Arg2: zero-based commodity slot, Arg3: price | none | **Stability:** `experimental` — sets the price of a commodity slot (0..999.99), like the player's price control. |
+| `SetBeerPrice` | Arg1: building id, Arg2: price | none | **Stability:** `experimental` — sets the price of the building's beer slot (0..999.99); a building that sells no beer is refused. |
+| `SpawnLitter` | Arg1: count (0..20), Arg2/Arg3: tile column and row (optional), Arg4: litter scenery key (optional) | items placed | **Stability:** `experimental` — drops litter on walkable tiles within one tile of the given point. With no coordinates it samples walkable tiles occupied by guests. With no key it uses the first litter entry in the scenery catalog. The normal resort litter settings and global cap apply. |
 | `BookIncome` | Arg1: amount, Arg2: text key of the line | none | Adds resort income and shows the labelled amount on the Income tab. |
 | `BookCost` | Arg1: amount, Arg2: text key of the line | none | Adds a resort cost and shows the labelled amount on the Costs tab. |
 | `NotifyPlayer` | Arg1: text key, Arg2: object id (optional) | none | A line in the game's message list; with an object the player can jump to it. |
 | `CreateGuest` | Arg1: guest type key, Arg2: tile column, Arg3: tile row (both optional) | the new id | Creates a guest of a type with `script` or `extend_script` (experimental) on that tile, or at the arrival point (where the bus or ferry guests step off) when no tile is given. |
 | `CountGuests` | Arg1: guest type key (optional) | guests | The guests in the resort, or of that type. |
-| `SelectGuestsInWater` | Arg1: guest type key (optional) | none | Experimental: selects the guests on a sea tile ([disasters](disasters.md#effects-in-the-world)). |
-| `PlayEffectAt` | Arg1: sprite, Arg2: column, Arg3: row, Arg4: minutes | none | Experimental: a [sprite effect](disasters.md#effects-in-the-world) at a tile. |
-| `PlayEffectOn` | Arg1: sprite, Arg2: object id, Arg3: minutes | none | Experimental: a sprite effect on an object. |
-| `TintScreen` | Arg1: colour, Arg2: strength, Arg3: minutes | none | Experimental: a screen colour. |
-| `FlashScreen` | Arg1: colour, Arg2: strength, Arg3: minutes | none | Experimental: a screen colour that fades out. |
+| `SelectGuestsInWater` | Arg1: guest type key (optional) | none | **Stability:** `experimental` — selects the guests on a sea tile ([disasters](disasters.md#effects-in-the-world)). |
+| `PlayEffectAt` | Arg1: sprite, Arg2: column, Arg3: row, Arg4: minutes | none | **Stability:** `experimental` — a [sprite effect](disasters.md#effects-in-the-world) at a tile. |
+| `PlayEffectOn` | Arg1: sprite, Arg2: object id, Arg3: minutes | none | **Stability:** `experimental` — a sprite effect on an object. |
+| `TintScreen` | Arg1: colour, Arg2: strength, Arg3: minutes | none | **Stability:** `experimental` — a screen colour. |
+| `FlashScreen` | Arg1: colour, Arg2: strength, Arg3: minutes | none | **Stability:** `experimental` — a screen colour that fades out. |
 
 A guest that `CreateGuest` makes did not arrive on a bus or ferry. If its `GuestLogic` is still in `STATE_GUEST_ENTERING_WORLD` after that state's entry runs (an arrival takeover that ended normally counts), the engine shows the guest and moves it to `STATE_GUEST_SEARCH_DESIRE`, so the visit starts where the script placed it. A `GuestLogic` that needs a different start can change state in its entering-world entry or in an arrival takeover (`extend_script`).
 
 A text key (of `BookIncome`, `BookCost` and `NotifyPlayer`) is a key of the text table, following the text key [name rules](mods.md#names); a mod adds it with a text patch.
 The selection of `SelectGuests` / `SelectGuestsAround` stays for the rest of the run; call one again to change it.
 
-### Instance look and name (experimental)
+### Instance look and name
 
-- `SetBuildingLook` takes the building id in `Arg1` and a [catalog variant key](buildings.md#instance-look-variants-experimental)
+**Stability:** `experimental`
+
+- `SetBuildingLook` takes the building id in `Arg1` and a [catalog variant key](buildings.md#instance-look-variants)
   in `Arg2`. An empty string restores the base sprite. The building keeps its rotation.
 - `SetBuildingName` takes the building id in `Arg1` and a name in `Arg2`. Names use up to 31 UTF-16 code units
   and exclude control characters. An empty string clears the name and restores the catalog text. The instance name
@@ -268,7 +270,9 @@ End
 For a player-entered name, submit this action when a [TextField](gui-patches.md#text-field) confirms in Lua.
 Both fields are saved with their writer mod and are excluded from the world hash.
 
-### Instance stats (experimental)
+### Instance stats
+
+**Stability:** `experimental`
 `SetBuildingStat` changes one building beside its catalog definition. The stat names are the save and hash keys:
 
 | Arg2 | Arg3 | Applied to |
@@ -291,7 +295,7 @@ OnEvent ModAction upgrade
 End
 ```
 A value outside the table stops the game with the mod, script, line and function. Each field remembers the active world
-mod that wrote it; two mods writing the same field replace each other and do not stack. The stats are experimental: saves
+mod that wrote it; two mods writing the same field replace each other and do not stack. **Stability:** `experimental` — saves
 store them in optional `building.upgrades` ([saves](../../architecture/data-formats/saves.md#mods)) and the world hash
 emits one `building.upgrade.<stat>` record per field ([world-hashes](../../testing/world-hashes.md#model-emitter)).
 
@@ -303,7 +307,7 @@ and can reach a target anywhere in the resort. The single-target effects return 
 
 ### Runtime disasters, weather and arrivals
 
-These world-script functions are **experimental**. They work in `OnUpdate` and event blocks, including `OnEvent ModAction`.
+**Stability:** `experimental` — These world-script functions work in `OnUpdate` and event blocks, including `OnEvent ModAction`.
 Durations are game hours above 0 and up to 720. Kind keys ignore ASCII case.
 
 | Function | Arguments | Result | Effect |
@@ -346,7 +350,7 @@ more than one page. The amounts are included in the existing attraction income a
 The L0 test mod `tests/mods/l0_world_effects` runs every function.
 
 ## Named and shared mod variables
-> **Experimental:** The named variables `ModVar.<name>` and the shared variables `ModVar.<modId>.<name>` (with their save fields) are experimental and may change before stabilizing, until a real mod (official or ported) uses them.
+> **Stability:** `experimental` — The named variables `ModVar.<name>` and the shared variables `ModVar.<modId>.<name>` (with their save fields) are experimental and may change before stabilizing, until a real mod (official or ported) uses them.
 
 Besides `Var0`..`Var31`, mod world scripts may use any number of named 32-bit integer variables:
 - `ModVar.<name>` belongs to the script itself (no 32-slot limit). Unset variables read as `0`.
@@ -358,7 +362,7 @@ See the [name rules](mods.md#names) for the variable name and mod ID. Named and 
 `Minus`, `Divide`, `Multiply` and `If`.
 
 ## World options
-> **Experimental:** `ModOption.<id>` is experimental, see [world-options.md](world-options.md).
+> **Stability:** `experimental` — `ModOption.<id>` is experimental, see [world-options.md](world-options.md).
 
 A world mod that declares `world_options` in `mod.json` reads the value chosen for the new game as `ModOption.<id>` (see the [name rules](mods.md#names)) (a toggle `0`/`1`,
 a choice its index, a number as it is). It is read-only and fixed for the life of the world.
@@ -383,8 +387,8 @@ or has no `STATE_WORLD_STARTUP`, more than 10 states, or a syntax error. Every o
 - Written: `Flag<n>`, `Var<n>`, `ModVar.<name>`, `ModVar.<modId>.<name>`, `PlayerCash`, `GameTime` (only in
   `STATE_WORLD_STARTUP`), `DemoTime`, `ScenarioObj<n>` (the objective marks the player sees; they do not win),
   `BeerActive<BEER>`, `DefaultBeer<BUILDING>`, `EventActive<SHOW>`, `WeatherDayOffset`, `DisasterDayOffset`,
-  `ArrivalWeight<TYPE>` (0..1000, experimental), `ArrivalBonus` (-100..500 percent, experimental).
-- `ArrivalGenderBias` (experimental) is a saved percentage clamped to -100..100, with 0 for normal arrivals.
+  `ArrivalWeight<TYPE>` (0..1000; **Stability:** `experimental`), `ArrivalBonus` (-100..500 percent; **Stability:** `experimental`).
+- `ArrivalGenderBias` (**Stability:** `experimental`) is a saved percentage clamped to -100..100, with 0 for normal arrivals.
   Positive values reduce the weight of male guest types, and negative values reduce the weight of female guest types.
   At either extreme the other gender's solo weight is zero. This also biases the solo gender mix of rating-based arrivals.
   Group membership and boats with explicit guest lists keep their configured types.

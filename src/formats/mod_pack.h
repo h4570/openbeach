@@ -114,6 +114,7 @@ bool AreIncompatible(const Manifest& a, const Manifest& b);
 
 // False with `error` when `text` is not a valid mod.json.
 bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error);
+std::span<const std::string_view> ManifestFields();
 
 // Shared by start-up and the archive reader, which checks bytes before writing any files.
 inline bool IsRecipePath(std::string_view relative)

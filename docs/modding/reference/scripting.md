@@ -130,19 +130,19 @@ an error of the script, which switches off the mod like any other error.
 | `obl.settings.get(id)` | the player's value of a setting the mod declares in `mod.json`, or its default: a boolean, a string or a number ([Settings](#settings)); another id is an error |
 | `obl.actions.list()` | every named action, the engine's and the mods' ([actions.md](actions.md#rebinding-from-a-script)), as a list of tables: `name` (`"game.pause"`, `"<mod>.<id>"`), `label`, `mod` (empty for an engine action), `held` (acts while its key is down), `keys` and `defaults` (lists of key names: what acts now, and what would with no `[Keys]` line) |
 | `obl.actions.bind(name, keys)` | the player's `[Keys]` binding of an action in `openbeach.ini`: `keys` is a key name, a list of names, `"none"` or `"default"`; answers `true`, or `false` and the reason (unknown action or key, a key another action holds). Presentation only |
-| `obl.music.current()` | the current `{track, playing, mode}`; `track` is a playlist filename and `mode` is `"auto"`, `"day"` or `"night"`. Returns `nil` without audio or a playlist. **Experimental** |
-| `obl.music.tracks()` | the playlist as `{name, mode}` entries; `name` is a filename and `mode` is `"day"` or `"night"`. **Experimental** |
-| `obl.music.next()` | advances to the next track. **Experimental** |
-| `obl.music.previous()` | goes to the previous track. **Experimental** |
-| `obl.music.play(name)` | plays the playlist track with this filename and returns `true`, or `false` if audio is unavailable, the playlist lacks the track, or more than one track has that name; a non-string or empty name is a script error. **Experimental** |
-| `obl.music.set_mode(mode)` | selects `"auto"` (follow the game clock), `"day"` or `"night"`. **Experimental** |
-| `obl.sound.play(name)` | plays one shot of the sound `name`: the file under `sounds/` without `.wav`, such as `"beep"`. An unrecognized name is a script error. **Experimental** |
+| `obl.music.current()` | the current `{track, playing, mode}`; `track` is a playlist filename and `mode` is `"auto"`, `"day"` or `"night"`. Returns `nil` without audio or a playlist. **Stability:** `experimental` |
+| `obl.music.tracks()` | the playlist as `{name, mode}` entries; `name` is a filename and `mode` is `"day"` or `"night"`. **Stability:** `experimental` |
+| `obl.music.next()` | advances to the next track. **Stability:** `experimental` |
+| `obl.music.previous()` | goes to the previous track. **Stability:** `experimental` |
+| `obl.music.play(name)` | plays the playlist track with this filename and returns `true`, or `false` if audio is unavailable, the playlist lacks the track, or more than one track has that name; a non-string or empty name is a script error. **Stability:** `experimental` |
+| `obl.music.set_mode(mode)` | selects `"auto"` (follow the game clock), `"day"` or `"night"`. **Stability:** `experimental` |
+| `obl.sound.play(name)` | plays one shot of the sound `name`: the file under `sounds/` without `.wav`, such as `"beep"`. An unrecognized name is a script error. **Stability:** `experimental` |
 | `obl.store.get(key)` | the value stored under `key`, or `nil` |
 | `obl.store.set(key, value)` | stores a boolean, number or string under `key` (1 to 256 bytes); `nil` removes it |
-| `obl.game_store.get(key)` | the value stored under `key` for the current game, or `nil`. **Experimental** |
-| `obl.game_store.set(key, value)` | stores a boolean, number or string under `key` (1 to 256 bytes) for the current game; `nil` removes it. Answers `true`, or `false` outside a world, where there is no game store. **Experimental** |
+| `obl.game_store.get(key)` | the value stored under `key` for the current game, or `nil`. **Stability:** `experimental` |
+| `obl.game_store.set(key, value)` | stores a boolean, number or string under `key` (1 to 256 bytes) for the current game; `nil` removes it. Answers `true`, or `false` outside a world, where there is no game store. **Stability:** `experimental` |
 
-**Experimental:** `obl.music` and `obl.sound` control presentation audio only. They do not change the world, saves, replays or world
+**Stability:** `experimental` — `obl.music` and `obl.sound` control presentation audio only. They do not change the world, saves, replays or world
 hashes. With no playlist, `tracks()` is an empty list and playback calls do nothing; `current()` is `nil` when audio or the playlist is
 unavailable. `obl.sound.play` takes a sample of the pack or of an active mod's own `sounds/` files, with the same layer order as the
 rest of the pack data. With no audio device it does nothing, but the name is still checked.
@@ -162,7 +162,7 @@ rest of the pack data. With no audio device it does nothing, but the name is sti
 A made-up input called in `on_input` reaches the game in the same update; one called in `on_frame` in the next. A click or press
 also holds the pointer where it happened, so the game reads the release there.
 
-The three key calls are **experimental**. Key names match the [binding names](actions.md) and ignore ASCII case, for example `"Space"`, `"Escape"` and `"Left"`.
+The three key calls are **Stability:** `experimental`. Key names match the [binding names](actions.md) and ignore ASCII case, for example `"Space"`, `"Escape"` and `"Left"`.
 An unknown name is a script error. Synthesized keys follow the current engine bindings and action takeovers, and any
 game commands they produce are recorded like commands from physical input. They go directly to the game, so script
 input callbacks and mod keybinding callbacks do not fire for them. Holds are released when the holding mod stops.
@@ -180,7 +180,7 @@ input callbacks and mod keybinding callbacks do not fire for them. Holds are rel
 | `obl.camera.tile_to_world(x, y)` | the centre of the tile `(x, y)` in world coordinates, `x, y, z`; `nil` outside a world or off the map. Use it for a command that takes a world point, such as `send-staff` |
 | `obl.camera.object_to_screen(id)` | where the object with that id stands in the image (a building: the origin of its footprint), `x, y`; `nil` when the id is invalid, gone, off the screen or outside a world |
 
-The three projection calls are **experimental** like the rest of the API. They use the camera the game draws with, which follows
+The three projection calls are **Stability:** `experimental` like the rest of the API. They use the camera the game draws with, which follows
 `obl.camera.set_position` and `obl.camera.set_zoom` in the next frame, and they hold at every zoom level and aspect.
 
 ### GUI
@@ -197,15 +197,15 @@ GUI state that is not a game command: nothing here reaches the simulation or a r
 | `obl.gui.select(id)` | selects the object with that id as the player's click does, opening its info dialog; `false` when the id is invalid or gone |
 | `obl.gui.place(kind, key)` | the build tool for the catalog key, `kind` `"building"` or `"scenery"`: the preview follows the cursor, and the player's click places it (a game command) |
 | `obl.gui.cancel()` | leaves the build tool |
-| `obl.gui.set_value(name, value)` | sets a presentation value (see the variable [name rules](mods.md#names)) for this mod's `ModValue:<mod>.<name>` [Variable controls](gui-patches.md#mod-values-in-a-variable-control) and [Text fields](gui-patches.md#text-field); `value` is a number or a string, `nil` clears it. The value is not saved. **Experimental** |
-| `obl.gui.value(name)` | reads that value as a string (the text of a [Text field](gui-patches.md#text-field)), or `nil` when it has not been set. **Experimental** |
-| `obl.gui.placement()` | reads the current placement preview, or `nil` when the tool is inactive. Returns a table with `kind` (`"building"`, `"scenery"`, `"pavement"` or `"grass"`), catalog `key`, and the preview's zero-based `direction` for buildings and scenery. **Experimental** |
-| `obl.gui.nearest_control(x, y, max_radius)` | reads the nearest visible interactive control within `max_radius` pixels, or `nil`. Returns `{name, kind, x, y, w, h}`, where `kind` is `"button"`, `"checkbox"`, `"radio"`, `"slider"` or `"tab"`. **Experimental** |
-| `obl.gui.front_dialog()` | reads the front visible dialog, or `nil` when none is open. Returns `{name, x, y, w, h}`. **Experimental** |
-| `obl.gui.set_bar_offset(dx, dy)` | draws the [bottom bar](#bottom-bar) `(dx, dy)` pixels from its layout position; `(0, 0)` puts it back. **Experimental** |
-| `obl.gui.set_bar_visible(visible)` | `false` hides the bottom bar, `true` shows it. **Experimental** |
-| `obl.gui.set_bar_width(width)` | lays out the [bottom bar](#bottom-bar)'s anchors as if the screen were `width` pixels wide (clamped to the screen width); `0` or `nil` restores the screen width. **Experimental** |
-| `obl.gui.bar_bounds()` | reads the bottom bar, or `nil` when the game shows none (outside a world, in the camera view). Returns `{name, x, y, w, h, visible}`. **Experimental** |
+| `obl.gui.set_value(name, value)` | sets a presentation value (see the variable [name rules](mods.md#names)) for this mod's `ModValue:<mod>.<name>` [Variable controls](gui-patches.md#mod-values-in-a-variable-control) and [Text fields](gui-patches.md#text-field); `value` is a number or a string, `nil` clears it. The value is not saved. **Stability:** `experimental` |
+| `obl.gui.value(name)` | reads that value as a string (the text of a [Text field](gui-patches.md#text-field)), or `nil` when it has not been set. **Stability:** `experimental` |
+| `obl.gui.placement()` | reads the current placement preview, or `nil` when the tool is inactive. Returns a table with `kind` (`"building"`, `"scenery"`, `"pavement"` or `"grass"`), catalog `key`, and the preview's zero-based `direction` for buildings and scenery. **Stability:** `experimental` |
+| `obl.gui.nearest_control(x, y, max_radius)` | reads the nearest visible interactive control within `max_radius` pixels, or `nil`. Returns `{name, kind, x, y, w, h}`, where `kind` is `"button"`, `"checkbox"`, `"radio"`, `"slider"` or `"tab"`. **Stability:** `experimental` |
+| `obl.gui.front_dialog()` | reads the front visible dialog, or `nil` when none is open. Returns `{name, x, y, w, h}`. **Stability:** `experimental` |
+| `obl.gui.set_bar_offset(dx, dy)` | draws the [bottom bar](#bottom-bar) `(dx, dy)` pixels from its layout position; `(0, 0)` puts it back. **Stability:** `experimental` |
+| `obl.gui.set_bar_visible(visible)` | `false` hides the bottom bar, `true` shows it. **Stability:** `experimental` |
+| `obl.gui.set_bar_width(width)` | lays out the [bottom bar](#bottom-bar)'s anchors as if the screen were `width` pixels wide (clamped to the screen width); `0` or `nil` restores the screen width. **Stability:** `experimental` |
+| `obl.gui.bar_bounds()` | reads the bottom bar, or `nil` when the game shows none (outside a world, in the camera view). Returns `{name, x, y, w, h, visible}`. **Stability:** `experimental` |
 
 Both queries are read-only and use the game pixel coordinates of `obl.input.click`. `nearest_control` reports the
 inclusive hit-box size (`x1 - x0 + 1`, so `x..x + w - 1` are the hit pixels), whereas `front_dialog` and `bar_bounds`
@@ -216,7 +216,7 @@ individual clicks. A control's `name` is its layout ID when available, with the 
 otherwise. The dialog query includes the current position of a moving dialog.
 
 #### Bottom bar
-**Experimental.** The four bar calls lay out, move or hide the in-game bottom panel (`MainItem`, or `MainItem640` at 640 pixels of
+****Stability:** `experimental`.** The four bar calls lay out, move or hide the in-game bottom panel (`MainItem`, or `MainItem640` at 640 pixels of
 width) with its controls and the message ticker. The radar, the progress panel and dialogs stay where they are.
 
 - `set_bar_width(width)` re-runs the bar's layout anchors (and GUI patch anchors inside `MainItem` / `MainItem640`) for that
@@ -258,8 +258,8 @@ per frame.
 | `obl.overlay.measure(text, font)` | the text's width and height in pixels |
 | `obl.overlay.image(x, y, name, w, h)` | a PNG (8-bit RGB or RGBA, at most 1024 pixels a side) from the mod's `overlay/` (see the [name rules](mods.md#names)), at its size or scaled to `w` x `h` |
 | `obl.overlay.view(sx, sy, sw, sh, x, y, w, h)` | the frame's region `(sx, sy, sw, sh)`, as it was before the overlay, scaled into `(x, y, w, h)`: a magnifier |
-| `obl.overlay.tile(x, y, color)` | the tile `(x, y)` (a map tile, not a pixel) filled with the color: a diamond at the tile's terrain height and the camera's zoom; always in the world layer, nothing off the map. **Experimental** |
-| `obl.overlay.set_layer(name)` | the layer the following screen-space drawing calls of this frame go to: `"screen"` (the default at the start of every frame) or `"world"`. `tint` and `tile` always draw in the world. **Experimental** |
+| `obl.overlay.tile(x, y, color)` | the tile `(x, y)` (a map tile, not a pixel) filled with the color: a diamond at the tile's terrain height and the camera's zoom; always in the world layer, nothing off the map. **Stability:** `experimental` |
+| `obl.overlay.set_layer(name)` | the layer the following screen-space drawing calls of this frame go to: `"screen"` (the default at the start of every frame) or `"world"`. `tint` and `tile` always draw in the world. **Stability:** `experimental` |
 
 The world layer is drawn after the world and before the GUI, so a marker in it lies under the HUD, the dialogs and the cursor,
 while the screen layer stays over everything. Within a layer calls draw in order. With `obl.camera.tile_to_screen` and
@@ -301,7 +301,7 @@ A copy taken after the simulation's tick: reading it cannot change the simulatio
 `script_runtime_test` compares the tables of this section and the linked command reference with what the engine registers.
 
 ### World queries
-**Experimental**, like the rest of the API. Each call is a copy taken when it is called, after the last tick, from the game's
+**Stability:** `experimental`, like the rest of the API. Each call is a copy taken when it is called, after the last tick, from the game's
 records without calling into any object: reading cannot change the simulation, so world hashes, saves and replays are the same
 with or without a mod that reads. A call builds its answer only when a script asks, so a mod that does not read costs nothing.
 Outside a world every call answers `nil`. Whole numbers (ids, counts, hours) are Lua integers, the rest floats; ids are the ids of `obl.game.buildings()`, `selected()` and
@@ -370,7 +370,7 @@ directory, so updating the mod keeps it. Keys and string values may take 64 KiB 
 mod is switched off. The browser build keeps no mods yet, so neither does it keep stores.
 
 ### Game store
-**Experimental.** `obl.game_store` has the same value rules and limits as `obl.store`, but its values belong to the current game:
+****Stability:** `experimental`.** `obl.game_store` has the same value rules and limits as `obl.store`, but its values belong to the current game:
 the game writes them into the save and restores them on load. A new game starts empty, and loading another save replaces them.
 It is presentation data: the simulation, replays and world hashes never read it. A save without values writes no section, so
 saves without them stay byte-identical. `obl.store` keeps its values across games and stays outside saves.

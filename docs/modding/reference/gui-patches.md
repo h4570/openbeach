@@ -53,7 +53,7 @@ Supported anchor names:
 | `stretch_x` | Stretch horizontally | Keep top coordinate |
 | `stretch_y` | Keep left coordinate | Stretch vertically |
 
-Anchors do not move the in-game bottom panel (`MainItem`, `MainItem640`) as a whole. **Experimental:** a presentation
+Anchors do not move the in-game bottom panel (`MainItem`, `MainItem640`) as a whole. **Stability:** `experimental` — a presentation
 script lays it out at a chosen width, centres, slides or hides it with `obl.gui.set_bar_width`, `obl.gui.set_bar_offset` and
 `obl.gui.set_bar_visible` ([scripting.md](scripting.md#bottom-bar)); patches keep editing its controls.
 
@@ -101,7 +101,7 @@ can also hold milestones that do not have an entry in the full Objectives dialog
 which includes the localized caption offset and only draws entries listed in the scenario's `objectives`.
 
 - A `Button` may use `Mod:<mod_id>.<event>` as its left or right action in place of a built-in engine action. The patch loader verifies that `<mod_id>` is active; clicking the button dispatches the event through `obl::gui_patch_runtime` (where presentation scripts register their handler).
-- **Experimental:** a `Button` may use `ModWorld:<mod_id>.<action>=<value>` instead: clicking it submits the `mod-action` command of a
+- **Stability:** `experimental` — a `Button` may use `ModWorld:<mod_id>.<action>=<value>` instead: clicking it submits the `mod-action` command of a
   world mod directly, with no script, and the mod's world scripts hear `OnEvent ModAction <action>`
   ([world-scripts.md](world-scripts.md#player-actions-mod-action)). `<value>` is a 32-bit integer; the loader refuses a malformed
   action or a mod that is not active, and the executor checks the declared range when the command runs. A world script can open a dialog added by `add_dialog` with
@@ -112,7 +112,7 @@ which includes the localized caption offset and only draws entries listed in the
 - Any error stops layout loading with a message naming the mod, the patch file, the operation index/name, and the reason (unknown dialog, slot, or ID; duplicate dialog or ID; invalid anchor; or an action referencing an inactive mod).
 
 ### Mod values in a Variable control
-> **Experimental:** the `ModVar:` and `ModValue:` keys of a `Variable` control are experimental and may change before stabilizing.
+> **Stability:** `experimental` — the `ModVar:` and `ModValue:` keys of a `Variable` control are experimental and may change before stabilizing.
 
 A `Variable` control's key may read a mod's value instead of an engine variable:
 
@@ -134,7 +134,7 @@ under later dialogs and the cursor like every other control. Reading a value cha
 world hashes and goldens stay as they are without an active mod.
 
 ### Text field
-> **Experimental:** the `TextField` control is experimental and may change before stabilizing.
+> **Stability:** `experimental` — the `TextField` control is experimental and may change before stabilizing.
 
 A patch may add a single-line text field that edits one of the mod's presentation values:
 
@@ -158,7 +158,7 @@ A patch may add a single-line text field that edits one of the mod's presentatio
 - This is presentation only. The text is not saved, enters no world hash and no replay, and reading or editing it changes no
   simulation state.
 
-A world mod can pass confirmed text to an [experimental world action](world-scripts.md#instance-look-and-name-experimental).
+A world mod can pass confirmed text to an [experimental world action](world-scripts.md#instance-look-and-name).
 Read the selected building when the field confirms, then submit its concrete id with the text.
 
 ```lua

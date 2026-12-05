@@ -719,6 +719,12 @@ OBL_TEST_CASE("script_runtime.commands_accept_canonical_fields_and_professions")
           obl.command("set-beach-open-policy", { building = 12, value = 0 })
           obl.command("set-beach-open-policy", { staff = 21, value = 1 })
           obl.command("set-beer-price", { object = 11, value = 5.5 })
+          obl.command("dismiss-staff", { staff = 22 })
+          obl.command("set-staff-wage", { staff = 22, wage = 15 })
+          obl.command("copy-staff-wage", { staff = 22, wage = 15 })
+          obl.command("set-staff-shift", { staff = 22, start = 8, ["end"] = 16 })
+          obl.command("send-staff", { staff = 22, x = 1, y = 2, z = 0 })
+          obl.command("send-staff-to", { staff = 22, target = 12 })
           assert(not pcall(obl.command, "set-game-speed", { building = 1 }))
           assert(not pcall(obl.command, "demolish", { building = 10, object = 11 }))
         end)");
@@ -738,7 +744,11 @@ OBL_TEST_CASE("script_runtime.commands_accept_canonical_fields_and_professions")
             "set-beach-open-policy object=21 value=1",
             "set-beer-price object=11 value=5.5",
     };
-    OBL_CHECK(host.commands == sent);
+    OBL_REQUIRE(host.commands.size() == sent.size() + 6);
+    OBL_CHECK(std::equal(sent.begin(), sent.end(), host.commands.begin()));
+    // The staff commands name their member "staff" all the way to the command.
+    const char* staffCommands[] = {"dismiss-staff", "set-staff-wage", "copy-staff-wage", "set-staff-shift", "send-staff", "send-staff-to"};
+    for (size_t i = 0; i < 6; ++i) OBL_CHECK(host.commands[sent.size() + i].starts_with(std::string(staffCommands[i]) + " staff=22"));
 }
 
 OBL_TEST_CASE("script_runtime.hire_staff_does_not_shadow_custom_staff_keys")

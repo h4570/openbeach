@@ -177,18 +177,18 @@ private:
         if (id >= 0) return {id, nullptr}; // the data word is unset for named values
         if (const int reg = Find(ModValues(), token, true); reg >= 0) return {reg, nullptr}; // Arg1..Arg4, Result of the mod functions
         if (!token.empty() && token[0] == '"') return {0x36, String(token.size() >= 2 ? token.substr(1, token.size() - 2) : "")};
-        if (token.compare(0, 10, "ModOption.") == 0) {
-            const std::string id = token.substr(10);
-            if (!settings_schema::IsValidId(id)) Fail("invalid mod option id in the world script: " + token);
-            return {kScriptValueModOption, String(id)};
+        if (token.compare(0, kModOptionPrefix.size(), kModOptionPrefix) == 0) {
+            const std::string optionId = token.substr(kModOptionPrefix.size());
+            if (!settings_schema::IsValidId(optionId)) Fail("invalid mod option id in the world script: " + token);
+            return {kScriptValueModOption, String(optionId)};
         }
-        if (token.compare(0, 7, "SetVar.") == 0) {
-            const std::string name = token.substr(7);
+        if (token.compare(0, kSetVarPrefix.size(), kSetVarPrefix) == 0) {
+            const std::string name = token.substr(kSetVarPrefix.size());
             if (!mod_names::IsVariableName(name)) Fail("invalid set variable name in the world script: " + token);
             return {kScriptValueSetVar, String(name)};
         }
-        if (token.compare(0, 7, "ModVar.") == 0) {
-            const std::string suffix = token.substr(7);
+        if (token.compare(0, kModVarPrefix.size(), kModVarPrefix) == 0) {
+            const std::string suffix = token.substr(kModVarPrefix.size());
             const size_t dot = suffix.find('.');
             if (dot == std::string::npos) {
                 if (!mod_names::IsVariableName(suffix)) Fail("invalid mod variable name in the world script: " + token);
@@ -200,19 +200,20 @@ private:
                 Fail("invalid mod id or variable name in the world script: " + token);
             return {kScriptValueSharedModVar, String(suffix)};
         }
-        if (token.compare(0, 13, "ArrivalWeight") == 0) {
-            const std::string suffix = token.substr(13);
+        if (token.compare(0, kArrivalWeightPrefix.size(), kArrivalWeightPrefix) == 0) {
+            const std::string suffix = token.substr(kArrivalWeightPrefix.size());
             if (suffix.empty()) Fail("missing guest type in the world script: " + token);
             return {kScriptValueArrivalWeight, String(suffix)};
         }
-        constexpr const char* prefixes[] = {
-                "RandDWORD", "Random", "Flag", "Var", "ScenarioObj", "BeerActive", "DefaultBeer", "BuildingCount", "EventActive"};
         constexpr int ids[] = {0xe3, 0xe4, 0xbc, 0xc2, 0xc6, 0xd2, 0xd3, 0xd4, 0xd5};
-        for (size_t i = 0; i < std::size(prefixes); ++i) {
-            size_t length = std::strlen(prefixes[i]);
+        const auto prefixes = WorldValuePrefixes();
+        for (size_t i = 4; i < prefixes.size(); ++i) {
+            const size_t prefixIndex = i - 4;
+            const size_t length = prefixes[i].size();
             if (token.compare(0, length, prefixes[i]) == 0) {
                 std::string suffix = token.substr(length);
-                return {ids[i], i < 5 ? static_cast<void*>(Index(std::atoi(suffix.c_str()))) : static_cast<void*>(String(suffix))};
+                return {ids[prefixIndex],
+                        prefixIndex < 5 ? static_cast<void*>(Index(std::atoi(suffix.c_str()))) : static_cast<void*>(String(suffix))};
             }
         }
         if (token.empty() || token[0] < '0' || token[0] > '9')

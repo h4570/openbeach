@@ -26,6 +26,19 @@ namespace {
 
 using nlohmann::json;
 
+// The parser and the API surface inventory read these names: a new operation or control type is listed here.
+constexpr std::string_view kAddDialog = "add_dialog", kAddSlot = "add_slot", kAddControl = "add_control", kHideControl = "hide_control",
+                           kMoveControl = "move_control", kSetAnchor = "set_anchor";
+constexpr std::string_view kPatchOperations[] = {kAddDialog, kAddSlot, kAddControl, kHideControl, kMoveControl, kSetAnchor};
+constexpr std::string_view kListBox = "ListBox", kRadioGroup = "RadioGroup", kTabWindow = "TabWindow", kTable = "Table",
+                           kTickerText = "TickerText";
+// The first kOneRectControlCount types are leaves with one rectangle.
+constexpr size_t kOneRectControlCount = 19;
+constexpr std::string_view kPatchControlTypes[] = {"Button", "CheckBox", "Slider", "ComboBox", "Text", "Variable", "VariableImage",
+        "TextField", "Image", "Icon", "TGA", "Bar", "ImageList", "NumberAdjust", "RadioButton", "OwnButton", "ModsPanel",
+        "ExtraScenariosPanel", "WorldOptionsPanel", kListBox, kRadioGroup, kTabWindow, kTable, kTickerText, "TAB*", "COL*"};
+static_assert(kPatchControlTypes[kOneRectControlCount] == kListBox);
+
 bool IsBlank(char c)
 {
     return c == ' ' || c == '\t' || c == '\r' || c == '\n';
@@ -377,10 +390,8 @@ struct Parser {
         }
         ctrl.kind = word;
 
-        static constexpr std::string_view kOneRectLeaves[] = {"Button", "CheckBox", "Slider", "ComboBox", "Text", "Variable",
-                "VariableImage", "TextField", "Image", "Icon", "TGA", "Bar", "ImageList", "NumberAdjust", "RadioButton", "OwnButton",
-                "ModsPanel", "ExtraScenariosPanel", "WorldOptionsPanel"};
-        const bool isOneRectLeaf = std::find(std::begin(kOneRectLeaves), std::end(kOneRectLeaves), word) != std::end(kOneRectLeaves);
+        const bool isOneRectLeaf = std::find(std::begin(kPatchControlTypes), std::begin(kPatchControlTypes) + kOneRectControlCount, word) !=
+                std::begin(kPatchControlTypes) + kOneRectControlCount;
 
         if (isOneRectLeaf) {
             if (!Consume('(')) {
@@ -394,7 +405,7 @@ struct Parser {
             return ReadOptionalId(ctrl.explicitId);
         }
 
-        if (word == "ListBox") {
+        if (word == kListBox) {
             if (!Consume('(')) {
                 error = "ListBox: expected '('";
                 return false;
@@ -411,7 +422,7 @@ struct Parser {
             return ReadOptionalId(ctrl.explicitId);
         }
 
-        if (word == "RadioGroup" || word == "TabWindow") {
+        if (word == kRadioGroup || word == kTabWindow) {
             if (!Consume('(')) {
                 error = word + ": expected '('";
                 return false;
@@ -430,7 +441,7 @@ struct Parser {
             return true;
         }
 
-        if (word == "Table") {
+        if (word == kTable) {
             if (!Consume('(')) {
                 error = "Table: expected '('";
                 return false;
@@ -454,7 +465,7 @@ struct Parser {
             return true;
         }
 
-        if (word == "TickerText") {
+        if (word == kTickerText) {
             if (!Consume('(')) {
                 error = "TickerText: expected '('";
                 return false;
@@ -579,7 +590,7 @@ struct Parser {
                 doc.order.push_back(std::move(item));
                 continue;
             }
-            if (word == "TickerText") {
+            if (word == kTickerText) {
                 if (!Consume('(')) {
                     error = "TickerText: expected '('";
                     return false;
@@ -665,7 +676,7 @@ std::string DeriveControlKey(const ControlNode& ctrl)
     }
     if (ctrl.kind == "Slider" || ctrl.kind == "ComboBox" || ctrl.kind == "Text" || ctrl.kind == "Variable" ||
             ctrl.kind == "VariableImage" || ctrl.kind == "TextField" || ctrl.kind == "Image" || ctrl.kind == "TGA" ||
-            ctrl.kind == "ListBox" || ctrl.kind == "RadioGroup" || ctrl.kind == "Table") {
+            ctrl.kind == kListBox || ctrl.kind == kRadioGroup || ctrl.kind == kTable) {
         return !ctrl.tailArgs.empty() ? ctrl.tailArgs[0] : "unnamed";
     }
     if (ctrl.kind == "Icon") {
@@ -788,7 +799,7 @@ bool ValidateModBindingControl(
         const ControlNode& ctrl, std::span<const std::string> activeMods, bool requirePresentation, std::string& error)
 {
     if (requirePresentation) {
-        if (ctrl.tailArgs.empty() || !ctrl.tailArgs[0].starts_with("ModValue:")) {
+        if (ctrl.tailArgs.empty() || !ctrl.tailArgs[0].starts_with(kModValuePrefix)) {
             error = "TextField: expected a ModValue:<mod>.<name> key";
             return false;
         }
@@ -920,7 +931,12 @@ bool ApplySinglePatch(
         const std::string op = opNameIt->get<std::string>();
         const std::string where = opPrefix + " (" + op + "): ";
 
-        if (op == "add_dialog") {
+        if (std::find(std::begin(kPatchOperations), std::end(kPatchOperations), op) == std::end(kPatchOperations)) {
+            error = where + "unknown operation \"" + op + "\"";
+            return false;
+        }
+
+        if (op == kAddDialog) {
             const auto dialogIt = opObj.find("dialog");
             if (dialogIt == opObj.end() || !dialogIt->is_string()) {
                 error = where + "missing \"dialog\" string";
@@ -970,7 +986,7 @@ bool ApplySinglePatch(
             continue;
         }
 
-        if (op == "add_slot") {
+        if (op == kAddSlot) {
             const auto dlgIt = opObj.find("dialog");
             const auto slotIt = opObj.find("slot");
             if (dlgIt == opObj.end() || !dlgIt->is_string() || slotIt == opObj.end() || !slotIt->is_string() ||
@@ -1019,7 +1035,7 @@ bool ApplySinglePatch(
             continue;
         }
 
-        if (op == "add_control") {
+        if (op == kAddControl) {
             const auto dlgIt = opObj.find("dialog");
             const auto ctrlIt = opObj.find("control");
             if (dlgIt == opObj.end() || !dlgIt->is_string() || ctrlIt == opObj.end() || !ctrlIt->is_string()) {
@@ -1120,7 +1136,7 @@ bool ApplySinglePatch(
             continue;
         }
 
-        if (op == "hide_control") {
+        if (op == kHideControl) {
             const auto idIt = opObj.find("id");
             if (idIt == opObj.end() || !idIt->is_string()) {
                 error = where + "missing \"id\" string";
@@ -1132,7 +1148,7 @@ bool ApplySinglePatch(
             continue;
         }
 
-        if (op == "move_control") {
+        if (op == kMoveControl) {
             const auto idIt = opObj.find("id");
             if (idIt == opObj.end() || !idIt->is_string()) {
                 error = where + "missing \"id\" string";
@@ -1186,7 +1202,7 @@ bool ApplySinglePatch(
             continue;
         }
 
-        if (op == "set_anchor") {
+        if (op == kSetAnchor) {
             const auto anchorIt = opObj.find("anchor");
             if (anchorIt == opObj.end() || !anchorIt->is_string()) {
                 error = where + "missing \"anchor\" string";
@@ -1357,7 +1373,7 @@ void EmitControl(std::ostringstream& out, const ControlNode& ctrl, int indent)
 // The nodes of a container block that the script parser adds no child for: TickerText only sets the manager's balloon strip.
 bool CreatesNoWidget(const ControlNode& ctrl)
 {
-    return ctrl.kind == "TickerText";
+    return ctrl.kind == kTickerText;
 }
 
 void CollectBindings(const std::vector<ControlNode>& controls, const ContainerNode& container, const Document& doc,
@@ -1370,7 +1386,7 @@ void CollectBindings(const std::vector<ControlNode>& controls, const ContainerNo
         path.push_back(index++);
         if (!ctrl.id.empty() && !doc.ambiguousIds.contains(ctrl.id))
             bindings.push_back({ctrl.id, container.name, path.front(), ctrl.fromMod, inspectionOnly, {path.begin() + 1, path.end()}});
-        if (ctrl.kind == "TabWindow" || ctrl.kind == "TAB" || ctrl.kind == "RadioGroup")
+        if (ctrl.kind == kTabWindow || ctrl.kind == "TAB" || ctrl.kind == kRadioGroup)
             CollectBindings(ctrl.children, container, doc, path, bindings, true);
         path.pop_back();
     }
@@ -1429,6 +1445,21 @@ std::string ModNameFromPatchPath(const std::filesystem::path& file)
 }
 
 } // namespace
+
+std::span<const std::string_view> PatchOperations()
+{
+    return kPatchOperations;
+}
+
+std::span<const std::string_view> PatchControlTypes()
+{
+    return kPatchControlTypes;
+}
+
+std::span<const std::string_view> ModReferencePrefixes()
+{
+    return kModReferencePrefixNames;
+}
 
 bool ParseAnchor(std::string_view name, Anchor& out)
 {
@@ -1558,7 +1589,7 @@ Rect ApplyAnchor(Rect rect, Anchor anchor, int32_t refW, int32_t refH, int32_t t
 
 bool IsModAction(std::string_view action)
 {
-    return action.size() >= 4 && action.substr(0, 4) == "Mod:";
+    return action.starts_with(kModActionPrefix);
 }
 
 bool ValidateModAction(
@@ -1568,7 +1599,7 @@ bool ValidateModAction(
         error = "action \"" + std::string(action) + "\" is not a Mod:<id>.<event> action";
         return false;
     }
-    const std::string_view rest = action.substr(4);
+    const std::string_view rest = action.substr(kModActionPrefix.size());
     const size_t dot = rest.find('.');
     if (dot == std::string_view::npos || dot == 0 || dot + 1 >= rest.size()) {
         error = "invalid mod action \"" + std::string(action) + "\" (expected Mod:<id>.<event>)";
@@ -1598,7 +1629,7 @@ bool ValidateModAction(
 
 bool IsModWorldAction(std::string_view action)
 {
-    return action.starts_with("ModWorld:");
+    return action.starts_with(kModWorldActionPrefix);
 }
 
 bool ParseModWorldAction(std::string_view action, std::string& modId, std::string& worldAction, int32_t& value, std::string& error)
@@ -1608,7 +1639,7 @@ bool ParseModWorldAction(std::string_view action, std::string& modId, std::strin
         error = "action \"" + text + "\" is not a ModWorld:<id>.<action>=<value> action";
         return false;
     }
-    const std::string_view rest = action.substr(9);
+    const std::string_view rest = action.substr(kModWorldActionPrefix.size());
     const size_t dot = rest.find('.');
     const size_t equals = rest.find('=');
     if (dot == std::string_view::npos || equals == std::string_view::npos || dot == 0 || dot + 1 >= equals || equals + 1 >= rest.size()) {

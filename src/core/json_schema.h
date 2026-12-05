@@ -24,6 +24,7 @@ public:
     std::vector<std::string> CheckRefs() const;
 
     const nlohmann::json* Find(const std::string& id) const;
+    std::vector<std::string> Ids() const;
 
     // Validates `instance` against the document `id`. Each error is "<JSON pointer into the instance>: <message>"; the
     // result is empty when the instance is valid.

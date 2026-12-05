@@ -4,7 +4,7 @@ An event record at `catalog/events/<key>.json` defines a show. Add its key to `c
 [`obl.event` v2](../../../data/schemas/event.schema.json).
 
 The required fields are `format`, `version`, `key`, `cost`, `price`, and `intensity` (`[men, women]`). The optional `cast` object is
-experimental:
+**Stability:** `experimental`
 
 | Field | Type | Meaning |
 |---|---|---|

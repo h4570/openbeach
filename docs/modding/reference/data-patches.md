@@ -43,6 +43,8 @@ A patch whose target file does not exist, invalid JSON, an unknown operation, a 
 
 World mods are recorded in saves and replays in load order. Changing a patch changes its mod's content hash. Replay playback requires the recorded mods and matching hashes.
 
-## Guest extensions (experimental)
+## Guest extensions
+
+**Stability:** `experimental`
 
 Guest set patches collect `extend_script` and `script_takeovers` from each mod in load order. To contribute the same extension to every type in a set, use `extend_guests` at `/types`. See [Extending a guest type](object-scripts.md#extending-a-guest-type-extend_script-and-script_takeovers) for the action and conflict rules.

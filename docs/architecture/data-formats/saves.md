@@ -106,7 +106,7 @@ save written without mods is byte for byte what it was before mods existed.
   `{"mod": "<mod id>", "value": <integer>}` per field: `capacity`, `queue`, `appeal`, `income`, `cost` and `breakdown`.
   The key is omitted on a building without an override, so unmodded saves stay byte-identical. A field whose mod is not an
   active world mod is dropped with one log warning naming the building, field and mod, and the block disappears when no
-  field is left. The values apply only to that building ([world scripts](../../modding/reference/world-scripts.md#instance-stats-experimental)).
+  field is left. The values apply only to that building ([world scripts](../../modding/reference/world-scripts.md#instance-stats)).
   A saved look uses `{"mod":"my_mod","variant":"blue"}` and a name uses `{"mod":"my_mod","text":"Blue Kiosk"}`.
   Cleared fields are omitted. The name is UTF-8 and the variant key resolves against the building catalog.
 - World scripts extend the existing `world.available_buildings` list by catalog key. `DisableBuildTree` writes the optional
