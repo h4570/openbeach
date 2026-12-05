@@ -3,7 +3,7 @@ start scenario 1
 seed 1
 fixed-dt 0.02
 hash-schema 3
-mods l0_building_look@e0a8c49a3269743585ea983279e61023e6ce764a4a815d918b8058fa210ab99f
+mods l0_building_look@d6ec113a5474ed4a714c9ec2c447ebe0cd1388fd25c585fe6e92e1c335f5483a
 @0 hash 23ffe6689020e533 world=347c70b4/55 economy=789a9828/18 map=d35709af/32772 objects=3f3f5aaa/7 buildings=36b3a59b/195 staff=292a594a/84 ferry=09f31930/40 repair=216add6a/7 feedback=ffb7c4d6/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=511f88fc/2 other=2d9e44c4/5
 @0 set-game-speed level=2
 @50 place-building key=KIOSK x=57 y=62 dir=0

@@ -24,6 +24,7 @@
 #include "game/objects/object_base.h"
 #include "game/objects/object_registry_api.h"
 #include "game/world/object_params.h"
+#include "game/world/world_params_queries.h"
 #include "game/tables/world_params_leaves.h"
 #include "game/tables/world_params_tables.h"
 #include "game/ui/bar_layout.h"
@@ -728,6 +729,13 @@ public:
     ScriptData QueryGuests(const GuestQuery& query) override { return mods::QueryGuests(query); }
     ScriptData QueryGuest(uint32_t id) override { return mods::QueryGuest(id); }
     ScriptData QueryStaff() override { return mods::QueryStaff(); }
+    bool HasCustomStaff(std::string_view key) const override
+    {
+        const tables::WorldParams* params = game::GetWorldParams();
+        if (!params) return false;
+        const int id = world_params_queries::FindStaffId(*params, std::string(key).c_str());
+        return id != world_params_queries::kNotFound && ascii::EqualsNoCase(params->m_staff[id].m_ObjectType, "CUSTOM");
+    }
     ScriptData QuerySharks() override { return mods::QuerySharks(); }
     ScriptData QueryLitter(const QueryPage& page) override { return mods::QueryLitter(page); }
     ScriptData QueryScenery(const QueryPage& page) override { return mods::QueryScenery(page); }

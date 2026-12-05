@@ -133,7 +133,7 @@ an error of the script, which switches off the mod like any other error.
 | `obl.music.tracks()` | the playlist as `{name, mode}` entries; `name` is a filename and `mode` is `"day"` or `"night"`. **Experimental** |
 | `obl.music.next()` | advances to the next track. **Experimental** |
 | `obl.music.prev()` | goes to the previous track. **Experimental** |
-| `obl.music.play(name)` | plays the playlist track with this filename; an unknown name is a script error. **Experimental** |
+| `obl.music.play(name)` | plays the playlist track with this filename and returns `true`, or `false` if audio is unavailable, the playlist lacks the track, or more than one track has that name; a non-string or empty name is a script error. **Experimental** |
 | `obl.music.set_mode(mode)` | selects `"auto"` (follow the game clock), `"day"` or `"night"`. **Experimental** |
 | `obl.sound.play(name)` | plays one shot of the sound `name`: the file under `sounds/` without `.wav`, such as `"beep"`. An unrecognized name is a script error. **Experimental** |
 | `obl.store.get(key)` | the value stored under `key`, or `nil` |
@@ -176,7 +176,7 @@ input callbacks and mod keybinding callbacks do not fire for them. Holds are rel
 | `obl.camera.set_zoom(scale)` | the nearest of the game's three zoom levels; it applies in the next frame, keeping the view's centre |
 | `obl.camera.tile_to_screen(x, y)` | where the centre of the tile `(x, y)` is in the game's image, `x, y` in pixels, at the tile's terrain height and the camera's zoom; `nil` outside a world or off the map. The point may be off the screen |
 | `obl.camera.screen_to_tile(x, y)` | the tile under the point `(x, y)` of the image, `x, y`; `nil` outside a world or off the map. It ignores the GUI: a dialog over the point does not matter |
-| `obl.camera.object_to_screen(id)` | where the object with that id stands in the image (a building: the origin of its footprint), `x, y`; `nil` when it is gone, off the screen or outside a world |
+| `obl.camera.object_to_screen(id)` | where the object with that id stands in the image (a building: the origin of its footprint), `x, y`; `nil` when the id is invalid, gone, off the screen or outside a world |
 
 The three projection calls are **experimental** like the rest of the API. They use the camera the game draws with, which follows
 `obl.camera.set_position` and `obl.camera.set_zoom` in the next frame, and they hold at every zoom level and aspect.
@@ -192,10 +192,10 @@ GUI state that is not a game command: nothing here reaches the simulation or a r
 | `obl.gui.open(dialog)` | opens the dialog (a panel) by name |
 | `obl.gui.close(dialog)` | closes it |
 | `obl.gui.move_dialog(dialog, x, y)` | moves the dialog |
-| `obl.gui.select(id)` | selects the object with that id as the player's click does, opening its info dialog |
+| `obl.gui.select(id)` | selects the object with that id as the player's click does, opening its info dialog; `false` when the id is invalid or gone |
 | `obl.gui.place(kind, key)` | the build tool for the catalog key, `kind` `"building"` or `"scenery"`: the preview follows the cursor, and the player's click places it (a game command) |
 | `obl.gui.cancel()` | leaves the build tool |
-| `obl.gui.set_value(name, value)` | sets a presentation value (see the variable [name rules](mods.md#names)) for this mod's `GuiValue:<mod>.<name>` [Variable controls](gui-patches.md#mod-values-in-a-variable-control) and [Text fields](gui-patches.md#text-field); `value` is a number or a string, `nil` clears it. The value is not saved. **Experimental** |
+| `obl.gui.set_value(name, value)` | sets a presentation value (see the variable [name rules](mods.md#names)) for this mod's `ModValue:<mod>.<name>` [Variable controls](gui-patches.md#mod-values-in-a-variable-control) and [Text fields](gui-patches.md#text-field); `value` is a number or a string, `nil` clears it. The value is not saved. **Experimental** |
 | `obl.gui.value(name)` | reads that value as a string (the text of a [Text field](gui-patches.md#text-field)), or `nil` when it has not been set. **Experimental** |
 | `obl.gui.placement()` | reads the current placement preview, or `nil` when the tool is inactive. Returns a table with `kind` (`"building"`, `"scenery"`, `"pavement"` or `"grass"`), catalog `key`, and the preview's zero-based `direction` for buildings and scenery. **Experimental** |
 | `obl.gui.nearest_control(x, y, max_radius)` | reads the nearest visible interactive control within `max_radius` pixels, or `nil`. Returns `{name, kind, x, y, w, h}`, where `kind` is `"button"`, `"checkbox"`, `"radio"`, `"slider"` or `"tab"`. **Experimental** |
@@ -205,7 +205,9 @@ GUI state that is not a game command: nothing here reaches the simulation or a r
 | `obl.gui.set_bar_width(width)` | lays out the [bottom bar](#bottom-bar)'s anchors as if the screen were `width` pixels wide (clamped to the screen width); `0` or `nil` restores the screen width. **Experimental** |
 | `obl.gui.bar_bounds()` | reads the bottom bar, or `nil` when the game shows none (outside a world, in the camera view). Returns `{name, x, y, w, h, visible}`. **Experimental** |
 
-Both queries are read-only and use the game pixel coordinates of `obl.input.click`. The control query measures
+Both queries are read-only and use the game pixel coordinates of `obl.input.click`. `nearest_control` reports the
+inclusive hit-box size (`x1 - x0 + 1`, so `x..x + w - 1` are the hit pixels), whereas `front_dialog` and `bar_bounds`
+report the layout rectangle size (`x1 - x0`). The control query measures
 straight-line distance to the nearest on-screen pixel of a control's hit rectangle, excluding the hit rectangles of
 dialogs in front. A radius of zero requires a point inside the rectangle. Sprite transparency can still affect
 individual clicks. A control's `name` is its layout ID when available, with the live widget's numeric ID as a string
@@ -309,7 +311,7 @@ Outside a world every call answers `nil`. Whole numbers (ids, counts, hours) are
   the running day and the totals of the finished one, and its day-by-day history repeats yesterday's value, so there is no history
   beyond `yesterday` and the averages.
 - `obl.game.resort()` gives `{rating, guests, gender_counts, opinions, litter, unhappy_leavers, disasters, shortage_beers, objectives}`. `rating` is 0 to 100;
-  `opinions` is the guests' mean of each opinion (0 to 1: `beauty`, `crowding` (queues and crowds), `totty`, `price`, `variety`,
+  `opinions` is the guests' mean of each opinion (0 to 1: `beauty`, `crowding` (queues and crowds), `attractiveness`, `price`, `variety`,
   `cleanliness`, `safety`); `unhappy_leavers` holds `today` and `total`; `disasters` lists the running ones (`"sharks"`,
   `"water_contamination"`, `"beer_shortage"`, `"lightning"`, `"strike"`, the key of a [mod kind](disasters.md), or `"other"` for a kind the game does not name); `objectives` is the four objective marks the player sees
   (`true` when done). `gender_counts` holds the current `male` and `female` guest counts. `shortage_beers` lists the distinct
@@ -319,8 +321,8 @@ Outside a world every call answers `nil`. Whole numbers (ids, counts, hours) are
   `construction` is 0 to 1 (1 once built); `repair_state` is 0 to 3 and `broken` means 3; `queue` is the number of guests waiting;
   `prices` lists the price of each of the building's commodities in the catalog's order; `power` is the catalog's figure, negative
   for a generator. `staff` lists the ids of the staff that serve and look after the building. `repair_interval` is the current
-  preventive inspection interval in game hours. Lifeguard posts also have `swimming_area` (the zero-based paired beach and sea
-  area index, or `-1` when unassigned) and `beach_open` (true when both areas are open). Buildings selling beer with a selected
+  preventive inspection interval in game hours. Lifeguard posts also have `beach_open` (true when both areas are open) and, once assigned, `swimming_area` (the zero-based paired beach and sea
+  area index; absent when unassigned). Buildings selling beer with a selected
   beer also have `beer_key` (its catalog key), `beer_strength` (the building's strength setting) and `beer_price`
   (the building's current sale price).
 - `obl.game.guests(filter)` gives a list of guests, never more than 500 a call. `filter` is an optional table: `offset` (guests to
@@ -333,14 +335,15 @@ Outside a world every call answers `nil`. Whole numbers (ids, counts, hours) are
   Both texts are UTF-8, whatever code page the language's texts use.
   `leave_reason` is present while a guest is marked to leave: `"holiday_over"`, `"unhappy"`, `"no_bed"`, `"safety"` or `"other"`.
   These three fields are experimental. The reason comes from existing departure flags and recent thoughts, so the query writes no world state.
-  `desire` is the strongest of the guest's desires
-  (the engine's name, such as `"SNACKS"`; absent
+  `desire` is the strongest of the guest's desires or mod [guest needs](guest-needs.md)
+  (the engine's name, such as `"SNACKS"`, or the need's key when strictly stronger than every pack desire; absent
   while none is above zero), `opinions` the seven opinions as in `resort()`, `leaving` set for a guest who goes early.
-- `obl.game.staff()` gives a list of `{id, profession, key, name, x, y, home, shift_start, shift_end, wage, happiness, state,
-  directed_to}`: `profession` is `"service"`, `"lifeguard"`, `"mechanic"`, `"rep"`, `"builder"`, `"cleaner"` or `"security"`;
-  `home` the id of the building the member belongs to (-1 for none); the shift hours are whole hours (a shift past midnight has
-  `shift_start` above `shift_end`); `state` the engine's state number; `directed_to` the object the player sent the member to, 0
-  for none. The engine has no field for what a member is doing beyond `state`.
+- `obl.game.staff()` gives a list of `{id, profession, custom, key, name, x, y, home, shift_start, shift_end, wage, happiness, state,
+  directed_to}`: `profession` is `"service"`, `"lifeguard"`, `"mechanic"`, `"rep"`, `"builder"`, `"cleaner"`, `"security"`, or for custom staff the `profession_group` (falling back to `key` or `"custom"`);
+  `custom` is `true` for a `"script": "CUSTOM"` staff member and `false` otherwise;
+  `home` is the id of the building the member belongs to (absent when none); the shift hours are whole hours (a shift past midnight has
+  `shift_start` above `shift_end`); `state` the engine's state number; `directed_to` is the object the player sent the member to (absent
+  when none). The engine has no field for what a member is doing beyond `state`.
 - `obl.game.sharks()` gives a list of active sharks as `{id, x, y, area}`. `x` and `y` are tile coordinates. `area` gives
   the shark's swimming rectangle as `{left, top, right, bottom}` in world coordinates.
 - `obl.game.litter(filter)` gives litter on the ground as `{id, x, y}`. `obl.game.scenery(filter)` gives other placed scenery

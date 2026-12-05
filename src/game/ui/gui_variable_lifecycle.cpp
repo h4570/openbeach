@@ -10,6 +10,7 @@
 #include "game/ui/sprite.h"
 #include "core/call_counter.h"
 
+#include <algorithm>
 #include <cstring>
 
 namespace obl::gui {
@@ -54,7 +55,11 @@ GuiVariable::GuiVariable(int x0, int y0, int x1, int y1, const char* key, int fo
     m_font = font;
     m_color = color;
     m_alignFlags = align;
-    std::memcpy(m_key, key, std::strlen(key) + 1);
+    if (key) {
+        const size_t length = std::min(std::strlen(key), sizeof(m_key) - 1);
+        std::memcpy(m_key, key, length);
+        m_key[length] = '\0';
+    }
     m_type = 0xd;
 }
 
@@ -65,7 +70,11 @@ GuiVariable::~GuiVariable()
 
 GuiVariableImage::GuiVariableImage(int x0, int y0, int x1, int y1, const char* key) : GuiLeaf(x0, y0, x1, y1)
 {
-    std::memcpy(m_key, key, std::strlen(key) + 1);
+    if (key) {
+        const size_t length = std::min(std::strlen(key), sizeof(m_key) - 1);
+        std::memcpy(m_key, key, length);
+        m_key[length] = '\0';
+    }
     m_type = 0xe;
 }
 

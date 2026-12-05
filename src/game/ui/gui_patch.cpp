@@ -784,50 +784,40 @@ SlotDef* FindSlot(ContainerNode& c, std::string_view slotName)
     return nullptr;
 }
 
-bool ValidateVariableBinding(const ControlNode& ctrl, std::span<const std::string> activeMods, std::string& error)
+bool ValidateModBindingControl(
+        const ControlNode& ctrl, std::span<const std::string> activeMods, bool requirePresentation, std::string& error)
 {
-    // The widget copies the key into a 32-byte field (GuiVariable::m_key), so the prefix and both segments must fit.
-    constexpr size_t kMaxKeyBytes = 31;
-    if (ctrl.tailArgs.empty() || !gui_variable::HasModBindingPrefix(ctrl.tailArgs[0])) return true;
+    if (requirePresentation) {
+        if (ctrl.tailArgs.empty() || !ctrl.tailArgs[0].starts_with("ModValue:")) {
+            error = "TextField: expected a ModValue:<mod>.<name> key";
+            return false;
+        }
+    } else if (ctrl.tailArgs.empty() || !gui_variable::HasModBindingPrefix(ctrl.tailArgs[0])) {
+        return true;
+    }
     const std::string& key = ctrl.tailArgs[0];
+    const char* control = requirePresentation ? "TextField" : "Variable";
     gui_variable::ModBinding binding;
-    if (!gui_variable::ParseModBinding(key, binding)) {
-        error = "Variable \"" + key +
-                "\": expected <ModVar|GuiValue>:<mod>.<name> (lowercase mod id, ASCII letters, digits, _ and - in the variable name)";
+    if (!gui_variable::ParseModBinding(key, binding) ||
+            (requirePresentation && binding.kind != gui_variable::ModBindingKind::PresentationValue)) {
+        error = std::string(control) + " \"" + key + "\": expected " +
+                (requirePresentation ? "ModValue:<mod>.<name>" : "<ModVar|ModValue>:<mod>.<name>") +
+                " (lowercase mod id, ASCII letters, digits, _ and - in the variable name)";
         return false;
     }
-    if (key.size() > kMaxKeyBytes) {
-        error = "Variable \"" + key + "\": the key is longer than " + std::to_string(kMaxKeyBytes) + " bytes";
+    if (binding.name.size() > mod_names::kMaxGuiValueName) {
+        error = std::string(control) + " \"" + key + "\": the variable name is longer than " + std::to_string(mod_names::kMaxGuiValueName) +
+                " bytes";
+        return false;
+    }
+    if (key.size() > mod_names::kMaxGuiBindingKey) {
+        error = std::string(control) + " \"" + key + "\": the key is longer than " + std::to_string(mod_names::kMaxGuiBindingKey) +
+                " bytes";
         return false;
     }
     if (std::none_of(activeMods.begin(), activeMods.end(), [&](const std::string& mod) { return mod == binding.mod; })) {
-        error = "Variable \"" + key + "\": it reads mod \"" + std::string(binding.mod) + "\", which is not active";
-        return false;
-    }
-    return true;
-}
-
-bool ValidateTextFieldBinding(const ControlNode& ctrl, std::span<const std::string> activeMods, std::string& error)
-{
-    // A TextField edits a presentation value and nothing else; it shares the 31-byte key field with a Variable.
-    constexpr size_t kMaxKeyBytes = 31;
-    if (ctrl.tailArgs.empty() || !ctrl.tailArgs[0].starts_with("GuiValue:")) {
-        error = "TextField: expected a GuiValue:<mod>.<name> key";
-        return false;
-    }
-    const std::string& key = ctrl.tailArgs[0];
-    gui_variable::ModBinding binding;
-    if (!gui_variable::ParseModBinding(key, binding) || binding.kind != gui_variable::ModBindingKind::PresentationValue) {
-        error = "TextField \"" + key +
-                "\": expected GuiValue:<mod>.<name> (lowercase mod id, ASCII letters, digits, _ and - in the variable name)";
-        return false;
-    }
-    if (key.size() > kMaxKeyBytes) {
-        error = "TextField \"" + key + "\": the key is longer than " + std::to_string(kMaxKeyBytes) + " bytes";
-        return false;
-    }
-    if (std::none_of(activeMods.begin(), activeMods.end(), [&](const std::string& mod) { return mod == binding.mod; })) {
-        error = "TextField \"" + key + "\": it edits mod \"" + std::string(binding.mod) + "\", which is not active";
+        error = std::string(control) + " \"" + key + "\": it " + (requirePresentation ? "edits" : "reads") + " mod \"" +
+                std::string(binding.mod) + "\", which is not active";
         return false;
     }
     return true;
@@ -850,8 +840,8 @@ bool ValidateControlBindingsRecursive(const ControlNode& ctrl, std::span<const s
             }
         }
     }
-    if (ctrl.kind == "Variable" && !ValidateVariableBinding(ctrl, activeMods, error)) return false;
-    if (ctrl.kind == "TextField" && !ValidateTextFieldBinding(ctrl, activeMods, error)) return false;
+    if (ctrl.kind == "Variable" && !ValidateModBindingControl(ctrl, activeMods, false, error)) return false;
+    if (ctrl.kind == "TextField" && !ValidateModBindingControl(ctrl, activeMods, true, error)) return false;
     for (const auto& child : ctrl.children) {
         if (!ValidateControlBindingsRecursive(child, activeMods, error)) return false;
     }

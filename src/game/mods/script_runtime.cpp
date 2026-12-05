@@ -167,6 +167,34 @@ int ApiLog(lua_State* L)
 
 // obl.command(name, fields): the command's text form built from the table, then the parser the replays use, so a script's command
 // is checked exactly like a test script's `command` line.
+std::string_view CanonicalCommandField(std::string_view command, std::string_view field)
+{
+    if (command == "demolish" || command == "set-repair-interval" || command == "set-beer-strength" || command == "set-beer-price") {
+        if (field == "building") return "object";
+        if (command == "set-beer-price" && field == "price") return "value";
+        if (command == "set-beer-strength" && field == "strength") return "value";
+        if (command == "set-repair-interval" && field == "interval") return "value";
+    } else if (command == "set-cleaner-toilets" || command == "set-cleaner-bins" || command == "set-cleaner-litter" ||
+            command == "set-mechanic-repair" || command == "set-mechanic-vandals" || command == "set-mechanic-water" ||
+            command == "set-rep-guest-time" || command == "set-security-harshness") {
+        if (field == "staff") return "object";
+    } else if (command == "set-beach-open-policy") {
+        if (field == "building" || field == "staff") return "object";
+    }
+    return field;
+}
+
+std::string_view CanonicalCommandString(const ScriptHost& host, std::string_view command, std::string_view field, std::string_view value)
+{
+    if (command == "hire-staff" && field == "profession" && !host.HasCustomStaff(value)) {
+        constexpr std::pair<std::string_view, std::string_view> kProfessions[] = {{"cleaner", "Cleaner"}, {"builder", "Builder"},
+                {"mechanic", "Mechanic"}, {"rep", "Rep"}, {"lifeguard", "Lifeguard"}, {"security", "SecurityGuard"}};
+        for (const auto& [alias, canonical] : kProfessions)
+            if (value == alias) return canonical;
+    }
+    return value;
+}
+
 int ApiCommand(lua_State* L)
 {
     const std::string name = luaL_checkstring(L, 1);
@@ -182,6 +210,7 @@ int ApiCommand(lua_State* L)
             const char* field = lua_type(L, -2) == LUA_TSTRING ? lua_tolstring(L, -2, &fieldLength) : nullptr;
             if (!field || !mod_names::IsId(std::string_view(field, fieldLength)))
                 return luaL_error(L, "obl.command: \"%s\": expected a field id (lowercase letters, digits, _ and -)", name.c_str());
+            const std::string_view canonicalField = CanonicalCommandField(name, std::string_view(field, fieldLength));
             std::string value;
             switch (lua_type(L, -1)) {
             case LUA_TBOOLEAN: value = lua_toboolean(L, -1) ? "1" : "0"; break;
@@ -200,12 +229,12 @@ int ApiCommand(lua_State* L)
             case LUA_TSTRING: {
                 size_t size = 0;
                 const char* bytes = lua_tolstring(L, -1, &size);
-                value = command::EncodeString(std::string_view(bytes, size));
+                value = command::EncodeString(CanonicalCommandString(*Of(L).host, name, canonicalField, std::string_view(bytes, size)));
                 break;
             }
             default: return luaL_error(L, "obl.command: \"%s\": field %s is not a boolean, number or string", name.c_str(), field);
             }
-            text += " " + std::string(field, fieldLength) + "=" + value;
+            text += " " + std::string(canonicalField) + "=" + value;
             lua_pop(L, 1);
         }
     }
@@ -452,16 +481,21 @@ int ApiMusicPlay(lua_State* L)
     const char* text = lua_tolstring(L, 1, &size);
     if (size == 0) return luaL_error(L, "obl.music.play: track name must not be empty");
     MusicControl* music = Of(L).host->Music();
-    if (!music) return 0;
+    if (!music) {
+        lua_pushboolean(L, false);
+        return 1;
+    }
     const std::string_view name(text, size);
     const std::vector<MusicTrack> tracks = music->Tracks();
-    if (tracks.empty()) return 0;
     const size_t matches =
             static_cast<size_t>(std::count_if(tracks.begin(), tracks.end(), [&](const MusicTrack& track) { return track.name == name; }));
-    if (matches == 0) return luaL_error(L, "obl.music.play: no track named \"%s\"", text);
-    if (matches > 1) return luaL_error(L, "obl.music.play: more than one track is named \"%s\"", text);
+    if (matches != 1) {
+        lua_pushboolean(L, false);
+        return 1;
+    }
     music->Play(name);
-    return 0;
+    lua_pushboolean(L, true);
+    return 1;
 }
 
 int ApiMusicSetMode(lua_State* L)
@@ -684,7 +718,10 @@ int ApiCameraScreenToTile(lua_State* L)
 int ApiCameraObjectToScreen(lua_State* L)
 {
     const lua_Integer id = luaL_checkinteger(L, 1);
-    if (id < 0 || id > 0xFFFFFFFFll) return luaL_argerror(L, 1, "not an object id");
+    if (id < 0 || id > static_cast<lua_Integer>(UINT32_MAX)) {
+        lua_pushnil(L);
+        return 1;
+    }
     return PushPoint(L, Of(L).host->ObjectToScreen(static_cast<uint32_t>(id)));
 }
 
@@ -740,10 +777,13 @@ int ApiGuiMoveDialog(lua_State* L)
 
 int ApiGuiSelect(lua_State* L)
 {
+    const lua_Integer id = luaL_checkinteger(L, 1);
+    if (id < 0 || id > static_cast<lua_Integer>(UINT32_MAX)) {
+        lua_pushboolean(L, false);
+        return 1;
+    }
     GuiRequest request;
     request.op = GuiRequest::Op::Select;
-    const lua_Integer id = luaL_checkinteger(L, 1);
-    if (id < 0 || id > static_cast<lua_Integer>(UINT32_MAX)) return luaL_argerror(L, 1, "not an object id");
     request.id = static_cast<uint32_t>(id);
     return RunGui(L, request);
 }
@@ -858,7 +898,7 @@ int ApiGuiSetBarWidth(lua_State* L)
     return RunGui(L, request);
 }
 
-// obl.gui.set_value(name, value): a text a GUI patch Variable with `GuiValue:<mod>.<name>` shows; nil clears it.
+// obl.gui.set_value(name, value): a text a GUI patch Variable with `ModValue:<mod>.<name>` shows; nil clears it.
 int ApiGuiSetValue(lua_State* L)
 {
     size_t nameLength = 0;

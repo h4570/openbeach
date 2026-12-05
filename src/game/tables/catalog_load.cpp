@@ -446,7 +446,8 @@ void Reader::Disasters()
 {
     int count = 0;
     Records("disasters", m_params->m_disasters, count, [&](tables::DisasterDef& r, const json& d) {
-        for (const char* builtin : {"Sharks", "WaterContamination", "BeerShortage", "Lightning", "Strike"})
+        for (const char* builtin :
+                {"sharks", "water_contamination", "beer_shortage", "lightning", "strike", "WaterContamination", "BeerShortage"})
             if (ascii::EqualsNoCase(r.m_key.c_str(), builtin))
                 throw std::runtime_error("disaster " + r.m_key + ": a built-in kind has that key");
         String(r.m_name, d, "/name");

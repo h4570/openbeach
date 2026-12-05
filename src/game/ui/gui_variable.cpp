@@ -781,7 +781,7 @@ struct PrefixEntry {
 constexpr PrefixEntry kPrefixEntries[] = {
         {"SCENARIO_OBJ_", &ScenarioObjective},
         {"ModVar:", &ModVariableText},
-        {"GuiValue:", &PresentationValueText},
+        {"ModValue:", &PresentationValueText},
 };
 
 // Concrete keys of those families for tests that walk the handled keys: in range, past the count, negative, no digits.
@@ -792,7 +792,7 @@ constexpr const char* kPrefixExamples[] = {"SCENARIO_OBJ_0", "SCENARIO_OBJ_1", "
 
 bool HasModBindingPrefix(std::string_view key)
 {
-    return key.starts_with("ModVar:") || key.starts_with("GuiValue:");
+    return key.starts_with("ModVar:") || key.starts_with("ModValue:");
 }
 
 bool ParseModBinding(std::string_view key, ModBinding& out)
@@ -802,7 +802,7 @@ bool ParseModBinding(std::string_view key, ModBinding& out)
     if (key.starts_with("ModVar:")) {
         out.kind = ModBindingKind::WorldVariable;
         rest = key.substr(7);
-    } else if (key.starts_with("GuiValue:")) {
+    } else if (key.starts_with("ModValue:")) {
         out.kind = ModBindingKind::PresentationValue;
         rest = key.substr(9);
     } else {

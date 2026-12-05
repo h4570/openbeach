@@ -112,14 +112,14 @@ which includes the localized caption offset and only draws entries listed in the
 - Any error stops layout loading with a message naming the mod, the patch file, the operation index/name, and the reason (unknown dialog, slot, or ID; duplicate dialog or ID; invalid anchor; or an action referencing an inactive mod).
 
 ### Mod values in a Variable control
-> **Experimental:** the `ModVar:` and `GuiValue:` keys of a `Variable` control are experimental and may change before stabilizing.
+> **Experimental:** the `ModVar:` and `ModValue:` keys of a `Variable` control are experimental and may change before stabilizing.
 
 A `Variable` control's key may read a mod's value instead of an engine variable:
 
 - `ModVar:<mod id>.<name>` shows the world mod's shared `ModVar.<mod id>.<name>` number
   ([world-scripts.md](world-scripts.md#named-and-shared-mod-variables)), read-only. An unset variable reads as `0`; outside a
   world the field is empty.
-- `GuiValue:<mod id>.<name>` shows the number or text a presentation script of that mod set with
+- `ModValue:<mod id>.<name>` shows the number or text a presentation script of that mod set with
   `obl.gui.set_value(name, value)` ([scripting.md](scripting.md#gui)). The field is empty until the script sets it and after
   `obl.gui.set_value(name, nil)`. The value is not saved.
 
@@ -128,7 +128,7 @@ A `Variable` control's key may read a mod's value instead of an engine variable:
   "control": "Variable(20, 30, 340, 52, ModVar:my_mod.score, 0, 16777215, 0)" }
 ```
 
-The mod must be active; the patch loader refuses a key naming another mod. See the [name rules](mods.md#names) for each segment and the full key's length limit.
+The mod must be active; the patch loader refuses a key naming another mod. See the [name rules](mods.md#names) for each segment and length limits.
 The dialog draws the value with the control's `font` and `color`,
 under later dialogs and the cursor like every other control. Reading a value changes no simulation state, so saves, replays,
 world hashes and goldens stay as they are without an active mod.
@@ -140,11 +140,11 @@ A patch may add a single-line text field that edits one of the mod's presentatio
 
 ```json
 { "op": "add_control", "dialog": "MyDialog", "id": "name_field",
-  "control": "TextField(20, 60, 300, 84, GuiValue:my_mod.name, 0, 0)" }
+  "control": "TextField(20, 60, 300, 84, ModValue:my_mod.name, 0, 0)" }
 ```
 
-- The key is always `GuiValue:<mod>.<name>` of an active mod; the patch loader refuses another prefix or a mod that is not active,
-  and the 31-byte key limit of a `Variable` applies.
+- The key is always `ModValue:<mod>.<name>` of an active mod; the patch loader refuses another prefix or a mod that is not active,
+  and the variable name's 32-byte limit applies (127 bytes for the full key).
 - The field draws its own frame and text with the control's `font` and `color`, like the rest of the dialog under later dialogs and
   the cursor. The text uses the pack's fonts and code page, so a character the active font cannot show becomes `?`.
 - Click or tap the field to focus it. Typed text edits the value as it is entered; `Backspace`, `Delete`, `Left`, `Right`, `Home`

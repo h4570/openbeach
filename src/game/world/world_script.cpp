@@ -1200,7 +1200,7 @@ bool HasModWorldEventHandlers(const World& world, world_script::WorldEvent event
         const auto& script = *host.ModWorldScriptAt(i).script;
         if (!script::CurrentStateInRange(script)) continue;
         for (const auto& handler : script::OnEventHandlers(script, script.m_currentState))
-            if (handler.event == event && handler.commands && (handler.filter.empty() || ascii::EqualsNoCase(handler.filter, key)))
+            if (handler.event == event && handler.commands && world_script_parse::MatchesWorldEventFilter(event, handler.filter, key))
                 return true;
     }
     return false;

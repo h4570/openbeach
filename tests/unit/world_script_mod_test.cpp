@@ -286,6 +286,10 @@ OBL_TEST_CASE("world_script_mod.the_reference_page_lists_the_engine_vocabulary")
     OBL_REQUIRE(start != std::string::npos);
     const auto values = page.substr(start, page.find("\n## ", start) - start);
     for (const NamedId& value : EngineValues()) OBL_CHECK(values.find("`" + value.name + "`") != std::string::npos);
+    for (uint32_t kind = 0; *WeatherKindName(kind); ++kind)
+        OBL_CHECK(page.find(std::string("`") + WeatherKindName(kind) + "`") != std::string::npos);
+    for (int kind = 0; *DisasterKindName(kind); ++kind)
+        OBL_CHECK(page.find(std::string("`") + DisasterKindName(kind) + "`") != std::string::npos);
 }
 
 OBL_TEST_CASE("world_script_mod.effect_functions_and_registers_parse_with_their_line")
@@ -342,4 +346,43 @@ OBL_TEST_CASE("world_script_mod.arrival_steering_values_and_event_parse")
     Script missing;
     OBL_CHECK(!missing.Load("State STATE_WORLD_STARTUP OnEntry Set ArrivalWeight 200; End End\n", &error));
     OBL_CHECK(error.find("ArrivalWeight") != std::string::npos);
+}
+
+OBL_TEST_CASE("world_script_mod.pascal_case_weather_and_disaster_aliases_match_filters")
+{
+    OBL_CHECK(FindWeatherKind("heat_wave") == 0u);
+    OBL_CHECK(FindWeatherKind("HeatWave") == 0u);
+    OBL_CHECK(FindWeatherKind("Normal") == 1u);
+    OBL_CHECK(FindWeatherKind("Overcast") == 2u);
+    OBL_CHECK(FindWeatherKind("light_rain") == 3u);
+    OBL_CHECK(FindWeatherKind("LightRain") == 3u);
+    OBL_CHECK(FindWeatherKind("heavy_rain") == 4u);
+    OBL_CHECK(FindWeatherKind("HEAVYRAIN") == 4u);
+    OBL_CHECK(FindWeatherKind("Thunderstorm") == 5u);
+    OBL_CHECK(!FindWeatherKind("monsoon").has_value());
+
+    OBL_CHECK(FindBuiltinDisasterKind("sharks") == 0);
+    OBL_CHECK(FindBuiltinDisasterKind("Sharks") == 0);
+    OBL_CHECK(FindBuiltinDisasterKind("water_contamination") == 1);
+    OBL_CHECK(FindBuiltinDisasterKind("WaterContamination") == 1);
+    OBL_CHECK(FindBuiltinDisasterKind("beer_shortage") == 2);
+    OBL_CHECK(FindBuiltinDisasterKind("beerShortage") == 2);
+    OBL_CHECK(FindBuiltinDisasterKind("Lightning") == 3);
+    OBL_CHECK(FindBuiltinDisasterKind("Strike") == 4);
+    OBL_CHECK(!FindBuiltinDisasterKind("volcano").has_value());
+
+    OBL_CHECK(MatchesWorldEventFilter(WorldEvent::WeatherChanged, "", "heat_wave"));
+    OBL_CHECK(MatchesWorldEventFilter(WorldEvent::WeatherChanged, "HeatWave", "heat_wave"));
+    OBL_CHECK(MatchesWorldEventFilter(WorldEvent::WeatherChanged, "LightRain", "light_rain"));
+    OBL_CHECK(MatchesWorldEventFilter(WorldEvent::WeatherChanged, "HeavyRain", "heavy_rain"));
+    OBL_CHECK(!MatchesWorldEventFilter(WorldEvent::WeatherChanged, "HeatWave", "overcast"));
+
+    OBL_CHECK(MatchesWorldEventFilter(WorldEvent::DisasterStarted, "WaterContamination", "water_contamination"));
+    OBL_CHECK(MatchesWorldEventFilter(WorldEvent::DisasterFinished, "WaterContamination", "water_contamination"));
+    OBL_CHECK(MatchesWorldEventFilter(WorldEvent::DisasterStarted, "BeerShortage", "beer_shortage"));
+    OBL_CHECK(MatchesWorldEventFilter(WorldEvent::DisasterFinished, "BeerShortage", "beer_shortage"));
+    OBL_CHECK(!MatchesWorldEventFilter(WorldEvent::DisasterStarted, "WaterContamination", "sharks"));
+    OBL_CHECK(!MatchesWorldEventFilter(WorldEvent::DisasterStarted, "bloom", "water_contamination"));
+    OBL_CHECK(MatchesWorldEventFilter(WorldEvent::BuildingFinished, "KIOSK", "kiosk"));
+    OBL_CHECK(!MatchesWorldEventFilter(WorldEvent::GuestArrived, "HeatWave", "heat_wave"));
 }

@@ -291,7 +291,7 @@ public:
     // The text of the setting `key` of `mod` as the player's openbeach.ini holds it (`[Mod.<mod>] <key>`); nullopt when it has none.
     // The runtime checks it against the mod's declared setting and falls back to the default (docs/modding/reference/mods.md#settings).
     virtual std::optional<std::string> ReadSetting(const std::string& mod, const std::string& key) const = 0;
-    // The presentation value `GuiValue:<mod>.<name>` of that mod (obl.gui.value); nullopt when it has not been set.
+    // The presentation value `ModValue:<mod>.<name>` of that mod (obl.gui.value); nullopt when it has not been set.
     virtual std::optional<std::string> GuiValue(const std::string& /*mod*/, const std::string& /*name*/) { return std::nullopt; }
     virtual MusicControl* Music() { return nullptr; }
     virtual SoundControl* Sound() { return nullptr; }
@@ -337,6 +337,9 @@ public:
     virtual ScriptData QueryGuests(const GuestQuery&) { return {}; }
     virtual ScriptData QueryGuest(uint32_t /*id*/) { return {}; }
     virtual ScriptData QueryStaff() { return {}; }
+    // True when the active catalog defines a "script": "CUSTOM" staff entry with key `key`, so hire-staff keeps that key instead of
+    // translating built-in profession aliases.
+    virtual bool HasCustomStaff(std::string_view /*key*/) const { return false; }
     virtual ScriptData QuerySharks() { return {}; }
     virtual ScriptData QueryLitter(const QueryPage&) { return {}; }
     virtual ScriptData QueryScenery(const QueryPage&) { return {}; }
