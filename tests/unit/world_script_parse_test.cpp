@@ -100,7 +100,7 @@ OBL_TEST_CASE("world_script_parse.values_nested_conditions_and_lists")
     OBL_CHECK_EQ(*static_cast<int*>(Data<ScriptAssignData>(node).m_rightData), 5);
     while (node->m_opcode != 4) node = node->m_next;
     auto& outer = Data<ScriptIfData>(node);
-    OBL_CHECK_EQ(outer.m_op, 6);
+    OBL_CHECK_EQ(outer.m_op, 7);
     OBL_REQUIRE(outer.m_true && outer.m_false);
     auto& inner = Data<ScriptIfData>(outer.m_true);
     OBL_CHECK_EQ(inner.m_rightKey, 0x110);

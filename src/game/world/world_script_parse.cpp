@@ -358,7 +358,7 @@ private:
             data->m_rightKey = 0x110;
         else {
             constexpr const char* ops[] = {"&&", "||", ">", "<", "==", "<=", "=<", ">=", "=>", "!="};
-            constexpr int numbers[] = {0, 1, 2, 3, 4, 5, 5, 6, 6, 6}; // != is a bug in the world parser: >=
+            constexpr int numbers[] = {0, 1, 2, 3, 4, 5, 5, 6, 6, 7};
             auto it = std::find(std::begin(ops), std::end(ops), op);
             if (it == std::end(ops)) Fail("unrecognized If operator in the world script: " + op);
             data->m_op = numbers[it - std::begin(ops)];

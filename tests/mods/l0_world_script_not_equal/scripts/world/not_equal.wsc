@@ -1,0 +1,25 @@
+#obl-script 1 world
+// Records the result of != for equal, greater and smaller numeric operands.
+State STATE_WORLD_STARTUP
+	OnEntry
+		If (1 != 1)
+			Set Var0 1;
+		Else
+			Set Var0 0;
+		End
+		If (2 != 1)
+			Set Var1 1;
+		Else
+			Set Var1 0;
+		End
+		If (1 != 2)
+			Set Var2 1;
+		Else
+			Set Var2 0;
+		End
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End

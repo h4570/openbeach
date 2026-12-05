@@ -1,0 +1,13 @@
+# Checks world-script != branches for equal, greater and smaller operands.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_world_script_not_equal
+# @timeout 120
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+mod-world-script-report l0_world_script_not_equal/not_equal.wsc
+expect-last var0 0
+expect-last var1 1
+expect-last var2 1
+quit
