@@ -146,6 +146,25 @@ OBL_TEST_CASE("lifeguard.find_beach_point_draws_x_then_y_until_the_tile_is_free_
     OBL_CHECK_EQ(m.data, 352);
 }
 
+OBL_TEST_CASE("lifeguard.find_beach_point_gives_up_when_the_area_has_no_free_land")
+{
+    TestGrid g(16, 0); // water everywhere
+    std::vector<uint32_t> pts{4, 4};
+    Area node = MakeArea(pts, 4, 4, 8, 8);
+    Env env;
+    object::Lifeguard lifeguard{};
+    MakeLifeguard(lifeguard);
+    lifeguard.m_beachArea = &node;
+    lifeguard.m_WorldXYZ[0] = 100.5f;
+    lifeguard.m_WorldXYZ[1] = 200.5f;
+    OBL_CHECK(FindBeachPoint(g.grid, lifeguard, env));
+    OBL_CHECK_EQ(env.used, size_t{2 + 2 * kBeachPointAttempts}); // the first draw and the redraws, two numbers each
+    OBL_REQUIRE(env.sent.size() == 1); // a walk to its own position: it arrives and chooses again
+    OBL_CHECK_EQ(env.sent[0].type, kMsgMove2Point);
+    OBL_CHECK_EQ(env.sent[0].flags, 100);
+    OBL_CHECK_EQ(env.sent[0].data, 200);
+}
+
 OBL_TEST_CASE("lifeguard.find_beach_point_message_depends_on_the_blocked_path_counter")
 {
     TestGrid g(16);

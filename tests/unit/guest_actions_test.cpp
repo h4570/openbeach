@@ -75,21 +75,31 @@ OBL_TEST_CASE("guest_actions.swim_redraws_until_free_sea")
     size_t next = 0;
     std::vector<std::pair<float, float>> asked;
     const uint32_t answers[] = {0x0, kSeaTile | kBlockedTile, kSeaTile};
-    const SwimTarget target = DecideSwimTarget(
+    const std::optional<SwimTarget> target = DecideSwimTarget(
             20.0f, 7990.0f, 100.0f, [&] { return draws[next++]; },
             [&](float x, float y) {
                 asked.emplace_back(x, y);
                 return answers[asked.size() - 1];
             });
+    OBL_REQUIRE(target.has_value());
     OBL_CHECK_EQ(next, draws.size());
     OBL_CHECK_EQ(asked.size(), static_cast<size_t>(3));
     OBL_CHECK_EQ(asked[0].first, 10.0f); // 20 - 100, clamped
     OBL_CHECK_EQ(asked[0].second, 7890.0f);
     OBL_CHECK_EQ(asked[1].second, 7890.0f);
     OBL_CHECK(std::fabs(asked[1].first - 120.0f) < 0.01f);
-    OBL_CHECK_EQ(target.x, asked[2].first);
-    OBL_CHECK_EQ(target.y, asked[2].second);
-    OBL_CHECK_EQ(FloatToIntWrap(target.x), 20);
+    OBL_CHECK_EQ(target->x, asked[2].first);
+    OBL_CHECK_EQ(target->y, asked[2].second);
+    OBL_CHECK_EQ(FloatToIntWrap(target->x), 20);
+}
+
+OBL_TEST_CASE("guest_actions.swim_gives_up_when_no_free_sea_is_in_reach")
+{
+    int32_t draws = 0;
+    const std::optional<SwimTarget> target =
+            DecideSwimTarget(20.0f, 7990.0f, 100.0f, [&] { return draws++; }, [](float, float) { return kSeaTile | kBlockedTile; });
+    OBL_CHECK(!target.has_value());
+    OBL_CHECK_EQ(draws, 2 * kSwimAttempts); // x and y per attempt, then the search ends
 }
 
 OBL_TEST_CASE("guest_actions.nearest_lifeguard")

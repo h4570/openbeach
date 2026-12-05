@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <optional>
 
 // The pure rules of the guest functions that look for a place and post a few messages (guest place lookups, docs/architecture/objects.md): FindSicknessSpot,
 // FindBench, QueueAtComplaints, QueueAtWharf and CreateLitter. The game side
@@ -126,6 +127,7 @@ constexpr float kPartnerOffsetX = 20.0f; // the point is this far left of the pa
 constexpr int32_t kBenchTripDraw = 10; // a bench is taken when rand() % 10 == 0
 constexpr int32_t kConsumeJitterSpan = 500; // a random point is the start moved by draw % 500 - 250 on both axes
 constexpr int32_t kConsumeJitterHalf = 250;
+constexpr int32_t kConsumeAttempts = 1000; // x/y draw pairs before the random consume point gives up
 
 struct Point3 {
     float x, y, z;
@@ -159,17 +161,19 @@ inline float ConsumeJitter(int32_t draw, float start)
 
 // The random point: the first try starts from `first` (the guest's position, or the partner point of the last partner that was found and did not fit), every
 // retry from the guest's own position `home` again; x is drawn before y. A point is taken when its cell fits and it lies on the map. `flags(x, y, z)` is the
-// cell's m_flags (z is the start's: the whole point goes to the world-to-tile conversion).
-template<class Draw, class CellFlags> Point3 FindConsumeSpot(Point3 first, Point3 home, Draw&& draw, CellFlags&& flags)
+// cell's m_flags (z is the start's: the whole point goes to the world-to-tile conversion). A place with no fitting point gives up after
+// kConsumeAttempts pairs (an empty result).
+template<class Draw, class CellFlags> std::optional<Point3> FindConsumeSpot(Point3 first, Point3 home, Draw&& draw, CellFlags&& flags)
 {
     Point3 start = first;
-    for (;;) {
+    for (int32_t attempt = 0; attempt < kConsumeAttempts; ++attempt) {
         Point3 candidate = start;
         candidate.x = ConsumeJitter(draw(), start.x);
         candidate.y = ConsumeJitter(draw(), start.y);
         if (ConsumeCellFits(flags(candidate.x, candidate.y, candidate.z)) && ConsumeOnMap(candidate.x, candidate.y)) return candidate;
         start = home;
     }
+    return std::nullopt;
 }
 
 // ---- FindFlirtTarget ------------------------------------------------------------------------------------------------------------------------------

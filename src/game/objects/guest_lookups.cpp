@@ -267,7 +267,7 @@ void Consume(Guest& guest)
     guest_lookup::Point3 start = home;
     if (consuming ? Partner(guest, start) : ConsumeBench(guest)) return;
     map::Grid* grid = GetGrid();
-    const guest_lookup::Point3 spot = guest_lookup::FindConsumeSpot(
+    const std::optional<guest_lookup::Point3> spot = guest_lookup::FindConsumeSpot(
             start, home, [] { return Rand(); },
             [&](float x, float y, float z) {
                 uint32_t cell[2] = {};
@@ -276,7 +276,11 @@ void Consume(Guest& guest)
                 return grid->Cell(cell[0], cell[1]).m_flags;
             });
     if (consuming) guest.m_ActionState = 0;
-    PostToSelf(guest, messages::MT_PAVEMENT2POINT, FloatToIntWrap(spot.x), FloatToIntWrap(spot.y));
+    if (!spot) { // no fitting place around the guest: back to the desires instead of a consume that cannot be placed
+        PostToSelf(guest, messages::MT_STATECHANGE, 0, guest_conflict::kStateSearchDesire);
+        return;
+    }
+    PostToSelf(guest, messages::MT_PAVEMENT2POINT, FloatToIntWrap(spot->x), FloatToIntWrap(spot->y));
 }
 
 // ---- FindFlirtTarget ------------------------------------------------------------------------------------------------------------------------

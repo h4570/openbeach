@@ -6,6 +6,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <optional>
 
 // The pure rules of DecideSwimAction, of the lifeguard search of UpdateDrowning and of the notice of
 // SendOutDeathMessage, docs/architecture/objects.md.
@@ -23,6 +24,7 @@ constexpr int32_t kStateBadGuts = 0x38; // STATE_GUEST_BAD_GUTS (StartStomachIll
 constexpr float kSwimMin = 10.0f;
 constexpr float kSwimMaxX = 4000.0f;
 constexpr float kSwimMaxY = 8000.0f;
+constexpr int32_t kSwimAttempts = 1000; // x/y draw pairs before the swim search gives up (the sunbathe search uses the same cap)
 
 // One coordinate of a swim target: position + (draw * * (r - -r) - r), the offset stored as float before the addition.
 inline float SwimCoordinate(float position, float radius, int32_t draw)
@@ -43,12 +45,13 @@ struct SwimTarget {
     float x, y;
 };
 
-// Draws x then y around (x, y) within +-radius, clamps to 10..4000 x 10..8000 and redraws until the tile is free sea. It
-// never gives up (a radius that reaches no free sea tile hangs). `rand()` is the game's rand, `tileFlags(x, y)` the grid flags of the tile
-// of a world point (world-to-tile conversion at the guest's height).
-template<class Rand, class TileFlags> SwimTarget DecideSwimTarget(float x, float y, float radius, Rand&& rand, TileFlags&& tileFlags)
+// Draws x then y around (x, y) within +-radius, clamps to 10..4000 x 10..8000 and redraws until the tile is free sea. A radius that reaches
+// no free sea tile gives up after kSwimAttempts pairs (an empty result), so the guest can do something else instead of hanging. `rand()` is the
+// game's rand, `tileFlags(x, y)` the grid flags of the tile of a world point (world-to-tile conversion at the guest's height).
+template<class Rand, class TileFlags>
+std::optional<SwimTarget> DecideSwimTarget(float x, float y, float radius, Rand&& rand, TileFlags&& tileFlags)
 {
-    for (;;) {
+    for (int32_t attempt = 0; attempt < kSwimAttempts; ++attempt) {
         const int32_t drawX = rand();
         const int32_t drawY = rand();
         const SwimTarget target{
@@ -56,6 +59,7 @@ template<class Rand, class TileFlags> SwimTarget DecideSwimTarget(float x, float
         const uint32_t flags = tileFlags(target.x, target.y);
         if ((flags & kSeaTile) && !(flags & kBlockedTile)) return target;
     }
+    return std::nullopt;
 }
 
 // The 3-D distance of a lifeguard: float differences in double, summed (dz^2 + dy^2) + dx^2, square root; not rounded to float before the compare.
