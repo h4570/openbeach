@@ -312,8 +312,12 @@ OBL_TEST_CASE("world_script_mod.effect_functions_and_registers_parse_with_their_
     OBL_CHECK(error.find("line 5") != std::string::npos);
     // An unknown function names its line.
     Script unknown;
-    OBL_CHECK(!unknown.Load("State STATE_WORLD_STARTUP OnEntry\nFunction NoSuchFunction;\nEnd End\n", &error));
-    OBL_CHECK(error.find("line 3") != std::string::npos);
+    OBL_CHECK(
+            !unknown.Load("State STATE_WORLD_STARTUP OnEntry\nFunction ChangeSelectedGuestsDesire;\nFunction ChangeSelectedGuestsDesire;\n"
+                          "Function ChangeSelectedGuestsDesire;\n"
+                          "Function NoSuchFunction;\nEnd End\n",
+                    &error));
+    OBL_CHECK(error.find("line 6") != std::string::npos);
 }
 
 OBL_TEST_CASE("world_script_mod.the_reference_page_lists_the_effect_functions")

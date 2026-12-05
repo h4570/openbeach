@@ -95,6 +95,7 @@ private:
     ParseDetails m_details;
     bool m_validateModifiers = true;
     size_t m_pos = 0;
+    int m_line = 2;
     bool m_complete = false;
     ScriptIfData* m_openIf = nullptr;
     size_t m_parsedEvent = 0;
@@ -148,6 +149,7 @@ private:
     {
         while (m_pos < m_text.size()) {
             if (path_tile_script::IsSpace(m_text[m_pos])) {
+                if (m_text[m_pos] == '\n') ++m_line;
                 ++m_pos;
                 continue;
             }
@@ -164,11 +166,8 @@ private:
             while (m_pos < m_text.size() && !path_tile_script::IsSpace(m_text[m_pos]) && m_text[m_pos] != ';') ++m_pos;
         return m_text.substr(start, m_pos - start);
     }
-    // The 1-based line of the script file the parse position is on (the reader strips the header line, which counts).
-    int LineAt() const
-    {
-        return 2 + static_cast<int>(std::count(m_text.begin(), m_text.begin() + static_cast<std::ptrdiff_t>(m_pos), '\n'));
-    }
+    // The reader strips the header line, which counts.
+    int LineAt() const { return m_line; }
     int Integer() { return std::atoi(Read().c_str()); }
     float Float() { return static_cast<float>(std::atof(Read().c_str())); }
     void DiscardTerminator() { Read(); } // fixed-arity commands consume one token, without checking it
