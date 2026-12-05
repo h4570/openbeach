@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "obl.gui_patch",
+  "title": "GUI layout patch (gui/<layout>.patch.json)",
+  "description": "A GUI layout patch (docs/modding/reference/gui-patches.md). The reader is src/game/ui/gui_patch.cpp.",
+  "$defs": {
+    "anchor": {
+      "description": "An anchor name accepted by gui_patch::ParseAnchor.",
+      "enum": [
+        "left",
+        "right",
+        "top",
+        "bottom",
+        "center",
+        "centre",
+        "center_x",
+        "centre_x",
+        "center_y",
+        "centre_y",
+        "top_left",
+        "top_right",
+        "bottom_left",
+        "bottom_right",
+        "stretch",
+        "stretch_x",
+        "stretch_y"
+      ]
+    },
+    "control_id": {
+      "description": "An explicit control id: ASCII letters, digits, '_', '-', '.' and '$'.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.$-]+$"
+    },
+    "bounds": {
+      "description": "[x0, y0, x1, y1] as 32-bit integers.",
+      "type": "array",
+      "prefixItems": [
+        { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 }
+      ],
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "int32": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+    "add_dialog": {
+      "type": "object",
+      "properties": {
+        "op": { "const": "add_dialog" },
+        "dialog": { "type": "string", "minLength": 1 },
+        "anchor": { "$ref": "#/$defs/anchor" }
+      },
+      "required": ["op", "dialog"],
+      "additionalProperties": false
+    },
+    "add_slot": {
+      "type": "object",
+      "properties": {
+        "op": { "const": "add_slot" },
+        "dialog": { "type": "string" },
+        "slot": { "type": "string", "minLength": 1 },
+        "bounds": { "$ref": "#/$defs/bounds" },
+        "direction": { "enum": ["row", "column"] },
+        "spacing": { "$ref": "#/$defs/int32" }
+      },
+      "required": ["op", "dialog", "slot", "bounds"],
+      "additionalProperties": false
+    },
+    "add_control": {
+      "description": "The reader refuses both \"slot\" and \"at\" together; the validator subset cannot say that about two optional keys.",
+      "type": "object",
+      "properties": {
+        "op": { "const": "add_control" },
+        "dialog": { "type": "string" },
+        "control": { "type": "string", "minLength": 1 },
+        "id": { "$ref": "#/$defs/control_id" },
+        "anchor": { "$ref": "#/$defs/anchor" },
+        "slot": { "type": "string" },
+        "at": { "enum": ["front", "back"] }
+      },
+      "required": ["op", "dialog", "control"],
+      "additionalProperties": false
+    },
+    "hide_control": {
+      "type": "object",
+      "properties": {
+        "op": { "const": "hide_control" },
+        "id": { "type": "string", "minLength": 1 }
+      },
+      "required": ["op", "id"],
+      "additionalProperties": false
+    },
+    "move_control": {
+      "type": "object",
+      "properties": {
+        "op": { "const": "move_control" },
+        "id": { "type": "string", "minLength": 1 },
+        "bounds": { "$ref": "#/$defs/bounds" },
+        "x": { "$ref": "#/$defs/int32" },
+        "y": { "$ref": "#/$defs/int32" },
+        "dx": { "$ref": "#/$defs/int32" },
+        "dy": { "$ref": "#/$defs/int32" }
+      },
+      "required": ["op", "id"],
+      "anyOf": [
+        { "required": ["bounds"] },
+        { "anyOf": [{ "required": ["x"] }, { "required": ["y"] }] },
+        { "anyOf": [{ "required": ["dx"] }, { "required": ["dy"] }] }
+      ],
+      "additionalProperties": false
+    },
+    "set_anchor": {
+      "type": "object",
+      "properties": {
+        "op": { "const": "set_anchor" },
+        "anchor": { "$ref": "#/$defs/anchor" },
+        "dialog": { "type": "string" },
+        "id": { "type": "string" }
+      },
+      "required": ["op", "anchor"],
+      "oneOf": [
+        { "required": ["dialog"] },
+        { "required": ["id"] }
+      ],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Optional: the editor finds this schema through it; the reader ignores it.",
+      "type": "string"
+    },
+    "format": { "const": "obl.gui_patch" },
+    "version": { "const": 1 },
+    "ops": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/add_dialog" },
+          { "$ref": "#/$defs/add_slot" },
+          { "$ref": "#/$defs/add_control" },
+          { "$ref": "#/$defs/hide_control" },
+          { "$ref": "#/$defs/move_control" },
+          { "$ref": "#/$defs/set_anchor" }
+        ]
+      }
+    }
+  },
+  "required": ["format", "version", "ops"],
+  "additionalProperties": false
+}

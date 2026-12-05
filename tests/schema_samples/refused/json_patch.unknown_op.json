@@ -1,0 +1,5 @@
+{
+  "format": "obl.json_patch",
+  "version": 1,
+  "ops": [{ "op": "replace", "path": "/parameters/max_guests", "value": 1 }]
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "obl.text_patch",
+  "title": "Text table patch (text/<lang>.patch.json)",
+  "description": "Adds or replaces text table entries (docs/modding/reference/mods.md, 'Text patches'). The reader is src/game/tables/text_load.cpp.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Optional: the editor finds this schema through it; the reader ignores it.",
+      "type": "string"
+    },
+    "format": { "const": "obl.text_patch" },
+    "version": { "const": 1 },
+    "entries": {
+      "description": "Key to text. Keys are ASCII; values are strings. Keys match ignoring case.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[\\x00-\\x7F]*$"
+      },
+      "additionalProperties": { "type": "string" }
+    }
+  },
+  "required": ["format", "version", "entries"],
+  "additionalProperties": false
+}

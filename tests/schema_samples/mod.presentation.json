@@ -1,0 +1,26 @@
+{
+  "$schema": "../../data/schemas/mod.schema.json",
+  "format": "obl.mod",
+  "version": 1,
+  "id": "sample_presentation",
+  "title": "Sample presentation mod",
+  "description": "An invented manifest that exercises settings.",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "presentation",
+  "api": 1,
+  "settings": [
+    { "id": "wide", "type": "toggle", "label": "Wide layout", "hint": "Draws across the panel", "default": true },
+    {
+      "id": "theme",
+      "type": "choice",
+      "label": "Theme",
+      "options": ["sand", { "value": "sea", "label": "Deep sea" }],
+      "default": "sea"
+    },
+    { "id": "zoom", "type": "number", "label": "Zoom", "min": 1, "max": 4, "step": 0.5, "default": 2 }
+  ],
+  "actions": [{ "id": "refresh", "keys": "F9" }],
+  "bindings": { "refresh": "F11" },
+  "takes_over": ["camera.edge_scroll"]
+}

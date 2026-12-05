@@ -1,0 +1,5 @@
+{
+  "format": "obl.gui_patch",
+  "version": 1,
+  "ops": [{ "op": "set_anchor", "dialog": "D", "anchor": "diagonal" }]
+}

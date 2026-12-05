@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "obl.mod_catalog",
+  "title": "Signed mod catalog (catalog.json)",
+  "description": "A signed list of downloadable mods (docs/modding/catalogs.md). The reader is src/game/mods/mod_catalog.cpp; the signature is checked there, not by the schema.",
+  "$defs": {
+    "mod_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]+$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "entry": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/mod_id" },
+        "title": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "mod_version": { "type": "string", "minLength": 1 },
+        "pack": { "$ref": "#/$defs/mod_id" },
+        "packs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/mod_id" }
+        },
+        "scope": { "enum": ["world", "presentation"] },
+        "api": { "type": "integer", "minimum": 0 },
+        "engine_min": { "$ref": "#/$defs/version" },
+        "engine_max": { "$ref": "#/$defs/version" },
+        "requires": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/mod_id" }
+        },
+        "url": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "content_hash": { "$ref": "#/$defs/sha256" },
+        "size": { "type": "integer", "minimum": 1, "maximum": 67108864 },
+        "license": { "type": "string", "minLength": 1 }
+      },
+      "required": ["id", "title", "mod_version", "url", "sha256", "size", "license"],
+      "oneOf": [
+        { "required": ["pack"] },
+        { "required": ["packs"] }
+      ],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Optional: the editor finds this schema through it; the reader ignores it. It is part of the signed document, so sign it with the rest.",
+      "type": "string"
+    },
+    "format": { "const": "obl.mod_catalog" },
+    "version": { "const": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "public_key": {
+      "description": "32-byte Ed25519 public key as 64 lowercase hex characters.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "signature": {
+      "description": "64-byte Ed25519 signature as 128 lowercase hex characters.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{128}$"
+    },
+    "mods": {
+      "type": "array",
+      "maxItems": 2048,
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "required": ["format", "version", "title", "public_key", "signature", "mods"],
+  "additionalProperties": false
+}

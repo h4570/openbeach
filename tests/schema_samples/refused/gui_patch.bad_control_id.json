@@ -1,0 +1,12 @@
+{
+  "format": "obl.gui_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "add_control",
+      "dialog": "D",
+      "control": "Button(0, 0, 40, 20, l0_gfx, None, Close, None)",
+      "id": "bad id"
+    }
+  ]
+}

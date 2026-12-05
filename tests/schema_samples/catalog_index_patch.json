@@ -1,0 +1,9 @@
+{
+  "$schema": "../../data/schemas/catalog_index_patch.schema.json",
+  "format": "obl.catalog_index_patch",
+  "version": 1,
+  "add": {
+    "buildings": ["sample_added"],
+    "commodities": ["sample_drink"]
+  }
+}

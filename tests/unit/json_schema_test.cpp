@@ -1,10 +1,21 @@
 #include "core/json_schema.h"
 #include "unit_test.h"
 
+#include "core/pack_path.h"
+#include "formats/data_patch.h"
+#include "formats/mod_pack.h"
+#include "game/mods/ed25519.h"
+#include "game/mods/mod_catalog.h"
+#include "game/tables/catalog_load.h"
+#include "game/tables/text_load.h"
+#include "game/ui/gui_patch.h"
+#include "temp_dir.h"
+
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
 #include <sstream>
 
 // The validator subset (src/core/json_schema.h) and the schemas of data/schemas/ against the hand-made samples of
@@ -407,4 +418,242 @@ OBL_TEST_CASE("schema.map_scenario_rules")
         d["always_available"] = {"sample_isle"};
         d["sandbox_unlock"] = "campaign_completed_or_always";
     }).empty());
+}
+
+namespace {
+
+const fs::path kRefusedSampleDir = kSampleDir / "refused";
+
+std::string ReadText(const fs::path& path)
+{
+    std::ifstream in(path, std::ios::binary);
+    std::stringstream text;
+    text << in.rdbuf();
+    return text.str();
+}
+
+void WriteText(const fs::path& file, const std::string& text)
+{
+    fs::create_directories(file.parent_path());
+    std::ofstream(file, std::ios::binary) << text;
+}
+
+std::vector<fs::path> FilesBelow(const fs::path& root)
+{
+    std::vector<fs::path> files;
+    std::error_code ec;
+    if (!fs::exists(root, ec)) return files;
+    for (fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end;
+            it.increment(ec))
+        if (it->is_regular_file(ec)) files.push_back(it->path());
+    std::sort(files.begin(), files.end());
+    return files;
+}
+
+struct ActiveModsGuard {
+    ~ActiveModsGuard() { obl::pack_path::SetActiveMods({}); }
+};
+
+// The base layout the GUI patch samples are applied to.
+const char kGuiPatchBase[] = R"OBL_GUI(DialogItem D(0, 0, 100, 100, l0_bg, 0, 0)
+{
+    Button(0, 0, 20, 20, l0_gfx, None, Close, None) id=base_button
+}
+MainItem {
+}
+)OBL_GUI";
+
+bool IsReaderFormat(const std::string& format)
+{
+    return format == "obl.mod" || format == "obl.gui_patch" || format == "obl.text_patch" || format == "obl.catalog_index_patch" ||
+            format == "obl.json_patch" || format == "obl.mod_catalog";
+}
+
+bool ReaderAccepts(const std::string& format, const std::string& text)
+{
+    if (format == "obl.mod") {
+        obl::mod_pack::Manifest manifest;
+        std::string error;
+        return obl::mod_pack::ParseManifest(text, manifest, error);
+    }
+    if (format == "obl.gui_patch") {
+        std::vector<obl::gui_patch::PatchSource> patches{{"fixture", "fixture.patch.json", text}};
+        std::vector<std::string> active;
+        obl::gui_patch::ApplyResult result;
+        std::string error;
+        return obl::gui_patch::ApplyPatches(kGuiPatchBase, patches, active, 800, 600, result, error);
+    }
+    if (format == "obl.text_patch") {
+        ActiveModsGuard guard;
+        obl::test::TempPath game("schema_text_patch");
+        const fs::path pack = game.path / "packs" / "l0";
+        WriteText(pack / "text" / "en.json", R"({"format":"obl.text","version":1,"language":"en","entries":[["SAMPLE_EXISTING","Base"]]})");
+        WriteText(game.path / "mods" / "fixture" / "text" / "en.patch.json", text);
+        obl::pack_path::SetActiveMods({"fixture"});
+        std::vector<obl::text::Entry> entries;
+        std::string error;
+        return obl::text_load::LoadPack(pack, "en", entries, error);
+    }
+    if (format == "obl.catalog_index_patch") {
+        ActiveModsGuard guard;
+        obl::test::TempPath game("schema_catalog_patch");
+        const fs::path pack = game.path / "packs" / "l0";
+        WriteText(pack / "catalog" / "index.json", R"({"format":"obl.catalog_index","version":2})");
+        WriteText(game.path / "mods" / "fixture" / "catalog" / "index.patch.json", text);
+        obl::pack_path::SetActiveMods({"fixture"});
+        json index;
+        std::string error;
+        return obl::catalog::LoadIndex(pack, index, error);
+    }
+    if (format == "obl.json_patch") {
+        ActiveModsGuard guard;
+        obl::test::TempPath game("schema_json_patch");
+        const fs::path pack = game.path / "packs" / "l0";
+        WriteText(pack / "rules" / "game_parameters.json",
+                R"({"format":"obl.game_parameters","version":1,"parameters":{"show_tutorial":true,"max_guests":120}})");
+        WriteText(game.path / "mods" / "fixture" / "rules" / "game_parameters.patch.json", text);
+        obl::pack_path::SetActiveMods({"fixture"});
+        std::vector<obl::data_patch::Conflict> conflicts;
+        std::string error;
+        return obl::data_patch::FindConflicts(pack, std::vector<std::string>{"fixture"}, conflicts, error);
+    }
+    if (format == "obl.mod_catalog") {
+        json doc = json::parse(text, nullptr, false);
+        if (doc.is_discarded()) return false;
+        obl::ed25519::Seed seed{};
+        for (size_t i = 0; i < seed.size(); ++i) seed[i] = static_cast<uint8_t>(i + 1);
+        std::string signedText, error;
+        if (!obl::mods::SignCatalogJson(doc.dump(), seed, signedText, error)) return false;
+        obl::mods::Catalog catalog;
+        return obl::mods::ParseCatalog(signedText, "https://example.test/catalog.json", false, catalog, error);
+    }
+    return false;
+}
+
+struct ReadableSample {
+    const char* file;
+    const char* format;
+};
+
+// The samples whose documents also go through their reader; every one names the schema with "$schema".
+constexpr ReadableSample kReadableSamples[] = {
+        {"mod.json", "obl.mod"},
+        {"mod.presentation.json", "obl.mod"},
+        {"gui_patch.json", "obl.gui_patch"},
+        {"text_patch.json", "obl.text_patch"},
+        {"catalog_index_patch.json", "obl.catalog_index_patch"},
+        {"json_patch.json", "obl.json_patch"},
+        {"mod_catalog.json", "obl.mod_catalog"},
+};
+
+// Manifests of tests/mods that are meant to be refused, with the rule they exercise.
+const std::pair<const char*, const char*> kRefusedManifests[] = {
+        {"tests/mods/broken/bad_manifest/mod.json", "version 2 is not obl.mod version 1"},
+        {"tests/mods/broken/bad_setting/mod.json", "the setting type \"unsupported\" is refused"},
+};
+
+} // namespace
+
+OBL_TEST_CASE("schema.samples_are_accepted_by_the_readers")
+{
+    Registry registry;
+    OBL_REQUIRE(LoadSchemas(registry));
+    for (const ReadableSample& sample : kReadableSamples) {
+        const fs::path path = kSampleDir / sample.file;
+        const json document = ReadJson(path);
+        if (document.is_discarded() || !document.is_object()) {
+            obl::unit::ReportFailure(__FILE__, __LINE__, std::string(sample.file) + ": not a JSON object");
+            continue;
+        }
+        // A reader that ignored "$schema" and complained about it would fail here.
+        OBL_CHECK(document.contains("$schema"));
+        const auto errors = registry.Validate(sample.format, document);
+        if (!errors.empty()) obl::unit::ReportFailure(__FILE__, __LINE__, std::string(sample.file) + ":" + Join(errors));
+        if (!ReaderAccepts(sample.format, ReadText(path)))
+            obl::unit::ReportFailure(__FILE__, __LINE__, std::string(sample.file) + ": the reader refuses the sample");
+    }
+}
+
+OBL_TEST_CASE("schema.refused_samples_are_refused_by_schema_and_reader")
+{
+    Registry registry;
+    OBL_REQUIRE(LoadSchemas(registry));
+    for (const fs::path& path : FilesEndingWith(kRefusedSampleDir, ".json")) {
+        const std::string name = path.filename().string();
+        const std::string format = "obl." + name.substr(0, name.find('.'));
+        const json document = ReadJson(path);
+        if (document.is_discarded()) {
+            obl::unit::ReportFailure(__FILE__, __LINE__, name + ": not valid JSON");
+            continue;
+        }
+        if (!IsReaderFormat(format)) {
+            obl::unit::ReportFailure(__FILE__, __LINE__, name + ": no reader case for " + format);
+            continue;
+        }
+        if (registry.Validate(format, document).empty())
+            obl::unit::ReportFailure(__FILE__, __LINE__, name + ": the schema accepts a document the reader refuses");
+        if (ReaderAccepts(format, ReadText(path)))
+            obl::unit::ReportFailure(__FILE__, __LINE__, name + ": the reader accepts the refused sample");
+    }
+}
+
+OBL_TEST_CASE("schema.repository_mods_validate")
+{
+    Registry registry;
+    OBL_REQUIRE(LoadSchemas(registry));
+    const fs::path repo = fs::path(OBL_REPO_DIR);
+    std::set<std::string> refused;
+    for (const char* root : {"data/mods", "tests/mods", "docs/modding/examples"})
+        for (const fs::path& path : FilesBelow(repo / root)) {
+            if (path.filename() != "mod.json") continue;
+            const std::string relative = path.lexically_relative(repo).generic_string();
+            const std::string text = ReadText(path);
+            const json document = ReadJson(path);
+            if (document.is_discarded() || !document.is_object()) {
+                obl::unit::ReportFailure(__FILE__, __LINE__, relative + ": not a JSON object");
+                continue;
+            }
+            const auto listed = std::find_if(
+                    std::begin(kRefusedManifests), std::end(kRefusedManifests), [&](const auto& entry) { return relative == entry.first; });
+            obl::mod_pack::Manifest manifest;
+            std::string error;
+            const bool readerAccepts = obl::mod_pack::ParseManifest(text, manifest, error);
+            if (listed != std::end(kRefusedManifests)) {
+                refused.insert(relative);
+                if (registry.Validate("obl.mod", document).empty())
+                    obl::unit::ReportFailure(__FILE__, __LINE__, relative + ": listed as refused but the schema accepts it");
+                if (readerAccepts) obl::unit::ReportFailure(__FILE__, __LINE__, relative + ": listed as refused but the reader accepts it");
+                continue;
+            }
+            const auto errors = registry.Validate("obl.mod", document);
+            if (!errors.empty()) obl::unit::ReportFailure(__FILE__, __LINE__, relative + ":" + Join(errors));
+            if (!readerAccepts) obl::unit::ReportFailure(__FILE__, __LINE__, relative + ": the reader refuses it: " + error);
+        }
+    for (const auto& [path, reason] : kRefusedManifests)
+        if (!refused.contains(path))
+            obl::unit::ReportFailure(__FILE__, __LINE__, std::string(path) + ": refused manifest fixture is missing (" + reason + ")");
+}
+
+OBL_TEST_CASE("schema.repository_mod_patch_files_validate")
+{
+    Registry registry;
+    OBL_REQUIRE(LoadSchemas(registry));
+    const fs::path repo = fs::path(OBL_REPO_DIR);
+    const std::set<std::string> formats = {
+            "obl.mod", "obl.gui_patch", "obl.text_patch", "obl.catalog_index_patch", "obl.json_patch", "obl.mod_catalog"};
+    for (const char* root : {"data/mods", "tests/mods", "docs/modding/examples"})
+        for (const fs::path& path : FilesBelow(repo / root)) {
+            const std::string name = path.filename().string();
+            if (!name.ends_with(".patch.json")) continue;
+            const std::string relative = path.lexically_relative(repo).generic_string();
+            const json document = ReadJson(path);
+            if (document.is_discarded() || !document.is_object()) {
+                obl::unit::ReportFailure(__FILE__, __LINE__, relative + ": not a JSON object");
+                continue;
+            }
+            const std::string format = document.value("format", "");
+            if (!formats.contains(format)) continue;
+            const auto errors = registry.Validate(format, document);
+            if (!errors.empty()) obl::unit::ReportFailure(__FILE__, __LINE__, relative + ":" + Join(errors));
+        }
 }

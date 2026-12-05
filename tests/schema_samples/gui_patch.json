@@ -1,0 +1,31 @@
+{
+  "$schema": "../../data/schemas/gui_patch.schema.json",
+  "format": "obl.gui_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "add_slot",
+      "dialog": "D",
+      "slot": "mod_buttons",
+      "bounds": [0, 0, 100, 40],
+      "direction": "row",
+      "spacing": 4
+    },
+    {
+      "op": "add_control",
+      "dialog": "D",
+      "slot": "mod_buttons",
+      "id": "added_button",
+      "control": "Button(0, 0, 40, 20, l0_gfx, None, Close, None)"
+    },
+    { "op": "move_control", "id": "base_button", "x": 5, "y": 5 },
+    { "op": "hide_control", "id": "base_button" },
+    { "op": "set_anchor", "dialog": "D", "anchor": "stretch_x" },
+    { "op": "set_anchor", "id": "added_button", "anchor": "top_left" },
+    {
+      "op": "add_dialog",
+      "dialog": "DialogItem E(0, 0, 120, 60, l0_bg, 0, 0) { Button(0, 0, 20, 20, l0_gfx, None, Close, None) }",
+      "anchor": "center"
+    }
+  ]
+}

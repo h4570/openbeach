@@ -1,0 +1,27 @@
+{
+  "$schema": "../../data/schemas/mod_catalog.schema.json",
+  "format": "obl.mod_catalog",
+  "version": 1,
+  "title": "Sample catalog",
+  "public_key": "0000000000000000000000000000000000000000000000000000000000000000",
+  "signature": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "mods": [
+    {
+      "id": "sample_mod",
+      "title": "Sample mod",
+      "description": "An invented catalog entry.",
+      "mod_version": "1.0.0",
+      "packs": ["base", "l0"],
+      "scope": "presentation",
+      "api": 1,
+      "engine_min": "1.18.0",
+      "engine_max": "2.0.0",
+      "requires": ["sample_library"],
+      "url": "sample_mod-1.0.0.zip",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "content_hash": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+      "size": 4210,
+      "license": "MIT"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "../../data/schemas/json_patch.schema.json",
+  "format": "obl.json_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "extend_guests",
+      "path": "/types",
+      "value": {
+        "extend_script": "sample_extra",
+        "script_takeovers": { "arrival": "sample_arrive" }
+      }
+    }
+  ]
+}

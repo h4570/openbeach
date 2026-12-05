@@ -1,0 +1,9 @@
+{
+  "$schema": "../../data/schemas/json_patch.schema.json",
+  "format": "obl.json_patch",
+  "version": 1,
+  "ops": [
+    { "op": "set", "path": "/parameters/max_guests", "value": 150 },
+    { "op": "merge", "path": "/parameters", "value": { "show_tutorial": false } }
+  ]
+}
