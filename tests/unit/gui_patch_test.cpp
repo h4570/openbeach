@@ -374,8 +374,8 @@ OBL_TEST_CASE("gui_patch.mod_world_actions_are_split_and_the_mod_must_be_active"
     int32_t value = 0;
     OBL_CHECK(gp::IsModWorldAction("ModWorld:a.b=1"));
     OBL_CHECK(!gp::IsModWorldAction("Mod:a.b"));
-    OBL_REQUIRE(gp::ParseModWorldAction("ModWorld:my_mod.loan=-3", mod, action, value, error));
-    OBL_CHECK(mod == "my_mod" && action == "loan" && value == -3);
+    OBL_REQUIRE(gp::ParseModWorldAction("ModWorld:my_mod.loan-2=-3", mod, action, value, error));
+    OBL_CHECK(mod == "my_mod" && action == "loan-2" && value == -3);
     for (const char* bad : {"ModWorld:my_mod.loan", "ModWorld:my_mod=1", "ModWorld:.loan=1", "ModWorld:my_mod.=1",
                  "ModWorld:my_mod.loan=", "ModWorld:my_mod.loan=x", "ModWorld:my_mod.loan=1.5", "ModWorld:my_mod.loan=2147483648",
                  "ModWorld:My Mod.loan=1", "ModWorld:my_mod.Loan=1"})
@@ -421,7 +421,7 @@ OBL_TEST_CASE("gui_patch.variable_mod_bindings_need_an_active_mod_and_a_valid_ke
     OBL_CHECK(binding.kind == gv::ModBindingKind::PresentationValue);
     OBL_CHECK(binding.mod == "my_mod" && binding.name == "Status-2");
     for (const char* bad : {"ModVar:my_mod", "ModVar:my_mod.", "ModVar:.score", "ModVar:my_mod.a.b", "ModVar:my mod.score",
-                 "ModVar:my_mod.sc ore", "GuiValue:my_mod", "Other:my_mod.score"})
+                 "ModVar:my_mod.sc ore", "ModVar:My-Mod.score", "GuiValue:my_mod", "Other:my_mod.score"})
         OBL_CHECK(!gv::ParseModBinding(bad, binding));
     OBL_CHECK(gv::HasModBindingPrefix("GuiValue:broken"));
     OBL_CHECK(!gv::HasModBindingPrefix("PlayerMoney"));

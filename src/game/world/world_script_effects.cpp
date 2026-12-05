@@ -2,6 +2,7 @@
 #include "game/world/world_script_effects.h"
 
 #include "core/ascii_case.h"
+#include "core/mod_names.h"
 #include "game/events/event_manager.h"
 #include "game/ferry/ferry_state.h"
 #include "game/weather/weather_state.h"
@@ -527,10 +528,7 @@ std::string CheckTextKey(const ScriptValue& value)
 {
     const char* key = Text(value);
     if (!key || !*key) return "must be a text key";
-    for (const char* c = key; *c; ++c) {
-        const bool ok = (*c >= 'A' && *c <= 'Z') || (*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') || *c == '_';
-        if (!ok) return std::string("\"") + key + "\" is not a text key (letters, digits and _ only)";
-    }
+    if (!mod_names::IsTextKey(key)) return std::string("\"") + key + "\" is not a text key (ASCII letters, digits and _ only)";
     const Char16* text = ui::text_table::Lookup(key);
     if (!text || !*text) return std::string("the text key \"") + key + "\" has no text";
     return {};

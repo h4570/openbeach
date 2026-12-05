@@ -40,7 +40,7 @@ dialogs.
   "takes_over": ["action.game.speed_up"]
 }
 ```
-- `actions`: actions the mod declares. The name is `<mod id>.<id>` (the id: lowercase letters, digits, `_`). `keys` is one key name,
+- `actions`: actions the mod declares. The name is `<mod id>.<id>` (see the [name rules](mods.md#names) for both IDs). `keys` is one key name,
   a comma separated list or a list of names, at most four; none or `"none"` leaves it unbound until the player binds it. A press
   calls the script's `on_action(id)` ([scripting.md](scripting.md)); the same `on_action` also hears GUI button actions, so
   keep the ids apart from those events. The key still reaches `on_input` afterwards. A mod that declares actions ships scripts.

@@ -128,8 +128,8 @@ A `Variable` control's key may read a mod's value instead of an engine variable:
   "control": "Variable(20, 30, 340, 52, ModVar:my_mod.score, 0, 16777215, 0)" }
 ```
 
-The mod must be active; the patch loader refuses a key naming another mod. Each segment uses ASCII letters, digits, `_` and `-`,
-and the whole key is at most 31 bytes (the control's key field). The dialog draws the value with the control's `font` and `color`,
+The mod must be active; the patch loader refuses a key naming another mod. See the [name rules](mods.md#names) for each segment and the full key's length limit.
+The dialog draws the value with the control's `font` and `color`,
 under later dialogs and the cursor like every other control. Reading a value changes no simulation state, so saves, replays,
 world hashes and goldens stay as they are without an active mod.
 

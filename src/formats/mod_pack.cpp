@@ -2,6 +2,7 @@
 
 #include "formats/key_actions.h"
 #include "core/log.h"
+#include "core/mod_names.h"
 #include "core/os.h"
 #include "core/pack_path.h"
 #include "core/settings_schema.h"
@@ -223,8 +224,8 @@ bool ReadActions(const nlohmann::json& doc, std::vector<key_actions::ModAction>&
         }
         if (!ReadString(item, "id", action.id, error)) return false;
         const std::string where = "action \"" + action.id + "\": ";
-        if (action.id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") != std::string::npos) {
-            error = where + "the id may hold only lowercase letters, digits and _";
+        if (!mod_names::IsId(action.id)) {
+            error = where + "expected an id (lowercase letters, digits, _ and -)";
             return false;
         }
         for (const auto& other : actions)
@@ -267,8 +268,8 @@ bool ReadWorldActions(const nlohmann::json& doc, std::vector<WorldAction>& actio
         }
         if (!ReadString(item, "id", action.id, error)) return false;
         const std::string where = "world action \"" + action.id + "\": ";
-        if (action.id.empty() || action.id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") != std::string::npos) {
-            error = where + "the id may hold only lowercase letters, digits and _";
+        if (!mod_names::IsId(action.id)) {
+            error = where + "expected an id (lowercase letters, digits, _ and -)";
             return false;
         }
         for (const auto& other : actions)
@@ -292,11 +293,6 @@ bool ReadWorldActions(const nlohmann::json& doc, std::vector<WorldAction>& actio
         actions.push_back(std::move(action));
     }
     return true;
-}
-
-bool IsLowerKey(const std::string& text)
-{
-    return !text.empty() && text.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") == std::string::npos;
 }
 
 bool ReadInt32(const nlohmann::json& item, const char* name, int32_t& out)
@@ -333,8 +329,8 @@ bool ReadObjectParams(const nlohmann::json& doc, std::vector<ObjectParam>& param
             error = where + "\"object\" must be building:<key>, staff:<key> or guest:<key>";
             return false;
         }
-        if (!IsLowerKey(param.key)) {
-            error = where + "the key may hold only lowercase letters, digits and _";
+        if (!mod_names::IsId(param.key)) {
+            error = where + "expected an object parameter id (lowercase letters, digits, _ and -)";
             return false;
         }
         for (const auto& other : params)

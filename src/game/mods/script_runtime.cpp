@@ -1,6 +1,7 @@
 #include "game/mods/script_runtime.h"
 
 #include "core/key_names.h"
+#include "core/mod_names.h"
 #include "core/pack_path.h"
 #include "formats/mod_pack.h"
 
@@ -31,8 +32,6 @@ constexpr int kInstructionSampleInterval = 1000;
 // Lines one mod may log between Start and Stop; a script printing every frame would bury the log otherwise.
 constexpr int kMaxLogLines = 200;
 constexpr const char* kStoreFormat = "obl.mod_store";
-// A presentation value name fits a GUI patch Variable key; the text is what the control can draw.
-constexpr size_t kMaxGuiValueName = 32;
 constexpr size_t kMaxGuiValueText = 1024;
 // Drawing calls one mod may make per frame; the overlay is redrawn every frame, so more is a script that forgot to stop.
 constexpr int kMaxOverlayOps = 4096;
@@ -166,13 +165,6 @@ int ApiLog(lua_State* L)
     return 0;
 }
 
-bool IsFieldName(std::string_view name)
-{
-    return !name.empty() && std::all_of(name.begin(), name.end(), [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
-    });
-}
-
 // obl.command(name, fields): the command's text form built from the table, then the parser the replays use, so a script's command
 // is checked exactly like a test script's `command` line.
 int ApiCommand(lua_State* L)
@@ -186,8 +178,10 @@ int ApiCommand(lua_State* L)
         luaL_checktype(L, 2, LUA_TTABLE);
         lua_pushnil(L);
         while (lua_next(L, 2) != 0) {
-            if (lua_type(L, -2) != LUA_TSTRING || !IsFieldName(lua_tostring(L, -2)))
-                return luaL_error(L, "obl.command: \"%s\": a field name is not a lowercase name", name.c_str());
+            size_t fieldLength = 0;
+            const char* field = lua_type(L, -2) == LUA_TSTRING ? lua_tolstring(L, -2, &fieldLength) : nullptr;
+            if (!field || !mod_names::IsId(std::string_view(field, fieldLength)))
+                return luaL_error(L, "obl.command: \"%s\": expected a field id (lowercase letters, digits, _ and -)", name.c_str());
             std::string value;
             switch (lua_type(L, -1)) {
             case LUA_TBOOLEAN: value = lua_toboolean(L, -1) ? "1" : "0"; break;
@@ -209,10 +203,9 @@ int ApiCommand(lua_State* L)
                 value = command::EncodeString(std::string_view(bytes, size));
                 break;
             }
-            default:
-                return luaL_error(L, "obl.command: \"%s\": field %s is not a boolean, number or string", name.c_str(), lua_tostring(L, -2));
+            default: return luaL_error(L, "obl.command: \"%s\": field %s is not a boolean, number or string", name.c_str(), field);
             }
-            text += " " + std::string(lua_tostring(L, -2)) + "=" + value;
+            text += " " + std::string(field, fieldLength) + "=" + value;
             lua_pop(L, 1);
         }
     }
@@ -858,8 +851,8 @@ int ApiGuiSetValue(lua_State* L)
 {
     size_t nameLength = 0;
     const char* name = luaL_checklstring(L, 1, &nameLength);
-    if (nameLength == 0 || nameLength > kMaxGuiValueName || !IsFieldName(std::string_view(name, nameLength)))
-        return luaL_argerror(L, 1, "a name is 1 to 32 lowercase letters, digits, _ and -");
+    if (nameLength > mod_names::kMaxGuiValueName || !mod_names::IsVariableName(std::string_view(name, nameLength)))
+        return luaL_argerror(L, 1, "a variable name is 1 to 32 ASCII letters, digits, _ and -");
     GuiRequest request;
     request.op = GuiRequest::Op::SetValue;
     request.name.assign(name, nameLength);
@@ -895,8 +888,8 @@ int ApiGuiValue(lua_State* L)
 {
     size_t nameLength = 0;
     const char* name = luaL_checklstring(L, 1, &nameLength);
-    if (nameLength == 0 || nameLength > kMaxGuiValueName || !IsFieldName(std::string_view(name, nameLength)))
-        return luaL_argerror(L, 1, "a name is 1 to 32 lowercase letters, digits, _ and -");
+    if (nameLength > mod_names::kMaxGuiValueName || !mod_names::IsVariableName(std::string_view(name, nameLength)))
+        return luaL_argerror(L, 1, "a variable name is 1 to 32 ASCII letters, digits, _ and -");
     if (const std::optional<std::string> value = Of(L).host->GuiValue(Of(L).id, std::string(name, nameLength)))
         lua_pushlstring(L, value->data(), value->size());
     else
@@ -980,13 +973,6 @@ int ApiOverlayMeasure(lua_State* L)
     return 2;
 }
 
-bool IsImageName(std::string_view name)
-{
-    return name.size() > 4 && name.ends_with(".png") && name.size() <= 128 && std::all_of(name.begin(), name.end(), [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.';
-    }) && name.find("..") == std::string_view::npos;
-}
-
 // obl.overlay.image(x, y, name [, w, h]): a PNG of the mod's overlay/, at its size or scaled to w x h.
 int ApiOverlayImage(lua_State* L)
 {
@@ -994,8 +980,10 @@ int ApiOverlayImage(lua_State* L)
     op.kind = OverlayOp::Kind::Image;
     op.x = CheckCoordinate(L, 1);
     op.y = CheckCoordinate(L, 2);
-    const std::string name = luaL_checkstring(L, 3);
-    if (!IsImageName(name)) return luaL_argerror(L, 3, "an image is a file name in overlay/ (lowercase, ending in .png)");
+    size_t nameLength = 0;
+    const char* imageName = luaL_checklstring(L, 3, &nameLength);
+    const std::string name(imageName, nameLength);
+    if (!mod_names::IsOverlayImageName(name)) return luaL_argerror(L, 3, "an image is a file name in overlay/ (lowercase, ending in .png)");
     if (!lua_isnoneornil(L, 4)) {
         op.w = CheckCoordinate(L, 4);
         op.h = CheckCoordinate(L, 5);

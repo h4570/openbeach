@@ -4,7 +4,7 @@
   "ops": [
     {
       "op": "add_dialog",
-      "dialog": "DialogItem L0ValuesDialog(0, 0, 360, 220, l0_play_panel, 0, 1) { Variable(20, 30, 340, 52, ModVar:l0_dlg_values.score, 0, 16777215, 0) id=world_value Variable(20, 64, 340, 86, GuiValue:l0_dlg_values.status, 0, 16777215, 0) id=script_value Button(20, 120, 140, 144, l0_play_button, L0_PLAY_BUILDLIST, ModWorld:l0_dlg_values.bump=1, None, L0_PLAY_BUILDLIST) id=bump_btn }",
+      "dialog": "DialogItem L0ValuesDialog(0, 0, 360, 220, l0_play_panel, 0, 1) { Variable(20, 30, 340, 52, ModVar:l0_dlg_values.score, 0, 16777215, 0) id=world_value Variable(20, 64, 340, 86, GuiValue:l0_dlg_values.Status-2, 0, 16777215, 0) id=script_value Button(20, 120, 140, 144, l0_play_button, L0_PLAY_BUILDLIST, ModWorld:l0_dlg_values.bump-score=1, None, L0_PLAY_BUILDLIST) id=bump_btn }",
       "anchor": "center"
     }
   ]

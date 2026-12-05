@@ -63,7 +63,7 @@ A mod scenario's own `world.wsc` (or the file named by `script` in `scenario.jso
 
 - `Function UnlockNextScenario`, `ShowMenu ScenarioWon`, and `ShowMenu ScenarioLost` are allowed (unlike world-mod scripts under `scripts/world/*.wsc`, which cannot end a scenario).
 - `ShowMenu GameWon` is reserved for the pack campaign's end credits and is refused in mod scenario scripts. Winning the last scenario of a set marks it completed and returns to the menu.
-- `SetVar.<name>` reads and writes a 32-bit integer variable shared across the scenarios of the active set (`<name>` uses ASCII letters, digits, `_` and `-`; unset variables read as `0`). Values are seeded from `progress.json` when a set scenario starts, committed back when a campaign scenario completes (`UnlockNextScenario`), and stored in saves (`world.set_variables`) when non-empty. Outside a scenario set, `SetVar.<name>` reads `0` and ignores writes.
+- `SetVar.<name>` reads and writes a 32-bit integer variable shared across the scenarios of the active set (`<name>` follows the variable [name rules](mods.md#names); unset variables read as `0`). Values are seeded from `progress.json` when a set scenario starts, committed back when a campaign scenario completes (`UnlockNextScenario`), and stored in saves (`world.set_variables`) when non-empty. Outside a scenario set, `SetVar.<name>` reads `0` and ignores writes.
 
 ## Progress, saves and replays
 

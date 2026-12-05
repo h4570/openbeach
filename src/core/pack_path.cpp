@@ -1,5 +1,6 @@
 #include "core/pack_path.h"
 
+#include "core/mod_names.h"
 #include "core/os.h"
 #include "core/sha256.h"
 
@@ -22,10 +23,7 @@ std::map<std::string, std::filesystem::path, std::less<>> g_modDirectories;
 
 std::optional<std::filesystem::path> PackDirectory(std::string_view id)
 {
-    if (id.empty()) return std::nullopt;
-    for (const char c : id) {
-        if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) return std::nullopt;
-    }
+    if (!mod_names::IsId(id)) return std::nullopt;
     return std::filesystem::path("packs") / std::string(id);
 }
 

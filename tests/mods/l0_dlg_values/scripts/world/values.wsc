@@ -15,7 +15,7 @@ State STATE_ACTIVE
 	End
 	OnUpdate
 	End
-	OnEvent ModAction bump
+	OnEvent ModAction bump-score
 		Set ModVar.l0_dlg_values.score 42;
 	End
 	OnExit

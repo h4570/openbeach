@@ -1,6 +1,7 @@
 #include "game/ui/gui_patch.h"
 
 #include "core/ascii_case.h"
+#include "core/mod_names.h"
 #include "core/pack_path.h"
 #include "formats/data_patch.h"
 #include "game/ui/gui_variable.h"
@@ -787,15 +788,11 @@ bool ValidateVariableBinding(const ControlNode& ctrl, std::span<const std::strin
     gui_variable::ModBinding binding;
     if (!gui_variable::ParseModBinding(key, binding)) {
         error = "Variable \"" + key +
-                "\": expected <ModVar|GuiValue>:<mod>.<name> (lowercase mod id, letters, digits, _ and - in the name)";
+                "\": expected <ModVar|GuiValue>:<mod>.<name> (lowercase mod id, ASCII letters, digits, _ and - in the variable name)";
         return false;
     }
     if (key.size() > kMaxKeyBytes) {
         error = "Variable \"" + key + "\": the key is longer than " + std::to_string(kMaxKeyBytes) + " bytes";
-        return false;
-    }
-    if (!pack_path::PackDirectory(binding.mod)) {
-        error = "Variable \"" + key + "\": \"" + std::string(binding.mod) + "\" is not a valid mod id";
         return false;
     }
     if (std::none_of(activeMods.begin(), activeMods.end(), [&](const std::string& mod) { return mod == binding.mod; })) {
@@ -816,15 +813,12 @@ bool ValidateTextFieldBinding(const ControlNode& ctrl, std::span<const std::stri
     const std::string& key = ctrl.tailArgs[0];
     gui_variable::ModBinding binding;
     if (!gui_variable::ParseModBinding(key, binding) || binding.kind != gui_variable::ModBindingKind::PresentationValue) {
-        error = "TextField \"" + key + "\": expected GuiValue:<mod>.<name> (lowercase mod id, letters, digits, _ and - in the name)";
+        error = "TextField \"" + key +
+                "\": expected GuiValue:<mod>.<name> (lowercase mod id, ASCII letters, digits, _ and - in the variable name)";
         return false;
     }
     if (key.size() > kMaxKeyBytes) {
         error = "TextField \"" + key + "\": the key is longer than " + std::to_string(kMaxKeyBytes) + " bytes";
-        return false;
-    }
-    if (!pack_path::PackDirectory(binding.mod)) {
-        error = "TextField \"" + key + "\": \"" + std::string(binding.mod) + "\" is not a valid mod id";
         return false;
     }
     if (std::none_of(activeMods.begin(), activeMods.end(), [&](const std::string& mod) { return mod == binding.mod; })) {
@@ -1568,7 +1562,7 @@ bool ValidateModAction(
     }
     const std::string_view id = rest.substr(0, dot);
     const std::string_view ev = rest.substr(dot + 1);
-    if (!pack_path::PackDirectory(id)) {
+    if (!mod_names::IsId(id)) {
         error = "mod action \"" + std::string(action) + "\": \"" + std::string(id) + "\" is not a valid mod id";
         return false;
     }
@@ -1610,12 +1604,12 @@ bool ParseModWorldAction(std::string_view action, std::string& modId, std::strin
     const std::string_view id = rest.substr(0, dot);
     const std::string_view name = rest.substr(dot + 1, equals - dot - 1);
     const std::string number(rest.substr(equals + 1));
-    if (!pack_path::PackDirectory(id)) {
+    if (!mod_names::IsId(id)) {
         error = "mod world action \"" + text + "\": \"" + std::string(id) + "\" is not a valid mod id";
         return false;
     }
-    if (name.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") != std::string_view::npos) {
-        error = "mod world action \"" + text + "\": invalid action name \"" + std::string(name) + "\"";
+    if (!mod_names::IsId(name)) {
+        error = "mod world action \"" + text + "\": invalid action id \"" + std::string(name) + "\"";
         return false;
     }
     char* end = nullptr;

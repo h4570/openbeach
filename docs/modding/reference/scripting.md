@@ -195,7 +195,7 @@ GUI state that is not a game command: nothing here reaches the simulation or a r
 | `obl.gui.select(id)` | selects the object with that id as the player's click does, opening its info dialog |
 | `obl.gui.place(kind, key)` | the build tool for the catalog key, `kind` `"building"` or `"scenery"`: the preview follows the cursor, and the player's click places it (a game command) |
 | `obl.gui.cancel()` | leaves the build tool |
-| `obl.gui.set_value(name, value)` | sets a presentation value for this mod's `GuiValue:<mod>.<name>` [Variable controls](gui-patches.md#mod-values-in-a-variable-control) and [Text fields](gui-patches.md#text-field); `value` is a number or a string, `nil` clears it. The value is not saved. **Experimental** |
+| `obl.gui.set_value(name, value)` | sets a presentation value (see the variable [name rules](mods.md#names)) for this mod's `GuiValue:<mod>.<name>` [Variable controls](gui-patches.md#mod-values-in-a-variable-control) and [Text fields](gui-patches.md#text-field); `value` is a number or a string, `nil` clears it. The value is not saved. **Experimental** |
 | `obl.gui.value(name)` | reads that value as a string (the text of a [Text field](gui-patches.md#text-field)), or `nil` when it has not been set. **Experimental** |
 | `obl.gui.placement()` | reads the current placement preview, or `nil` when the tool is inactive. Returns a table with `kind` (`"building"`, `"scenery"`, `"pavement"` or `"grass"`), catalog `key`, and the preview's zero-based `direction` for buildings and scenery. **Experimental** |
 | `obl.gui.nearest_control(x, y, max_radius)` | reads the nearest visible interactive control within `max_radius` pixels, or `nil`. Returns `{name, kind, x, y, w, h}`, where `kind` is `"button"`, `"checkbox"`, `"radio"`, `"slider"` or `"tab"`. **Experimental** |
@@ -252,7 +252,7 @@ per frame.
 | `obl.overlay.tint(color)` | experimental, a screen-wide color blended over the world before the GUI |
 | `obl.overlay.text(x, y, text, font, color)` | UTF-8 text in a font of the pack (`guifont8`, `guifont8b`: the names under the pack's `fonts/`); `color` defaults to white; a font the pack lacks is an error |
 | `obl.overlay.measure(text, font)` | the text's width and height in pixels |
-| `obl.overlay.image(x, y, name, w, h)` | a PNG (8-bit RGB or RGBA, at most 1024 pixels a side) from the mod's `overlay/`, at its size or scaled to `w` x `h` |
+| `obl.overlay.image(x, y, name, w, h)` | a PNG (8-bit RGB or RGBA, at most 1024 pixels a side) from the mod's `overlay/` (see the [name rules](mods.md#names)), at its size or scaled to `w` x `h` |
 | `obl.overlay.view(sx, sy, sw, sh, x, y, w, h)` | the frame's region `(sx, sy, sw, sh)`, as it was before the overlay, scaled into `(x, y, w, h)`: a magnifier |
 | `obl.overlay.tile(x, y, color)` | the tile `(x, y)` (a map tile, not a pixel) filled with the color: a diamond at the tile's terrain height and the camera's zoom; nothing off the map. **Experimental** |
 | `obl.overlay.layer(name)` | the layer the following drawing calls of this frame go to: `"screen"` (the default at the start of every frame) or `"world"`. **Experimental** |
