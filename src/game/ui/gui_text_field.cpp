@@ -9,9 +9,8 @@
 #include "game/ui/gui_manager_types.h"
 #include "game/ui/gui_types.h"
 #include "game/ui/gui_variable.h"
+#include "game/ui/input.h"
 #include "game/ui/own_widgets.h"
-
-#include <SDL3/SDL_keyboard.h>
 
 #include <algorithm>
 #include <cstring>
@@ -21,15 +20,10 @@
 
 namespace obl::gui::text_field {
 namespace {
-// The window with the keyboard focus gets SDL's text input while a field is edited; a headless run has none.
+// The window with the keyboard focus gets text input while a field is edited; a headless run has none.
 void SetTextInputActive(bool active)
 {
-    SDL_Window* window = SDL_GetKeyboardFocus();
-    if (!window) return;
-    if (active)
-        SDL_StartTextInput(window);
-    else
-        SDL_StopTextInput(window);
+    platform::SetTextInputActive(active);
 }
 } // namespace
 namespace {

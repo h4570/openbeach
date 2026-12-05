@@ -58,6 +58,8 @@ struct SdlRelativeDragState {
 
 namespace obl::platform {
 
+void SetTextInputActive(bool active);
+
 ui::SdlRelativeDragState GetSdlRelativeDragState();
 
 // Test injection shares the SDL relative-motion queue path; it never moves the physical cursor.

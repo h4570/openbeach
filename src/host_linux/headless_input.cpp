@@ -10,4 +10,7 @@ ui::InputBackend* PlatformInputBackend()
     return nullptr;
 }
 
+// No window, so no text input to switch on or off.
+void SetTextInputActive(bool) {}
+
 } // namespace obl::platform
