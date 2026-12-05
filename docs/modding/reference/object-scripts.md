@@ -95,7 +95,7 @@ The engine's fixed list of script variables and constants (matched ignoring ASCI
 
 ## Generic functions for mod characters
 
-> **Experimental:** The generic functions for mod characters, their argument registers (`Arg1`..`Arg4`, `Result`) and their limits are experimental and may change before stabilizing, until a real mod (official or ported) uses them.
+> **Stability:** `experimental` — The generic functions for mod characters, their argument registers (`Arg1`..`Arg4`, `Result`) and their limits are experimental and may change before stabilizing, until a real mod (official or ported) uses them.
 
 A mod script (never a pack script: the parser refuses these names there) can use generic functions to make a character that does something, such as a busker or a vendor. A function reads its arguments from the registers Arg1 to Arg4 and leaves its answer in Result. Set the arguments with `Set`, read the answer with `If` or `Set`:
 
@@ -117,33 +117,33 @@ End
 |---|---|---|---|
 | FindNearestBuilding | Arg1: building key (text) | the building's id, or NO_OBJECT | The nearest building with that catalog key. |
 | FindNearestCommodity | Arg1: commodity family key (text), such as "SOFTDRNK" | the building's id, or NO_OBJECT | The nearest building that sells something of that family. |
-| FindBusiestBuilding | Arg1: building catalog key (optional) | the building's id, or NO_OBJECT | Experimental: the open working building with the most guests queued or being served, taken together (hotel residents do not count); a tie goes to the lowest id. NO_OBJECT when every matching building is empty (test with `!= NO_OBJECT`). |
+| FindBusiestBuilding | Arg1: building catalog key (optional) | the building's id, or NO_OBJECT | **Stability:** `experimental` — the open working building with the most guests queued or being served, taken together (hotel residents do not count); a tie goes to the lowest id. NO_OBJECT when every matching building is empty (test with `!= NO_OBJECT`). |
 | WalkToObject | Arg1: object id | none | Walks to the object (a building's entrance). The walk ends like any other, with the message for arriving or for a blocked path. |
 | ChangeGuestsHappiness | Arg1: radius in tiles, Arg2: change from -1 to 1 | guests changed | Adds the change to the happiness of the guests around, kept between 0 and 1. |
 | ChangeGuestsDesire | Arg1: radius, Arg2: desire or need key (text), Arg3: change | guests changed | The same for one desire (such as "SNACKS") or an experimental mod [guest need](guest-needs.md) (only guests whose type names the need). |
-| ChangeGuestsOpinion | Arg1: radius in tiles, Arg2: opinion key, Arg3: delta (-1..1) | guests affected | Experimental. Adjusts the opinion of nearby guests by the delta, clamped to 0..1. Keys are `beauty`, `crowding`, `attractiveness`, `price`, `variety`, `cleanliness`, and `safety`. |
+| ChangeGuestsOpinion | Arg1: radius in tiles, Arg2: opinion key, Arg3: delta (-1..1) | guests affected | **Stability:** `experimental`. Adjusts the opinion of nearby guests by the delta, clamped to 0..1. Keys are `beauty`, `crowding`, `attractiveness`, `price`, `variety`, `cleanliness`, and `safety`. |
 | PayMoney | Arg1: amount | none | Income of the resort, shown in the finances as an attraction income. |
 | ChargeMoney | Arg1: amount | none | A cost of the resort, shown in the finances as a cost. |
 | CreateObject | Arg1: guest type key (text), Arg2: object id (optional, default the caller) | the new id | Creates a guest of a type with `script` or `extend_script` at the object. Support for `extend_script` is experimental. |
 | RemoveObject | Arg1: object id | none | Removes a guest of a mod type, like the message that kills an object. |
 | SendToNearby | Arg1: radius, Arg2: message, Arg3: data | objects reached | Sends the message from the caller to the guests and staff around it, the caller excluded. |
-| GetGuestDesire | Arg1: guest id, Arg2: desire or need key (text) | float value (0 for unnamed needs) | Experimental: reads one pack desire or mod [guest need](guest-needs.md) of the given guest. |
-| GetGuestHappiness | Arg1: guest id | float value (0..1) | Experimental: reads the guest's current happiness. |
-| GetGuestOpinion | Arg1: guest id, Arg2: opinion key | float value (0..1) | Experimental: reads the named opinion (the keys of `ChangeGuestsOpinion`). |
-| EndBuildingUse | none | none | Experimental: ends the active `guest_use_script` on a guest and finishes the visit as usual (payment, opinions, desire satisfaction, exiting the building). |
-| EndGuestTakeover | none | none | Experimental: returns a guest from an active `extend_script` takeover (`arrival`, `idle`, `missed_desire`, `after_visit`, `before_leaving`) to the next extension at that point, then back to the default `GuestLogic` after the last extension. |
-| GetObjectParam | Arg1: object id (-1 for the caller), Arg2: mod id (text), Arg3: parameter key (text) | the integer value | Experimental: reads a mod [object parameter](#object-parameters) of the caller or of any other object. |
-| SetObjectParam | Arg1: object id (-1 for the caller), Arg2: mod id (text), Arg3: parameter key (text), Arg4: whole number | none | Experimental: sets a mod [object parameter](#object-parameters) of the caller; a staff member may also set one of its home building. |
-| FollowObject | Arg1: target moving object id, Arg2: follow distance in world units (1 to 1024) | none | Experimental: follows the target object at the given distance; ends with `MT_MOVEIMHERE` when the target stops (and posts `MT_REACHED_FOLLOW_DISTANCE` on entering range). |
-| GroupLeader | none | leader object id, or NO_OBJECT | Experimental: returns the live leader of the caller's guest group (`NO_OBJECT` for solo guests). |
-| GroupSize | none | live member count | Experimental: returns the number of live members in the caller's guest group (`0` for solo guests). |
-| GroupMember | Arg1: 0-based index | member object id, or NO_OBJECT | Experimental: returns the `Arg1`-th live member of the caller's guest group in join order (`0` is the first leader), or `NO_OBJECT` when out of range or solo. |
-| SendToGroup | Arg1: message, Arg2: data, Arg3: flags (optional) | members reached | Experimental: sends the message from the caller to every other live member of its guest group. |
-| PlayEffect | Arg1: sprite (text), Arg2: game minutes | none | Experimental: a [sprite effect](disasters.md#effects-in-the-world) on the caller. |
+| GetGuestDesire | Arg1: guest id, Arg2: desire or need key (text) | float value (0 for unnamed needs) | **Stability:** `experimental` — reads one pack desire or mod [guest need](guest-needs.md) of the given guest. |
+| GetGuestHappiness | Arg1: guest id | float value (0..1) | **Stability:** `experimental` — reads the guest's current happiness. |
+| GetGuestOpinion | Arg1: guest id, Arg2: opinion key | float value (0..1) | **Stability:** `experimental` — reads the named opinion (the keys of `ChangeGuestsOpinion`). |
+| EndBuildingUse | none | none | **Stability:** `experimental` — ends the active `guest_use_script` on a guest and finishes the visit as usual (payment, opinions, desire satisfaction, exiting the building). |
+| EndGuestTakeover | none | none | **Stability:** `experimental` — returns a guest from an active `extend_script` takeover (`arrival`, `idle`, `missed_desire`, `after_visit`, `before_leaving`) to the next extension at that point, then back to the default `GuestLogic` after the last extension. |
+| GetObjectParam | Arg1: object id (-1 for the caller), Arg2: mod id (text), Arg3: parameter key (text) | the integer value | **Stability:** `experimental` — reads a mod [object parameter](#object-parameters) of the caller or of any other object. |
+| SetObjectParam | Arg1: object id (-1 for the caller), Arg2: mod id (text), Arg3: parameter key (text), Arg4: whole number | none | **Stability:** `experimental` — sets a mod [object parameter](#object-parameters) of the caller; a staff member may also set one of its home building. |
+| FollowObject | Arg1: target moving object id, Arg2: follow distance in world units (1 to 1024) | none | **Stability:** `experimental` — follows the target object at the given distance; ends with `MT_MOVEIMHERE` when the target stops (and posts `MT_REACHED_FOLLOW_DISTANCE` on entering range). |
+| GroupLeader | none | leader object id, or NO_OBJECT | **Stability:** `experimental` — returns the live leader of the caller's guest group (`NO_OBJECT` for solo guests). |
+| GroupSize | none | live member count | **Stability:** `experimental` — returns the number of live members in the caller's guest group (`0` for solo guests). |
+| GroupMember | Arg1: 0-based index | member object id, or NO_OBJECT | **Stability:** `experimental` — returns the `Arg1`-th live member of the caller's guest group in join order (`0` is the first leader), or `NO_OBJECT` when out of range or solo. |
+| SendToGroup | Arg1: message, Arg2: data, Arg3: flags (optional) | members reached | **Stability:** `experimental` — sends the message from the caller to every other live member of its guest group. |
+| PlayEffect | Arg1: sprite (text), Arg2: game minutes | none | **Stability:** `experimental` — a [sprite effect](disasters.md#effects-in-the-world) on the caller. |
 
 ### Character work
 
-> **Experimental:** These functions and limits may change.
+> **Stability:** `experimental` — These functions and limits may change.
 
 Searches return the nearest eligible object id or `NO_OBJECT`. Distance is measured from the objects' positions, with ties
 going to the lowest id. Radius is a whole number from 0 to 16 tiles, measured in a square around the caller. Building range
@@ -183,14 +183,14 @@ Waiting is not a function: send a message to yourself with `Time`, or use `Chang
 | Change of a happiness or desire | -1 to 1 |
 | Objects of mod types created a day | 20 (counted among the ones that arrived today and are still in the resort) |
 | Objects of one mod type | 40 |
-| Counting of `extend_script` types | experimental: only the guests a script created count toward both limits, not those that arrived on their own |
+| Counting of `extend_script` types | **Stability:** `experimental` — only the guests a script created count toward both limits, not those that arrived on their own |
 | Building use script / guest takeover time limit | 60 seconds of game time |
 
 A mod that needs another function asks for it in an issue; the function comes with a test. The worked example is the busker show in [first-busker.md](../guides/first-busker.md).
 
 ## Object parameters
 
-> **Experimental:** `object_params`, `set-object-param`, `GetObjectParam`, `SetObjectParam` and `obl.game.object_param` may change before stabilizing, until a real mod (official or ported) uses them.
+> **Stability:** `experimental` — `object_params`, `set-object-param`, `GetObjectParam`, `SetObjectParam` and `obl.game.object_param` may change before stabilizing, until a real mod (official or ported) uses them.
 
 A world mod can give the objects of its building, staff and guest types named integer parameters: a work mode the player picks, or a counter that
 a script keeps for each object and that survives saves. They are declared in `mod.json`:
@@ -227,7 +227,7 @@ include an entry only while it is not the default. A parameter goes away with it
 
 ## Building use scripts (`guest_use_script`)
 
-> **Experimental:** `guest_use_script` and `EndBuildingUse` are experimental and may change before stabilizing.
+> **Stability:** `experimental` — `guest_use_script` and `EndBuildingUse` are experimental and may change before stabilizing.
 
 Set `"guest_use_script": "<stem>"` on a building record (`catalog/buildings/<key>.json`, `obl.building` v2) to run `scripts/object/<stem>.obs` on any guest while they visit that building:
 
@@ -240,7 +240,7 @@ Set `"guest_use_script": "<stem>"` on a building record (`catalog/buildings/<key
 
 ## Extending a guest type (`extend_script` and `script_takeovers`)
 
-> **Experimental:** `extend_script`, `script_takeovers`, and `EndGuestTakeover` are experimental and may change before stabilizing.
+> **Stability:** `experimental` — `extend_script`, `script_takeovers`, and `EndGuestTakeover` are experimental and may change before stabilizing.
 
 To add new behaviors to a guest type without replacing `GuestLogic`, set `"extend_script": "<stem>"` (instead of `"script"`) on a guest type entry in `guests/<set>.json` (`obl.guest_set` v2):
 

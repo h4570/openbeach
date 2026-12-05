@@ -26,6 +26,27 @@ std::optional<std::vector<ActiveMod>> g_override; // test support: what saves an
 OptionValues g_chosenOptions; // the next new game's choice
 std::optional<OptionValues> g_loadOptions; // while a save loads: what it recorded
 
+constexpr std::string_view kManifestFields[] = {"format", "version", "id", "title", "mod_version", "pack", "packs", "description",
+        "requires", "conflicts", "scope", "api", "engine_min", "settings", "world_options", "actions", "bindings", "world_actions",
+        "object_params", "takes_over"};
+
+auto FindManifestField(const nlohmann::json& doc, std::string_view key)
+{
+    if (std::find(std::begin(kManifestFields), std::end(kManifestFields), key) == std::end(kManifestFields)) return doc.end();
+    return doc.find(key);
+}
+
+bool ReadManifestString(const nlohmann::json& doc, std::string_view key, std::string& out, std::string& error)
+{
+    const auto it = FindManifestField(doc, key);
+    if (it == doc.end() || !it->is_string() || it->get<std::string>().empty()) {
+        error = std::string("\"") + std::string(key) + "\" is missing or not a string";
+        return false;
+    }
+    out = it->get<std::string>();
+    return true;
+}
+
 bool ReadString(const nlohmann::json& doc, const char* key, std::string& out, std::string& error)
 {
     const auto it = doc.find(key);
@@ -40,8 +61,8 @@ bool ReadString(const nlohmann::json& doc, const char* key, std::string& out, st
 // The pack ids of `pack` (one) or `packs` (a list, for a mod that does not depend on content), never both.
 bool ReadPacks(const nlohmann::json& doc, std::vector<std::string>& packs, std::string& error)
 {
-    const auto one = doc.find("pack");
-    const auto many = doc.find("packs");
+    const auto one = FindManifestField(doc, "pack");
+    const auto many = FindManifestField(doc, "packs");
     if (one != doc.end() && many != doc.end()) {
         error = "names both \"pack\" and \"packs\"";
         return false;
@@ -210,7 +231,7 @@ bool ReadKeyList(const nlohmann::json& value, key_actions::KeyList& keys, std::s
 
 bool ReadActions(const nlohmann::json& doc, std::vector<key_actions::ModAction>& actions, std::string& error)
 {
-    const auto it = doc.find("actions");
+    const auto it = FindManifestField(doc, "actions");
     if (it == doc.end()) return true;
     if (!it->is_array() || it->size() > kMaxActions) {
         error = "actions is not a list of at most " + std::to_string(kMaxActions) + " actions";
@@ -254,7 +275,7 @@ bool ReadActions(const nlohmann::json& doc, std::vector<key_actions::ModAction>&
 
 bool ReadWorldActions(const nlohmann::json& doc, std::vector<WorldAction>& actions, std::string& error)
 {
-    const auto it = doc.find("world_actions");
+    const auto it = FindManifestField(doc, "world_actions");
     if (it == doc.end()) return true;
     if (!it->is_array() || it->size() > kMaxWorldActions) {
         error = "world_actions is not a list of at most " + std::to_string(kMaxWorldActions) + " actions";
@@ -306,7 +327,7 @@ bool ReadInt32(const nlohmann::json& item, const char* name, int32_t& out)
 
 bool ReadObjectParams(const nlohmann::json& doc, std::vector<ObjectParam>& params, std::string& error)
 {
-    const auto it = doc.find("object_params");
+    const auto it = FindManifestField(doc, "object_params");
     if (it == doc.end()) return true;
     if (!it->is_array() || it->size() > kMaxObjectParams) {
         error = "object_params is not a list of at most " + std::to_string(kMaxObjectParams) + " parameters";
@@ -369,7 +390,7 @@ bool ReadObjectParams(const nlohmann::json& doc, std::vector<ObjectParam>& param
 
 bool ReadBindings(const nlohmann::json& doc, std::vector<key_actions::Binding>& bindings, std::string& error)
 {
-    const auto it = doc.find("bindings");
+    const auto it = FindManifestField(doc, "bindings");
     if (it == doc.end()) return true;
     if (!it->is_object() || it->size() > kMaxActions) {
         error = "bindings is not an object of at most " + std::to_string(kMaxActions) + " entries";
@@ -390,7 +411,7 @@ bool ReadBindings(const nlohmann::json& doc, std::vector<key_actions::Binding>& 
 
 bool ReadSettings(const nlohmann::json& doc, std::vector<settings_schema::Field>& settings, std::string& error)
 {
-    const auto it = doc.find("settings");
+    const auto it = FindManifestField(doc, "settings");
     if (it == doc.end()) return true;
     if (!it->is_array() || it->size() > kMaxSettings) {
         error = "settings is not a list of at most " + std::to_string(kMaxSettings) + " settings";
@@ -412,7 +433,7 @@ bool ReadSettings(const nlohmann::json& doc, std::vector<settings_schema::Field>
 // `world_options`: the entries of `settings`, every value a whole number because scripts read integers.
 bool ReadWorldOptions(const nlohmann::json& doc, std::vector<settings_schema::Field>& options, std::string& error)
 {
-    const auto it = doc.find("world_options");
+    const auto it = FindManifestField(doc, "world_options");
     if (it == doc.end()) return true;
     if (!it->is_array() || it->size() > kMaxWorldOptions) {
         error = "world_options is not a list of at most " + std::to_string(kMaxWorldOptions) + " options";
@@ -515,24 +536,25 @@ bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error
         return false;
     }
     std::string format;
-    if (!ReadString(doc, "format", format, error)) return false;
+    if (!ReadManifestString(doc, "format", format, error)) return false;
     if (format != kFormat) {
         error = "format \"" + format + "\" is not " + kFormat;
         return false;
     }
-    if (!doc.contains("version") || !doc["version"].is_number_integer() || doc["version"].get<int64_t>() != kVersion) {
+    const auto version = FindManifestField(doc, "version");
+    if (version == doc.end() || !version->is_number_integer() || version->get<int64_t>() != kVersion) {
         error = "version is not " + std::to_string(kVersion);
         return false;
     }
     Manifest m;
-    if (!ReadString(doc, "id", m.id, error) || !ReadString(doc, "title", m.title, error) ||
-            !ReadString(doc, "mod_version", m.modVersion, error) || !ReadPacks(doc, m.packs, error))
+    if (!ReadManifestString(doc, "id", m.id, error) || !ReadManifestString(doc, "title", m.title, error) ||
+            !ReadManifestString(doc, "mod_version", m.modVersion, error) || !ReadPacks(doc, m.packs, error))
         return false;
     if (!pack_path::PackDirectory(m.id)) {
         error = "id \"" + m.id + "\" is not a mod id (lowercase letters, digits, _ and -)";
         return false;
     }
-    if (const auto it = doc.find("description"); it != doc.end()) {
+    if (const auto it = FindManifestField(doc, "description"); it != doc.end()) {
         if (!it->is_string() || it->get_ref<const std::string&>().empty() ||
                 it->get_ref<const std::string&>().size() > kMaxDescriptionBytes) {
             error = "description is not a string of 1 to " + std::to_string(kMaxDescriptionBytes) + " bytes";
@@ -540,7 +562,7 @@ bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error
         }
         m.description = it->get<std::string>();
     }
-    if (const auto it = doc.find("scope"); it != doc.end()) {
+    if (const auto it = FindManifestField(doc, "scope"); it != doc.end()) {
         const std::string scope = it->is_string() ? it->get<std::string>() : std::string();
         if (scope == "presentation")
             m.scope = Scope::Presentation;
@@ -549,14 +571,14 @@ bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error
             return false;
         }
     }
-    if (const auto it = doc.find("api"); it != doc.end()) {
+    if (const auto it = FindManifestField(doc, "api"); it != doc.end()) {
         if (!it->is_number_integer() || it->get<int64_t>() < 1 || it->get<int64_t>() > 1000000) {
             error = "api is not a positive integer";
             return false;
         }
         m.api = it->get<int>();
     }
-    if (const auto it = doc.find("engine_min"); it != doc.end()) {
+    if (const auto it = FindManifestField(doc, "engine_min"); it != doc.end()) {
         SemVer v;
         if (!it->is_string() || !ParseVersion(it->get_ref<const std::string&>(), v)) {
             error = "engine_min is not a MAJOR.MINOR.PATCH version";
@@ -565,7 +587,7 @@ bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error
         m.engineMin = v;
     }
     const auto readIds = [&](const char* key, std::vector<std::string>& out) {
-        const auto it = doc.find(key);
+        const auto it = FindManifestField(doc, key);
         if (it == doc.end()) return true;
         if (!it->is_array()) {
             error = std::string(key) + " is not an array";
@@ -603,7 +625,7 @@ bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error
         error = "object_params need a world mod (a presentation mod's simulation never reads them)";
         return false;
     }
-    if (const auto it = doc.find("takes_over"); it != doc.end()) {
+    if (const auto it = FindManifestField(doc, "takes_over"); it != doc.end()) {
         if (!it->is_array()) {
             error = "takes_over is not an array";
             return false;
@@ -621,6 +643,11 @@ bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error
     }
     manifest = std::move(m);
     return true;
+}
+
+std::span<const std::string_view> ManifestFields()
+{
+    return kManifestFields;
 }
 
 // Whether `relative` (a generic path inside the mod) is a file a presentation mod may ship: the manifest, its scripts, text

@@ -344,6 +344,11 @@ void CheckData(const fs::path& pack, const ModFiles& files, const std::set<std::
 void CheckPresentation(const fs::path& ini, Messages& errors)
 {
     const auto& active = mod_pack::Active();
+    for (const mod_pack::ActiveMod& mod : active)
+        for (const mods::ApiSurfaceUse& use : mods::FindApiSurfaceUses(mod.directory))
+            std::printf("mod %s uses %s %s %s%s\n", mod.manifest.id.c_str(),
+                    use.deprecated ? "deprecated alias" : (use.stability + " API").c_str(), use.group.c_str(), use.name.c_str(),
+                    use.deprecated ? ("; use " + use.replacement).c_str() : "");
     const auto keys = key_actions::Resolve(mod_pack::ActionLayers(active), [&](std::string_view name) -> std::optional<std::string> {
         const auto key = ini::ReadString(ini, "Keys", name, "\x01", 256);
         return key == "\x01" ? std::nullopt : std::optional{key};

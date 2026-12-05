@@ -1,5 +1,6 @@
 #include "game/mods/script_runtime.h"
 
+#include "game/mods/api_surface.gen.h"
 #include "core/key_names.h"
 #include "core/mod_names.h"
 #include "core/pack_path.h"
@@ -59,6 +60,110 @@ constexpr std::string_view kCommands[] = {"set-paused", "resume-game", "set-game
         "set-mechanic-water", "set-rep-guest-time", "set-security-harshness", "set-building-open", "call-repair", "call-cleaner",
         "set-price", "set-event-price", "set-beer", "set-beer-strength", "set-beer-price", "set-show", "set-repair-interval",
         "set-beach-open-policy", "mod-action", "set-object-param"};
+
+constexpr std::string_view kOnStart = "on_start", kOnFrame = "on_frame", kOnInput = "on_input", kOnInputObserve = "on_input_observe",
+                           kOnAction = "on_action", kOnSetting = "on_setting", kOnStop = "on_stop";
+constexpr std::string_view kCallbacks[] = {kOnStart, kOnFrame, kOnInput, kOnInputObserve, kOnAction, kOnSetting, kOnStop};
+
+constexpr ScriptCommandField kCommandFields[] = {
+        {"set-paused", "paused", "paused", false},
+        {"set-game-speed", "level", "level", false},
+        {"place-building", "key", "key", false},
+        {"place-building", "x", "x", false},
+        {"place-building", "y", "y", false},
+        {"place-building", "dir", "dir", false},
+        {"place-scenery", "key", "key", false},
+        {"place-scenery", "x", "x", false},
+        {"place-scenery", "y", "y", false},
+        {"place-scenery", "dir", "dir", false},
+        {"paint-surface", "key", "key", false},
+        {"paint-surface", "x", "x", false},
+        {"paint-surface", "y", "y", false},
+        {"dozer", "x", "x", false},
+        {"dozer", "y", "y", false},
+        {"demolish", "building", "object", false},
+        {"demolish", "object", "object", true},
+        {"hire-staff", "profession", "profession", false},
+        {"hire-staff", "home", "home", false},
+        {"dismiss-staff", "staff", "staff", false},
+        {"set-staff-wage", "staff", "staff", false},
+        {"set-staff-wage", "wage", "wage", false},
+        {"copy-staff-wage", "staff", "staff", false},
+        {"copy-staff-wage", "wage", "wage", false},
+        {"set-staff-shift", "staff", "staff", false},
+        {"set-staff-shift", "start", "start", false},
+        {"set-staff-shift", "end", "end", false},
+        {"send-staff", "staff", "staff", false},
+        {"send-staff", "x", "x", false},
+        {"send-staff", "y", "y", false},
+        {"send-staff", "z", "z", false},
+        {"send-staff-to", "staff", "staff", false},
+        {"send-staff-to", "target", "target", false},
+        {"set-cleaner-toilets", "staff", "object", false},
+        {"set-cleaner-toilets", "object", "object", true},
+        {"set-cleaner-toilets", "value", "value", false},
+        {"set-cleaner-bins", "staff", "object", false},
+        {"set-cleaner-bins", "object", "object", true},
+        {"set-cleaner-bins", "value", "value", false},
+        {"set-cleaner-litter", "staff", "object", false},
+        {"set-cleaner-litter", "object", "object", true},
+        {"set-cleaner-litter", "value", "value", false},
+        {"set-mechanic-repair", "staff", "object", false},
+        {"set-mechanic-repair", "object", "object", true},
+        {"set-mechanic-repair", "value", "value", false},
+        {"set-mechanic-vandals", "staff", "object", false},
+        {"set-mechanic-vandals", "object", "object", true},
+        {"set-mechanic-vandals", "value", "value", false},
+        {"set-mechanic-water", "staff", "object", false},
+        {"set-mechanic-water", "object", "object", true},
+        {"set-mechanic-water", "value", "value", false},
+        {"set-rep-guest-time", "staff", "object", false},
+        {"set-rep-guest-time", "object", "object", true},
+        {"set-rep-guest-time", "value", "value", false},
+        {"set-security-harshness", "staff", "object", false},
+        {"set-security-harshness", "object", "object", true},
+        {"set-security-harshness", "value", "value", false},
+        {"set-building-open", "building", "building", false},
+        {"set-building-open", "open", "open", false},
+        {"call-repair", "building", "building", false},
+        {"call-cleaner", "building", "building", false},
+        {"set-price", "building", "building", false},
+        {"set-price", "slot", "slot", false},
+        {"set-price", "price", "price", false},
+        {"set-event-price", "building", "building", false},
+        {"set-event-price", "slot", "slot", false},
+        {"set-event-price", "price", "price", false},
+        {"set-beer", "building", "building", false},
+        {"set-beer", "key", "key", false},
+        {"set-beer-strength", "building", "object", false},
+        {"set-beer-strength", "object", "object", true},
+        {"set-beer-strength", "strength", "value", false},
+        {"set-beer-strength", "value", "value", true},
+        {"set-beer-price", "building", "object", false},
+        {"set-beer-price", "object", "object", true},
+        {"set-beer-price", "price", "value", false},
+        {"set-beer-price", "value", "value", true},
+        {"set-show", "building", "building", false},
+        {"set-show", "slot", "slot", false},
+        {"set-show", "key", "key", false},
+        {"set-repair-interval", "building", "object", false},
+        {"set-repair-interval", "object", "object", true},
+        {"set-repair-interval", "interval", "value", false},
+        {"set-repair-interval", "value", "value", true},
+        {"set-beach-open-policy", "object", "object", false},
+        {"set-beach-open-policy", "building", "object", true},
+        {"set-beach-open-policy", "staff", "object", true},
+        {"set-beach-open-policy", "value", "value", false},
+        {"mod-action", "object", "object", false},
+        {"mod-action", "text", "text", false},
+        {"mod-action", "mod", "mod", false},
+        {"mod-action", "action", "action", false},
+        {"mod-action", "value", "value", false},
+        {"set-object-param", "object", "object", false},
+        {"set-object-param", "mod", "mod", false},
+        {"set-object-param", "key", "key", false},
+        {"set-object-param", "value", "value", false},
+};
 
 } // namespace
 
@@ -169,18 +274,8 @@ int ApiLog(lua_State* L)
 // is checked exactly like a test script's `command` line.
 std::string_view CanonicalCommandField(std::string_view command, std::string_view field)
 {
-    if (command == "demolish" || command == "set-repair-interval" || command == "set-beer-strength" || command == "set-beer-price") {
-        if (field == "building") return "object";
-        if (command == "set-beer-price" && field == "price") return "value";
-        if (command == "set-beer-strength" && field == "strength") return "value";
-        if (command == "set-repair-interval" && field == "interval") return "value";
-    } else if (command == "set-cleaner-toilets" || command == "set-cleaner-bins" || command == "set-cleaner-litter" ||
-            command == "set-mechanic-repair" || command == "set-mechanic-vandals" || command == "set-mechanic-water" ||
-            command == "set-rep-guest-time" || command == "set-security-harshness") {
-        if (field == "staff") return "object";
-    } else if (command == "set-beach-open-policy") {
-        if (field == "building" || field == "staff") return "object";
-    }
+    for (const ScriptCommandField& item : kCommandFields)
+        if (item.command == command && item.name == field) return item.engineName;
     return field;
 }
 
@@ -1627,7 +1722,7 @@ int Dispatch(lua_State* L)
     } else if (request.action) {
         lua_pushstring(L, request.action->c_str());
         args = 1;
-    } else if (std::string_view(request.function) == "on_frame") {
+    } else if (std::string_view(request.function) == kOnFrame) {
         lua_pushnumber(L, request.dt);
         args = 1;
     }
@@ -1814,7 +1909,7 @@ void ScriptRuntime::Start(std::span<const ScriptMod> mods, bool checking)
         }
         if (m.running) m_host.Log("presentation scripts: mod \"" + m.id + "\" loaded " + std::to_string(files.size()) + " file(s)");
     }
-    CallAll(false, DispatchRequest{"on_start"});
+    CallAll(false, DispatchRequest{kOnStart.data()});
 }
 
 template<class Request> void ScriptRuntime::CallAll(bool reverse, const Request& request)
@@ -1839,7 +1934,7 @@ void ScriptRuntime::Frame(float dt)
         mod->overlayOps = 0;
         mod->worldLayer = false;
     }
-    DispatchRequest request{"on_frame"};
+    DispatchRequest request{kOnFrame.data()};
     request.dt = dt;
     CallAll(false, request);
 }
@@ -1858,7 +1953,7 @@ std::string ScriptRuntime::Input(const InputEvent& event)
         else
             order.push_back(it->get());
     std::string consumedBy;
-    DispatchRequest request{"on_input"};
+    DispatchRequest request{kOnInput.data()};
     request.event = &event;
     for (Mod* mod : order) {
         if (!mod->running) continue;
@@ -1873,7 +1968,7 @@ std::string ScriptRuntime::Input(const InputEvent& event)
             break;
         }
     }
-    DispatchRequest observe{"on_input_observe"};
+    DispatchRequest observe{kOnInputObserve.data()};
     observe.event = &event;
     observe.consumedBy = &consumedBy;
     CallAll(true, observe);
@@ -1883,7 +1978,7 @@ std::string ScriptRuntime::Input(const InputEvent& event)
 void ScriptRuntime::Action(std::string_view modId, std::string_view event)
 {
     const std::string text(event);
-    DispatchRequest request{"on_action"};
+    DispatchRequest request{kOnAction.data()};
     request.action = &text;
     for (auto& mod : m_mods) {
         if (!mod->running || mod->id != modId) continue;
@@ -1902,7 +1997,7 @@ void ScriptRuntime::TextConfirmed(std::string_view modId, std::string_view name,
     // The confirm is an input event like the others: only the field's own mod gets on_input, but consume() and the observing mods
     // work as they do for a click or a key.
     std::string consumedBy;
-    DispatchRequest request{"on_input"};
+    DispatchRequest request{kOnInput.data()};
     request.event = &event;
     for (auto& mod : m_mods) {
         if (!mod->running || mod->id != modId) continue;
@@ -1913,7 +2008,7 @@ void ScriptRuntime::TextConfirmed(std::string_view modId, std::string_view name,
         else if (mod->consumed)
             consumedBy = mod->id;
     }
-    DispatchRequest observe{"on_input_observe"};
+    DispatchRequest observe{kOnInputObserve.data()};
     observe.event = &event;
     observe.consumedBy = &consumedBy;
     CallAll(true, observe);
@@ -1925,7 +2020,7 @@ void ScriptRuntime::SettingsChanged()
         if (!mod->running) continue;
         for (const std::string& id : ReadSettings(*mod)) {
             if (!mod->running) break;
-            DispatchRequest request{"on_setting"};
+            DispatchRequest request{kOnSetting.data()};
             request.setting = id.c_str();
             std::string error;
             if (!Protected(*mod, Dispatch, &request, error)) SwitchOff(*mod, error);
@@ -1935,7 +2030,7 @@ void ScriptRuntime::SettingsChanged()
 
 void ScriptRuntime::Stop()
 {
-    CallAll(true, DispatchRequest{"on_stop"});
+    CallAll(true, DispatchRequest{kOnStop.data()});
     for (auto& mod : m_mods) {
         WriteStore(*mod);
         Close(*mod);
@@ -1965,6 +2060,16 @@ std::span<const std::string_view> ScriptCommands()
     return kCommands;
 }
 
+std::span<const ScriptCommandField> ScriptCommandFields()
+{
+    return kCommandFields;
+}
+
+std::span<const std::string_view> ScriptCallbacks()
+{
+    return kCallbacks;
+}
+
 std::vector<std::string> RegisteredApi()
 {
     ScriptLimits limits;
@@ -1983,6 +2088,138 @@ std::vector<std::string> RegisteredApi()
     }
     std::sort(names.begin(), names.end());
     return names;
+}
+
+namespace {
+
+struct ModSourceFile {
+    std::filesystem::path relative;
+    std::string lowered;
+};
+
+std::string LowerAscii(std::string text)
+{
+    for (char& c : text) {
+        const unsigned char value = static_cast<unsigned char>(c);
+        if (value >= 'A' && value <= 'Z') c = static_cast<char>(value + ('a' - 'A'));
+    }
+    return text;
+}
+
+bool IsNameByte(char value)
+{
+    const unsigned char c = static_cast<unsigned char>(value);
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+}
+
+bool ContainsName(std::string_view text, std::string_view name)
+{
+    size_t at = 0;
+    while ((at = text.find(name, at)) != std::string_view::npos) {
+        const size_t after = at + name.size();
+        const bool left = at == 0 || !IsNameByte(text[at - 1]);
+        const bool right = after == text.size() || !IsNameByte(text[after]);
+        if (left && right) return true;
+        ++at;
+    }
+    return false;
+}
+
+bool IsWorldFile(const ModSourceFile& file)
+{
+    return file.relative.extension() == ".wsc";
+}
+
+bool IsObjectFile(const ModSourceFile& file)
+{
+    return file.relative.extension() == ".obs";
+}
+
+bool IsLuaFile(const ModSourceFile& file)
+{
+    return file.relative.extension() == ".lua";
+}
+
+bool IsGuiFile(const ModSourceFile& file)
+{
+    const auto parent = file.relative.parent_path().generic_string();
+    return parent == "gui" || parent.starts_with("gui/");
+}
+
+bool UsesSurfaceName(const ApiSurfaceEntry& entry, const ModSourceFile& file, std::string_view lowered)
+{
+    const std::string group(entry.group);
+    const std::string name = LowerAscii(std::string(entry.name));
+    if (group == "lua.api") return IsLuaFile(file) && ContainsName(lowered, name);
+    if (group == "lua.callback") {
+        if (!IsLuaFile(file)) return false;
+        return ContainsName(lowered, "function " + name) || ContainsName(lowered, name + " = function");
+    }
+    if (group == "lua.command") return IsLuaFile(file) && ContainsName(lowered, "obl.command") && ContainsName(lowered, name);
+    if (group == "lua.command_field") {
+        if (!IsLuaFile(file) || !ContainsName(lowered, "obl.command")) return false;
+        const size_t separator = name.find('.');
+        return separator != std::string::npos && ContainsName(lowered, name.substr(0, separator)) &&
+                ContainsName(lowered, name.substr(separator + 1));
+    }
+    if (group == "world.function") return IsWorldFile(file) && ContainsName(lowered, "function " + name);
+    if (group == "world.event") return IsWorldFile(file) && ContainsName(lowered, "onevent " + name);
+    if (group == "world.value") return IsWorldFile(file) && ContainsName(lowered, name);
+    if (group == "world.value_prefix") return IsWorldFile(file) && lowered.find(name) != std::string_view::npos;
+    if (group == "world.kind_alias") {
+        if (!IsWorldFile(file)) return false;
+        const size_t separator = name.find('.');
+        return separator != std::string::npos && ContainsName(lowered, name.substr(separator + 1));
+    }
+    if (group == "object.function") return IsObjectFile(file) && ContainsName(lowered, "function " + name);
+    if (group == "object.value") return IsObjectFile(file) && ContainsName(lowered, name);
+    if (group == "manifest.field") return file.relative.filename() == "mod.json" && ContainsName(lowered, "\"" + name + "\"");
+    if (group == "gui.operation") return IsGuiFile(file) && ContainsName(lowered, "\"op\"") && ContainsName(lowered, name);
+    if (group == "gui.control") return IsGuiFile(file) && ContainsName(lowered, name);
+    if (group == "gui.reference_prefix") return IsGuiFile(file) && lowered.find(name) != std::string_view::npos;
+    if (group == "takeover.area") {
+        if (file.relative.filename() != "mod.json") return false;
+        if (name == "action.*") return ContainsName(lowered, "takes_over") && lowered.find("action.") != std::string_view::npos;
+        return ContainsName(lowered, name);
+    }
+    if (group == "data.format")
+        return file.relative.extension() == ".json" && ContainsName(lowered, "\"format\"") && ContainsName(lowered, name);
+    return false;
+}
+
+} // namespace
+
+std::vector<ApiSurfaceUse> FindApiSurfaceUses(const std::filesystem::path& directory)
+{
+    std::vector<ModSourceFile> files;
+    std::error_code ec;
+    for (std::filesystem::recursive_directory_iterator it(directory, ec), end; !ec && it != end; it.increment(ec)) {
+        std::error_code fileError;
+        if (!it->is_regular_file(fileError)) continue;
+        const auto relative = it->path().lexically_relative(directory);
+        const std::string extension = relative.extension().string();
+        if (extension != ".lua" && extension != ".wsc" && extension != ".obs" && extension != ".json") continue;
+        const uintmax_t size = it->file_size(fileError);
+        if (fileError || size > (4u << 20)) continue;
+        std::ifstream input(it->path(), std::ios::binary);
+        if (!input) continue;
+        files.push_back({relative, LowerAscii(std::string((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>()))});
+    }
+
+    std::vector<ApiSurfaceUse> uses;
+    for (const ApiSurfaceEntry& entry : kApiSurfaceEntries) {
+        bool found = false;
+        for (const ModSourceFile& file : files) {
+            if (UsesSurfaceName(entry, file, file.lowered)) {
+                found = true;
+                break;
+            }
+        }
+        if (found)
+            uses.push_back({std::string(entry.group), std::string(entry.name), std::string(entry.stability), entry.deprecated,
+                    std::string(entry.replacement)});
+    }
+    return uses;
 }
 
 } // namespace obl::mods

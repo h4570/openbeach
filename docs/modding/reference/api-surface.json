@@ -1,0 +1,3980 @@
+{
+  "schema_version": 1,
+  "release": "1.18.0",
+  "entries": [
+    {
+      "group": "data.format",
+      "name": "obl.asset_recipe",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.beer",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.building",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.campaign",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.catalog_index",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.catalog_index_patch",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.commodity",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.commodity_family",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.credits",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.desire",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.desire_slot",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.disaster",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.event",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.feedback_vocabulary",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.fine",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.font",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.game_parameters",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.guest_need",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.guest_set",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.gui_layouts",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.gui_patch",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.image",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.json_patch",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.map",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.map_props",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.mod",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.object_browser",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.object_script_vocabulary",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.object_script_vocabulary_patch",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.opening_hours",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.palette_modifiers",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.scenario",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.scenario_set",
+      "stability": "stable",
+      "added_in": "1.16.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.scenery",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.screen_backdrop",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.sound_script",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.sprite",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.staff",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.table",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.text",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.text_patch",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.vehicle",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.water_anim",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.weather_parameters",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "format_version": 2,
+      "doc": "formats.md"
+    },
+    {
+      "group": "data.format",
+      "name": "obl.world_script_vocabulary",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "format_version": 1,
+      "doc": "formats.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "Bar",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "Button",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "COL*",
+      "stability": "stable",
+      "added_in": "1.18.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "CheckBox",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "ComboBox",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "ExtraScenariosPanel",
+      "stability": "stable",
+      "added_in": "1.16.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "Icon",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "Image",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "ImageList",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "ListBox",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "ModsPanel",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "NumberAdjust",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "OwnButton",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "RadioButton",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "RadioGroup",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "Slider",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "TAB*",
+      "stability": "stable",
+      "added_in": "1.18.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "TGA",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "TabWindow",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "Table",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "Text",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "TextField",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "TickerText",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "Variable",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "VariableImage",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.control",
+      "name": "WorldOptionsPanel",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.operation",
+      "name": "add_control",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.operation",
+      "name": "add_dialog",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.operation",
+      "name": "add_slot",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.operation",
+      "name": "hide_control",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.operation",
+      "name": "move_control",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.operation",
+      "name": "set_anchor",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.reference_prefix",
+      "name": "Mod:",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.reference_prefix",
+      "name": "ModValue:",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.reference_prefix",
+      "name": "ModVar:",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "gui.reference_prefix",
+      "name": "ModWorld:",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "gui-patches.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.actions.bind",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.actions.list",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.api",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "value",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.camera.object_to_screen",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.camera.pan",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.camera.position",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.camera.screen_to_tile",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.camera.set_position",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.camera.set_zoom",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.camera.tile_to_screen",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.camera.tile_to_world",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.camera.zoom",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.command",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game.building",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game.buildings",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game.finances",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game.guest",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game.guests",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game.hovered",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game.in_world",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game.litter",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game.mod_var",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game.object_param",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game.resort",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game.scenery",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game.selected",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game.sharks",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game.state",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game_store.get",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.game_store.set",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.bar_bounds",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.cancel",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.close",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.front_dialog",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.hide",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.move",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.move_dialog",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.nearest_control",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.open",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.place",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.placement",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.select",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.set_bar_offset",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.set_bar_visible",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.set_bar_width",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.set_value",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.show",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.gui.value",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.input.click",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.input.key_down",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.input.key_press",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.input.key_up",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.input.last_pointer",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.input.move",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.input.press",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.input.release",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.log",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.music.current",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.music.next",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.music.play",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.music.previous",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.music.set_mode",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.music.tracks",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.overlay.frame",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.overlay.image",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.overlay.line",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.overlay.measure",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.overlay.rect",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.overlay.set_layer",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.overlay.text",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.overlay.tile",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.overlay.tint",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.overlay.view",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.platform",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "value",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.screen.aspect",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.screen.safe_area",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.screen.size",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.settings.get",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.sound.play",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.stats.fps",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.stats.frame_ms",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.store.get",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.api",
+      "name": "obl.store.set",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "kind": "function",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.callback",
+      "name": "on_action",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.callback",
+      "name": "on_frame",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.callback",
+      "name": "on_input",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.callback",
+      "name": "on_input_observe",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.callback",
+      "name": "on_setting",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.callback",
+      "name": "on_start",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.callback",
+      "name": "on_stop",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "call-cleaner",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "call-repair",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "copy-staff-wage",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "demolish",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "dismiss-staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "dozer",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "hire-staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "mod-action",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "paint-surface",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "place-building",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "place-scenery",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "resume-game",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "send-staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "send-staff-to",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-beach-open-policy",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-beer",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-beer-price",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-beer-strength",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-building-open",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-cleaner-bins",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-cleaner-litter",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-cleaner-toilets",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-event-price",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-game-speed",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-mechanic-repair",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-mechanic-vandals",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-mechanic-water",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-object-param",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-paused",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-price",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-rep-guest-time",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-repair-interval",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-security-harshness",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-show",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-staff-shift",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
+      "name": "set-staff-wage",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "call-cleaner.building",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "call-repair.building",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "copy-staff-wage.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "copy-staff-wage.wage",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "demolish.building",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "demolish.object",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "deprecated": true,
+      "replacement": "demolish.building",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "dismiss-staff.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "dozer.x",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "dozer.y",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "hire-staff.home",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "hire-staff.profession",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "mod-action.action",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "mod-action.mod",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "mod-action.object",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "mod-action.text",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "mod-action.value",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "paint-surface.key",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "paint-surface.x",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "paint-surface.y",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "place-building.dir",
+      "stability": "stable",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "place-building.key",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "place-building.x",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "place-building.y",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "place-scenery.dir",
+      "stability": "stable",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "place-scenery.key",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "place-scenery.x",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "place-scenery.y",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "send-staff-to.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "send-staff-to.target",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "send-staff.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "send-staff.x",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "send-staff.y",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "send-staff.z",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-beach-open-policy.building",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "deprecated": true,
+      "replacement": "set-beach-open-policy.object",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-beach-open-policy.object",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-beach-open-policy.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "deprecated": true,
+      "replacement": "set-beach-open-policy.object",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-beach-open-policy.value",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-beer-price.building",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-beer-price.object",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "deprecated": true,
+      "replacement": "set-beer-price.building",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-beer-price.price",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-beer-price.value",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "deprecated": true,
+      "replacement": "set-beer-price.price",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-beer-strength.building",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-beer-strength.object",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "deprecated": true,
+      "replacement": "set-beer-strength.building",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-beer-strength.strength",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-beer-strength.value",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "deprecated": true,
+      "replacement": "set-beer-strength.strength",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-beer.building",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-beer.key",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-building-open.building",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-building-open.open",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-cleaner-bins.object",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "deprecated": true,
+      "replacement": "set-cleaner-bins.staff",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-cleaner-bins.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-cleaner-bins.value",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-cleaner-litter.object",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "deprecated": true,
+      "replacement": "set-cleaner-litter.staff",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-cleaner-litter.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-cleaner-litter.value",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-cleaner-toilets.object",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "deprecated": true,
+      "replacement": "set-cleaner-toilets.staff",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-cleaner-toilets.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-cleaner-toilets.value",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-event-price.building",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-event-price.price",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-event-price.slot",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-game-speed.level",
+      "stability": "stable",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-mechanic-repair.object",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "deprecated": true,
+      "replacement": "set-mechanic-repair.staff",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-mechanic-repair.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-mechanic-repair.value",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-mechanic-vandals.object",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "deprecated": true,
+      "replacement": "set-mechanic-vandals.staff",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-mechanic-vandals.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-mechanic-vandals.value",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-mechanic-water.object",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "deprecated": true,
+      "replacement": "set-mechanic-water.staff",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-mechanic-water.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-mechanic-water.value",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-object-param.key",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-object-param.mod",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-object-param.object",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-object-param.value",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-paused.paused",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-price.building",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-price.price",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-price.slot",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-rep-guest-time.object",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "deprecated": true,
+      "replacement": "set-rep-guest-time.staff",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-rep-guest-time.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-rep-guest-time.value",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-repair-interval.building",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-repair-interval.interval",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-repair-interval.object",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "deprecated": true,
+      "replacement": "set-repair-interval.building",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-repair-interval.value",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "deprecated": true,
+      "replacement": "set-repair-interval.interval",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-security-harshness.object",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "deprecated": true,
+      "replacement": "set-security-harshness.staff",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-security-harshness.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-security-harshness.value",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-show.building",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-show.key",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-show.slot",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-staff-shift.end",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-staff-shift.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-staff-shift.start",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-staff-wage.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-staff-wage.wage",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "actions",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "api",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "bindings",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "conflicts",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "description",
+      "stability": "stable",
+      "added_in": "1.15.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "engine_min",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "format",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "id",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "mod_version",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "object_params",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "pack",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "packs",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "requires",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "scope",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "settings",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "takes_over",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "title",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "version",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "world_actions",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "world_options",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "object.function",
+      "name": "ChangeGuestsDesire",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "ChangeGuestsHappiness",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "ChangeGuestsOpinion",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "ChargeMoney",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "CleanDirtyToilet",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "CreateObject",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "CureGuest",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "CureGuests",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "EmptyBin",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "EndBuildingUse",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "EndGuestTakeover",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "FindBusiestBuilding",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "FindNearestBrokenBuilding",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "FindNearestBuilding",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "FindNearestCommodity",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "FindNearestDrunkGuest",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "FindNearestIllGuest",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "FindNearestLitter",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "FindNearestOffender",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "FineGuest",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "FollowObject",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "GetGuestDesire",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "GetGuestHappiness",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "GetGuestOpinion",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "GetObjectParam",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "GroupLeader",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "GroupMember",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "GroupSize",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "PayMoney",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "PlayEffect",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "RemoveNearbyLitter",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "RemoveObject",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "RepairBuilding",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "SendToGroup",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "SendToNearby",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "SetObjectParam",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "SoberGuest",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "SoberGuests",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.function",
+      "name": "WalkToObject",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.value",
+      "name": "Arg1",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.value",
+      "name": "Arg2",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.value",
+      "name": "Arg3",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.value",
+      "name": "Arg4",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "object.value",
+      "name": "Result",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "object-scripts.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.camera.down",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.camera.left",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.camera.right",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.camera.up",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.camera.zoom_in",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.camera.zoom_out",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.game.pause",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.game.speed_down",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.game.speed_up",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.panel.build",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.panel.load_game",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.panel.music",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.panel.options",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.panel.save_game",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.panel.scenery",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.place.keep",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.place.rotate",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "action.tool.cancel",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "actions.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "camera.edge_scroll",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "input.mouse_drag",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "takeover.area",
+      "name": "input.touch",
+      "stability": "stable",
+      "added_in": "1.14.0",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "world.event",
+      "name": "BeerChanged",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "BuildingBroken",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "BuildingDemolished",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "BuildingFinished",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "BuildingRepaired",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "BusArrived",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "CoupleFormed",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "DayLightStarted",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "DayStarted",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "DisasterFinished",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "DisasterStarted",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "FerryArrived",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "FightEnded",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "FightStarted",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "GuestArrived",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "GuestDrowned",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "GuestEaten",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "GuestLeft",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "HourStarted",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "ModAction",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "NightStarted",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "Purchase",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "ShowStarted",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "StaffFired",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "StaffHired",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "Vandalism",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "VehicleLoading",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.event",
+      "name": "WeatherChanged",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "AllowBreakDowns",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "AllowBuilding",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "BookCost",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "BookIncome",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "BreakBuilding",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "ChangeSelectedGuestsDesire",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "ChangeSelectedGuestsHappiness",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "ChangeSelectedGuestsOpinion",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "CleanDirtyToilet",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "CountGuests",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "CreateGuest",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "CureGuest",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "CureSelectedGuests",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "DamageBuildings",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "DamageRandomBuildings",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "Debug",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "DisableBuildTree",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "EmptyBin",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "FindBuildingByKey",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "FlashScreen",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "GetBuildingStat",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "GetGuestDesire",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "GetGuestHappiness",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "GetGuestOpinion",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "GetObjectParam",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "LockMap",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "MakeGuestsIll",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "NoBreakDowns",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "NoLitter",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "NotifyPlayer",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "PauseGame",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "PlayEffectAt",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "PlayEffectOn",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "PlayMusic",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "RepairBuilding",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "ResumeGame",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SelectGuests",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SelectGuestsAround",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SelectGuestsInWater",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SetArrivalsPaused",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SetBeerPrice",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SetBuildingLook",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SetBuildingName",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SetBuildingPrice",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SetBuildingStat",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SetObjectParam",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SetWeather",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SetWeatherPaused",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SoberGuest",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SoberSelectedGuests",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SpawnArrival",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SpawnLitter",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "StartDisaster",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "SuppressDisaster",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "TintScreen",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "UnlockAllBuildings",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "UnlockMap",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "UnlockNextScenario",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.kind_alias",
+      "name": "disaster.BeerShortage",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "deprecated": true,
+      "replacement": "disaster.beer_shortage",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.kind_alias",
+      "name": "disaster.WaterContamination",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "deprecated": true,
+      "replacement": "disaster.water_contamination",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.kind_alias",
+      "name": "weather.HeatWave",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "deprecated": true,
+      "replacement": "weather.heat_wave",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.kind_alias",
+      "name": "weather.HeavyRain",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "deprecated": true,
+      "replacement": "weather.heavy_rain",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.kind_alias",
+      "name": "weather.LightRain",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "deprecated": true,
+      "replacement": "weather.light_rain",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "AllBuildingsOperating",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "Arg1",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "Arg2",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "Arg3",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "Arg4",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "ArrivalBonus",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "ArrivalGenderBias",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "BarsBuilt",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "BreakdownCount",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "BuildTreeExist",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "CleanerCount",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "ConstructCount",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "DemoTime",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "DiffConstructCount",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "DisasterDayOffset",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "EventDetailKey",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "EventKey",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "EventLeaveReason",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "EventObjectId",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "EventObjectId2",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "EventText",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "EventValue",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "FinesCollected",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "GameDay",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "GameTime",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "GuestBeautyLevel",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "GuestCount",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "GuestPartyCount",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "GuestPissedCount",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "GuestSafetyLevel",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "GuestShagCount",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "GuestTottyLevel",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "GuestsDrowned",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "GuestsEaten",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "IncomeToday",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "LifeGuardCount",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "LitterCount",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "Me",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "MechanicCount",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "PlayerCash",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "ProfitToday",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "RepCount",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "ResortRating",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "Result",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "SandBox",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "SecurityCount",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "UnHappyLeavers",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "VandalismCount",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value",
+      "name": "WeatherDayOffset",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value_prefix",
+      "name": "ArrivalWeight",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value_prefix",
+      "name": "BeerActive",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value_prefix",
+      "name": "BuildingCount",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value_prefix",
+      "name": "DefaultBeer",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value_prefix",
+      "name": "EventActive",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value_prefix",
+      "name": "Flag",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value_prefix",
+      "name": "ModOption.",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value_prefix",
+      "name": "ModVar.",
+      "stability": "experimental",
+      "added_in": "1.14.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value_prefix",
+      "name": "RandDWORD",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value_prefix",
+      "name": "Random",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value_prefix",
+      "name": "ScenarioObj",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value_prefix",
+      "name": "SetVar.",
+      "stability": "stable",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.value_prefix",
+      "name": "Var",
+      "stability": "stable",
+      "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    }
+  ]
+}

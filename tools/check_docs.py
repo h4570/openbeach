@@ -29,6 +29,12 @@ MAX_BYTES = 20 * 1024
 SIZE_EXEMPT = {"plan/done.md"}
 LINK_RE = re.compile(r"\]\(\s*<?([^)\s>#]+)")
 SCHEMA_LINK_RE = re.compile(r"^\.\./\.\./\.\./data/schemas/([^/]+\.schema\.json)$")
+LEGACY_STABILITY_MARKER_RE = re.compile(r"\*\*Experimental(?::)?\*\*|\|\s*Experimental\s*\||\bExperimental:", re.IGNORECASE)
+
+try:
+    import generate_api_surface
+except ImportError:
+    generate_api_surface = None
 
 
 def missing_schema_links(reference: str, schemas: set[str]) -> set[str]:
@@ -88,6 +94,34 @@ def check(docs: Path) -> tuple[list[str], list[str]]:
         links = reference.read_text(encoding="utf-8") if reference.exists() else ""
         for name in sorted(missing_schema_links(links, schemas)):
             errors.append(f"docs/modding/reference/formats.md: missing schema link for {name}")
+    if generate_api_surface and docs == ROOT / "docs":
+        inventory = generate_api_surface.load_inventory()
+        for path, content in generate_api_surface.render_outputs(inventory).items():
+            if not path.is_file() or path.read_text(encoding="utf-8") != content:
+                errors.append(f"{path.relative_to(ROOT).as_posix()}: generated API surface output is stale")
+        reference = docs / "modding/reference"
+        command_status = {entry["name"]: entry["stability"] for entry in inventory["entries"] if entry["group"] == "lua.command"}
+        command_page = reference / "script-commands.md"
+        seen_commands = set()
+        for line in command_page.read_text(encoding="utf-8").splitlines():
+            match = re.match(r"^\| `([^`]+)` \|.*\| \*\*Stability:\*\* `(stable|experimental)` \|$", line)
+            if not match or match[1] not in command_status:
+                continue
+            name, marker = match.groups()
+            seen_commands.add(name)
+            if marker != command_status[name]:
+                errors.append(f"docs/modding/reference/script-commands.md: {name} stability disagrees with api-surface.json")
+        for name in sorted(set(command_status) - seen_commands):
+            errors.append(f"docs/modding/reference/script-commands.md: missing stability marker for {name}")
+        for page in reference.rglob("*.md"):
+            if "api-surface" in page.relative_to(reference).parts:
+                continue
+            data = page.read_text(encoding="utf-8")
+            if LEGACY_STABILITY_MARKER_RE.search(data):
+                errors.append(f"{page.relative_to(docs).as_posix()}: use `**Stability:** `stable|experimental`` markers")
+            for number, line in enumerate(data.splitlines(), start=1):
+                if re.match(r"^#{1,6} .*\(experimental\)$", line, re.IGNORECASE):
+                    errors.append(f"{page.relative_to(docs).as_posix()}:{number}: put the stability marker below the heading")
     return errors, warnings
 
 

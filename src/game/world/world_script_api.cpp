@@ -164,6 +164,10 @@ const WorldEventInfo kWorldEvents[] = {
         {world_script::WorldEvent::Purchase, "Purchase"},
 };
 
+constexpr std::string_view kWorldValuePrefixes[] = {kModOptionPrefix, kSetVarPrefix, kModVarPrefix, kArrivalWeightPrefix, kRandDwordPrefix,
+        kRandomPrefix, kFlagPrefix, kVarPrefix, kScenarioObjectPrefix, kBeerActivePrefix, kDefaultBeerPrefix, kBuildingCountPrefix,
+        kEventActivePrefix};
+
 constexpr const char* kWeatherKindNames[] = {"heat_wave", "normal", "overcast", "light_rain", "heavy_rain", "thunderstorm"};
 constexpr const char* kWeatherKindAliases[] = {"HeatWave", "Normal", "Overcast", "LightRain", "HeavyRain", "Thunderstorm"};
 constexpr const char* kDisasterKindNames[] = {"sharks", "water_contamination", "beer_shortage", "lightning", "strike"};
@@ -216,6 +220,24 @@ const std::vector<NamedId>& ModValues()
 std::span<const WorldEventInfo> WorldEvents()
 {
     return kWorldEvents;
+}
+
+std::span<const std::string_view> WorldValuePrefixes()
+{
+    return kWorldValuePrefixes;
+}
+
+std::vector<WorldKindAlias> WorldKindAliases()
+{
+    std::vector<WorldKindAlias> aliases;
+    aliases.reserve(std::size(kWeatherKindAliases) + std::size(kDisasterKindAliases));
+    for (size_t i = 0; i < std::size(kWeatherKindAliases); ++i)
+        if (!ascii::EqualsNoCase(kWeatherKindAliases[i], kWeatherKindNames[i]))
+            aliases.push_back({"weather", kWeatherKindAliases[i], kWeatherKindNames[i]});
+    for (size_t i = 0; i < std::size(kDisasterKindAliases); ++i)
+        if (!ascii::EqualsNoCase(kDisasterKindAliases[i], kDisasterKindNames[i]))
+            aliases.push_back({"disaster", kDisasterKindAliases[i], kDisasterKindNames[i]});
+    return aliases;
 }
 
 std::optional<world_script::WorldEvent> FindWorldEvent(std::string_view name)

@@ -19,6 +19,15 @@ inline constexpr const char* kFormat = "obl.gui_patch";
 inline constexpr int kVersion = 1;
 inline constexpr int32_t kReferenceWidth = 800;
 inline constexpr int32_t kReferenceHeight = 600;
+inline constexpr std::string_view kModActionPrefix = "Mod:";
+inline constexpr std::string_view kModWorldActionPrefix = "ModWorld:";
+inline constexpr std::string_view kModVariablePrefix = "ModVar:";
+inline constexpr std::string_view kModValuePrefix = "ModValue:";
+inline constexpr std::string_view kModReferencePrefixNames[] = {
+        kModActionPrefix, kModWorldActionPrefix, kModVariablePrefix, kModValuePrefix};
+std::span<const std::string_view> PatchOperations();
+std::span<const std::string_view> PatchControlTypes();
+std::span<const std::string_view> ModReferencePrefixes();
 
 enum class Anchor : uint8_t {
     None,

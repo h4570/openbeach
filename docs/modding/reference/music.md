@@ -18,7 +18,7 @@ day/night settings. Tracks removed in the panel stay removed until the player re
 `music/` folder still follows the existing rescan behavior.
 
 ## Script playback
-> **Experimental:** These presentation controls and the world-script hint may change before stabilizing.
+> **Stability:** `experimental` — These presentation controls and the world-script hint may change before stabilizing.
 
 Presentation Lua scripts (`api: 1`) can read the playlist with `obl.music.tracks()` and `obl.music.current()`, then use
 `obl.music.next()`, `prev()`, `play(name)` and `set_mode("auto" | "day" | "night")`. Track names are playlist filenames, such as

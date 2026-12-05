@@ -62,11 +62,11 @@ In a qualified name such as `ModValue:my_mod.Status-2` or `ModVar.my_mod.Status-
 - `world_options` (optional): choices a world mod offers at a new game, fixed for the world and recorded in saves and replays; world mods
   only, experimental, see [world-options.md](world-options.md).
 - `actions`, `bindings` (optional): named actions the mod adds and keys it moves, see [actions.md](actions.md).
-- `world_actions` (optional, world mods only; **experimental**): what the player may send to the mod's world scripts, a list of
+- `world_actions` (optional, world mods only; **Stability:** `experimental`): what the player may send to the mod's world scripts, a list of
   `{ "id": "loan", "min": 1, "max": 3 }` (id: see [Names](#names); `min` and `max` are 32-bit integers, `min` at most
   `max`; at most 64, none listed twice). The `mod-action` command names one, and a GUI patch button can submit it, see
   [world-scripts.md](world-scripts.md#player-actions-mod-action).
-- `object_params` (optional, world mods only; **experimental**): integer parameters a mod adds to the objects of a building, staff or guest
+- `object_params` (optional, world mods only; **Stability:** `experimental`): integer parameters a mod adds to the objects of a building, staff or guest
   type, see [object-scripts.md](object-scripts.md#object-parameters).
 
 ## Settings

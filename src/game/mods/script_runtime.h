@@ -444,6 +444,33 @@ private:
 
 // The commands scripts may send by their text name (docs/modding/reference/scripting.md, "Commands"); obl.command refuses others.
 std::span<const std::string_view> ScriptCommands();
+struct ScriptCommandField {
+    std::string_view command;
+    std::string_view name;
+    std::string_view engineName;
+    bool deprecated;
+};
+std::span<const ScriptCommandField> ScriptCommandFields();
+std::span<const std::string_view> ScriptCallbacks();
+
+struct ApiSurfaceEntry {
+    std::string_view group;
+    std::string_view name;
+    std::string_view stability;
+    bool deprecated;
+    std::string_view replacement;
+};
+
+struct ApiSurfaceUse {
+    std::string group;
+    std::string name;
+    std::string stability;
+    bool deprecated = false;
+    std::string replacement;
+};
+
+// Finds experimental or deprecated surface names present in a mod's source and JSON files.
+std::vector<ApiSurfaceUse> FindApiSurfaceUses(const std::filesystem::path& directory);
 
 // The script API as the engine registers it: every function and value under `obl` by its full name ("obl.command", "obl.api"),
 // sorted. The reference page's list is compared with this (script_runtime_test).

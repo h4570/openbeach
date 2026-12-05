@@ -208,6 +208,14 @@ const nlohmann::json* Registry::Find(const std::string& id) const
     return it == docs_.end() ? nullptr : &it->second;
 }
 
+std::vector<std::string> Registry::Ids() const
+{
+    std::vector<std::string> ids;
+    ids.reserve(docs_.size());
+    for (const auto& [id, schema] : docs_) ids.push_back(id);
+    return ids;
+}
+
 const nlohmann::json* Registry::Resolve(const std::string& ref, const std::string& docId, std::string& targetDocId) const
 {
     const size_t hash = ref.find('#');

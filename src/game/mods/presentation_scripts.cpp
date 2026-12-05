@@ -930,6 +930,12 @@ void Start()
         mods.push_back({mod.manifest.id, mod.directory, gameDirectory / "mod-data" / (mod.manifest.id + ".json"), mod.manifest.settings,
                 mod.manifest.takesOver});
     }
+    for (const mod_pack::ActiveMod& mod : mod_pack::Active())
+        for (const ApiSurfaceUse& use : FindApiSurfaceUses(mod.directory)) {
+            const std::string kind = use.deprecated ? "deprecated alias" : use.stability + " API";
+            OBL_LOG("mod API: mod \"%s\" uses %s %s %s%s", mod.manifest.id.c_str(), kind.c_str(), use.group.c_str(), use.name.c_str(),
+                    use.deprecated ? ("; use " + use.replacement).c_str() : "");
+        }
     if (mods.empty()) return;
     g_runtime = std::make_unique<ScriptRuntime>(g_host);
     g_runtime->Start(mods);
