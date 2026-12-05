@@ -1,0 +1,5 @@
+{
+  "format": "obl.catalog_index_patch",
+  "version": 2,
+  "add": { "buildings": ["sample_added"] }
+}

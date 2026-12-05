@@ -18,6 +18,10 @@ Formats with a schema (the page that explains each):
 | Schema | File | Page |
 |---|---|---|
 | `obl.pack` | `pack.json` | [principles.md](principles.md#packs) |
+| `obl.mod` | `mod.json` (a mod) | [mods.md](../../modding/reference/mods.md#modjson) |
+| `obl.gui_patch` | `gui/<layout>.patch.json` (a mod) | [gui-patches.md](../../modding/reference/gui-patches.md) |
+| `obl.json_patch` | `<logical>.patch.json` (a mod) | [data-patches.md](../../modding/reference/data-patches.md) |
+| `obl.mod_catalog` | `catalog.json` (a signed mod catalog) | [catalogs.md](../../modding/catalogs.md) |
 | `obl.sprite` | `sprites/<name>.json` (also path-tile `autotile`) | [assets.md](assets.md#sprites), [game-data.md](game-data.md#path-tiles) |
 | `obl.palette_modifiers` | `sprites/palette_modifiers.json` | [assets.md](assets.md#sprites) |
 | `obl.image` | `images/cursor.json` | [assets.md](assets.md#other-images) |

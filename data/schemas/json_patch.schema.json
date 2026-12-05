@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "obl.json_patch",
+  "title": "JSON data patch (<logical>.patch.json)",
+  "description": "Changes a pack JSON document (docs/modding/reference/data-patches.md). The reader is src/formats/data_patch.cpp.",
+  "$defs": {
+    "path": {
+      "description": "A JSON pointer path starting with '/'; arrays are entered through a [key=value] selector.",
+      "type": "string",
+      "pattern": "^/"
+    },
+    "set": {
+      "type": "object",
+      "properties": {
+        "op": { "const": "set" },
+        "path": { "$ref": "#/$defs/path" },
+        "value": true
+      },
+      "required": ["op", "path", "value"],
+      "additionalProperties": false
+    },
+    "merge": {
+      "type": "object",
+      "properties": {
+        "op": { "const": "merge" },
+        "path": { "$ref": "#/$defs/path" },
+        "value": { "type": "object" }
+      },
+      "required": ["op", "path", "value"],
+      "additionalProperties": false
+    },
+    "append": {
+      "type": "object",
+      "properties": {
+        "op": { "const": "append" },
+        "path": { "$ref": "#/$defs/path" },
+        "items": { "type": "array" }
+      },
+      "required": ["op", "path", "items"],
+      "additionalProperties": false
+    },
+    "extend_guests": {
+      "description": "Adds an extend_script and optional script_takeovers to every type of a guest set (docs/modding/reference/object-scripts.md).",
+      "type": "object",
+      "properties": {
+        "op": { "const": "extend_guests" },
+        "path": { "const": "/types" },
+        "value": {
+          "type": "object",
+          "properties": {
+            "extend_script": { "$ref": "obl.guest_set#/$defs/extend_script" },
+            "script_takeovers": { "$ref": "obl.guest_set#/$defs/script_takeovers" }
+          },
+          "required": ["extend_script"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["op", "path", "value"],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Optional: the editor finds this schema through it; the reader ignores it.",
+      "type": "string"
+    },
+    "format": { "const": "obl.json_patch" },
+    "version": { "const": 1 },
+    "ops": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/set" },
+          { "$ref": "#/$defs/merge" },
+          { "$ref": "#/$defs/append" },
+          { "$ref": "#/$defs/extend_guests" }
+        ]
+      }
+    }
+  },
+  "required": ["format", "version", "ops"],
+  "additionalProperties": false
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "obl.catalog_index_patch",
+  "title": "Catalog index patch (catalog/index.patch.json)",
+  "description": "Appends records to the catalog order (docs/modding/reference/mods.md, 'Catalog patches'). The reader is src/game/tables/catalog_load.cpp.",
+  "$defs": {
+    "names": {
+      "type": "array",
+      "items": { "$ref": "obl.common#/$defs/key" },
+      "uniqueItems": true
+    }
+  },
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Optional: the editor finds this schema through it; the reader ignores it.",
+      "type": "string"
+    },
+    "format": { "const": "obl.catalog_index_patch" },
+    "version": { "const": 1 },
+    "add": {
+      "description": "New record keys by catalog kind; the records keep the pack's indices and get the next ones.",
+      "type": "object",
+      "properties": {
+        "commodity_families": { "$ref": "#/$defs/names" },
+        "commodities": { "$ref": "#/$defs/names" },
+        "opening_hours": { "$ref": "#/$defs/names" },
+        "desires": { "$ref": "#/$defs/names" },
+        "desire_slots": { "$ref": "#/$defs/names" },
+        "staff": { "$ref": "#/$defs/names" },
+        "events": { "$ref": "#/$defs/names" },
+        "beers": { "$ref": "#/$defs/names" },
+        "fines": { "$ref": "#/$defs/names" },
+        "vehicles": { "$ref": "#/$defs/names" },
+        "tables": { "$ref": "#/$defs/names" },
+        "scenery": { "$ref": "#/$defs/names" },
+        "buildings": { "$ref": "#/$defs/names" },
+        "guest_needs": { "$ref": "#/$defs/names" },
+        "disasters": { "$ref": "#/$defs/names" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": ["format", "version", "add"],
+  "additionalProperties": false
+}

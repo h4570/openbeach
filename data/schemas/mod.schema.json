@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "obl.mod",
+  "title": "Mod manifest (mod.json)",
+  "description": "The manifest of a mod (docs/modding/reference/mods.md, 'mod.json'). The reader is src/formats/mod_pack.cpp.",
+  "$defs": {
+    "mod_id": {
+      "description": "Mod, pack, action, world action and object parameter id (docs/modding/reference/mods.md, 'Names').",
+      "type": "string",
+      "pattern": "^[a-z0-9_-]+$"
+    },
+    "setting_id": {
+      "description": "Setting id, at most 64 bytes (settings_schema::IsValidId).",
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,64}$"
+    },
+    "version": {
+      "description": "engine_min: MAJOR.MINOR.PATCH without leading zeros.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "key_list": {
+      "description": "A key name, or comma-separated names, or a list of names (formats/key_actions.cpp). The reader checks the names and the four-key limit.",
+      "type": ["string", "array"],
+      "items": { "type": "string" }
+    },
+    "option_value": {
+      "description": "An option value lives in an ini file: 1 to 80 bytes with no line break, ';', leading or trailing blank.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[^ \\t\\r\\n;]([^\\r\\n;]*[^ \\t\\r\\n;])?$"
+    },
+    "option": {
+      "oneOf": [
+        { "$ref": "#/$defs/option_value" },
+        {
+          "type": "object",
+          "properties": {
+            "value": { "$ref": "#/$defs/option_value" },
+            "label": { "type": "string", "minLength": 1, "maxLength": 80 }
+          },
+          "required": ["value", "label"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "setting_properties": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/setting_id" },
+        "type": { "enum": ["toggle", "choice", "number"] },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "hint": { "type": "string", "maxLength": 80 },
+        "default": { "type": ["boolean", "number", "string"] },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": { "$ref": "#/$defs/option" }
+        },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "step": { "type": "number" }
+      },
+      "required": ["id", "type", "label"],
+      "additionalProperties": false
+    },
+    "setting": {
+      "description": "A mod setting (docs/modding/reference/mods.md, 'Settings'): toggle, choice or number.",
+      "allOf": [
+        { "$ref": "#/$defs/setting_properties" },
+        {
+          "oneOf": [
+            { "properties": { "type": { "const": "toggle" } } },
+            {
+              "properties": { "type": { "const": "choice" } },
+              "required": ["options"]
+            },
+            {
+              "properties": {
+                "type": { "const": "number" },
+                "step": { "exclusiveMinimum": 0 }
+              },
+              "required": ["min", "max", "step"]
+            }
+          ]
+        }
+      ]
+    },
+    "world_option": {
+      "description": "A world option (docs/modding/reference/world-options.md): the entries of settings, but a number is a whole 32-bit value.",
+      "allOf": [
+        { "$ref": "#/$defs/setting_properties" },
+        {
+          "oneOf": [
+            { "properties": { "type": { "const": "toggle" } } },
+            {
+              "properties": { "type": { "const": "choice" } },
+              "required": ["options"]
+            },
+            {
+              "properties": {
+                "type": { "const": "number" },
+                "min": { "type": "integer", "minimum": -2147483647, "maximum": 2147483647 },
+                "max": { "type": "integer", "minimum": -2147483647, "maximum": 2147483647 },
+                "step": { "type": "integer", "exclusiveMinimum": 0, "maximum": 2147483647 },
+                "default": { "type": "integer", "minimum": -2147483647, "maximum": 2147483647 }
+              },
+              "required": ["min", "max", "step"]
+            }
+          ]
+        }
+      ]
+    },
+    "action": {
+      "description": "A named, bindable action of a mod (docs/modding/reference/actions.md).",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/mod_id" },
+        "label": { "type": "string" },
+        "keys": { "$ref": "#/$defs/key_list" }
+      },
+      "required": ["id"],
+      "additionalProperties": false
+    },
+    "world_action": {
+      "description": "A player action of a world mod (docs/modding/reference/world-scripts.md).",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/mod_id" },
+        "min": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "max": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 }
+      },
+      "required": ["id", "min", "max"],
+      "additionalProperties": false
+    },
+    "object_param": {
+      "description": "An integer parameter a world mod adds to a building, staff or guest type (docs/modding/reference/object-scripts.md).",
+      "type": "object",
+      "properties": {
+        "object": {
+          "type": "string",
+          "pattern": "^(building|staff|guest):[^ \\t:/\\\\]+$"
+        },
+        "key": { "$ref": "#/$defs/mod_id" },
+        "min": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "max": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "default": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "player": { "type": "boolean" }
+      },
+      "required": ["object", "key", "min", "max"],
+      "additionalProperties": false
+    },
+    "take_over": {
+      "description": "A default behavior a mod's scripts take over (formats/mod_pack.h kTakeOverAreas and key_actions::EngineActions).",
+      "enum": [
+        "input.touch",
+        "input.mouse_drag",
+        "camera.edge_scroll",
+        "action.camera.left",
+        "action.camera.right",
+        "action.camera.up",
+        "action.camera.down",
+        "action.game.pause",
+        "action.panel.load_game",
+        "action.panel.save_game",
+        "action.panel.options",
+        "action.panel.music",
+        "action.panel.build",
+        "action.panel.scenery",
+        "action.camera.zoom_in",
+        "action.camera.zoom_out",
+        "action.game.speed_up",
+        "action.game.speed_down",
+        "action.tool.cancel",
+        "action.place.rotate",
+        "action.place.keep"
+      ]
+    }
+  },
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Optional: the editor finds this schema through it; the reader ignores it.",
+      "type": "string"
+    },
+    "format": { "const": "obl.mod" },
+    "version": { "const": 1 },
+    "id": { "$ref": "#/$defs/mod_id" },
+    "title": { "type": "string", "minLength": 1 },
+    "description": {
+      "description": "1 to 500 UTF-8 bytes (the reader counts bytes).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "mod_version": { "type": "string", "minLength": 1 },
+    "pack": { "$ref": "#/$defs/mod_id" },
+    "packs": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/mod_id" }
+    },
+    "requires": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/mod_id" }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/mod_id" }
+    },
+    "scope": { "enum": ["world", "presentation"] },
+    "api": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+    "engine_min": { "$ref": "#/$defs/version" },
+    "settings": {
+      "type": "array",
+      "maxItems": 32,
+      "items": { "$ref": "#/$defs/setting" }
+    },
+    "world_options": {
+      "type": "array",
+      "maxItems": 32,
+      "items": { "$ref": "#/$defs/world_option" }
+    },
+    "actions": {
+      "type": "array",
+      "maxItems": 64,
+      "items": { "$ref": "#/$defs/action" }
+    },
+    "bindings": {
+      "type": "object",
+      "maxProperties": 64,
+      "additionalProperties": { "$ref": "#/$defs/key_list" }
+    },
+    "world_actions": {
+      "type": "array",
+      "maxItems": 64,
+      "items": { "$ref": "#/$defs/world_action" }
+    },
+    "object_params": {
+      "type": "array",
+      "maxItems": 64,
+      "items": { "$ref": "#/$defs/object_param" }
+    },
+    "takes_over": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/take_over" }
+    },
+    "license": {
+      "description": "Optional: tools/build_catalog.py copies it into a catalog entry; the game reads no license field.",
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": ["format", "version", "id", "title", "mod_version"],
+  "oneOf": [
+    { "required": ["pack"] },
+    { "required": ["packs"] }
+  ],
+  "additionalProperties": false
+}

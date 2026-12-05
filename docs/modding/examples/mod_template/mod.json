@@ -1,4 +1,5 @@
 {
+  "$schema": "../../../../data/schemas/mod.schema.json",
   "format": "obl.mod",
   "version": 1,
   "id": "mod_template",

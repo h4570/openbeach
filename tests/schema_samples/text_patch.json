@@ -1,0 +1,9 @@
+{
+  "$schema": "../../data/schemas/text_patch.schema.json",
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "SAMPLE_NEW": "Added by a patch",
+    "SAMPLE_EXISTING": "Replaces the table's text"
+  }
+}

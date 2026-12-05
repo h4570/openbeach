@@ -1,0 +1,5 @@
+{
+  "format": "obl.json_patch",
+  "version": 1,
+  "ops": [{ "op": "set", "value": 1 }]
+}

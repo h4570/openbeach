@@ -1,0 +1,35 @@
+{
+  "$schema": "../../data/schemas/mod.schema.json",
+  "format": "obl.mod",
+  "version": 1,
+  "id": "sample_world",
+  "title": "Sample world mod",
+  "description": "An invented manifest that exercises the world-only fields.",
+  "mod_version": "1.2.0",
+  "packs": ["base", "l0"],
+  "requires": ["sample_library"],
+  "conflicts": ["sample_rival"],
+  "scope": "world",
+  "api": 1,
+  "engine_min": "1.18.0",
+  "actions": [{ "id": "ping", "label": "Ping the island", "keys": ["P", "F5"] }],
+  "bindings": { "game.pause": "F10" },
+  "world_options": [
+    { "id": "cash", "type": "number", "label": "Start cash", "min": 0, "max": 100000, "step": 1000, "default": 10000 },
+    { "id": "bonus", "type": "toggle", "label": "Daily bonus" },
+    {
+      "id": "tier",
+      "type": "choice",
+      "label": "Tier",
+      "options": [{ "value": "low", "label": "Low" }, "mid"],
+      "default": "mid"
+    }
+  ],
+  "world_actions": [{ "id": "launch", "min": 0, "max": 3 }],
+  "object_params": [
+    { "object": "building:sample_kiosk", "key": "mode", "min": 0, "max": 2, "default": 1 },
+    { "object": "guest:sample_visitor", "key": "mood", "min": -5, "max": 5, "player": false }
+  ],
+  "takes_over": ["input.touch", "action.game.pause"],
+  "license": "MIT"
+}
