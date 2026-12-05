@@ -294,23 +294,27 @@ void DrawOverlayOps(ui::Renderer& renderer, std::span<const OverlayOp> ops)
                 for (int x = 0; x < frame.width; ++x) frame.pixels[static_cast<size_t>(y) * frame.width + x] = pixels.Get(x, y);
         }
     }
-    for (const OverlayOp& op : ops) {
-        if (op.kind == OverlayOp::Kind::Text) {
-            DrawText(renderer, op);
+    for (size_t i = 0; i < ops.size();) {
+        if (ops[i].kind == OverlayOp::Kind::Text) {
+            DrawText(renderer, ops[i]);
+            ++i;
             continue;
         }
         Pixels pixels(renderer);
         if (!pixels.Valid()) break;
-        switch (op.kind) {
-        case OverlayOp::Kind::Rect: FillRect(pixels, op.x, op.y, op.w, op.h, op.color); break;
-        case OverlayOp::Kind::Frame: DrawFrame(pixels, op); break;
-        case OverlayOp::Kind::Line: DrawLine(pixels, op); break;
-        case OverlayOp::Kind::Tint: FillRect(pixels, 0, 0, pixels.Width(), pixels.Height(), op.color); break;
-        case OverlayOp::Kind::Tile: DrawTile(pixels, op); break;
-        case OverlayOp::Kind::Image: DrawImage(pixels, op); break;
-        case OverlayOp::Kind::View: DrawView(pixels, op, frame); break;
-        case OverlayOp::Kind::Text: break;
-        }
+        do {
+            const OverlayOp& op = ops[i++];
+            switch (op.kind) {
+            case OverlayOp::Kind::Rect: FillRect(pixels, op.x, op.y, op.w, op.h, op.color); break;
+            case OverlayOp::Kind::Frame: DrawFrame(pixels, op); break;
+            case OverlayOp::Kind::Line: DrawLine(pixels, op); break;
+            case OverlayOp::Kind::Tint: FillRect(pixels, 0, 0, pixels.Width(), pixels.Height(), op.color); break;
+            case OverlayOp::Kind::Tile: DrawTile(pixels, op); break;
+            case OverlayOp::Kind::Image: DrawImage(pixels, op); break;
+            case OverlayOp::Kind::View: DrawView(pixels, op, frame); break;
+            case OverlayOp::Kind::Text: break;
+            }
+        } while (i < ops.size() && ops[i].kind != OverlayOp::Kind::Text);
     }
     ui::renderer::SetViewport(&renderer, savedView);
     renderer.m_directMode = savedDirect;
