@@ -2,6 +2,8 @@
 
 Object scripts (`scripts/object/<name>.obs`) drive guests and staff inside the simulation tick. Because they change the world state, a mod that ships object scripts or vocabulary patches is a **world mod** (`"scope": "world"` or omitted in `mod.json`); presentation mods are refused at start-up if they contain files under `scripts/object/` or `scripts/object_vocabulary.patch.json`.
 
+See [Mod API and format versions](api-versions.md) for the object script header and the compatibility policy.
+
 ## File format and header
 
 Every object script starts with the header line `#obl-script 1 object` (LF or CRLF) followed by `State` blocks. Comments begin with `//` (or `/`) and run to the end of the line. Statements end with `;`.

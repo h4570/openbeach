@@ -4,6 +4,8 @@ A mod can modify `.gui` layouts without copying whole layout files by placing `g
 
 When no active mod provides a patch for a layout, the engine parses the base `.gui` file directly and leaves layouts, goldens, world hashes and replays unchanged.
 
+See [Mod API and format versions](api-versions.md) for the patch version and the compatibility policy.
+
 ## Control IDs
 
 Patches and scripts address controls by string ID:

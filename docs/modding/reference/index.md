@@ -27,5 +27,5 @@ the DSL commands and the actions.
 | [world-scripts.md](world-scripts.md) | World mod scripts: `scripts/world/*.wsc`, load order beside the scenario script, per-script state and variable budgets, refused winning/losing calls, save/replay behavior; experimental: `OnEvent` hooks, `ModVar` variables and presentation-only `PlayMusic`. |
 | [scenarios.md](scenarios.md) | Mod scenario sets (`scenarios/sets/<id>.json`, `obl.scenario_set` v1): ids, unlock rules, pictures, texts, scenario scripts, progress, saves and replays. |
 | [check-mods.md](check-mods.md) | Check an active mod list or one source directory in a terminal or CI. |
-| [API versions](api-versions.md) | Presentation script versions and migration notes. |
+| [Mod API and format versions](api-versions.md) | Compatibility and deprecation policy for scripts, patches and data. |
 | [Format schemas](formats.md) | JSON schemas for pack and mod data. |

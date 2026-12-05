@@ -6,6 +6,8 @@ script. A rule that should hold everywhere (an easier economy, a bonus each day,
 a patched copy of every scenario. A presentation mod may not ship `scripts/world/` (the start-up check refuses it, see
 [mods.md](mods.md#start-up-check)). Guide: [world-rule.md](../guides/world-rule.md).
 
+See [Mod API and format versions](api-versions.md) for the world script header and the compatibility policy.
+
 ## Load order and execution
 - The scripts load from the active world mods in load order (`[Mods] Active` / `OBL_MODS`); within one mod, in ASCII order of
   the file names.

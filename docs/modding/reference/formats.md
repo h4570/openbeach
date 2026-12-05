@@ -54,3 +54,16 @@ These formats are checked by their dedicated readers. Their references describe 
 - [GUI layout patches](gui-patches.md)
 - [Mod catalogs](../catalogs.md)
 - [Object scripts](object-scripts.md) and [world scripts](world-scripts.md)
+
+## Format versions
+
+| File or document | Current marker |
+|---|---|
+| [Mod manifest](mods.md#modjson) | `obl.mod` version 1 |
+| [Text and catalog index patches](mods.md#text-patches) | `obl.text_patch` and `obl.catalog_index_patch` version 1 |
+| [JSON data patches](data-patches.md) | `obl.json_patch` version 1 |
+| [GUI layout patches](gui-patches.md) | `obl.gui_patch` version 1 |
+| [Mod catalogs](../catalogs.md) | `obl.mod_catalog` version 1 |
+| Pack records and other JSON formats | The `version` declared in each schema above, where present |
+
+See [Mod API and format versions](api-versions.md) for when to change a marker and how to retire an older version.
