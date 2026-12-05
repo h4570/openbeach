@@ -153,6 +153,28 @@ OBL_TEST_CASE("data_patch.refuses_a_selector_matching_two_elements")
     OBL_CHECK(game.error.find("ambiguous") != std::string::npos);
 }
 
+OBL_TEST_CASE("data_patch.error_collection_rolls_back_only_the_failed_operation")
+{
+    PatchGame game;
+    game.visitor["preferences"] = Json::object({{"alcohol", Json::array({0.0, 1.0})}});
+    PatchGame::File(game.pack / game.logical,
+            {{"format", "obl.guest_set"}, {"version", 2}, {"types", Json::array({game.visitor})},
+                    {"names", {{"male", Json::array()}, {"female", Json::array()}, {"surnames", Json::array()}}}});
+    game.Patch("early",
+            {Op("merge", "/types[key=visitor]", "value",
+                     Json::object({{"money", 15}, {"preferences", Json::object({{"alcohol", Json::array({0.2, 0.8})}})}})),
+                    Op("set", "/types[key=visitor]/money", "value", 25)});
+
+    std::vector<std::string> errors;
+    OBL_CHECK(!obl::data_patch::Prepare(game.pack, game.mods, game.conflicts, game.error, &errors));
+    OBL_REQUIRE(errors.size() == 1);
+    OBL_CHECK(errors[0].find("op 0 /types[key=visitor]") != std::string::npos);
+    OBL_CHECK(errors[0].find("use append or select an array element by key") != std::string::npos);
+    const auto guest = game.Read()["types"][0];
+    OBL_CHECK(guest["money"] == 25);
+    OBL_CHECK(guest["preferences"] == game.visitor["preferences"]);
+}
+
 OBL_TEST_CASE("data_patch.refuses_indices_other_key_fields_and_unknown_ops")
 {
     PatchGame game;

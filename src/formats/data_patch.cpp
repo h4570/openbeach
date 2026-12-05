@@ -5,6 +5,8 @@
 #include "formats/schemas.h"
 
 #include <map>
+#include <new>
+#include <optional>
 #include <stdexcept>
 
 namespace obl::data_patch {
@@ -89,6 +91,132 @@ Json& Target(Json& root, const std::string& path, std::string& pointer, bool set
     }
 }
 
+Json& At(Json& root, const std::string& pointer)
+{
+    return pointer.empty() ? root : root[Json::json_pointer(pointer)];
+}
+
+struct OperationUndo {
+    enum class Kind { None, Replace, Erase, Append } kind = Kind::None;
+    std::string pointer;
+    std::string m_key;
+    Json value;
+    size_t size = 0;
+    std::map<std::string, std::optional<Origin>> origins;
+    std::map<std::pair<std::string, std::string>, std::optional<Json>> guestExtensions;
+    std::map<std::string, std::optional<std::string>> guestScripts;
+
+    void SaveOrigin(const Document& doc, const std::string& key)
+    {
+        if (origins.contains(key)) return;
+        const auto found = doc.origins.find(key);
+        origins.emplace(key, found == doc.origins.end() ? std::nullopt : std::optional<Origin>(found->second));
+    }
+
+    void SaveGuestExtension(const Document& doc, const std::string& typePointer, const std::string& mod)
+    {
+        const auto key = std::make_pair(typePointer, mod);
+        if (guestExtensions.contains(key)) return;
+        const auto foundPointer = doc.guestExtensions.find(typePointer);
+        if (foundPointer == doc.guestExtensions.end()) {
+            guestExtensions.emplace(key, std::nullopt);
+            return;
+        }
+        const auto foundMod = foundPointer->second.find(mod);
+        guestExtensions.emplace(key, foundMod == foundPointer->second.end() ? std::nullopt : std::optional<Json>(foundMod->second));
+    }
+
+    void SaveGuestScript(const Document& doc, const std::string& typePointer)
+    {
+        if (guestScripts.contains(typePointer)) return;
+        const auto found = doc.guestScripts.find(typePointer);
+        guestScripts.emplace(typePointer, found == doc.guestScripts.end() ? std::nullopt : std::optional<std::string>(found->second));
+    }
+
+    void Capture(Document& doc, const std::string& path, const Json& operation)
+    {
+        if (operation == "append") {
+            std::string targetPointer;
+            Json& target = Target(doc.value, path, targetPointer, false);
+            if (!target.is_array()) return;
+            kind = Kind::Append;
+            pointer = std::move(targetPointer);
+            size = target.size();
+            return;
+        }
+        if (operation != "set" && operation != "merge") return;
+        try {
+            std::string targetPointer;
+            Json& target = Target(doc.value, path, targetPointer, false);
+            Json captured = target;
+            kind = Kind::Replace;
+            pointer = std::move(targetPointer);
+            value = std::move(captured);
+            return;
+        } catch (const std::bad_alloc&) {
+            throw;
+        } catch (const std::exception&) {
+            if (operation != "set") return;
+        }
+
+        const size_t separator = path.find_last_of('/');
+        if (separator == std::string::npos) return;
+        const std::string member = path.substr(separator + 1);
+        if (member.find('[') != std::string::npos) return;
+        const std::string parentPath = separator == 0 ? std::string() : path.substr(0, separator);
+        std::string parentPointer;
+        Json* parent = &doc.value;
+        if (!parentPath.empty()) {
+            try {
+                parent = &Target(doc.value, parentPath, parentPointer, false);
+            } catch (const std::bad_alloc&) {
+                throw;
+            } catch (const std::exception&) {
+                return;
+            }
+        }
+        if (!parent->is_object()) return;
+        const std::string key = Json::json_pointer("/" + member).back();
+        if (parent->contains(key)) return;
+        kind = Kind::Erase;
+        pointer = std::move(parentPointer);
+        m_key = key;
+    }
+
+    void Restore(Document& doc)
+    {
+        if (kind == Kind::Replace)
+            At(doc.value, pointer).swap(value);
+        else if (kind == Kind::Erase)
+            At(doc.value, pointer).erase(m_key);
+        else if (kind == Kind::Append) {
+            Json& target = At(doc.value, pointer);
+            target.erase(target.begin() + static_cast<Json::difference_type>(size), target.end());
+        }
+        for (auto& [key, saved] : origins) {
+            if (saved)
+                doc.origins[key] = std::move(*saved);
+            else
+                doc.origins.erase(key);
+        }
+        for (auto& [key, saved] : guestExtensions) {
+            const auto foundPointer = doc.guestExtensions.find(key.first);
+            if (saved) {
+                doc.guestExtensions[key.first][key.second] = std::move(*saved);
+            } else if (foundPointer != doc.guestExtensions.end()) {
+                foundPointer->second.erase(key.second);
+                if (foundPointer->second.empty()) doc.guestExtensions.erase(foundPointer);
+            }
+        }
+        for (auto& [key, saved] : guestScripts) {
+            if (saved)
+                doc.guestScripts[key] = std::move(*saved);
+            else
+                doc.guestScripts.erase(key);
+        }
+    }
+};
+
 // One pointer is the other or contains it.
 bool Related(const std::string& a, const std::string& b)
 {
@@ -103,8 +231,12 @@ std::string GuestTypePointer(const std::string& pointer)
     return pointer.substr(0, end);
 }
 
-void TakeGuestExtension(Document& doc, Json& row, const std::string& pointer, const std::string& mod)
+void TakeGuestExtension(Document& doc, Json& row, const std::string& pointer, const std::string& mod, OperationUndo* undo = nullptr)
 {
+    if (undo) {
+        undo->SaveGuestExtension(doc, pointer, mod);
+        undo->SaveGuestScript(doc, pointer);
+    }
     for (const char* field : {"extend_script", "script_takeovers"}) {
         const auto found = row.find(field);
         if (found == row.end()) continue;
@@ -146,10 +278,11 @@ void PublishGuestExtensions(Document& doc, std::span<const std::string> mods)
 }
 
 void Assign(Document& doc, Json& target, const Json& value, const std::string& pointer, const Origin& write, bool merge,
-        std::vector<Conflict>& conflicts)
+        std::vector<Conflict>& conflicts, OperationUndo* undo)
 {
     if (merge && value.is_object() && target.is_object()) {
-        for (const auto& [key, member] : value.items()) Assign(doc, target[key], member, pointer + Escape(key), write, true, conflicts);
+        for (const auto& [key, member] : value.items())
+            Assign(doc, target[key], member, pointer + Escape(key), write, true, conflicts, undo);
         return;
     }
     // Replacing an array (also through a parent object) could silently renumber entries held by the world.
@@ -159,7 +292,7 @@ void Assign(Document& doc, Json& target, const Json& value, const std::string& p
             if (!value.contains(key)) throw std::runtime_error("removing object members is unsupported");
         if (value.is_object()) {
             for (const auto& [key, member] : value.items())
-                Assign(doc, target[key], member, pointer + Escape(key), write, false, conflicts);
+                Assign(doc, target[key], member, pointer + Escape(key), write, false, conflicts, undo);
             return;
         }
     }
@@ -170,12 +303,16 @@ void Assign(Document& doc, Json& target, const Json& value, const std::string& p
             if (previous != doc.guestScripts.end() && !previous->second.empty() && previous->second != write.mod && target != value)
                 throw std::runtime_error("guest " + doc.value.at(Json::json_pointer(row)).at("key").dump() + ": script from " +
                         ModLabel(write.mod) + " conflicts with script from " + ModLabel(previous->second));
-            if (previous == doc.guestScripts.end() || previous->second.empty()) doc.guestScripts[row] = write.mod;
+            if (previous == doc.guestScripts.end() || previous->second.empty()) {
+                if (undo) undo->SaveGuestScript(doc, row);
+                doc.guestScripts[row] = write.mod;
+            }
         }
     }
     for (const auto& [old, previous] : doc.origins)
         if (Related(pointer, old) && previous.mod != write.mod && !previous.appended)
             conflicts.push_back({write.mod, previous.mod, doc.logical, pointer, write.where + " overrides " + previous.where});
+    if (undo) undo->SaveOrigin(doc, pointer);
     doc.origins[pointer] = write;
     target = value;
 }
@@ -190,7 +327,7 @@ void Apply(Document& doc, const fs::path& file, const std::string& mod, std::vec
     const auto base = where;
     for (size_t i = 0; i < patch.at("ops").size(); ++i) {
         where = base + " op " + std::to_string(i);
-        auto apply = [&](Document& doc) {
+        auto apply = [&](Document& doc, OperationUndo* undo) {
             const auto& op = patch.at("ops").at(i);
             const auto path = op.at("path").get<std::string>();
             where += " " + path;
@@ -201,6 +338,7 @@ void Apply(Document& doc, const fs::path& file, const std::string& mod, std::vec
                 if (!extension.is_object() || !extension.contains("extend_script") ||
                         extension.size() != (extension.contains("script_takeovers") ? 2 : 1))
                     throw std::runtime_error("extend_guests expects extend_script and optional script_takeovers");
+                if (undo) undo->SaveGuestExtension(doc, "/types", mod);
                 doc.guestExtensions["/types"][mod] = extension;
                 doc.last = where;
                 return;
@@ -212,6 +350,7 @@ void Apply(Document& doc, const fs::path& file, const std::string& mod, std::vec
                     const auto field = path.substr(separator + 1);
                     if (field == "extend_script" || field == "script_takeovers" || field.starts_with("script_takeovers/")) {
                         Target(doc.value, path.substr(0, separator), pointer, false);
+                        if (undo) undo->SaveGuestExtension(doc, pointer, mod);
                         auto& extension = doc.guestExtensions[pointer][mod];
                         if (extension.is_null()) extension = Json::object();
                         auto captured = op.at("value");
@@ -233,18 +372,21 @@ void Apply(Document& doc, const fs::path& file, const std::string& mod, std::vec
                     }
                 }
             }
-            auto& target = Target(doc.value, path, pointer, op.at("op") == "set");
-            if (op.at("op") == "append") {
+            const auto& operation = op.at("op");
+            if (undo) undo->Capture(doc, path, operation);
+            auto& target = Target(doc.value, path, pointer, operation == "set");
+            if (operation == "append") {
                 if (!target.is_array() || !op.at("items").is_array()) throw std::runtime_error("append expects arrays");
                 for (const auto& item : op.at("items")) {
                     const auto row = pointer + "/" + std::to_string(target.size());
+                    if (undo) undo->SaveOrigin(doc, row);
                     doc.origins[row] = {mod, where, true};
                     Json entry = item;
-                    if (guests && pointer == "/types") TakeGuestExtension(doc, entry, row, mod);
+                    if (guests && pointer == "/types") TakeGuestExtension(doc, entry, row, mod, undo);
                     target.push_back(std::move(entry));
                 }
-            } else if (op.at("op") == "merge" || op.at("op") == "set") {
-                const bool merge = op.at("op") == "merge";
+            } else if (operation == "merge" || operation == "set") {
+                const bool merge = operation == "merge";
                 if (merge && (!target.is_object() || !op.at("value").is_object())) throw std::runtime_error("merge expects objects");
                 Json value = op.at("value");
                 bool tookExtension = false;
@@ -252,6 +394,7 @@ void Apply(Document& doc, const fs::path& file, const std::string& mod, std::vec
                     for (const char* field : {"extend_script", "script_takeovers"}) {
                         if (!value.contains(field)) continue;
                         tookExtension = true;
+                        if (undo) undo->SaveGuestExtension(doc, pointer, mod);
                         auto& extension = doc.guestExtensions[pointer][mod];
                         if (extension.is_null()) extension = Json::object();
                         if (merge && extension.contains(field) && extension[field].is_object() && value[field].is_object())
@@ -261,21 +404,23 @@ void Apply(Document& doc, const fs::path& file, const std::string& mod, std::vec
                         value.erase(field);
                     }
                 }
-                if (!tookExtension || !value.empty()) Assign(doc, target, value, pointer, {mod, where}, merge, conflicts);
+                if (!tookExtension || !value.empty()) Assign(doc, target, value, pointer, {mod, where}, merge, conflicts, undo);
             } else
                 throw std::runtime_error("unknown operation");
             doc.last = where;
         };
         if (!errors) {
-            apply(doc);
+            apply(doc, nullptr);
             continue;
         }
-        auto candidate = doc;
+        OperationUndo undo;
+        const auto last = doc.last;
         const auto conflictCount = conflicts.size();
         try {
-            apply(candidate);
-            doc = std::move(candidate);
+            apply(doc, &undo);
         } catch (const std::exception& failure) {
+            undo.Restore(doc);
+            doc.last = last;
             conflicts.resize(conflictCount);
             errors->push_back(where + ": " + failure.what());
         }
