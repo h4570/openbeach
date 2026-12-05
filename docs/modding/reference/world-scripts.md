@@ -375,6 +375,7 @@ or has no `STATE_WORLD_STARTUP`, more than 10 states, or a syntax error. Every o
 `LockMap`, `UnlockMap`, `NoBreakDowns`, `AllowBreakDowns`, `NoLitter`, `Debug`) and every other `ShowMenu` dialog is allowed.
 
 ## Values and commands
+- `If` operators are `==`, `!=`, `<`, `>`, `<=` (also `=<`), `>=` (also `=>`), `&&` and `||`.
 - Read in `If ( <left> <op> <right> )` and on the right of `Set`, `Add`, `Minus`, `Divide`, `Multiply`: the script's own
   `Flag<n>`, `Var<n>` and `ModVar.<name>`, shared `ModVar.<modId>.<name>`, the event arguments `EventKey`, `EventObjectId` and
   `EventValue`, `EventLeaveReason`, `EventText`, and the world's values (`GameDay`, `GameTime`, `PlayerCash`, `IncomeToday`, `ProfitToday`, `GuestCount`,
