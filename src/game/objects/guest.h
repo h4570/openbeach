@@ -60,9 +60,9 @@ void GuestBuildingThought(object::Guest& guest, object::Building* building,
 void GuestBadVisitMood(object::Guest& guest); // last-visit flags and the mood icon
 void GuestBadVisitSound(object::Guest& guest); // "bad visit" opinion sound (male 8, female 15)
 void GuestStateChange(object::Guest& guest, int state); // immediate MT_STATECHANGE to itself
-void GuestPickBarTile(object::Guest& guest, int32_t& x,
-        int32_t& y); // the walkable tile around the nearest open bar (FindFightPoint's search; draws x then y)
-bool GuestBarGroundWalkable(object::Base* building); // test drivers: walkable ground within seven tiles, or the bar search never ends
+bool GuestPickBarTile(object::Guest& guest, int32_t& x,
+        int32_t& y); // the walkable tile around the nearest open bar (FindFightPoint's search; draws x then y); false when there is none
+bool GuestBarGroundWalkable(object::Base* building); // test drivers: walkable ground within seven tiles, or the bar search gives up
 float* GuestFindNearestSeaPoint(float x, float y); // FindNearestSeaPoint (the guest and z are unused; counted by a call counter)
 bool GuestIsEntryPointClear(object::Guest& guest); // IsEntryPointClear (counted as `objects.guest-is-entry-point-clear`)
 double GuestPaletteTone(object::Guest& guest); // counted by a call counter, as are the next two

@@ -5,6 +5,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <optional>
 
 // The pure rules of the guest fights (FindFightPoint, FindFightPerson, TellNearbyOfFight)
 // and of the vandalism (FindVandalismTarget, VandaliseBin), guest fights and vandalism, docs/architecture/objects.md.
@@ -26,6 +27,7 @@ constexpr int32_t kSpotFight = 3; // MT_SPOT_OPINION kind: a fight seen (ReactTo
 constexpr uint32_t kGridTiles = 0x80; // the grid is 128 x 128 tiles
 constexpr int32_t kBarRadius = 7; // FindFightPoint: +-7 tiles around the nearest bar
 constexpr int32_t kBarSpan = 15; // 2 * 7 + 1 values per draw
+constexpr int32_t kFightTileAttempts = kBarSpan * kBarSpan * 64; // x/y draw pairs before the walkable-tile search gives up
 constexpr float kNoBarDistance = 50000.0f; // start of the nearest-bar search (a float)
 constexpr float kOpponentOffset = 20.0f; // FindFightPerson: the guest stands this far left (-x) of the opponent
 constexpr float kLookAroundDelay = 2.0f; // TellNearbyOfFight: MT_LOOK_AROUND to itself after 2 s
@@ -57,15 +59,26 @@ inline double BarDistance(int32_t dx, int32_t dy)
     return std::sqrt(static_cast<double>(sum));
 }
 
-// The nearest open bar so far (compared with the float best, unordered counts as below): a tie keeps the first building, a building with no bar at all leaves index 0.
+// The nearest open bar so far (compared with the float best, unordered counts as below): a tie keeps the first building. `found` tells a bar
+// from the empty fallback, where the first building of the list is used.
 struct NearestBar {
     float best = kNoBarDistance;
     uint32_t index = 0;
+    bool found = false;
     void Offer(uint32_t building, double distance)
     {
         if (!Below(distance, best)) return;
         best = static_cast<float>(distance);
         index = building;
+        found = true;
+    }
+    // The building the search walks around: the nearest open bar, or the first building when none is open. False when there is no building at
+    // all (the list is empty, so there is no fallback).
+    bool Chosen(uint32_t count, uint32_t& building) const
+    {
+        if (count == 0) return false;
+        building = found ? index : 0;
+        return true;
     }
 };
 
@@ -80,16 +93,18 @@ struct FightTile {
 };
 
 // Draws x then y around the bar's tile until the ground is walkable and the tile lies inside 0..127. `rand()` is the game's rand, `flagsAt(x, y)`
-// the grid flags of a tile (both coordinates wrap modulo the grid size, only the range test sees negative values). It never
-// gives up.
-template<class Rand, class FlagsAt> FightTile PickFightTile(int32_t barX, int32_t barY, Rand&& rand, FlagsAt&& flagsAt)
+// the grid flags of a tile (both coordinates wrap modulo the grid size, only the range test sees negative values). A window with no walkable
+// tile gives up after kFightTileAttempts pairs (an empty result), so a search that cannot succeed does not hang; a window with any walkable
+// tile is found long before that.
+template<class Rand, class FlagsAt> std::optional<FightTile> PickFightTile(int32_t barX, int32_t barY, Rand&& rand, FlagsAt&& flagsAt)
 {
-    for (;;) {
+    for (int32_t attempt = 0; attempt < kFightTileAttempts; ++attempt) {
         const int32_t x = FightJitter(barX, rand());
         const int32_t y = FightJitter(barY, rand());
         const bool inside = x >= 0 && x < static_cast<int32_t>(kGridTiles) && y >= 0 && y < static_cast<int32_t>(kGridTiles);
-        if (WalkableTile(flagsAt(x, y)) && inside) return {x, y};
+        if (WalkableTile(flagsAt(x, y)) && inside) return FightTile{x, y};
     }
+    return std::nullopt;
 }
 
 // The opponent has to be in one of the two states a guest takes on its way to a desire.

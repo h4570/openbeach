@@ -330,7 +330,10 @@ void Totty(Guest& guest)
         return;
     }
     int32_t tileX = 0, tileY = 0;
-    GuestPickBarTile(guest, tileX, tileY);
+    if (!GuestPickBarTile(guest, tileX, tileY)) { // no building to walk around, or no walkable tile near it
+        PostToSelf(guest, messages::MT_STATECHANGE, 0, guest_conflict::kStateSearchDesire);
+        return;
+    }
     const grid_math::WorldPoint world =
             GetGrid()->TileToWorldPoint(static_cast<uint32_t>(tileX), static_cast<uint32_t>(tileY), guest_lookup::kTottyWorldKind);
     PostToSelf(guest, messages::MT_PAVEMENT2POINT, FloatToIntWrap(world.x), FloatToIntWrap(world.y));

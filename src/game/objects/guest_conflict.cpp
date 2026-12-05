@@ -62,7 +62,8 @@ test::CallCounter g_vandaliseBin("objects.guest-vandalise-bin");
 // ---- FindFightPoint ----------------------------------------------------------------------------------------------------
 
 // The walkable tile around the nearest open bar: FindFightPoint's search below its desire test, which FindFlirtTarget runs as well (GuestPickBarTile).
-FightTile PickBarTile(Guest& guest)
+// No building at all, or a window around the chosen building with no walkable tile, gives an empty result: the guest then goes back to its desires.
+std::optional<FightTile> PickBarTile(Guest& guest)
 {
     tables::WorldParams* params = GetWorldParams();
     const int family = world::world_params::GetCommodityFamilyId(params, "ALCOHOL");
@@ -83,9 +84,11 @@ FightTile PickBarTile(Guest& guest)
             nearest.Offer(i, BarDistance(mine[0] - theirs[0], mine[1] - theirs[1]));
         }
     }
-    // With no open bar at all the first building of the list is used (how many there are is not checked).
+    // With no open bar at all the first building of the list is used; an empty list has no fallback and fails.
+    uint32_t chosen = 0;
+    if (!nearest.Chosen(count, chosen)) return std::nullopt;
     int bar[2] = {};
-    ui::MapView::WorldToTile(bar, buildings[nearest.index]->m_WorldXYZ);
+    ui::MapView::WorldToTile(bar, buildings[chosen]->m_WorldXYZ);
     map::Grid* grid = GetGrid();
     return PickFightTile(
             bar[0], bar[1], [] { return Rand(); },
@@ -100,8 +103,12 @@ void RunFindFightPoint(Guest& guest)
         Post(guest.m_id, id, messages::MT_STATECHANGE, 0, kStateSearchDesire);
         return;
     }
-    const FightTile tile = PickBarTile(guest);
-    const grid_math::WorldPoint origin = GetGrid()->TileToWorldOrigin(static_cast<uint32_t>(tile.x), static_cast<uint32_t>(tile.y));
+    const std::optional<FightTile> tile = PickBarTile(guest);
+    if (!tile) { // no building to walk around, or no walkable tile near it: back to the desires
+        Post(guest.m_id, id, messages::MT_STATECHANGE, 0, kStateSearchDesire);
+        return;
+    }
+    const grid_math::WorldPoint origin = GetGrid()->TileToWorldOrigin(static_cast<uint32_t>(tile->x), static_cast<uint32_t>(tile->y));
     Post(guest.m_id, id, messages::MT_PAVEMENT2POINT, FloatToIntWrap(origin.x), FloatToIntWrap(origin.y));
 }
 
@@ -320,11 +327,13 @@ void Guest::VandaliseBin()
     RunVandaliseBin(*this);
 }
 
-void GuestPickBarTile(object::Guest& guest, int32_t& x, int32_t& y)
+bool GuestPickBarTile(object::Guest& guest, int32_t& x, int32_t& y)
 {
-    const FightTile tile = PickBarTile(guest);
-    x = tile.x;
-    y = tile.y;
+    const std::optional<FightTile> tile = PickBarTile(guest);
+    if (!tile) return false;
+    x = tile->x;
+    y = tile->y;
+    return true;
 }
 
 bool GuestBarGroundWalkable(object::Base* building)
