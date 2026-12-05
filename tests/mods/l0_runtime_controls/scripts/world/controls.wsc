@@ -23,7 +23,7 @@ State STATE_WORLD_STARTUP
 		Set Arg2 0.5;
 		Function SetWeather;
 		Set Arg1 2;
-		Function SpawnFerry;
+		Function SpawnArrival;
 	End
 	OnEvent ModAction cancel
 		Set Arg1 "bloom";

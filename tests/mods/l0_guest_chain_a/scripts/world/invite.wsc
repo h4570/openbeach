@@ -2,6 +2,6 @@
 State STATE_WORLD_STARTUP
 	OnEvent ModAction invite
 		Set Arg1 "visitor";
-		Function CreateObject;
+		Function CreateGuest;
 	End
 End

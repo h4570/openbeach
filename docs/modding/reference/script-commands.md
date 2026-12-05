@@ -45,6 +45,9 @@ the same fields and executor checks. Replays record them like any other command.
 | `mod-action` | optional `object text`, `mod action value` | Experimental: a world mod's declared player action; `object` is a live building passed as `EventObjectId` ([world-scripts.md](world-scripts.md#player-actions-mod-action)) |
 | `set-object-param` | `object mod key value` | Experimental: a mod's declared integer parameter of one building, staff member or guest ([object-scripts.md](object-scripts.md#object-parameters)) |
 
+`send-staff` takes a world point (`x y z`), while the presentation queries return tiles; `obl.camera.tile_to_world(x, y)`
+([scripting.md](scripting.md#camera)) gives the point for a tile, or use `send-staff-to` with the target's id.
+
 Object fields (`building`, `object`, `staff`, `target`, `home`) take object IDs. For `demolish`, `set-beer-strength`, `set-beer-price`, `set-repair-interval`, and the staff preference commands, `object` (and `value` on `set-beer-price`) remain accepted as aliases for compatibility with replay command names. On `set-beach-open-policy`, `building` and `staff` are accepted as aliases for `object`. For a command that requires the building's own
 dialog state, the executor checks that the target exists, has a building dialog, has no construction or demolition job and
 isn't pending removal. The dialog can stay closed. Command-specific checks still apply.

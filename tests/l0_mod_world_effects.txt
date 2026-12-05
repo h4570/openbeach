@@ -1,6 +1,7 @@
 # The effect functions of mod world scripts (tests/mods/l0_world_effects, docs/modding/reference/world-scripts.md#effects-on-the-resort),
 # each started by a mod-action: guest effects (the whole resort, a tile and radius, a type), BreakBuilding and DamageBuildings with the
-# BuildingBroken event, labelled PayMoney and ChargeMoney, NotifyPlayer and CreateObject / CountGuests; a save in the middle reloads the same.
+# BuildingBroken event, labelled BookIncome and BookCost, NotifyPlayer, CreateGuest / CountGuests, and the read side of
+# GetGuestDesire and GetBuildingStat; a save in the middle reloads the same.
 # @env OBL_PACK=l0
 # @env OBL_MODS=l0_world_effects
 # @timeout 300
@@ -12,7 +13,7 @@ step 50
 spawn-guests 2
 step 100
 expect guests 2
-# CreateObject at a tile and at the arrival point (the unload point of the boat route), CountGuests with and without a type.
+# CreateGuest at a tile and at the arrival point (the unload point of the boat route), CountGuests with and without a type.
 command mod-action mod=l0_world_effects action=create value=1
 step 5
 mod-world-script-report l0_world_effects/effects.wsc
@@ -27,7 +28,7 @@ step 5
 mod-world-script-report l0_world_effects/effects.wsc
 expect-last count_all 4
 expect-last count_fx 2
-# SelectGuests (all) + ChangeGuestsHappiness: every guest drops to 0; SelectGuestsAround + type: only the one at tile 60,60 rises.
+# SelectGuests (all) + ChangeSelectedGuestsHappiness: every guest drops to 0; SelectGuestsAround + type: only the one at tile 60,60 rises.
 command mod-action mod=l0_world_effects action=lower value=1
 step 5
 mod-world-script-report l0_world_effects/effects.wsc
@@ -44,6 +45,17 @@ command mod-action mod=l0_world_effects action=desire value=1
 step 5
 mod-world-script-report l0_world_effects/effects.wsc
 expect-last desired 2
+expect-last desire_read 1
+# GetBuildingStat reads the field SetBuildingStat stored, not the catalog value.
+command mod-action mod=l0_world_effects action=read_stat value=1
+step 5
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last stat 4
+# The world functions write and read the same object parameter the object side does.
+command mod-action mod=l0_world_effects action=set_param value=1
+step 5
+mod-world-script-report l0_world_effects/effects.wsc
+expect-last param_result 2
 # NotifyPlayer: one more line in the message list, with and without an object to jump to.
 feedback-report before
 expect-last history 0
@@ -81,7 +93,7 @@ step 5
 mod-world-script-report l0_world_effects/effects.wsc
 expect-last damaged_all 2
 expect-last broken_events 3
-# PayMoney and ChargeMoney: the cash, the day's income and costs, and the labelled lines of the day (in cents).
+# BookIncome and BookCost: the cash, the day's income and costs, and the labelled lines of the day (in cents).
 set-cash 0
 command mod-action mod=l0_world_effects action=pay value=1
 step 5

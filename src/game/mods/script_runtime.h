@@ -117,6 +117,13 @@ struct ScreenPoint {
     int y = 0;
 };
 
+// A point of the world, in world units and on the terrain height.
+struct WorldPointView {
+    float x = 0;
+    float y = 0;
+    float z = 0;
+};
+
 struct ScreenInfo {
     int width = 0;
     int height = 0;
@@ -318,6 +325,8 @@ public:
     virtual std::optional<ScreenPoint> TileToScreen(int /*x*/, int /*y*/) const { return std::nullopt; }
     virtual std::optional<ScreenPoint> ScreenToTile(int /*x*/, int /*y*/) const { return std::nullopt; }
     virtual std::optional<ScreenPoint> ObjectToScreen(uint32_t /*id*/) const { return std::nullopt; }
+    // The centre of a tile in world coordinates, for calls that take a world point (obl.camera.tile_to_world).
+    virtual std::optional<WorldPointView> TileToWorld(int /*x*/, int /*y*/) const { return std::nullopt; }
     // The size of `text` in the pack font `font`; nullopt when the pack has no such font.
     virtual std::optional<std::pair<int, int>> MeasureText(const std::string&, const std::string&) { return std::nullopt; }
     virtual ScreenInfo Screen() const { return {}; }

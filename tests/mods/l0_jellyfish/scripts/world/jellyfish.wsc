@@ -21,31 +21,31 @@ State STATE_SEA
 		Set Arg1 "jf_swimmer";
 		Set Arg2 49;
 		Set Arg3 64;
-		Function CreateObject;
+		Function CreateGuest;
 		Set ModVar.wet Result;
 		Set Arg1 "jf_swimmer";
 		Set Arg2 62;
 		Set Arg3 62;
-		Function CreateObject;
+		Function CreateGuest;
 		Set ModVar.dry Result;
 		Function SelectGuests;
 		Set Arg1 1;
-		Function ChangeGuestsHappiness;
+		Function ChangeSelectedGuestsHappiness;
 	End
 	OnEvent DisasterStarted jellyfish
 		Add ModVar.started 1;
 		Function SelectGuestsInWater;
 		Set Arg1 0;
 		Minus Arg1 0.5;
-		Function ChangeGuestsHappiness;
+		Function ChangeSelectedGuestsHappiness;
 		Set ModVar.stung Result;
 		Set Arg1 "l0_wind_marker";
 		Set Arg2 49;
 		Set Arg3 62;
 		Set Arg4 40;
-		Function PlayEffect;
+		Function PlayEffectAt;
 		Set Arg3 66;
-		Function PlayEffect;
+		Function PlayEffectAt;
 		Set Arg1 "l0_wind_marker";
 		Set Arg2 ModVar.wet;
 		Set Arg3 40;

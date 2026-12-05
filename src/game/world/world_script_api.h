@@ -19,16 +19,17 @@ namespace obl::world_script_parse {
 // above the scenario functions of EngineFunctions(), and only a mod world script may call them (the start-up check refuses them in a mod
 // scenario's script).
 constexpr int kFirstModFunction = 1000;
-constexpr int kSelectGuests = 1000, kSelectGuestsAround = 1001, kChangeGuestsHappiness = 1002, kChangeGuestsDesire = 1003,
-              kBreakBuilding = 1004, kDamageBuildings = 1005, kPayMoney = 1006, kChargeMoney = 1007, kNotifyPlayer = 1008,
-              kCreateObject = 1009, kCountGuests = 1010, kSelectGuestsInWater = 1011, kPlayEffect = 1012, kPlayEffectOn = 1013,
-              kTintScreen = 1014, kFlashScreen = 1015, kChangeGuestsOpinion = 1016, kGetGuestHappiness = 1017, kGetGuestOpinion = 1018,
-              kGetObjectParam = 1019, kMakeGuestsIll = 1020, kSpawnLitter = 1021, kFindBuildingByKey = 1022, kDamageRandomBuildings = 1023,
-              kSetBuildingPrice = 1024, kSetBeerPrice = 1025, kAllowBuilding = 1026, kUnlockAllBuildings = 1027, kDisableBuildTree = 1028,
-              kPlayMusic = 1029, kStartDisaster = 1030, kSuppressDisaster = 1031, kSetWeather = 1032, kSetWeatherPaused = 1033,
-              kSpawnFerry = 1034, kSetArrivalsPaused = 1035, kCureGuests = 1036, kSoberGuests = 1037, kCureGuest = 1038, kSoberGuest = 1039,
-              kRepairBuilding = 1040, kCleanDirtyToilet = 1041, kEmptyBin = 1042, kSetBuildingStat = 1043, kSetBuildingLook = 1044,
-              kSetBuildingName = 1045, kLastModFunction = kSetBuildingName;
+constexpr int kSelectGuests = 1000, kSelectGuestsAround = 1001, kChangeSelectedGuestsHappiness = 1002, kChangeSelectedGuestsDesire = 1003,
+              kBreakBuilding = 1004, kDamageBuildings = 1005, kBookIncome = 1006, kBookCost = 1007, kNotifyPlayer = 1008,
+              kCreateGuest = 1009, kCountGuests = 1010, kSelectGuestsInWater = 1011, kPlayEffectAt = 1012, kPlayEffectOn = 1013,
+              kTintScreen = 1014, kFlashScreen = 1015, kChangeSelectedGuestsOpinion = 1016, kGetGuestHappiness = 1017,
+              kGetGuestOpinion = 1018, kGetObjectParam = 1019, kMakeGuestsIll = 1020, kSpawnLitter = 1021, kFindBuildingByKey = 1022,
+              kDamageRandomBuildings = 1023, kSetBuildingPrice = 1024, kSetBeerPrice = 1025, kAllowBuilding = 1026,
+              kUnlockAllBuildings = 1027, kDisableBuildTree = 1028, kPlayMusic = 1029, kStartDisaster = 1030, kSuppressDisaster = 1031,
+              kSetWeather = 1032, kSetWeatherPaused = 1033, kSpawnArrival = 1034, kSetArrivalsPaused = 1035, kCureSelectedGuests = 1036,
+              kSoberSelectedGuests = 1037, kCureGuest = 1038, kSoberGuest = 1039, kRepairBuilding = 1040, kCleanDirtyToilet = 1041,
+              kEmptyBin = 1042, kSetBuildingStat = 1043, kSetBuildingLook = 1044, kSetBuildingName = 1045, kGetGuestDesire = 1046,
+              kGetBuildingStat = 1047, kSetObjectParam = 1048, kLastModFunction = kSetObjectParam;
 // The register values (read and written like a variable).
 constexpr int kScriptValueArg1 = 0xf8, kScriptValueArg4 = 0xfb, kScriptValueResult = 0xfc;
 inline bool IsModFunction(int id)

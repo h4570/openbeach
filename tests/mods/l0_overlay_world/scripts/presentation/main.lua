@@ -34,7 +34,7 @@ function on_frame(dt)
   end
 
   -- Under the GUI: the tile, the label above the kiosk, and a bar over the whole bottom edge (the HUD bar is drawn over it).
-  obl.overlay.layer("world")
+  obl.overlay.set_layer("world")
   obl.overlay.tile(tile_x, tile_y, 0xFFFF00FF)
   local ox, oy = obl.camera.object_to_screen(b.id)
   if ox then
@@ -44,7 +44,7 @@ function on_frame(dt)
   end
   obl.overlay.rect(0, sh - 120, sw, 120, 0xFF00FF00)
   -- Over everything.
-  obl.overlay.layer("screen")
+  obl.overlay.set_layer("screen")
   obl.overlay.rect(0, 0, 10, 10, 0xFFFF0000)
 
   local rx, ry = obl.camera.screen_to_tile(tx, ty)

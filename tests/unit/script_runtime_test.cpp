@@ -222,6 +222,11 @@ struct FakeHost : mods::ScriptHost {
         if (!camera || id != 7) return std::nullopt;
         return mods::ScreenPoint{300, 200};
     }
+    std::optional<mods::WorldPointView> TileToWorld(int x, int y) const override
+    {
+        if (!camera || x < 0 || y < 0) return std::nullopt;
+        return mods::WorldPointView{100.0f * x, 200.0f * y, 5.0f};
+    }
     std::optional<std::pair<int, int>> MeasureText(const std::string& text, const std::string& font) override
     {
         if (font != "guifont8") return std::nullopt;
@@ -486,7 +491,7 @@ OBL_TEST_CASE("script_runtime.music_calls_use_the_fake_player_and_validate_argum
           assert(tracks[2].name == "night.mp3" and tracks[2].mode == "night")
           obl.music.next()
           assert(obl.music.current().track == "night.mp3")
-          obl.music.prev()
+          obl.music.previous()
           assert(obl.music.current().track == "day.mp3")
           assert(obl.music.play(tracks[2].name) == true)
           assert(obl.music.current().track == "night.mp3")
@@ -537,7 +542,7 @@ OBL_TEST_CASE("script_runtime.music_calls_are_safe_without_a_player")
           local tracks = obl.music.tracks()
           assert(type(tracks) == "table" and #tracks == 0)
           obl.music.next()
-          obl.music.prev()
+          obl.music.previous()
           assert(obl.music.play("day.mp3") == false)
           obl.music.set_mode("auto")
           obl.log("headless music calls passed")
@@ -556,7 +561,7 @@ OBL_TEST_CASE("script_runtime.game_store_values_belong_to_the_game_and_check_arg
     const auto mod = Mod(game.path, "keeper", R"(
         function on_start()
           assert(obl.game_store.get("missing") == nil)
-          obl.game_store.set("name", "beach")
+          assert(obl.game_store.set("name", "beach") == true)
           obl.game_store.set("count", 7)
           obl.game_store.set("flag", true)
           obl.game_store.set("ratio", 0.25)
@@ -564,7 +569,7 @@ OBL_TEST_CASE("script_runtime.game_store_values_belong_to_the_game_and_check_arg
           assert(math.type(obl.game_store.get("count")) == "integer")
           assert(obl.game_store.get("flag") == true)
           assert(math.type(obl.game_store.get("ratio")) == "float")
-          obl.game_store.set("ratio", nil)
+          assert(obl.game_store.set("ratio", nil) == true)
           assert(obl.game_store.get("ratio") == nil)
           local ok, err = pcall(obl.game_store.get, "")
           assert(not ok and string.find(err, "obl.game_store: a key is 1 to 256 bytes", 1, true))
@@ -594,6 +599,24 @@ OBL_TEST_CASE("script_runtime.game_store_values_belong_to_the_game_and_check_arg
             std::vector<mods::ScriptMod>{Mod(game.path, "big", "function on_start() obl.game_store.set('k', string.rep('x', 200)) end")});
     OBL_REQUIRE(small.Failures().size() == 1u);
     OBL_CHECK(Contains(small.Failures()[0], "exceed 100 bytes"));
+}
+
+OBL_TEST_CASE("script_runtime.game_store_set_answers_false_without_a_world")
+{
+    struct NoStoreHost : FakeHost {
+        mods::GameStore* GameStoreValues() override { return nullptr; }
+    } host;
+    test::TempPath game("scripts-game-store-none");
+    const auto mod = Mod(game.path, "nobody", R"(
+        function on_start()
+          assert(obl.game_store.get("k") == nil)
+          assert(obl.game_store.set("k", 1) == false)
+          obl.log("no game store")
+        end
+    )");
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(std::vector<mods::ScriptMod>{mod});
+    OBL_CHECK(host.Logged("mod nobody: no game store"));
 }
 
 OBL_TEST_CASE("script_runtime.game_store_save_section_round_trips_and_starts_empty")
@@ -1163,11 +1186,15 @@ OBL_TEST_CASE("script_runtime.gui_value_reads_the_presentation_value_and_text_ev
         function on_input(e)
           if e.kind == "text" then
             print("text " .. e.phase .. " " .. e.name .. "=" .. e.text .. "/" .. tostring(obl.gui.value(e.name)))
+            e:consume()
           end
         end)";
     const std::string other = R"(
         function on_input(e)
           if e.kind == "text" then print("other " .. e.name) end
+        end
+        function on_input_observe(e)
+          if e.kind == "text" then print("observe " .. e.name .. " by " .. tostring(e.consumed_by)) end
         end)";
     const std::vector<mods::ScriptMod> list = {Mod(game.path, "values", script), Mod(game.path, "other", other)};
     FakeHost host;
@@ -1181,6 +1208,7 @@ OBL_TEST_CASE("script_runtime.gui_value_reads_the_presentation_value_and_text_ev
     runtime.TextConfirmed("values", "name", "typed");
     OBL_CHECK(host.Logged("mod values: text confirm name=typed/stored"));
     OBL_CHECK(!host.Logged("mod other: other name"));
+    OBL_CHECK(host.Logged("mod other: observe name by values"));
 }
 
 OBL_TEST_CASE("script_runtime.world_projection_calls_and_the_overlay_layer_reach_the_host")
@@ -1197,16 +1225,19 @@ OBL_TEST_CASE("script_runtime.world_projection_calls_and_the_overlay_layer_reach
           print("off " .. tostring(obl.camera.tile_to_screen(-1, 0)))
           print("object " .. pair(obl.camera.object_to_screen(7)))
           print("gone " .. tostring(obl.camera.object_to_screen(8)))
+          local wx, wy, wz = obl.camera.tile_to_world(3, 4)
+          if wx then print("world " .. wx .. "," .. wy .. "," .. wz) end
           assert(obl.camera.object_to_screen(-1) == nil)
           obl.overlay.rect(0, 0, 1, 1, 0xFF000000)
-          obl.overlay.layer("world")
+          obl.overlay.set_layer("world")
           obl.overlay.tile(3, 4, 0x80FF00FF)
           obl.overlay.rect(1, 1, 2, 2, 0xFF000000)
-          obl.overlay.layer("screen")
+          obl.overlay.set_layer("screen")
+          obl.overlay.tile(4, 5, 0x8000FF00)
           obl.overlay.rect(2, 2, 3, 3, 0xFF000000)
           obl.overlay.tint(0x40102030)
           obl.overlay.line(-1, 2, 10, 20, 0xFFFFFFFF)
-          obl.overlay.layer("world")
+          obl.overlay.set_layer("world")
           obl.overlay.line(10, 20, -1, 2, 0x80FFFFFF)
         end)";
     const std::vector<mods::ScriptMod> list = {Mod(game.path, "world", script)};
@@ -1226,16 +1257,19 @@ OBL_TEST_CASE("script_runtime.world_projection_calls_and_the_overlay_layer_reach
     OBL_CHECK(host.Logged("mod world: off nil"));
     OBL_CHECK(host.Logged("mod world: object 300,200"));
     OBL_CHECK(host.Logged("mod world: gone nil"));
-    OBL_REQUIRE(host.overlay.size() == 7);
+    OBL_CHECK(host.Logged("mod world: world 300.0,800.0,5.0"));
+    OBL_REQUIRE(host.overlay.size() == 8);
     OBL_CHECK(!host.overlay[0].world); // the screen layer is the default each frame
     OBL_CHECK(host.overlay[1].kind == mods::OverlayOp::Kind::Tile && host.overlay[1].world && host.overlay[1].x == 3 &&
             host.overlay[1].y == 4);
     OBL_CHECK(host.overlay[2].world);
-    OBL_CHECK(!host.overlay[3].world);
-    OBL_CHECK(host.overlay[4].kind == mods::OverlayOp::Kind::Tint && host.overlay[4].world && host.overlay[4].color == 0x40102030u);
-    OBL_CHECK(host.overlay[5].kind == mods::OverlayOp::Kind::Line && !host.overlay[5].world && host.overlay[5].x == -1 &&
-            host.overlay[5].y == 2 && host.overlay[5].w == 10 && host.overlay[5].h == 20);
-    OBL_CHECK(host.overlay[6].kind == mods::OverlayOp::Kind::Line && host.overlay[6].world);
+    OBL_CHECK(host.overlay[3].kind == mods::OverlayOp::Kind::Tile && host.overlay[3].world && host.overlay[3].x == 4 &&
+            host.overlay[3].y == 5); // a tile is always in the world, even after set_layer("screen")
+    OBL_CHECK(!host.overlay[4].world);
+    OBL_CHECK(host.overlay[5].kind == mods::OverlayOp::Kind::Tint && host.overlay[5].world && host.overlay[5].color == 0x40102030u);
+    OBL_CHECK(host.overlay[6].kind == mods::OverlayOp::Kind::Line && !host.overlay[6].world && host.overlay[6].x == -1 &&
+            host.overlay[6].y == 2 && host.overlay[6].w == 10 && host.overlay[6].h == 20);
+    OBL_CHECK(host.overlay[7].kind == mods::OverlayOp::Kind::Line && host.overlay[7].world);
 }
 
 OBL_TEST_CASE("script_runtime.synthesizes_named_keys_and_reads_placement_state")
@@ -1332,7 +1366,7 @@ OBL_TEST_CASE("script_runtime.bad_overlay_input_and_gui_arguments_are_errors")
     fails("obl.camera.set_zoom(0)", "above 0");
     fails("obl.overlay.tint(-1)", "0xAARRGGBB");
     fails("obl.overlay.line(0, 0, 1, 1, -1)", "0xAARRGGBB");
-    fails("obl.overlay.layer('gui')", "\"screen\" or \"world\"");
+    fails("obl.overlay.set_layer('gui')", "\"screen\" or \"world\"");
 }
 
 OBL_TEST_CASE("script_runtime.scripts_read_the_game_state_and_frame_statistics")
@@ -1436,6 +1470,7 @@ OBL_TEST_CASE("script_runtime.reads_presentation_objects_from_the_world")
           assert(#r.shortage_beers == 1 and r.shortage_beers[1] == "ALE")
           assert(r.disasters[1] == "beer_shortage" and r.disasters[3] == "festival")
           local post = obl.game.building(10)
+          assert(post.kind == "building")
           assert(post.repair_interval == 32 and post.beach_open and post.swimming_area == 1)
           assert(post.beer_key == nil and post.beer_strength == nil and post.beer_price == nil)
           local bar = obl.game.building(11)
@@ -1446,6 +1481,7 @@ OBL_TEST_CASE("script_runtime.reads_presentation_objects_from_the_world")
           local guests = obl.game.guests()
           assert(#guests == 3 and guests[1].gender == "m" and guests[2].gender == "f")
           local g20 = obl.game.guest(20)
+          assert(g20.key ~= nil and g20.type == nil)
           assert(g20.desire == "ACCOMDTN" and math.abs(g20.desire_value - 0.5) < 1e-5)
           local g21 = obl.game.guest(21)
           assert(g21.gender == "f" and g21.opinions.attractiveness ~= nil and g21.opinions.totty == nil)
@@ -1586,10 +1622,13 @@ OBL_TEST_CASE("script_runtime.reads_presentation_objects_from_the_world")
     object::Shark shark{};
     shark.m_type = object::ObjectType::Shark;
     shark.m_id = 31;
-    shark.m_SwimCircleRect[0] = 2;
-    shark.m_SwimCircleRect[1] = 3;
-    shark.m_SwimCircleRect[2] = 9;
-    shark.m_SwimCircleRect[3] = 10;
+    // The rectangle is in world units; the query answers it in tiles.
+    const auto leftTop = grid_math::TileToWorldCenter(grid.m_tileSize, 2, 3);
+    const auto rightBottom = grid_math::TileToWorldCenter(grid.m_tileSize, 9, 10);
+    shark.m_SwimCircleRect[0] = static_cast<int32_t>(leftTop.x);
+    shark.m_SwimCircleRect[1] = static_cast<int32_t>(leftTop.y);
+    shark.m_SwimCircleRect[2] = static_cast<int32_t>(rightBottom.x);
+    shark.m_SwimCircleRect[3] = static_cast<int32_t>(rightBottom.y);
     place(shark, 4, 5);
 
     object::Manager manager;

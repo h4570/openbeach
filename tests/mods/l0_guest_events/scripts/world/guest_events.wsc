@@ -4,9 +4,9 @@ State STATE_WORLD_STARTUP
 		Set Arg1 "event_guest";
 		Set Arg2 62;
 		Set Arg3 60;
-		Function CreateObject;
+		Function CreateGuest;
 		Set ModVar.first Result;
-		Function CreateObject;
+		Function CreateGuest;
 		Set ModVar.second Result;
 	End
 	OnEvent ModAction couple
@@ -21,7 +21,7 @@ State STATE_WORLD_STARTUP
 	OnEvent ModAction arrive
 		Set ArrivalWeightevent_guest 0;
 		Set Arg1 1;
-		Function SpawnFerry;
+		Function SpawnArrival;
 	End
 	OnEvent CoupleFormed event_guest
 		Add ModVar.couples 1;

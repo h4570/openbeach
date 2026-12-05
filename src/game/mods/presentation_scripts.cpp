@@ -672,6 +672,14 @@ public:
         return ScreenPoint{static_cast<int>(tile.x), static_cast<int>(tile.y)};
     }
 
+    std::optional<WorldPointView> TileToWorld(int x, int y) const override
+    {
+        const map::Grid* grid = game::GetGrid();
+        if (!grid || x < 0 || y < 0 || x >= grid->m_width || y >= grid->m_height) return std::nullopt;
+        const grid_math::WorldPoint point = grid->TileToWorldPoint(static_cast<uint32_t>(x), static_cast<uint32_t>(y), 1);
+        return WorldPointView{point.x, point.y, point.z};
+    }
+
     std::optional<ScreenPoint> ObjectToScreen(uint32_t id) const override
     {
         const auto p = CurrentProjection();

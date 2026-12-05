@@ -261,6 +261,49 @@ std::string ReadGuest(Registers& r, bool readOpinion)
     return {};
 }
 
+// One guest's desire or need, like the object function of the same name.
+std::string ReadGuestDesire(Registers& r)
+{
+    Base* target = ObjectOf(r.arg[0]);
+    if (!target || target->m_type != object::ObjectType::Guest) return "Arg1 is not a guest";
+    const int number = mod_script::DesireNumber(Text(r.arg[1]));
+    if (number < 0) return std::string("Arg2 ") + mod_script::kDesireKeyError;
+    const float* field = mod_script::DesireField(*static_cast<object::Guest*>(target), number);
+    const float value = field ? *field : 0.0f;
+    r.result = {kTypeFloat, std::bit_cast<int32_t>(value)};
+    return {};
+}
+
+// The override a SetBuildingStat call stored, or 0 when the field is unset (the catalog value still applies).
+std::string ReadBuildingStat(Registers& r)
+{
+    const Base* target = ObjectOf(r.arg[0]);
+    if (!target || target->m_type != object::ObjectType::Building) return "Arg1 is not a building";
+    const char* stat = Text(r.arg[1]);
+    if (!stat || !*stat) return "Arg2 must be a building stat key";
+    const auto parsed = building_upgrade::ParseStat(stat);
+    if (!parsed) return "Arg2 is not a building stat key (capacity, queue, appeal, income, cost, breakdown)";
+    r.result = Int(building_upgrade::Value(static_cast<const object::Building&>(*target), *parsed));
+    return {};
+}
+
+// Sets one object parameter named by Arg1 (the target), Arg2 (the mod id), Arg3 (the key) and Arg4 (the value).
+std::string SetObjectParam(Registers& r)
+{
+    Base* target = ObjectOf(r.arg[0]);
+    if (!target) return "Arg1 is not an object";
+    const char* mod = Text(r.arg[1]);
+    if (!mod || !*mod) return "Arg2 must be the id of the mod that declares the parameter";
+    const char* key = Text(r.arg[2]);
+    if (!key || !*key) return "Arg3 must be the key of the parameter";
+    const double value = Number(r.arg[3]);
+    if (!std::isfinite(value) || value != std::floor(value) || value < -2147483648.0 || value > 2147483647.0)
+        return "Arg4 must be a whole number";
+    if (const char* reason = object_params::Set(*target, mod, key, static_cast<int64_t>(value), false))
+        return std::string("Arg4: ") + reason;
+    return {};
+}
+
 std::string GetObjectParam(Registers& r)
 {
     const Base* target = ObjectOf(r.arg[0]);
@@ -724,7 +767,7 @@ std::string SetSchedulePaused(Registers& registers, bool& paused)
     return {};
 }
 
-std::string SpawnFerry(World& world, Registers& registers)
+std::string SpawnArrival(World& world, Registers& registers)
 {
     const double guests = Number(registers.arg[0]);
     if (!IsCount(guests, ferry::kMaxArrivalGuests) || guests == 0) return "Arg1 must be a guest count from 1 to 300";
@@ -763,14 +806,17 @@ std::string Call(World& world, world_script::ModWorldScript& mod, int id, Regist
     switch (id) {
     case api::kSelectGuests: return SelectGuests(registers, false);
     case api::kSelectGuestsAround: return SelectGuests(registers, true);
-    case api::kChangeGuestsHappiness: return ChangeGuests(registers, false);
-    case api::kChangeGuestsDesire: return ChangeGuests(registers, true);
-    case api::kChangeGuestsOpinion: return ChangeGuestsOpinion(registers);
+    case api::kChangeSelectedGuestsHappiness: return ChangeGuests(registers, false);
+    case api::kChangeSelectedGuestsDesire: return ChangeGuests(registers, true);
+    case api::kChangeSelectedGuestsOpinion: return ChangeGuestsOpinion(registers);
     case api::kGetGuestHappiness: return ReadGuest(registers, false);
     case api::kGetGuestOpinion: return ReadGuest(registers, true);
+    case api::kGetGuestDesire: return ReadGuestDesire(registers);
     case api::kGetObjectParam: return GetObjectParam(registers);
-    case api::kCureGuests: return TreatSelectedGuests(registers, false);
-    case api::kSoberGuests: return TreatSelectedGuests(registers, true);
+    case api::kSetObjectParam: return SetObjectParam(registers);
+    case api::kGetBuildingStat: return ReadBuildingStat(registers);
+    case api::kCureSelectedGuests: return TreatSelectedGuests(registers, false);
+    case api::kSoberSelectedGuests: return TreatSelectedGuests(registers, true);
     case api::kCureGuest: return WorkOnTarget(registers, mod_script::kCureGuest);
     case api::kSoberGuest: return WorkOnTarget(registers, mod_script::kSoberGuest);
     case api::kRepairBuilding: return WorkOnTarget(registers, mod_script::kRepairBuilding);
@@ -793,17 +839,17 @@ std::string Call(World& world, world_script::ModWorldScript& mod, int id, Regist
     case api::kSuppressDisaster: return ControlDisaster(world, registers, true);
     case api::kSetWeather: return SetWeather(world, registers);
     case api::kSetWeatherPaused: return SetSchedulePaused(registers, world.m_weather->m_schedulePaused);
-    case api::kSpawnFerry: return SpawnFerry(world, registers);
+    case api::kSpawnArrival: return SpawnArrival(world, registers);
     case api::kSetArrivalsPaused: return SetSchedulePaused(registers, world.m_ferryManager->arrivalsPaused);
     case api::kBreakBuilding: return BreakBuilding(registers);
     case api::kDamageBuildings: return DamageBuildings(registers);
-    case api::kPayMoney: return Pay(world, mod, registers, true);
-    case api::kChargeMoney: return Pay(world, mod, registers, false);
+    case api::kBookIncome: return Pay(world, mod, registers, true);
+    case api::kBookCost: return Pay(world, mod, registers, false);
     case api::kNotifyPlayer: return Notify(world, registers);
-    case api::kCreateObject: return Create(registers);
+    case api::kCreateGuest: return Create(registers);
     case api::kCountGuests: return Count(world, registers);
     case api::kSelectGuestsInWater: return SelectGuests(registers, false, true);
-    case api::kPlayEffect: return PlayAtTile(registers);
+    case api::kPlayEffectAt: return PlayAtTile(registers);
     case api::kPlayEffectOn: return PlayOnObject(registers);
     case api::kTintScreen: return world_effects::StartScreen(false, registers.arg[0], registers.arg[1], registers.arg[2]);
     case api::kFlashScreen: return world_effects::StartScreen(true, registers.arg[0], registers.arg[1], registers.arg[2]);

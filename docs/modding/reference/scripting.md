@@ -73,7 +73,8 @@ The runtime starts with the first game frame after the start-up check. Every fun
 
 Positions are game pixels; `-300, -300` is off the game's image. Touch events come where the game reads fingers itself: the
 browser and Android. On a desktop the system turns a touch screen into mouse events. A `"text"` event comes from the mod's own
-Text field after the player confirms it with Enter; nothing of it reaches the game, so `consume` has no effect there.
+Text field after the player confirms it with Enter. Only the owning mod's `on_input` gets it, but it is an input event like the
+others: `consume` works and `on_input_observe` sees it.
 
 - **Consume:** `event:consume()` in `on_input` stops the event: earlier mods' `on_input` and the game do not see it. A consumed
   key or button press stays hidden from the game until it goes up; a consumed wheel event's notches are taken back; a consumed
@@ -132,14 +133,14 @@ an error of the script, which switches off the mod like any other error.
 | `obl.music.current()` | the current `{track, playing, mode}`; `track` is a playlist filename and `mode` is `"auto"`, `"day"` or `"night"`. Returns `nil` without audio or a playlist. **Experimental** |
 | `obl.music.tracks()` | the playlist as `{name, mode}` entries; `name` is a filename and `mode` is `"day"` or `"night"`. **Experimental** |
 | `obl.music.next()` | advances to the next track. **Experimental** |
-| `obl.music.prev()` | goes to the previous track. **Experimental** |
+| `obl.music.previous()` | goes to the previous track. **Experimental** |
 | `obl.music.play(name)` | plays the playlist track with this filename and returns `true`, or `false` if audio is unavailable, the playlist lacks the track, or more than one track has that name; a non-string or empty name is a script error. **Experimental** |
 | `obl.music.set_mode(mode)` | selects `"auto"` (follow the game clock), `"day"` or `"night"`. **Experimental** |
 | `obl.sound.play(name)` | plays one shot of the sound `name`: the file under `sounds/` without `.wav`, such as `"beep"`. An unrecognized name is a script error. **Experimental** |
 | `obl.store.get(key)` | the value stored under `key`, or `nil` |
 | `obl.store.set(key, value)` | stores a boolean, number or string under `key` (1 to 256 bytes); `nil` removes it |
 | `obl.game_store.get(key)` | the value stored under `key` for the current game, or `nil`. **Experimental** |
-| `obl.game_store.set(key, value)` | stores a boolean, number or string under `key` (1 to 256 bytes) for the current game; `nil` removes it. **Experimental** |
+| `obl.game_store.set(key, value)` | stores a boolean, number or string under `key` (1 to 256 bytes) for the current game; `nil` removes it. Answers `true`, or `false` outside a world, where there is no game store. **Experimental** |
 
 **Experimental:** `obl.music` and `obl.sound` control presentation audio only. They do not change the world, saves, replays or world
 hashes. With no playlist, `tracks()` is an empty list and playback calls do nothing; `current()` is `nil` when audio or the playlist is
@@ -176,6 +177,7 @@ input callbacks and mod keybinding callbacks do not fire for them. Holds are rel
 | `obl.camera.set_zoom(scale)` | the nearest of the game's three zoom levels; it applies in the next frame, keeping the view's centre |
 | `obl.camera.tile_to_screen(x, y)` | where the centre of the tile `(x, y)` is in the game's image, `x, y` in pixels, at the tile's terrain height and the camera's zoom; `nil` outside a world or off the map. The point may be off the screen |
 | `obl.camera.screen_to_tile(x, y)` | the tile under the point `(x, y)` of the image, `x, y`; `nil` outside a world or off the map. It ignores the GUI: a dialog over the point does not matter |
+| `obl.camera.tile_to_world(x, y)` | the centre of the tile `(x, y)` in world coordinates, `x, y, z`; `nil` outside a world or off the map. Use it for a command that takes a world point, such as `send-staff` |
 | `obl.camera.object_to_screen(id)` | where the object with that id stands in the image (a building: the origin of its footprint), `x, y`; `nil` when the id is invalid, gone, off the screen or outside a world |
 
 The three projection calls are **experimental** like the rest of the API. They use the camera the game draws with, which follows
@@ -251,13 +253,13 @@ per frame.
 | `obl.overlay.rect(x, y, w, h, color)` | a filled rectangle |
 | `obl.overlay.frame(x, y, w, h, color)` | the outline of a rectangle, one pixel wide |
 | `obl.overlay.line(x1, y1, x2, y2, color)` | experimental, a one-pixel line in the current layer, including both endpoints |
-| `obl.overlay.tint(color)` | experimental, a screen-wide color blended over the world before the GUI |
+| `obl.overlay.tint(color)` | experimental, a screen-wide color blended over the world before the GUI; always in the world layer |
 | `obl.overlay.text(x, y, text, font, color)` | UTF-8 text in a font of the pack (`guifont8`, `guifont8b`: the names under the pack's `fonts/`); `color` defaults to white; a font the pack lacks is an error |
 | `obl.overlay.measure(text, font)` | the text's width and height in pixels |
 | `obl.overlay.image(x, y, name, w, h)` | a PNG (8-bit RGB or RGBA, at most 1024 pixels a side) from the mod's `overlay/` (see the [name rules](mods.md#names)), at its size or scaled to `w` x `h` |
 | `obl.overlay.view(sx, sy, sw, sh, x, y, w, h)` | the frame's region `(sx, sy, sw, sh)`, as it was before the overlay, scaled into `(x, y, w, h)`: a magnifier |
-| `obl.overlay.tile(x, y, color)` | the tile `(x, y)` (a map tile, not a pixel) filled with the color: a diamond at the tile's terrain height and the camera's zoom; nothing off the map. **Experimental** |
-| `obl.overlay.layer(name)` | the layer the following drawing calls of this frame go to: `"screen"` (the default at the start of every frame) or `"world"`. **Experimental** |
+| `obl.overlay.tile(x, y, color)` | the tile `(x, y)` (a map tile, not a pixel) filled with the color: a diamond at the tile's terrain height and the camera's zoom; always in the world layer, nothing off the map. **Experimental** |
+| `obl.overlay.set_layer(name)` | the layer the following screen-space drawing calls of this frame go to: `"screen"` (the default at the start of every frame) or `"world"`. `tint` and `tile` always draw in the world. **Experimental** |
 
 The world layer is drawn after the world and before the GUI, so a marker in it lies under the HUD, the dialogs and the cursor,
 while the screen layer stays over everything. Within a layer calls draw in order. With `obl.camera.tile_to_screen` and
@@ -316,8 +318,11 @@ Outside a world every call answers `nil`. Whole numbers (ids, counts, hours) are
   `"water_contamination"`, `"beer_shortage"`, `"lightning"`, `"strike"`, the key of a [mod kind](disasters.md), or `"other"` for a kind the game does not name); `objectives` is the four objective marks the player sees
   (`true` when done). `gender_counts` holds the current `male` and `female` guest counts. `shortage_beers` lists the distinct
   catalog keys targeted by active beer shortages.
-- `obl.game.building(id)` gives `{id, key, x, y, state, open, closed_by_player, closed_for_power, construction, repair_state, repair_interval, broken,
+- `obl.game.building(id)` gives `{id, kind, key, x, y, state, open, closed_by_player, closed_for_power, construction, repair_state, repair_interval, broken,
   queue, guests_inside, prices, income_today, costs_today, profit_today, power, staff}`, or `nil` for an id that is no building.
+  `kind` is `"building"`, as in `buildings()`; `stats` is present when a world mod set instance stats and holds the stored
+  `capacity`, `queue`, `appeal`, `income`, `cost` or `breakdown` value (the raw value `SetBuildingStat` wrote, not the effective
+  catalog value).
   `construction` is 0 to 1 (1 once built); `repair_state` is 0 to 3 and `broken` means 3; `queue` is the number of guests waiting;
   `prices` lists the price of each of the building's commodities in the catalog's order; `power` is the catalog's figure, negative
   for a generator. `staff` lists the ids of the staff that serve and look after the building. `repair_interval` is the current
@@ -329,8 +334,9 @@ Outside a world every call answers `nil`. Whole numbers (ids, counts, hours) are
   skip), `limit` (default 100), and `ill`, `drunk`, `leaving`, each of which keeps only the guests with that flag. Guests come in
   the object list's order, with the same fields as `guest(id)` below, so a mod that needs all of them reads pages (`offset = 100`, ...)
   over several frames.
-- `obl.game.guest(id)` gives one guest, or `nil`. A guest is `{id, type, gender, name, thoughts, leave_reason, x, y, happiness, desire,
-  desire_value, opinions, drunk, ill, leaving, cash}`. `type` is the catalog key, `name` is the guest's shown name, and `gender` is `"m"` or `"f"`.
+- `obl.game.guest(id)` gives one guest, or `nil`. A guest is `{id, key, gender, name, thoughts, leave_reason, x, y, happiness, desire,
+  desire_value, opinions, drunk, ill, leaving, cash}`. `key` is the catalog key, as in every other object query, `name` is the guest's shown name,
+  and `gender` is `"m"` or `"f"`.
   `thoughts` lists up to three recent thoughts, newest first, as `{key, text}` using the thought's text-table key and shown text.
   Both texts are UTF-8, whatever code page the language's texts use.
   `leave_reason` is present while a guest is marked to leave: `"holiday_over"`, `"unhappy"`, `"no_bed"`, `"safety"` or `"other"`.
@@ -344,8 +350,8 @@ Outside a world every call answers `nil`. Whole numbers (ids, counts, hours) are
   `home` is the id of the building the member belongs to (absent when none); the shift hours are whole hours (a shift past midnight has
   `shift_start` above `shift_end`); `state` the engine's state number; `directed_to` is the object the player sent the member to (absent
   when none). The engine has no field for what a member is doing beyond `state`.
-- `obl.game.sharks()` gives a list of active sharks as `{id, x, y, area}`. `x` and `y` are tile coordinates. `area` gives
-  the shark's swimming rectangle as `{left, top, right, bottom}` in world coordinates.
+- `obl.game.sharks()` gives a list of active sharks as `{id, x, y, area}`. `x` and `y` are tile coordinates, and `area` gives
+  the shark's swimming rectangle as `{left, top, right, bottom}` in the same tile space.
 - `obl.game.litter(filter)` gives litter on the ground as `{id, x, y}`. `obl.game.scenery(filter)` gives other placed scenery
   as `{id, key, x, y, vandalised, full}`. Coordinates are tiles, `key` is the scenery's catalog key, and `full` is true for
   bins at capacity. Both calls take an optional table with integer `offset` (default 0) and `limit` (default 100, capped at 500).

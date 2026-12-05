@@ -9,6 +9,7 @@
 #include "game/map/grid_state.h"
 #include "game/objects/building_queries.h"
 #include "game/objects/building_queue_state.h"
+#include "game/objects/building_upgrade.h"
 #include "game/objects/guest_desire_names.h"
 #include "game/objects/guest_leave_reason.h"
 #include "game/objects/guest_query_details.h"
@@ -106,7 +107,8 @@ D GuestInfo(const object::Guest& guest)
 {
     D map = D::Map();
     map.Set("id", D::Number(guest.m_id));
-    map.Set("type", D::Text(guest.m_definition ? guest.m_definition->m_key : std::string()));
+    // The catalog key, as every other object query names it.
+    map.Set("key", D::Text(guest.m_definition ? guest.m_definition->m_key : std::string()));
     map.Set("gender", D::Text(IsFemale(guest) ? "f" : "m"));
     // The text table holds the language's code-page bytes; scripts read UTF-8.
     const text::Table* texts = guest_leave_reason::TextTable();
@@ -313,6 +315,7 @@ ScriptData QueryBuilding(uint32_t id)
     if (!building) return {};
     D map = D::Map();
     map.Set("id", D::Number(building->m_id));
+    map.Set("kind", D::Text("building"));
     map.Set("key", D::Text(building->m_definition ? building->m_definition->m_key : std::string()));
     SetTile(map, *building);
     map.Set("state", D::Number(building->m_state));
@@ -346,6 +349,17 @@ ScriptData QueryBuilding(uint32_t id)
     map.Set("profit_today", D::Number(building->m_profitToday));
     // The catalog's power figure: what the building draws, negative for a generator's output.
     map.Set("power", D::Number(building->m_definition ? building->m_definition->m_Power : 0));
+    // The instance stat overrides SetBuildingStat writes; a field no mod set is absent, as in the function.
+    if (building->m_upgrade) {
+        D stats = D::Map();
+        for (const building_upgrade::Stat stat :
+                {building_upgrade::Stat::Capacity, building_upgrade::Stat::Queue, building_upgrade::Stat::Appeal,
+                        building_upgrade::Stat::Income, building_upgrade::Stat::Cost, building_upgrade::Stat::Breakdown}) {
+            const int32_t value = building_upgrade::Value(*building, stat);
+            if (value != 0) stats.Set(building_upgrade::StatName(stat), D::Number(value));
+        }
+        if (!stats.fields.empty()) map.Set("stats", std::move(stats));
+    }
     D staff = D::List();
     const int serving = std::clamp(building->m_numMalestaff + building->m_numFemalestaff, 0, 10);
     for (int i = 0; i < serving; ++i) staff.Add(D::Number(building->m_staff[i]));
@@ -421,11 +435,18 @@ ScriptData QuerySharks()
         D map = D::Map();
         map.Set("id", D::Number(shark.m_id));
         SetTile(map, shark);
+        // The swimming rectangle in the same tile space as x and y.
         const auto& bounds = shark.m_SwimCircleRect;
-        D area = D::Map();
-        area.Set("left", D::Number(bounds[0])).Set("top", D::Number(bounds[1]));
-        area.Set("right", D::Number(bounds[2])).Set("bottom", D::Number(bounds[3]));
-        map.Set("area", std::move(area));
+        if (const map::Grid* grid = game::GetGrid()) {
+            const grid_math::TileXY leftTop =
+                    grid_math::WorldPointToTile(grid->m_tileSize, grid->m_width, grid->m_height, bounds[0], bounds[1]);
+            const grid_math::TileXY rightBottom =
+                    grid_math::WorldPointToTile(grid->m_tileSize, grid->m_width, grid->m_height, bounds[2], bounds[3]);
+            D area = D::Map();
+            area.Set("left", D::Number(leftTop.x)).Set("top", D::Number(leftTop.y));
+            area.Set("right", D::Number(rightBottom.x)).Set("bottom", D::Number(rightBottom.y));
+            map.Set("area", std::move(area));
+        }
         list.Add(std::move(map));
     }
     return list;

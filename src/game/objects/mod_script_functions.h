@@ -29,7 +29,7 @@ constexpr int32_t kFindNearestBuilding = 1000, kFindNearestCommodity = 1001, kWa
                   kFindNearestIllGuest = 1023, kFindNearestDrunkGuest = 1024, kFindNearestBrokenBuilding = 1025, kFindNearestLitter = 1026,
                   kFindNearestOffender = 1027, kCureGuest = 1028, kSoberGuest = 1029, kRepairBuilding = 1030, kCleanDirtyToilet = 1031,
                   kEmptyBin = 1032, kFineGuest = 1033, kCureGuests = 1034, kSoberGuests = 1035, kRemoveNearbyLitter = 1036,
-                  kLastFunction = kRemoveNearbyLitter;
+                  kGetGuestHappiness = 1037, kGetGuestOpinion = 1038, kLastFunction = kGetGuestOpinion;
 
 // The limits a script cannot pass.
 constexpr int kMaxRadius = 16; // tiles

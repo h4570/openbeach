@@ -21,7 +21,11 @@ function on_frame()
   end
   for _, entry in ipairs(obl.game.buildings()) do
     local building = obl.game.building(entry.id)
+    assert(building.kind == "building" and entry.kind == building.kind)
     assert(math.type(building.repair_interval) == "integer")
+    if entry.key then assert(building.key == entry.key) end
+    local wx, wy, wz = obl.camera.tile_to_world(entry.x, entry.y)
+    assert(type(wx) == "number" and type(wy) == "number" and type(wz) == "number")
     if building.swimming_area ~= nil then
       assert(math.type(building.swimming_area) == "integer" and type(building.beach_open) == "boolean")
     end
@@ -32,11 +36,16 @@ function on_frame()
   end
   for _, guest in ipairs(obl.game.guests({ limit = 20 })) do
     check_gender(guest)
-    check_gender(obl.game.guest(guest.id))
+    assert(type(guest.key) == "string" and guest.type == nil)
+    local same = obl.game.guest(guest.id)
+    check_gender(same)
+    assert(same.key == guest.key)
   end
   for _, shark in ipairs(obl.game.sharks()) do
     check_position(shark)
     local area = shark.area
+    assert(math.type(area.left) == "integer" and math.type(area.top) == "integer")
+    assert(math.type(area.right) == "integer" and math.type(area.bottom) == "integer")
     assert(area.left <= area.right and area.top <= area.bottom)
   end
   for _, litter in ipairs(obl.game.litter({ limit = 20 })) do

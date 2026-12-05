@@ -20,19 +20,19 @@ State STATE_EFFECTS
 		Set Arg1 "fx_visitor";
 		Set Arg2 60;
 		Set Arg3 60;
-		Function CreateObject;
+		Function CreateGuest;
 		Set ModVar.created Result;
 	End
 	OnEvent ModAction arrive
 		Set Arg1 "fx_visitor";
-		Function CreateObject;
+		Function CreateGuest;
 		Set ModVar.arrived Result;
 	End
 	OnEvent ModAction lower
 		Function SelectGuests;
 		Set Arg1 0;
 		Minus Arg1 1;
-		Function ChangeGuestsHappiness;
+		Function ChangeSelectedGuestsHappiness;
 		Set ModVar.lowered Result;
 	End
 	OnEvent ModAction raise_near
@@ -42,7 +42,7 @@ State STATE_EFFECTS
 		Set Arg4 "fx_visitor";
 		Function SelectGuestsAround;
 		Set Arg1 1;
-		Function ChangeGuestsHappiness;
+		Function ChangeSelectedGuestsHappiness;
 		Set ModVar.raised Result;
 	End
 	OnEvent ModAction desire
@@ -50,8 +50,40 @@ State STATE_EFFECTS
 		Function SelectGuests;
 		Set Arg1 "SNACKS";
 		Set Arg2 0.5;
-		Function ChangeGuestsDesire;
+		Function ChangeSelectedGuestsDesire;
 		Set ModVar.desired Result;
+		If (ModVar.created > 0)
+			Set Arg1 ModVar.created;
+			Set Arg2 "SNACKS";
+			Function GetGuestDesire;
+			If (Result > 0)
+				Set ModVar.desire_read 1;
+			End
+		End
+	End
+	OnEvent ModAction read_stat
+		Set Arg1 "kiosk";
+		Function FindBuildingByKey;
+		Set Arg1 Result;
+		Set Arg2 "capacity";
+		Set Arg3 4;
+		Function SetBuildingStat;
+		Set Arg2 "capacity";
+		Function GetBuildingStat;
+		Set ModVar.stat Result;
+	End
+	OnEvent ModAction set_param
+		Set Arg1 "kiosk";
+		Function FindBuildingByKey;
+		Set Arg1 Result;
+		Set Arg2 "l0_world_effects";
+		Set Arg3 "mode";
+		Set Arg4 2;
+		Function SetObjectParam;
+		Set Arg2 "l0_world_effects";
+		Set Arg3 "mode";
+		Function GetObjectParam;
+		Set ModVar.param_result Result;
 	End
 	OnEvent ModAction count
 		Function CountGuests;
@@ -84,12 +116,12 @@ State STATE_EFFECTS
 	OnEvent ModAction pay
 		Set Arg1 100;
 		Set Arg2 "FX_LINE_BONUS";
-		Function PayMoney;
+		Function BookIncome;
 	End
 	OnEvent ModAction charge
 		Set Arg1 40;
 		Set Arg2 "FX_LINE_TAX";
-		Function ChargeMoney;
+		Function BookCost;
 	End
 	OnEvent ModAction notify
 		Set Arg1 "FX_NOTE";
@@ -109,7 +141,7 @@ State STATE_EFFECTS
 	OnEvent ModAction bad_key
 		Set Arg1 5;
 		Set Arg2 "NO_SUCH_TEXT_KEY";
-		Function PayMoney;
+		Function BookIncome;
 	End
 	OnEvent ModAction bad_chance
 		Set Arg1 64;

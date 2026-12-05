@@ -109,6 +109,9 @@ Inside an `OnEvent` block, read-only values carry the event's arguments (outside
 | `Purchase` | A building books and processes a guest sale. | Building key | Buyer id | Booked price in cents, rounded to the nearest cent |
 
 For `CoupleFormed`, `EventObjectId2` is the partner. For both fight events it is the attacker. For `Purchase` it is the seller.
+`StaffHired` names the home building because the new member's object id exists only after the spawn message runs; `StaffFired`
+names the member, which is already present. `Purchase` keeps cents in `EventValue` because an event value is an integer and a
+price can have cents; divide by 100 to show the whole units the other money calls take.
 The header filter always matches `EventKey`. For `WeatherChanged`, `DisasterStarted` and `DisasterFinished`, `EventKey` uses the canonical `snake_case` names (`heat_wave`, `normal`, `overcast`, `light_rain`, `heavy_rain`, `thunderstorm`; `sharks`, `water_contamination`, `beer_shortage`, `lightning`, `strike`), and `OnEvent` filters also accept the pre-1.18 PascalCase names (`HeatWave`, `LightRain`, `HeavyRain`, `WaterContamination`, `BeerShortage`) as aliases. A fight already tracked for `FightEnded` keeps its participants across a save and reload.
 
 Delivery is synchronous in simulation order, with mods and handlers visited in their usual order. There is no separate per-tick
@@ -171,7 +174,7 @@ OnEvent DayStarted
     Set Arg1 "visitor";
     Function SelectGuests;
     Set Arg1 0.1;
-    Function ChangeGuestsHappiness;
+    Function ChangeSelectedGuestsHappiness;
     Set ModVar.cheered Result;
 End
 ```
@@ -185,16 +188,21 @@ End
   runs again then), so an effect never happens twice. `PlayMusic` is presentation-only and does not change simulation state.
 - A wrong argument or a call over a limit stops the game with a message that names the mod, the script, the line and the function.
 
+World functions whose object-script names would collide have distinct names: `BookIncome`/`BookCost` (the object functions
+`PayMoney`/`ChargeMoney` have no label), `CreateGuest` (an object's `CreateObject` places at an object) and `PlayEffectAt` (an
+object's `PlayEffect` plays on the caller). The `...SelectedGuests...` names work on the selection, not on a radius like the object
+functions of the same base name.
+
 | Function | Arguments | Answer in Result | What it does |
 |---|---|---|---|
 | `SelectGuests` | Arg1: guest type key (text, optional) | none | The guests the next effect functions of this run change: every guest, or the ones of that type. |
 | `SelectGuestsAround` | Arg1: tile column, Arg2: tile row, Arg3: radius in tiles, Arg4: guest type key (optional) | none | The same for the guests whose tile lies within the radius of that tile. |
-| `ChangeGuestsHappiness` | Arg1: change from -1 to 1 | guests changed | Adds the change to the happiness of the selected guests, kept between 0 and 1. Without a selection: every guest. |
-| `ChangeGuestsDesire` | Arg1: desire or need key (text), Arg2: change | guests changed | The same for one desire (such as "SNACKS") or a mod [guest need](guest-needs.md) (only guests whose type names the need). |
-| `ChangeGuestsOpinion` | Arg1: opinion key, Arg2: delta (-1..1) | guests affected | Experimental: adds the delta to the named [opinion](object-scripts.md#generic-functions-for-mod-characters) of the selected guests, clamped to 0..1. |
+| `ChangeSelectedGuestsHappiness` | Arg1: change from -1 to 1 | guests changed | Adds the change to the happiness of the selected guests, kept between 0 and 1. Without a selection: every guest. |
+| `ChangeSelectedGuestsDesire` | Arg1: desire or need key (text), Arg2: change | guests changed | The same for one desire (such as "SNACKS") or a mod [guest need](guest-needs.md) (only guests whose type names the need). |
+| `ChangeSelectedGuestsOpinion` | Arg1: opinion key, Arg2: delta (-1..1) | guests affected | Experimental: adds the delta to the named [opinion](object-scripts.md#generic-functions-for-mod-characters) of the selected guests, clamped to 0..1. |
 | `MakeGuestsIll` | none | guests newly ill | Experimental: gives the selected guests who are not ill yet the normal stomach illness. |
-| `CureGuests` | Arg1: target count (1 to 16) | guests treated | Experimental: clears food illness for up to this many selected guests, in ascending object id order. |
-| `SoberGuests` | Arg1: target count (1 to 16), Arg2: reduction above 0 and at most 1 | guests treated | Experimental: reduces drunkenness for up to this many selected guests, in ascending object id order. |
+| `CureSelectedGuests` | Arg1: target count (1 to 16) | guests treated | Experimental: clears food illness for up to this many selected guests, in ascending object id order. |
+| `SoberSelectedGuests` | Arg1: target count (1 to 16), Arg2: reduction above 0 and at most 1 | guests treated | Experimental: reduces drunkenness for up to this many selected guests, in ascending object id order. |
 | `CureGuest` | Arg1: guest id | 0 or 1 | Experimental: clears one guest's food illness anywhere in the resort. |
 | `SoberGuest` | Arg1: guest id, Arg2: reduction above 0 and at most 1 | 0 or 1 | Experimental: reduces one guest's drunkenness anywhere in the resort. |
 | `RepairBuilding` | Arg1: building id | 0 or 1 | Experimental: restores one building's condition. |
@@ -205,10 +213,13 @@ End
 | `SetBuildingName` | Arg1: building id, Arg2: name | none | Experimental: gives that building its own name; an empty name restores the catalog text (see [instance look and name](#instance-look-and-name-experimental)). |
 | `GetGuestHappiness` | Arg1: guest id | happiness (0..1) | Experimental: reads the guest's current happiness. |
 | `GetGuestOpinion` | Arg1: guest id, Arg2: opinion key | opinion (0..1) | Experimental: reads the named opinion. |
+| `GetGuestDesire` | Arg1: guest id, Arg2: desire or need key (text) | value (0..1, `0` for a need the type does not name) | Experimental: reads one pack desire or mod [guest need](guest-needs.md) of the given guest. |
 | `GetObjectParam` | Arg1: object id, Arg2: mod id, Arg3: parameter key | integer parameter value | Experimental: reads a declared [object parameter](object-scripts.md#object-parameters). |
+| `SetObjectParam` | Arg1: object id, Arg2: mod id, Arg3: parameter key, Arg4: whole number | none | Experimental: sets a declared object parameter of any object (the object-script function is limited to the caller and a staff member's home). |
+| `GetBuildingStat` | Arg1: building id, Arg2: stat key | the stored value, `0` when unset | Experimental: reads the instance stat field `SetBuildingStat` writes, not the effective catalog value. |
 | `BreakBuilding` | Arg1: building id | 1 if it broke, else 0 | The building breaks down at once through the normal breakdown (the notice, the repair job, then `BuildingBroken`). A building that is not working (broken, a site, demolished) is left as it is. |
 | `DamageBuildings` | Arg1: tile column, Arg2: tile row, Arg3: radius, Arg4: chance from 0 to 1 | buildings broken | Each building within the radius breaks as above with that chance. The draws use the game's random numbers, in the order of the building ids. |
-| `FindBuildingByKey` | Arg1: building catalog key | building id, or -1 | Experimental: the working building of that key with the lowest id (built and not broken), closed ones included. The answer is a number, so `If (Result >= 0)` tells whether one was found. |
+| `FindBuildingByKey` | Arg1: building catalog key | building id, or -1 | Experimental: the working building of that key with the lowest id (built and not broken), closed ones included. The answer is a float, not a whole number, because `If` compares whole numbers unsigned; `-1.0` is thus below zero, so `If (Result >= 0)` tells whether one was found. |
 | `AllowBuilding` | Arg1: building catalog key | 1 if added, 0 if already present | Experimental. Adds one building to the running world's pool and keeps its prerequisite. |
 | `UnlockAllBuildings` | none | number added | Experimental. Adds all catalog buildings with a build-panel category and a named catalog prerequisite. The active build tree still applies. |
 | `DisableBuildTree` | none | 0 | Experimental. Drops all prerequisites in the running world, as with `build_tree: "none"`. |
@@ -217,20 +228,20 @@ End
 | `SetBuildingPrice` | Arg1: building id, Arg2: zero-based commodity slot, Arg3: price | none | Experimental: sets the price of a commodity slot (0..999.99), like the player's price control. |
 | `SetBeerPrice` | Arg1: building id, Arg2: price | none | Experimental: sets the price of the building's beer slot (0..999.99); a building that sells no beer is refused. |
 | `SpawnLitter` | Arg1: count (0..20), Arg2/Arg3: tile column and row (optional), Arg4: litter scenery key (optional) | items placed | Experimental: drops litter on walkable tiles within one tile of the given point. With no coordinates it samples walkable tiles occupied by guests. With no key it uses the first litter entry in the scenery catalog. The normal resort litter settings and global cap apply. |
-| `PayMoney` | Arg1: amount, Arg2: text key of the line | none | Adds resort income and shows the labelled amount on the Income tab. |
-| `ChargeMoney` | Arg1: amount, Arg2: text key of the line | none | Adds a resort cost and shows the labelled amount on the Costs tab. |
+| `BookIncome` | Arg1: amount, Arg2: text key of the line | none | Adds resort income and shows the labelled amount on the Income tab. |
+| `BookCost` | Arg1: amount, Arg2: text key of the line | none | Adds a resort cost and shows the labelled amount on the Costs tab. |
 | `NotifyPlayer` | Arg1: text key, Arg2: object id (optional) | none | A line in the game's message list; with an object the player can jump to it. |
-| `CreateObject` | Arg1: guest type key, Arg2: tile column, Arg3: tile row (both optional) | the new id | Creates a guest of a type with `script` or `extend_script` (experimental) on that tile, or at the arrival point (where the bus or ferry guests step off) when no tile is given. |
+| `CreateGuest` | Arg1: guest type key, Arg2: tile column, Arg3: tile row (both optional) | the new id | Creates a guest of a type with `script` or `extend_script` (experimental) on that tile, or at the arrival point (where the bus or ferry guests step off) when no tile is given. |
 | `CountGuests` | Arg1: guest type key (optional) | guests | The guests in the resort, or of that type. |
 | `SelectGuestsInWater` | Arg1: guest type key (optional) | none | Experimental: selects the guests on a sea tile ([disasters](disasters.md#effects-in-the-world)). |
-| `PlayEffect` | Arg1: sprite, Arg2: column, Arg3: row, Arg4: minutes | none | Experimental: a [sprite effect](disasters.md#effects-in-the-world) at a tile. |
+| `PlayEffectAt` | Arg1: sprite, Arg2: column, Arg3: row, Arg4: minutes | none | Experimental: a [sprite effect](disasters.md#effects-in-the-world) at a tile. |
 | `PlayEffectOn` | Arg1: sprite, Arg2: object id, Arg3: minutes | none | Experimental: a sprite effect on an object. |
 | `TintScreen` | Arg1: colour, Arg2: strength, Arg3: minutes | none | Experimental: a screen colour. |
 | `FlashScreen` | Arg1: colour, Arg2: strength, Arg3: minutes | none | Experimental: a screen colour that fades out. |
 
-A guest that `CreateObject` makes did not arrive on a bus or ferry. If its `GuestLogic` is still in `STATE_GUEST_ENTERING_WORLD` after that state's entry runs (an arrival takeover that ended normally counts), the engine shows the guest and moves it to `STATE_GUEST_SEARCH_DESIRE`, so the visit starts where the script placed it. A `GuestLogic` that needs a different start can change state in its entering-world entry or in an arrival takeover (`extend_script`).
+A guest that `CreateGuest` makes did not arrive on a bus or ferry. If its `GuestLogic` is still in `STATE_GUEST_ENTERING_WORLD` after that state's entry runs (an arrival takeover that ended normally counts), the engine shows the guest and moves it to `STATE_GUEST_SEARCH_DESIRE`, so the visit starts where the script placed it. A `GuestLogic` that needs a different start can change state in its entering-world entry or in an arrival takeover (`extend_script`).
 
-A text key (of `PayMoney`, `ChargeMoney` and `NotifyPlayer`) is a key of the text table, following the text key [name rules](mods.md#names); a mod adds it with a text patch.
+A text key (of `BookIncome`, `BookCost` and `NotifyPlayer`) is a key of the text table, following the text key [name rules](mods.md#names); a mod adds it with a text patch.
 The selection of `SelectGuests` / `SelectGuestsAround` stays for the rest of the run; call one again to change it.
 
 ### Instance look and name (experimental)
@@ -301,7 +312,7 @@ Durations are game hours above 0 and up to 720. Kind keys ignore ASCII case.
 | `SuppressDisaster` | Arg1: disaster kind, Arg2: 1 to suppress, 0 to allow | none | Skips due events of that kind and ends active ones during the disaster update. |
 | `SetWeather` | Arg1: weather kind, Arg2: hours | none | Switches on the weather update and holds the schedule until the override expires. A new call replaces the override. |
 | `SetWeatherPaused` | Arg1: 1 to pause, 0 to resume | none | Holds scheduled transitions. On resume, due transitions catch up after any override. |
-| `SpawnFerry` | Arg1: base guest count (1..300) | 1 if queued, 0 if the queue has 16 requests | Dispatches a ferry or bus according to the map, even while scheduled arrivals are paused. Arrival steering applies. |
+| `SpawnArrival` | Arg1: base guest count (1..300) | 1 if queued, 0 if the queue has 16 requests | Dispatches a ferry or bus according to the map, even while scheduled arrivals are paused. Arrival steering applies. |
 | `SetArrivalsPaused` | Arg1: 1 to pause, 0 to resume | none | Holds scheduled arrivals. Vehicles already in the world continue their routes. |
 
 `SetWeather`, `StartDisaster` and `SuppressDisaster` use the `snake_case` keys listed under [world events](#world-events) and also accept the pre-1.18 PascalCase names (`HeatWave`, `LightRain`, `HeavyRain`, `WaterContamination`, `BeerShortage`) as aliases. `SetWeather` preserves the scheduled guest desire modifiers. When the override expires, weather returns to the kind it replaced, then applies any due scheduled transitions if the schedule is running. Lighting, rain and `WeatherChanged` follow the weather update as usual.
@@ -311,7 +322,7 @@ and world hash omit the field when the controls have no state to preserve. Repla
 player's `mod-action` commands.
 
 ### Labelled money lines
-`PayMoney` and `ChargeMoney` book the amount on the line of the key for the current game day, as cents in the named variables `fin.day`,
+`BookIncome` and `BookCost` book the amount on the line of the key for the current game day, as cents in the named variables `fin.day`,
 `fin.i.<key>` (income) and `fin.c.<key>` (cost) of the script (`mod-world-script-report` lists them). These entries are saved when a script
 uses them.
 
@@ -323,7 +334,7 @@ more than one page. The amounts are included in the existing attraction income a
 | Limit | Value |
 |---|---|
 | Radius | 0 to 16 tiles |
-| Amount of one `PayMoney` or `ChargeMoney` call | above 0, up to 10000 |
+| Amount of one `BookIncome` or `BookCost` call | above 0, up to 10000 |
 | Change of a happiness or desire | -1 to 1 |
 | Chance of `DamageBuildings` | 0 to 1 |
 | Buildings of one `DamageRandomBuildings` call | 0 to 16 |

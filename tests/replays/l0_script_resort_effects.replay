@@ -3,7 +3,7 @@ start scenario 1
 seed 1
 fixed-dt 0.02
 hash-schema 3
-mods l0_script_vip@31b5f859fe863b5b3384ef149be8ca0fcda9a0b7af29b348467b023b226964ec,l0_script_host@434143642afcd84306fe6dc6936a347742530923bbfb126106d535067335caf8,l0_script_disaster@5df221f5e9093ee54b4e1753617ce0b98f62c07e0ca51bf4725add9f668bc115,l0_arrival_steering@0d0ae15688216a57f5d390e089d871028a377241b473b59dab123515fbff3f48
+mods l0_script_vip@64f620faee37e485e80a5a9739778c5865ea0556a3dde4747fa22383e45e70ea,l0_script_host@434143642afcd84306fe6dc6936a347742530923bbfb126106d535067335caf8,l0_script_disaster@5df221f5e9093ee54b4e1753617ce0b98f62c07e0ca51bf4725add9f668bc115,l0_arrival_steering@0d0ae15688216a57f5d390e089d871028a377241b473b59dab123515fbff3f48
 @0 hash 515b43b66eef953b world=4b95c588/55 economy=789a9828/18 map=d35709af/32772 objects=3f3f5aaa/7 buildings=36b3a59b/195 staff=292a594a/84 ferry=09f31930/40 repair=216add6a/7 feedback=ffb7c4d6/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=511f88fc/2 other=a98474e6/13
 @50 place-building key=SLIDE_RIDE x=57 y=62 dir=0
 @60 place-building key=HOST_HUT x=69 y=62 dir=0

@@ -6,7 +6,7 @@ State STATE_WORLD_STARTUP
 	End
 	OnEvent ModAction invite
 		Set Arg1 "vip_visitor";
-		Function CreateObject;
+		Function CreateGuest;
 		Set ModVar.visitor Result;
 	End
 	OnEvent ModAction opinion
@@ -14,7 +14,7 @@ State STATE_WORLD_STARTUP
 		Function SelectGuests;
 		Set Arg1 "crowding";
 		Set Arg2 1;
-		Function ChangeGuestsOpinion;
+		Function ChangeSelectedGuestsOpinion;
 		Set ModVar.opinions Result;
 		Set Arg1 ModVar.visitor;
 		Set Arg2 "crowding";

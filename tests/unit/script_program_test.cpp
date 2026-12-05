@@ -866,7 +866,8 @@ const char* const kModFunctionNames[] = {"FindNearestBuilding", "FindNearestComm
         "EndGuestTakeover", "GetObjectParam", "SetObjectParam", "FollowObject", "GroupLeader", "GroupSize", "GroupMember", "SendToGroup",
         "PlayEffect", "ChangeGuestsOpinion", "FindBusiestBuilding", "FindNearestIllGuest", "FindNearestDrunkGuest",
         "FindNearestBrokenBuilding", "FindNearestLitter", "FindNearestOffender", "CureGuest", "SoberGuest", "RepairBuilding",
-        "CleanDirtyToilet", "EmptyBin", "FineGuest", "CureGuests", "SoberGuests", "RemoveNearbyLitter"};
+        "CleanDirtyToilet", "EmptyBin", "FineGuest", "CureGuests", "SoberGuests", "RemoveNearbyLitter", "GetGuestHappiness",
+        "GetGuestOpinion"};
 
 } // namespace
 

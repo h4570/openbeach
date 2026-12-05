@@ -3,7 +3,7 @@ start scenario 1
 seed 1
 fixed-dt 0.02
 hash-schema 3
-mods l0_guest_chain_a@e7b746b171db4eabefc8086c2504d2abde30acd8a83f50f6582957477a1eb939,l0_guest_chain_b@4de308dd110721f304cc58e82958b9ebdf39961912b96ce574dec8e550772e92
+mods l0_guest_chain_a@da4d23c7f161bbfc8ca2484fbb171a7e21edbfba1ce2597717847cea2799758f,l0_guest_chain_b@4de308dd110721f304cc58e82958b9ebdf39961912b96ce574dec8e550772e92
 @0 hash 631586841624a14f world=347c70b4/55 economy=789a9828/18 map=d35709af/32772 objects=3f3f5aaa/7 buildings=36b3a59b/195 staff=292a594a/84 ferry=09f31930/40 repair=216add6a/7 feedback=ffb7c4d6/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=511f88fc/2 other=d9d39f20/5
 @0 mod-action mod=l0_guest_chain_a action=invite value=1
 @25 hash 8dea2e1166c323ac world=592747ce/55 economy=789a9828/18 map=d35709af/32772 objects=1bbc5400/7 buildings=36b3a59b/195 guests=ab15816b/54 staff=ce1df8f6/84 ferry=09f31930/40 repair=216add6a/7 feedback=ffb7c4d6/15 messages=0a97bb30/14 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=3ba7b7df/2 other=d9d39f20/5

@@ -3,7 +3,7 @@
 # @env OBL_MODS=l0_world_effects
 # @timeout 120
 # @expect-exit 1
-# @expect-log FatalError: A mod world script failed at line 119: l0_world_effects scripts/world/effects.wsc: Function DamageBuildings: Arg4: the chance must be between 0 and 1
+# @expect-log FatalError: A mod world script failed at line 136: l0_world_effects scripts/world/effects.wsc: Function DamageBuildings: Arg4: the chance must be between 0 and 1
 seed 1
 fixed-dt 0.02
 boot-gameplay scenario 1

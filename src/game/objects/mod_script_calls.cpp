@@ -284,6 +284,25 @@ std::string GetGuestDesire(Registers& r)
     return {};
 }
 
+// One guest's happiness or named opinion, like the world functions of the same names.
+std::string GetGuestHappiness(Registers& r)
+{
+    Base* target = Find(Number(r.arg[0]));
+    if (!target || target->m_type != object::ObjectType::Guest) return "Arg1 is not a guest";
+    r.result = {kTypeFloat, std::bit_cast<int32_t>(static_cast<object::Guest*>(target)->m_happiness)};
+    return {};
+}
+
+std::string GetGuestOpinion(Registers& r)
+{
+    Base* target = Find(Number(r.arg[0]));
+    if (!target || target->m_type != object::ObjectType::Guest) return "Arg1 is not a guest";
+    const int opinion = OpinionNumber(Text(r.arg[1]));
+    if (opinion < 0) return std::string("Arg2 ") + kOpinionKeyError;
+    r.result = {kTypeFloat, std::bit_cast<int32_t>(static_cast<object::Guest*>(target)->m_opinion[opinion])};
+    return {};
+}
+
 // Income goes to the cash and to the day's income (as attractions); a cost to the cash and the day's costs, like the other finance lines.
 std::string Pay(Registers& r, bool income)
 {
@@ -330,7 +349,8 @@ std::string Remove(Registers& r)
     Base* target = Find(Number(r.arg[0]));
     if (!target || target->m_type != object::ObjectType::Guest) return "Arg1 is not a guest";
     const auto* definition = static_cast<const object::Guest*>(target)->m_definition;
-    if (!definition || definition->m_Script.empty()) return "Arg1 is not an object of a mod type";
+    // The same types Create accepts: a mod script or one that extends a pack guest.
+    if (!definition || (definition->m_Script.empty() && definition->m_extensions.empty())) return "Arg1 is not an object of a mod type";
     Post(static_cast<int>(target->m_id), messages::kMessageReceiverWorld, messages::MT_KILLOBJECT, static_cast<int>(target->m_id), 0);
     return {};
 }
@@ -796,6 +816,8 @@ std::string Call(Base& self, int32_t id, Registers& registers)
     case kRemoveObject: return Remove(registers);
     case kSendToNearby: return SendNearby(self, registers);
     case kGetGuestDesire: return GetGuestDesire(registers);
+    case kGetGuestHappiness: return GetGuestHappiness(registers);
+    case kGetGuestOpinion: return GetGuestOpinion(registers);
     case kEndBuildingUse: return EndBuildingUse(self);
     case kEndGuestTakeover: return EndGuestTakeover(self);
     case kGetObjectParam: return GetObjectParam(self, registers);

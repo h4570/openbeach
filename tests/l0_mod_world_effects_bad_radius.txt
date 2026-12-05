@@ -3,7 +3,7 @@
 # @env OBL_MODS=l0_world_effects
 # @timeout 120
 # @expect-exit 1
-# @expect-log FatalError: A mod world script failed at line 107: l0_world_effects scripts/world/effects.wsc: Function SelectGuestsAround: Arg3: the radius must be between 0 and 16 tiles
+# @expect-log FatalError: A mod world script failed at line 124: l0_world_effects scripts/world/effects.wsc: Function SelectGuestsAround: Arg3: the radius must be between 0 and 16 tiles
 seed 1
 fixed-dt 0.02
 boot-gameplay scenario 1

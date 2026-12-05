@@ -3,7 +3,7 @@ start scenario 1
 seed 1
 fixed-dt 0.02
 hash-schema 3
-mods l0_guest_events@8db85825cb207c7bae2104a024fb1293520a2f7f8726ba7c9381b2b59d36d920
+mods l0_guest_events@a208dd26a06db7ea76d2ee3f9a030062d173e26f3b75d968513d361a9e25d941
 @0 hash 841c20c2169d039f world=347c70b4/55 economy=789a9828/18 map=d35709af/32772 objects=3f3f5aaa/7 buildings=36b3a59b/195 staff=292a594a/84 ferry=09f31930/40 repair=216add6a/7 feedback=ffb7c4d6/15 messages=04f668da/2 cleaning=c75fa4ba/5 construction=a771e050/14 weather=585424b3/28 rng=511f88fc/2 other=78c501d8/5
 @30 set-price building=1 slot=0 price=1.25
 @30 mod-action mod=l0_guest_events action=pair value=1

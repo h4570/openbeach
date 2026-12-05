@@ -17,7 +17,7 @@ function on_frame()
 
   obl.music.play(tracks[1].name)
   obl.music.next()
-  obl.music.prev()
+  obl.music.previous()
   obl.music.set_mode("day")
   local current = obl.music.current()
   assert(current == nil or current.mode == "day")
