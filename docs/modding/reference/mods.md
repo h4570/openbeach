@@ -8,6 +8,20 @@ same path below it. Text tables, the catalog's record list, object script vocabu
 To distribute a mod as a ZIP, archive the `<id>/` directory itself so the archive contains `<id>/mod.json`.
 Players install it from the [Mods screen](../players/mods-screen.md#installing-and-removing-mods).
 
+## Names
+
+Names are non-empty, case-sensitive, and use the following ASCII characters.
+
+| Class | Characters | Used by |
+|---|---|---|
+| ID | Lowercase letters, digits, `_`, `-` | Mod and pack IDs, settings and world option IDs (up to 64 bytes), `actions`, `world_actions`, `object_params` keys, and Lua command field IDs |
+| Variable name | Letters of either case, digits, `_`, `-` | `ModVar`, `SetVar`, and `GuiValue` names. Lua GUI value names have a 32-byte limit. A GUI control binding has a 31-byte limit for the full key, including its prefix and mod ID |
+| Text key | Letters of either case, digits, `_` | Text table keys passed to `PayMoney`, `ChargeMoney`, or `NotifyPlayer` |
+| Overlay image name | Lowercase letters, digits, `_`, `-`, `.` | `obl.overlay.image` takes a filename in `overlay/` with a non-empty stem and a `.png` suffix, up to 128 bytes total. Consecutive dots are forbidden |
+
+In a qualified name such as `GuiValue:my_mod.Status-2` or `ModVar.my_mod.Status-2`, `my_mod` follows the ID rule and
+`Status-2` follows the variable name rule.
+
 ## mod.json
 ```json
 {
@@ -24,7 +38,7 @@ Players install it from the [Mods screen](../players/mods-screen.md#installing-a
   "settings": [{ "id": "wide", "type": "toggle", "label": "Wide layout" }]
 }
 ```
-- `id`: the directory name; lowercase letters, digits, `_` and `-` (the rules of a pack id, `pack_path::PackDirectory`).
+- `id`: the directory name; a mod [ID](#names).
 - `description` (optional): 1 to 500 bytes of UTF-8 saying what the mod does, in the mod's own language; the Mods screen
   shows it under the title, and `tools/build_catalog.py` copies it into the catalog entry. An older game ignores it.
 - `pack`: the id of the pack the mod was made for (`base`, `l0`); the mod only starts on that pack. A mod that does not depend
@@ -49,15 +63,14 @@ Players install it from the [Mods screen](../players/mods-screen.md#installing-a
   only, experimental, see [world-options.md](world-options.md).
 - `actions`, `bindings` (optional): named actions the mod adds and keys it moves, see [actions.md](actions.md).
 - `world_actions` (optional, world mods only; **experimental**): what the player may send to the mod's world scripts, a list of
-  `{ "id": "loan", "min": 1, "max": 3 }` (id: lowercase letters, digits, `_`; `min` and `max` are 32-bit integers, `min` at most
+  `{ "id": "loan", "min": 1, "max": 3 }` (id: see [Names](#names); `min` and `max` are 32-bit integers, `min` at most
   `max`; at most 64, none listed twice). The `mod-action` command names one, and a GUI patch button can submit it, see
   [world-scripts.md](world-scripts.md#player-actions-mod-action).
 - `object_params` (optional, world mods only; **experimental**): integer parameters a mod adds to the objects of a building, staff or guest
   type, see [object-scripts.md](object-scripts.md#object-parameters).
 
 ## Settings
-A mod lists the choices it offers the player in `settings`, at most 32. Every entry has an `id` (lowercase letters, digits, `_`
-and `-`, unique in the mod), a `type`, a `label` (1 to 80 characters) and an optional `hint`; the labels and hints are what
+A mod lists the choices it offers the player in `settings`, at most 32. Every entry has an `id` (see [Names](#names), unique in the mod), a `type`, a `label` (1 to 80 characters) and an optional `hint`; the labels and hints are what
 the mods screen shows, in the mod's own language.
 
 | `type` | More fields | Value |

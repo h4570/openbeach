@@ -230,7 +230,7 @@ End
 
 A guest that `CreateObject` makes did not arrive on a bus or ferry. If its `GuestLogic` is still in `STATE_GUEST_ENTERING_WORLD` after that state's entry runs (an arrival takeover that ended normally counts), the engine shows the guest and moves it to `STATE_GUEST_SEARCH_DESIRE`, so the visit starts where the script placed it. A `GuestLogic` that needs a different start can change state in its entering-world entry or in an arrival takeover (`extend_script`).
 
-A text key (of `PayMoney`, `ChargeMoney` and `NotifyPlayer`) is a key of the text table, with letters, digits and `_`; a mod adds it with a text patch.
+A text key (of `PayMoney`, `ChargeMoney` and `NotifyPlayer`) is a key of the text table, following the text key [name rules](mods.md#names); a mod adds it with a text patch.
 The selection of `SelectGuests` / `SelectGuestsAround` stays for the rest of the run; call one again to change it.
 
 ### Instance look and name (experimental)
@@ -345,13 +345,13 @@ Besides `Var0`..`Var31`, mod world scripts may use any number of named 32-bit in
   scripts run in load order, a later mod sees values written by earlier mods and wins when both write the same shared variable.
 - `SetVar.<name>` is shared across the scenarios of the active [scenario set](scenarios.md#scenario-scripts-and-set-variables) and persisted in `progress.json` and saves; outside a set it reads `0` and ignores writes.
 
-Segment names (`<name>` and `<modId>`) use ASCII letters, digits, `_` and `-`. Named and shared variables work in `Set`, `Add`,
+See the [name rules](mods.md#names) for the variable name and mod ID. Named and shared variables work in `Set`, `Add`,
 `Minus`, `Divide`, `Multiply` and `If`.
 
 ## World options
 > **Experimental:** `ModOption.<id>` is experimental, see [world-options.md](world-options.md).
 
-A world mod that declares `world_options` in `mod.json` reads the value chosen for the new game as `ModOption.<id>` (a toggle `0`/`1`,
+A world mod that declares `world_options` in `mod.json` reads the value chosen for the new game as `ModOption.<id>` (see the [name rules](mods.md#names)) (a toggle `0`/`1`,
 a choice its index, a number as it is). It is read-only and fixed for the life of the world.
 
 ## Refused calls

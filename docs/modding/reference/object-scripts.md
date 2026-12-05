@@ -200,7 +200,7 @@ a script keeps for each object and that survives saves. They are declared in `mo
 ]
 ```
 
-- `object` is `building:<key>`, `staff:<key>` or `guest:<key>`, the catalog key of the type; `key` uses lowercase letters, digits and `_`
+- `object` is `building:<key>`, `staff:<key>` or `guest:<key>`, the catalog key of the type; `key` is an ID (see the [name rules](mods.md#names))
   and is unique for the type. `min` and `max` are 32-bit integers with `min` at most `max`; `default` (the value of an object that was never
   given one; 0, or the nearest value in range, when left out) lies between them. At most 64 entries.
 - `"player": false` makes the parameter script-only: the `set-object-param` command refuses it and only object scripts set it. That gives a

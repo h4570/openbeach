@@ -3,6 +3,8 @@
 #include "unit_test.h"
 
 #include "core/pack_path.h"
+
+#include "core/mod_names.h"
 #include "temp_dir.h"
 
 #include <filesystem>
@@ -161,4 +163,18 @@ OBL_TEST_CASE("pack_path.mod_cache_layer_resolves_after_shipped_mod_files")
             game.path / "mods" / "wide" / "images" / "screens" / "other.png");
     // Without active mods, mod-cache is ignored.
     OBL_CHECK(pack_path::Resolve(pack, "images/screens/title.png", {}) == pack / "images" / "screens" / "title.png");
+}
+
+OBL_TEST_CASE("mod_names.identifier_classes")
+{
+    namespace names = obl::mod_names;
+    OBL_CHECK(names::IsId("beach-tweaks_2"));
+    OBL_CHECK(!names::IsId("Beach-Tweaks_2"));
+    OBL_CHECK(names::IsVariableName("Status-2"));
+    OBL_CHECK(!names::IsVariableName("Status.2"));
+    OBL_CHECK(names::IsTextKey("Loan_2"));
+    OBL_CHECK(!names::IsTextKey("Loan-2"));
+    OBL_CHECK(names::IsOverlayImageName("hud.icon-2.png"));
+    OBL_CHECK(!names::IsOverlayImageName("hud..icon-2.png"));
+    OBL_CHECK(!names::IsOverlayImageName(std::string_view("hud.png\0extra", 13)));
 }

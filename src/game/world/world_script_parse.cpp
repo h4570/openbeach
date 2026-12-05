@@ -2,6 +2,8 @@
 #include "game/world/world_script_parse.h"
 
 #include "core/ascii_case.h"
+#include "core/mod_names.h"
+#include "core/settings_schema.h"
 #include "game/map/path_tile_script.h"
 #include "game/world/world_script_api.h"
 #include "game/world/world_script_machine.h"
@@ -35,13 +37,6 @@ bool TextData(int kind)
 {
     return kind == 0x36 || (kind >= 0xd2 && kind <= 0xd5) || kind == kScriptValueModVar || kind == kScriptValueSharedModVar ||
             kind == kScriptValueModOption || kind == kScriptValueSetVar || kind == kScriptValueArrivalWeight;
-}
-bool IsModVarSegment(std::string_view segment)
-{
-    if (segment.empty()) return false;
-    for (unsigned char c : segment)
-        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) return false;
-    return true;
 }
 bool IsEventCommandKeyword(std::string_view token)
 {
@@ -185,25 +180,25 @@ private:
         if (!token.empty() && token[0] == '"') return {0x36, String(token.size() >= 2 ? token.substr(1, token.size() - 2) : "")};
         if (token.compare(0, 10, "ModOption.") == 0) {
             const std::string id = token.substr(10);
-            if (!IsModVarSegment(id)) Fail("invalid mod option name in the world script: " + token);
+            if (!settings_schema::IsValidId(id)) Fail("invalid mod option id in the world script: " + token);
             return {kScriptValueModOption, String(id)};
         }
         if (token.compare(0, 7, "SetVar.") == 0) {
             const std::string name = token.substr(7);
-            if (!IsModVarSegment(name)) Fail("invalid set variable name in the world script: " + token);
+            if (!mod_names::IsVariableName(name)) Fail("invalid set variable name in the world script: " + token);
             return {kScriptValueSetVar, String(name)};
         }
         if (token.compare(0, 7, "ModVar.") == 0) {
             const std::string suffix = token.substr(7);
             const size_t dot = suffix.find('.');
             if (dot == std::string::npos) {
-                if (!IsModVarSegment(suffix)) Fail("invalid mod variable name in the world script: " + token);
+                if (!mod_names::IsVariableName(suffix)) Fail("invalid mod variable name in the world script: " + token);
                 return {kScriptValueModVar, String(suffix)};
             }
             const std::string_view modId(suffix.data(), dot);
             const std::string_view varName(suffix.data() + dot + 1, suffix.size() - dot - 1);
-            if (!IsModVarSegment(modId) || !IsModVarSegment(varName))
-                Fail("invalid shared mod variable name in the world script: " + token);
+            if (!mod_names::IsId(modId) || !mod_names::IsVariableName(varName))
+                Fail("invalid mod id or variable name in the world script: " + token);
             return {kScriptValueSharedModVar, String(suffix)};
         }
         if (token.compare(0, 13, "ArrivalWeight") == 0) {

@@ -522,16 +522,17 @@ OBL_TEST_CASE("world_script_parse.creation_beer_uses_catalog_ids_and_preserves_m
 OBL_TEST_CASE("world_script_parse.set_var_operand")
 {
     Parsed p;
-    p.Load("State A OnEntry Set SetVar.reputation 42; Add SetVar.reputation 8; If ( SetVar.reputation >= 50 ) Set SetVar.choice 1; End End "
+    p.Load("State A OnEntry Set SetVar.Reputation-2 42; Add SetVar.Reputation-2 8; If ( SetVar.Reputation-2 >= 50 ) Set SetVar.choice 1; "
+           "End End "
            "End");
     auto* setNode = p.script.m_states[0].m_onEntry;
     OBL_REQUIRE(setNode && setNode->m_next && setNode->m_next->m_next);
     const auto& setData = Data<ScriptAssignData>(setNode);
     OBL_CHECK_EQ(setData.m_leftKey, obl::world_script::kScriptValueSetVar);
-    OBL_CHECK_EQ(std::string(static_cast<const char*>(setData.m_leftData)), std::string("reputation"));
+    OBL_CHECK_EQ(std::string(static_cast<const char*>(setData.m_leftData)), std::string("Reputation-2"));
     const auto& ifData = Data<obl::world_script::ScriptIfData>(setNode->m_next->m_next);
     OBL_CHECK_EQ(ifData.m_leftKey, obl::world_script::kScriptValueSetVar);
-    OBL_CHECK_EQ(std::string(reinterpret_cast<const char*>(ifData.m_leftData)), std::string("reputation"));
+    OBL_CHECK_EQ(std::string(reinterpret_cast<const char*>(ifData.m_leftData)), std::string("Reputation-2"));
     p.Clear();
     OBL_CHECK(p.live.empty());
 

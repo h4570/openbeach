@@ -2,6 +2,8 @@
 #include "core/char16.h"
 #include "game/ui/gui_variable.h"
 
+#include "core/mod_names.h"
+
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -605,22 +607,13 @@ void MessageText(const Env& env, Output& out)
     env.Format()(out.text, u"%s", env.Text(env.MessageTextKey()));
 }
 
-bool IsBindingSegment(std::string_view text)
-{
-    if (text.empty()) return false;
-    return std::all_of(text.begin(), text.end(), [](char c) {
-        const unsigned char u = static_cast<unsigned char>(c);
-        return (u >= 'a' && u <= 'z') || (u >= 'A' && u <= 'Z') || (u >= '0' && u <= '9') || c == '_' || c == '-';
-    });
-}
-
 bool ParseModBindingTail(std::string_view rest, std::string_view& mod, std::string_view& name)
 {
     const size_t dot = rest.find('.');
     if (dot == std::string_view::npos || rest.find('.', dot + 1) != std::string_view::npos) return false;
     mod = rest.substr(0, dot);
     name = rest.substr(dot + 1);
-    return IsBindingSegment(mod) && IsBindingSegment(name);
+    return mod_names::IsId(mod) && mod_names::IsVariableName(name);
 }
 
 void ModValueText(const Env& env, Output& out, const char* binding, ModBindingKind kind)

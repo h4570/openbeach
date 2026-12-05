@@ -1,5 +1,7 @@
 #include "core/settings_schema.h"
 
+#include "core/mod_names.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -31,9 +33,7 @@ std::string Lower(std::string_view text)
 
 bool IsValidId(std::string_view id)
 {
-    return !id.empty() && id.size() <= 64 && std::all_of(id.begin(), id.end(), [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
-    });
+    return id.size() <= mod_names::kMaxSettingId && mod_names::IsId(id);
 }
 
 std::string NumberText(double value)

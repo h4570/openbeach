@@ -1057,7 +1057,7 @@ OBL_TEST_CASE("script_runtime.gui_values_validate_their_name_and_value")
     test::TempPath game("scripts-gui-values");
     const std::string script = R"(
         function on_start()
-          obl.gui.set_value("hud", 12)
+          obl.gui.set_value("Hud-2", 12)
           obl.gui.set_value("label", "ready")
           obl.gui.set_value("label", nil)
           print("badname " .. tostring(pcall(obl.gui.set_value, "Bad Name", 1)))
@@ -1070,7 +1070,7 @@ OBL_TEST_CASE("script_runtime.gui_values_validate_their_name_and_value")
     runtime.Start(list);
     using Op = mods::GuiRequest::Op;
     OBL_REQUIRE(host.gui.size() == 3u);
-    OBL_CHECK(host.gui[0].op == Op::SetValue && host.gui[0].name == "hud" && host.gui[0].value == std::optional<std::string>("12"));
+    OBL_CHECK(host.gui[0].op == Op::SetValue && host.gui[0].name == "Hud-2" && host.gui[0].value == std::optional<std::string>("12"));
     OBL_CHECK(host.gui[0].mod == "values");
     OBL_CHECK(host.gui[1].op == Op::SetValue && host.gui[1].name == "label" && host.gui[1].value == std::optional<std::string>("ready"));
     OBL_CHECK(host.gui[2].op == Op::SetValue && host.gui[2].name == "label" && !host.gui[2].value);

@@ -559,7 +559,7 @@ OBL_TEST_CASE("mod_pack.a_world_mod_declares_world_actions_with_integer_ranges")
     test::TempPath game("mod-world-actions");
     const std::string fields = "\"pack\":\"l0\",";
     WriteManifest(game.path, "loan",
-            fields + "\"world_actions\":[{\"id\":\"ask\",\"min\":0,\"max\":0},{\"id\":\"loan_2\",\"min\":-3,\"max\":3}]");
+            fields + "\"world_actions\":[{\"id\":\"ask\",\"min\":0,\"max\":0},{\"id\":\"loan-2\",\"min\":-3,\"max\":3}]");
     std::vector<mod_pack::ActiveMod> mods;
     std::string error;
     std::vector<std::string> list = {"loan"};
@@ -567,7 +567,7 @@ OBL_TEST_CASE("mod_pack.a_world_mod_declares_world_actions_with_integer_ranges")
     const auto& actions = mods[0].manifest.worldActions;
     OBL_REQUIRE(actions.size() == 2);
     OBL_CHECK(actions[0].id == "ask" && actions[0].min == 0 && actions[0].max == 0);
-    OBL_CHECK(actions[1].id == "loan_2" && actions[1].min == -3 && actions[1].max == 3);
+    OBL_CHECK(actions[1].id == "loan-2" && actions[1].min == -3 && actions[1].max == 3);
 
     const auto refused = [&](const std::string& id, const std::string& extra, const std::string& part) {
         WriteManifest(game.path, id, fields + extra);
@@ -636,7 +636,7 @@ OBL_TEST_CASE("mod_pack.a_mod_declares_actions_and_bindings_and_may_take_over_an
     const std::string fields = "\"pack\":\"l0\",\"scope\":\"presentation\",\"api\":1,";
     WriteManifest(game.path, "keys",
             fields +
-                    "\"actions\":[{\"id\":\"zoom_fit\",\"label\":\"Fit\",\"keys\":\"F9\"},{\"id\":\"two\",\"keys\":[\"F8\",\"F7\"]}],"
+                    "\"actions\":[{\"id\":\"zoom-fit\",\"label\":\"Fit\",\"keys\":\"F9\"},{\"id\":\"two\",\"keys\":[\"F8\",\"F7\"]}],"
                     "\"bindings\":{\"game.pause\":\"F10\",\"panel.music\":\"none\"},\"takes_over\":[\"action.game.speed_up\"]");
     Write(game.path / "mods/keys/scripts/presentation/main.lua", "");
     std::vector<mod_pack::ActiveMod> mods;
@@ -645,7 +645,7 @@ OBL_TEST_CASE("mod_pack.a_mod_declares_actions_and_bindings_and_may_take_over_an
     OBL_REQUIRE(mod_pack::CheckActive(game.path, "l0", list, mods, error));
     const auto& m = mods[0].manifest;
     OBL_REQUIRE(m.actions.size() == 2 && m.bindings.size() == 2);
-    OBL_CHECK(m.actions[0].id == "zoom_fit" && m.actions[0].label == "Fit");
+    OBL_CHECK(m.actions[0].id == "zoom-fit" && m.actions[0].label == "Fit");
     OBL_CHECK(m.actions[0].keys == key_actions::KeyList{input::F9});
     OBL_CHECK(m.actions[1].keys == (key_actions::KeyList{input::F8, input::F7}));
     OBL_CHECK(m.takesOver == std::vector<std::string>{"action.game.speed_up"});
