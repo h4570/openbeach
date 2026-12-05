@@ -783,6 +783,16 @@ SdlInputBackend g_sdlBackend;
 
 } // namespace
 
+void SetTextInputActive(bool active)
+{
+    SDL_Window* window = SDL_GetKeyboardFocus();
+    if (!window) return;
+    if (active)
+        SDL_StartTextInput(window);
+    else
+        SDL_StopTextInput(window);
+}
+
 bool HandheldCursor(int& x, int& y)
 {
     if (!kHandheld || g_sdlMouseClient.x < 0) return false;
