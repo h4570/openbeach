@@ -4,6 +4,8 @@
   </a>
 </p>
 
+<h1 align="center">OpenBeach — Beach Life (2002) &amp; Virtual Resort: Spring Break</h1>
+
 <h3 align="center">Play <em>Beach Life</em> (2002) on modern Windows, Linux, macOS, Android, or in your browser.</h3>
 
 <p align="center">
