@@ -4,7 +4,7 @@
   "ops": [
     {
       "op": "add_dialog",
-      "dialog": "DialogItem L0TextFieldDialog(0, 0, 360, 200, l0_play_panel, 0, 1) { TextField(20, 30, 340, 54, GuiValue:l0_text_field.name, 0, 0) id=name_field Variable(20, 70, 340, 92, GuiValue:l0_text_field.echo, 0, 16777215, 0) id=echo }",
+      "dialog": "DialogItem L0TextFieldDialog(0, 0, 360, 200, l0_play_panel, 0, 1) { TextField(20, 30, 340, 54, ModValue:l0_text_field.name, 0, 0) id=name_field Variable(20, 70, 340, 92, ModValue:l0_text_field.echo, 0, 16777215, 0) id=echo }",
       "anchor": "center"
     }
   ]

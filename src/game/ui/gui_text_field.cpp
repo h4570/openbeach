@@ -3,6 +3,7 @@
 #include "core/ascii_case.h"
 #include "core/call_counter.h"
 #include "core/code_page.h"
+#include "core/mod_names.h"
 #include "game/game/game_accessors.h"
 #include "game/mods/presentation_scripts.h"
 #include "game/ui/gui_manager_types.h"
@@ -272,7 +273,8 @@ void Draw(Field& field)
 bool ParseBinding(std::string_view key, std::string_view& mod, std::string_view& name)
 {
     gui_variable::ModBinding binding;
-    if (key.size() > 31 || !gui_variable::ParseModBinding(key, binding) || binding.kind != gui_variable::ModBindingKind::PresentationValue)
+    if (key.size() > mod_names::kMaxGuiBindingKey || !gui_variable::ParseModBinding(key, binding) ||
+            binding.kind != gui_variable::ModBindingKind::PresentationValue || binding.name.size() > mod_names::kMaxGuiValueName)
         return false;
     mod = binding.mod;
     name = binding.name;

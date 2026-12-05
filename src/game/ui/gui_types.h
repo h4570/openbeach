@@ -2,6 +2,7 @@
 
 #include "core/char16.h"
 #include "core/image_decode.h"
+#include "core/mod_names.h"
 #include "sprite.h"
 
 #include <cstdint>
@@ -252,19 +253,19 @@ struct GuiVariable final : GuiLeaf<GuiWidget> {
     void DrawOverlay() override;
     const char* ClassName() const override { return "GuiVariable"; }
 
-    char m_key[0x20] = {}; // variable name copied from the script
+    char m_key[mod_names::kMaxGuiBindingKey + 1] = {}; // variable name copied from the script
     uint32_t m_color = 0;
     int32_t m_font = 0; // index into GuiManager::m_textRenderers
     uint32_t m_alignFlags = 0; // bit 0 centre, bit 1 left, bit 2 right, none = renderer state unchanged
 };
 
-// `TextField(rect, key, font, color)` of a GUI script: the editable view of a presentation value `GuiValue:<mod>.<name>`
+// `TextField(rect, key, font, color)` of a GUI script: the editable view of a presentation value `ModValue:<mod>.<name>`
 // (type 0x17, built by GuiTextFieldConstruct). The field draws its own frame and the stored text, takes the keyboard while
 // it has focus, and writes every edit back through the presentation value store. Presentation only: no save, hash or replay
 // reads it.
 struct GuiTextFieldData : GuiWidget {
     using GuiWidget::GuiWidget;
-    char m_key[0x20] = {}; // `GuiValue:<mod>.<name>` copied from the script
+    char m_key[mod_names::kMaxGuiBindingKey + 1] = {}; // `ModValue:<mod>.<name>` copied from the script
     uint32_t m_color = 0;
     int32_t m_font = 0; // index into GuiManager::m_textRenderers
     std::u16string m_text; // the value in engine text units; edited and drawn here

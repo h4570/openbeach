@@ -5,7 +5,7 @@
 #include <string_view>
 
 // `TextField(rect, key, font, color)` of a mod's GUI patch: the editable view of the presentation value
-// `GuiValue:<mod>.<name>` (gui-patches.md, "Text field"). Presentation only: the text lives in the presentation value store,
+// `ModValue:<mod>.<name>` (gui-patches.md, "Text field"). Presentation only: the text lives in the presentation value store,
 // never in a save, a world hash or a replay.
 namespace obl::gui::text_field {
 
@@ -13,7 +13,7 @@ namespace obl::gui::text_field {
 // bound, and the script reads the same UTF-8 text through obl.gui.value.
 inline constexpr size_t kMaxTextBytes = 128;
 
-// Splits `GuiValue:<mod>.<name>` into its parts; false for another prefix or a malformed key.
+// Splits `ModValue:<mod>.<name>` into its parts; false for another prefix or a malformed key.
 bool ParseBinding(std::string_view key, std::string_view& mod, std::string_view& name);
 
 // Keys a focused field handles besides the characters SDL's text input delivers.

@@ -89,11 +89,11 @@ Inside an `OnEvent` block, read-only values carry the event's arguments (outside
 | `BuildingDemolished` | The builders finish demolishing a building. | Building key | Building id | `0` |
 | `Vandalism` | A scenery object is vandalised. | Scenery key | Scenery id | `0` |
 | `GuestArrived` | Each guest getting off a bus or ferry, after `GuestCount` grew. | Guest type key | Guest id | `0` |
-| `GuestLeft` | A departing guest leaves the world. Read its final happiness, opinions and parameters using its id during this event. | Guest type key | Guest id | `1` if unhappy, `0` otherwise |
+| `GuestLeft` | A departing guest leaves the world. Read its final happiness, opinions and parameters using its id during this event. | Guest type key | Guest id | `1` if leaving early, `0` otherwise |
 | `GuestDrowned` | A guest drowns. | Guest type key | Guest id | `0` |
 | `GuestEaten` | A guest is eaten by a shark. | Guest type key | Guest id | `0` |
-| `WeatherChanged` | The weather update switches to another kind. | Weather kind (`HeatWave`, `Normal`, `Overcast`, `LightRain`, `HeavyRain`, `ThunderStorm`) | `-1` | Weather index |
-| `DisasterStarted` | A scheduled or scripted disaster starts. | Disaster kind (`Sharks`, `WaterContamination`, `BeerShortage`, `Lightning`, `Strike`, or a [mod kind](disasters.md)'s key) | `-1` | Disaster index |
+| `WeatherChanged` | The weather update switches to another kind. | Weather kind (`heat_wave`, `normal`, `overcast`, `light_rain`, `heavy_rain`, `thunderstorm`) | `-1` | Weather index |
+| `DisasterStarted` | A scheduled or scripted disaster starts. | Disaster kind (`sharks`, `water_contamination`, `beer_shortage`, `lightning`, `strike`, or a [mod kind](disasters.md)'s key) | `-1` | Disaster index |
 | `DisasterFinished` | An active disaster finishes. | Disaster kind | `-1` | Disaster index |
 | `StaffHired` | A staff member is hired at a home building. | Building key | Building id | `0` |
 | `StaffFired` | A staff member is dismissed from a home building. | Building key | Staff id | `0` |
@@ -109,7 +109,7 @@ Inside an `OnEvent` block, read-only values carry the event's arguments (outside
 | `Purchase` | A building books and processes a guest sale. | Building key | Buyer id | Booked price in cents, rounded to the nearest cent |
 
 For `CoupleFormed`, `EventObjectId2` is the partner. For both fight events it is the attacker. For `Purchase` it is the seller.
-The header filter always matches `EventKey`. A fight already tracked for `FightEnded` keeps its participants across a save and reload.
+The header filter always matches `EventKey`. For `WeatherChanged`, `DisasterStarted` and `DisasterFinished`, `EventKey` uses the canonical `snake_case` names (`heat_wave`, `normal`, `overcast`, `light_rain`, `heavy_rain`, `thunderstorm`; `sharks`, `water_contamination`, `beer_shortage`, `lightning`, `strike`), and `OnEvent` filters also accept the pre-1.18 PascalCase names (`HeatWave`, `LightRain`, `HeavyRain`, `WaterContamination`, `BeerShortage`) as aliases. A fight already tracked for `FightEnded` keeps its participants across a save and reload.
 
 Delivery is synchronous in simulation order, with mods and handlers visited in their usual order. There is no separate per-tick
 purchase limit. A cached subscription bit skips purchase dispatch when no script declares it. When a script declares it, the engine checks active
@@ -304,9 +304,7 @@ Durations are game hours above 0 and up to 720. Kind keys ignore ASCII case.
 | `SpawnFerry` | Arg1: base guest count (1..300) | 1 if queued, 0 if the queue has 16 requests | Dispatches a ferry or bus according to the map, even while scheduled arrivals are paused. Arrival steering applies. |
 | `SetArrivalsPaused` | Arg1: 1 to pause, 0 to resume | none | Holds scheduled arrivals. Vehicles already in the world continue their routes. |
 
-`SetWeather` uses the weather keys listed under [world events](#world-events) and preserves the scheduled guest desire
-modifiers. When the override expires, weather returns to the kind it replaced, then applies any due scheduled transitions
-if the schedule is running. Lighting, rain and `WeatherChanged` follow the weather update as usual.
+`SetWeather`, `StartDisaster` and `SuppressDisaster` use the `snake_case` keys listed under [world events](#world-events) and also accept the pre-1.18 PascalCase names (`HeatWave`, `LightRain`, `HeavyRain`, `WaterContamination`, `BeerShortage`) as aliases. `SetWeather` preserves the scheduled guest desire modifiers. When the override expires, weather returns to the kind it replaced, then applies any due scheduled transitions if the schedule is running. Lighting, rain and `WeatherChanged` follow the weather update as usual.
 
 Pending requests, active overrides and pause or suppression settings survive reload in `world.runtime_controls`. The save
 and world hash omit the field when the controls have no state to preserve. Replays run the same scripts and record the

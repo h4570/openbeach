@@ -6,6 +6,7 @@ namespace obl::mod_names {
 
 inline constexpr size_t kMaxSettingId = 64;
 inline constexpr size_t kMaxGuiValueName = 32;
+inline constexpr size_t kMaxGuiBindingKey = 127;
 
 inline bool IsId(std::string_view name)
 {

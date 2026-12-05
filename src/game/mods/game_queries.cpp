@@ -38,7 +38,7 @@ namespace {
 using D = ScriptData;
 
 // The opinion order of Guest::m_opinion (tables::GuestOpinion).
-constexpr const char* kOpinions[7] = {"beauty", "crowding", "totty", "price", "variety", "cleanliness", "safety"};
+constexpr const char* kOpinions[7] = {"beauty", "crowding", "attractiveness", "price", "variety", "cleanliness", "safety"};
 constexpr const char* kDisasters[] = {"sharks", "water_contamination", "beer_shortage", "lightning", "strike"};
 
 // Adds the object's tile as "x" and "y".
@@ -76,10 +76,10 @@ bool IsStaff(const object::Base& object)
     }
 }
 
-const char* Profession(object::ObjectType type)
+std::string_view StaffProfession(const object::Staff& staff)
 {
     using object::ObjectType;
-    switch (type) {
+    switch (staff.m_type) {
     case ObjectType::ServiceStaff: return "service";
     case ObjectType::Lifeguard: return "lifeguard";
     case ObjectType::Mechanic: return "mechanic";
@@ -87,7 +87,12 @@ const char* Profession(object::ObjectType type)
     case ObjectType::Builder: return "builder";
     case ObjectType::Cleaner: return "cleaner";
     case ObjectType::SecurityGuard: return "security";
-    case ObjectType::CustomStaff: return "custom";
+    case ObjectType::CustomStaff:
+        if (staff.m_staffDefinition) {
+            if (!staff.m_staffDefinition->m_ProfessionGroup.empty()) return staff.m_staffDefinition->m_ProfessionGroup;
+            if (!staff.m_staffDefinition->m_key.empty()) return staff.m_staffDefinition->m_key;
+        }
+        return "custom";
     default: return "other";
     }
 }
@@ -115,13 +120,27 @@ D GuestInfo(const object::Guest& guest)
     if (leaveReason != guest_leave_reason::Reason::None) map.Set("leave_reason", D::Text(guest_leave_reason::Name(leaveReason)));
     SetTile(map, guest);
     map.Set("happiness", D::Number(guest.m_happiness));
-    // The strongest desire: the largest of the 26 desire values; none while they are all zero.
-    int strongest = -1;
-    for (int i = 0; i < static_cast<int>(guest_search::kDesireCount); ++i)
-        if (guest.m_desires[i] > 0 && (strongest < 0 || guest.m_desires[i] > guest.m_desires[strongest])) strongest = i;
-    if (strongest >= 0) {
-        map.Set("desire", D::Text(guest_search::kDesireNames[strongest]));
-        map.Set("desire_value", D::Number(guest.m_desires[strongest]));
+    // The strongest desire or mod need: the largest value above 0; ties go to the pack desire (matching StrongestNeed).
+    std::string desireName;
+    float desireValue = 0.0f;
+    for (int i = 0; i < static_cast<int>(guest_search::kDesireCount); ++i) {
+        if (guest.m_desires[i] > desireValue) {
+            desireValue = guest.m_desires[i];
+            desireName = guest_search::kDesireNames[i];
+        }
+    }
+    if (guest.m_definition) {
+        const auto& needs = guest.m_definition->m_Needs;
+        for (size_t i = 0; i < needs.size() && i < static_cast<size_t>(tables::kMaxGuestNeeds); ++i) {
+            if (needs[i].m_named && guest.m_needs[i] > desireValue) {
+                desireValue = guest.m_needs[i];
+                desireName = needs[i].m_key;
+            }
+        }
+    }
+    if (!desireName.empty()) {
+        map.Set("desire", D::Text(std::move(desireName)));
+        map.Set("desire_value", D::Number(desireValue));
     }
     map.Set("opinions", Opinions(guest));
     map.Set("drunk", D::Number(guest.m_drunk));
@@ -311,7 +330,7 @@ ScriptData QueryBuilding(uint32_t id)
         bool valid = false;
         const bool open = grid && grid_areas::IsAreaOpen(*grid, grid_areas::kKindBoth, building->m_InfluenceArea, valid);
         map.Set("beach_open", D::Bool(open));
-        map.Set("swimming_area", D::Number(valid ? building->m_InfluenceArea : -1));
+        if (valid && building->m_InfluenceArea >= 0) map.Set("swimming_area", D::Number(building->m_InfluenceArea));
     }
     if (building->m_definition && world->m_worldParams) SetBeerInfo(map, *building, *world->m_worldParams);
     map.Set("broken", D::Bool(building->m_RepairState == 3));
@@ -375,16 +394,17 @@ ScriptData QueryStaff()
         const auto& staff = static_cast<const object::Staff&>(*base);
         D map = D::Map();
         map.Set("id", D::Number(staff.m_id));
-        map.Set("profession", D::Text(Profession(staff.m_type)));
+        map.Set("profession", D::Text(std::string(StaffProfession(staff))));
+        map.Set("custom", D::Bool(staff.m_type == object::ObjectType::CustomStaff));
         map.Set("key", D::Text(staff.m_staffDefinition ? staff.m_staffDefinition->m_key : std::string()));
         map.Set("name", D::Text(staff.m_Name));
         SetTile(map, staff);
-        map.Set("home", D::Number(staff.m_HomeID)); // the building's id, -1 for none
+        if (staff.m_HomeID >= 0) map.Set("home", D::Number(staff.m_HomeID));
         map.Set("shift_start", D::Number(staff.m_StartTime)).Set("shift_end", D::Number(staff.m_EndTime));
         map.Set("wage", D::Number(staff.m_Wage));
         map.Set("happiness", D::Number(staff.m_happiness));
         map.Set("state", D::Number(staff.m_state));
-        map.Set("directed_to", D::Number(staff.m_DirectStaff ? staff.m_GotoObject : 0));
+        if (staff.m_DirectStaff && staff.m_GotoObject >= 0) map.Set("directed_to", D::Number(staff.m_GotoObject));
         list.Add(std::move(map));
     }
     return list;

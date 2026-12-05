@@ -94,19 +94,69 @@ State STATE_ACTIVE
 		Add ModVar.eaten 1;
 		Set ModVar.eaten_id EventObjectId;
 	End
-	OnEvent WeatherChanged Overcast
+	OnEvent WeatherChanged overcast
 		Add ModVar.overcast 1;
 	End
 	OnEvent WeatherChanged
-		If ( EventKey == "Overcast" )
+		If ( EventKey == "overcast" )
 			Add ModVar.key_overcast 1;
 		End
 	End
-	OnEvent DisasterStarted WaterContamination
+	OnEvent DisasterStarted water_contamination
 		Add ModVar.disaster_start 1;
 	End
-	OnEvent DisasterFinished WaterContamination
+	OnEvent DisasterStarted WaterContamination
+		Add ModVar.disaster_start_legacy 1;
+	End
+	OnEvent DisasterFinished water_contamination
 		Add ModVar.disaster_end 1;
+	End
+	OnEvent DisasterFinished WaterContamination
+		Add ModVar.disaster_end_legacy 1;
+	End
+	OnEvent WeatherChanged HeatWave
+		Add ModVar.heat_legacy 1;
+		If ( EventKey == "heat_wave" )
+			Add ModVar.heat_key_ok 1;
+		End
+	End
+	OnEvent WeatherChanged LightRain
+		Add ModVar.light_rain_legacy 1;
+	End
+	OnEvent WeatherChanged HeavyRain
+		Add ModVar.heavy_rain_legacy 1;
+	End
+	OnEvent DisasterStarted BeerShortage
+		Add ModVar.beer_start_legacy 1;
+		If ( EventKey == "beer_shortage" )
+			Add ModVar.beer_key_ok 1;
+		End
+	End
+	OnEvent DisasterFinished BeerShortage
+		Add ModVar.beer_end_legacy 1;
+	End
+	OnEvent ModAction legacy
+		If ( EventValue == 1 )
+			Set Arg1 "HeatWave";
+			Set Arg2 0.2;
+			Function SetWeather;
+			Set Arg1 "BeerShortage";
+			Set Arg2 0.2;
+			Function StartDisaster;
+		End
+		If ( EventValue == 2 )
+			Set Arg1 "LightRain";
+			Set Arg2 0.2;
+			Function SetWeather;
+			Set Arg1 "BeerShortage";
+			Set Arg2 1;
+			Function SuppressDisaster;
+		End
+		If ( EventValue == 3 )
+			Set Arg1 "HeavyRain";
+			Set Arg2 0.2;
+			Function SetWeather;
+		End
 	End
 	OnEvent StaffHired
 		Add ModVar.staff_hired 1;

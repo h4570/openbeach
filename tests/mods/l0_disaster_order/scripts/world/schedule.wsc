@@ -17,7 +17,7 @@ State STATE_ACTIVE
 	End
 	OnUpdate
 	End
-	OnEvent DisasterStarted WaterContamination
+	OnEvent DisasterStarted water_contamination
 		Add ModVar.started 1;
 	End
 	OnExit

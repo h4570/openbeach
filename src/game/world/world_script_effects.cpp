@@ -671,10 +671,21 @@ std::string PlayOnObject(Registers& r)
 std::string ControlDisaster(World& world, Registers& registers, bool suppress)
 {
     const char* key = Text(registers.arg[0]);
-    const int kindCount = tables::kFirstModDisaster + static_cast<int>(game::GetWorldParams()->m_disasters.size());
-    int kind = 0;
-    while (key && kind < kindCount && !ascii::EqualsNoCase(disaster::event_facade::KindKey(kind), key)) ++kind;
-    if (!key || kind == kindCount) return "Arg1 must name a disaster kind";
+    int kind = -1;
+    if (key) {
+        if (const auto builtin = api::FindBuiltinDisasterKind(key)) {
+            kind = *builtin;
+        } else if (const auto* params = game::GetWorldParams()) {
+            const int kindCount = tables::kFirstModDisaster + static_cast<int>(params->m_disasters.size());
+            for (int candidate = tables::kFirstModDisaster; candidate < kindCount; ++candidate) {
+                if (ascii::EqualsNoCase(disaster::event_facade::KindKey(candidate), key)) {
+                    kind = candidate;
+                    break;
+                }
+            }
+        }
+    }
+    if (kind < 0) return "Arg1 must name a disaster kind";
 
     auto& manager = *world.m_eventManager;
     const double value = Number(registers.arg[1]);
@@ -697,12 +708,11 @@ std::string ControlDisaster(World& world, Registers& registers, bool suppress)
 std::string SetWeather(World& world, Registers& registers)
 {
     const char* key = Text(registers.arg[0]);
-    uint32_t kind = 0;
-    while (key && *api::WeatherKindName(kind) && !ascii::EqualsNoCase(api::WeatherKindName(kind), key)) ++kind;
-    if (!key || !*api::WeatherKindName(kind)) return "Arg1 must name a weather kind";
+    const auto kind = key ? api::FindWeatherKind(key) : std::nullopt;
+    if (!kind) return "Arg1 must name a weather kind";
     const double hours = Number(registers.arg[1]);
     if (!(hours > 0 && hours <= weather::kMaxOverrideHours)) return "Arg2 must be above 0 and at most 720 game hours";
-    world.m_weather->m_pendingOverride = weather::WeatherOverride{kind, static_cast<float>(hours)};
+    world.m_weather->m_pendingOverride = weather::WeatherOverride{*kind, static_cast<float>(hours)};
     return {};
 }
 

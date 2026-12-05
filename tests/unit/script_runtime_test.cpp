@@ -17,6 +17,7 @@
 #include "game/objects/object_guest.h"
 #include "game/objects/object_scenery.h"
 #include "game/objects/object_shark.h"
+#include "game/objects/object_staff.h"
 #include "temp_dir.h"
 
 #include <algorithm>
@@ -116,6 +117,11 @@ struct FakeHost : mods::ScriptHost {
     std::vector<mods::OverlayOp> overlay;
     std::optional<mods::GameSnapshot> snapshot;
     // The world queries: what the fake answers, and what the script asked for.
+    std::vector<std::string> customStaffKeys;
+    bool HasCustomStaff(std::string_view key) const override
+    {
+        return std::find(customStaffKeys.begin(), customStaffKeys.end(), key) != customStaffKeys.end();
+    }
     bool world = false;
     std::vector<std::string> queries;
     mods::GuestQuery lastGuestQuery;
@@ -476,13 +482,13 @@ OBL_TEST_CASE("script_runtime.music_calls_use_the_fake_player_and_validate_argum
           local current = obl.music.current()
           assert(current.track == "day.mp3" and current.playing and current.mode == "auto")
           local tracks = obl.music.tracks()
-          assert(#tracks == 2 and tracks[1].name == "day.mp3" and tracks[1].mode == "day")
+          assert(#tracks == 4 and tracks[1].name == "day.mp3" and tracks[1].mode == "day")
           assert(tracks[2].name == "night.mp3" and tracks[2].mode == "night")
           obl.music.next()
           assert(obl.music.current().track == "night.mp3")
           obl.music.prev()
           assert(obl.music.current().track == "day.mp3")
-          obl.music.play(tracks[2].name)
+          assert(obl.music.play(tracks[2].name) == true)
           assert(obl.music.current().track == "night.mp3")
           obl.music.set_mode("day")
           assert(obl.music.current().mode == "day")
@@ -490,12 +496,12 @@ OBL_TEST_CASE("script_runtime.music_calls_use_the_fake_player_and_validate_argum
           assert(obl.music.current().mode == "night")
           obl.music.set_mode("auto")
           assert(obl.music.current().mode == "auto")
+          assert(obl.music.play("missing.mp3") == false)
+          assert(obl.music.play("dup.mp3") == false)
           local ok, err = pcall(obl.music.play, 1)
           assert(not ok and string.find(err, "track name must be a string", 1, true))
           ok, err = pcall(obl.music.play, "")
           assert(not ok and string.find(err, "track name must not be empty", 1, true))
-          ok, err = pcall(obl.music.play, "missing.mp3")
-          assert(not ok and string.find(err, "no track named", 1, true))
           ok, err = pcall(obl.music.set_mode, 1)
           assert(not ok and string.find(err, "mode must be", 1, true))
           ok, err = pcall(obl.music.set_mode, "evening")
@@ -504,6 +510,8 @@ OBL_TEST_CASE("script_runtime.music_calls_use_the_fake_player_and_validate_argum
         end
     )");
     FakeMusic music;
+    music.tracks.push_back({"dup.mp3", mods::MusicMode::Day});
+    music.tracks.push_back({"dup.mp3", mods::MusicMode::Night});
     FakeHost host;
     host.music = &music;
     mods::ScriptRuntime runtime(host);
@@ -530,7 +538,7 @@ OBL_TEST_CASE("script_runtime.music_calls_are_safe_without_a_player")
           assert(type(tracks) == "table" and #tracks == 0)
           obl.music.next()
           obl.music.prev()
-          obl.music.play("day.mp3")
+          assert(obl.music.play("day.mp3") == false)
           obl.music.set_mode("auto")
           obl.log("headless music calls passed")
         end
@@ -661,6 +669,67 @@ OBL_TEST_CASE("script_runtime.hire_staff_preserves_the_optional_home_in_command_
     OBL_CHECK(!command::Parse("hire-staff home=42"));
     OBL_CHECK(!command::Parse("hire-staff profession=Cleaner home=-1"));
     OBL_CHECK(!command::Parse("hire-staff profession=Cleaner home=42 home=43"));
+}
+
+OBL_TEST_CASE("script_runtime.commands_accept_canonical_fields_and_professions")
+{
+    test::TempPath game("scripts-command-aliases");
+    const auto mod = Mod(game.path, "aliases", R"(
+        function on_start()
+          obl.command("hire-staff", { profession = "security" })
+          obl.command("hire-staff", { profession = "cleaner", home = 4 })
+          obl.command("demolish", { building = 10 })
+          obl.command("set-beer-price", { building = 11, price = 4.5 })
+          obl.command("set-beer-strength", { building = 11, value = 0.75 })
+          obl.command("set-repair-interval", { building = 11, value = 12 })
+          obl.command("set-cleaner-litter", { staff = 20, value = 1 })
+          obl.command("set-beach-open-policy", { building = 12, value = 0 })
+          obl.command("set-beach-open-policy", { staff = 21, value = 1 })
+          obl.command("set-beer-price", { object = 11, value = 5.5 })
+          assert(not pcall(obl.command, "set-game-speed", { building = 1 }))
+          assert(not pcall(obl.command, "demolish", { building = 10, object = 11 }))
+        end)");
+    FakeHost host;
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(std::vector<mods::ScriptMod>{mod});
+    OBL_CHECK(runtime.Failures().empty());
+    const std::vector<std::string> sent = {
+            "hire-staff profession=SecurityGuard",
+            "hire-staff profession=Cleaner home=4",
+            "demolish object=10",
+            "set-beer-price object=11 value=4.5",
+            "set-beer-strength object=11 value=0.75",
+            "set-repair-interval object=11 value=12",
+            "set-cleaner-litter object=20 value=1",
+            "set-beach-open-policy object=12 value=0",
+            "set-beach-open-policy object=21 value=1",
+            "set-beer-price object=11 value=5.5",
+    };
+    OBL_CHECK(host.commands == sent);
+}
+
+OBL_TEST_CASE("script_runtime.hire_staff_does_not_shadow_custom_staff_keys")
+{
+    test::TempPath game("scripts-hire-custom-key");
+    const auto mod = Mod(game.path, "custom_hire", R"(
+        function on_start()
+          obl.command("hire-staff", { profession = "cleaner" })
+          obl.command("hire-staff", { profession = "security", home = 9 })
+          obl.command("hire-staff", { profession = "Cleaner" })
+          obl.command("hire-staff", { profession = "builder" })
+        end)");
+    FakeHost host;
+    host.customStaffKeys = {"cleaner", "security"};
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(std::vector<mods::ScriptMod>{mod});
+    OBL_CHECK(runtime.Failures().empty());
+    const std::vector<std::string> sent = {
+            "hire-staff profession=cleaner",
+            "hire-staff profession=security home=9",
+            "hire-staff profession=Cleaner",
+            "hire-staff profession=Builder",
+    };
+    OBL_CHECK(host.commands == sent);
 }
 
 OBL_TEST_CASE("script_runtime.the_store_outlives_a_run_and_has_a_cap")
@@ -980,6 +1049,8 @@ OBL_TEST_CASE("script_runtime.input_camera_gui_and_overlay_calls_reach_the_host"
           obl.gui.move("btn", 3, 4)
           print("missing " .. tostring(obl.gui.hide("missing")))
           obl.gui.select(42)
+          assert(obl.gui.select(-1) == false)
+          assert(not pcall(obl.gui.select, "x"))
           obl.gui.place("building", "kiosk")
           obl.gui.cancel()
           obl.gui.set_bar_offset(240.5, -3)
@@ -1126,6 +1197,7 @@ OBL_TEST_CASE("script_runtime.world_projection_calls_and_the_overlay_layer_reach
           print("off " .. tostring(obl.camera.tile_to_screen(-1, 0)))
           print("object " .. pair(obl.camera.object_to_screen(7)))
           print("gone " .. tostring(obl.camera.object_to_screen(8)))
+          assert(obl.camera.object_to_screen(-1) == nil)
           obl.overlay.rect(0, 0, 1, 1, 0xFF000000)
           obl.overlay.layer("world")
           obl.overlay.tile(3, 4, 0x80FF00FF)
@@ -1261,7 +1333,6 @@ OBL_TEST_CASE("script_runtime.bad_overlay_input_and_gui_arguments_are_errors")
     fails("obl.overlay.tint(-1)", "0xAARRGGBB");
     fails("obl.overlay.line(0, 0, 1, 1, -1)", "0xAARRGGBB");
     fails("obl.overlay.layer('gui')", "\"screen\" or \"world\"");
-    fails("obl.camera.object_to_screen(-1)", "not an object id");
 }
 
 OBL_TEST_CASE("script_runtime.scripts_read_the_game_state_and_frame_statistics")
@@ -1345,6 +1416,7 @@ OBL_TEST_CASE("script_runtime.reads_presentation_objects_from_the_world")
         mods::ScriptData QueryBuilding(uint32_t id) override { return mods::QueryBuilding(id); }
         mods::ScriptData QueryGuests(const mods::GuestQuery& query) override { return mods::QueryGuests(query); }
         mods::ScriptData QueryGuest(uint32_t id) override { return mods::QueryGuest(id); }
+        mods::ScriptData QueryStaff() override { return mods::QueryStaff(); }
         mods::ScriptData QuerySharks() override { return mods::QuerySharks(); }
         mods::ScriptData QueryLitter(const mods::QueryPage& page) override { return mods::QueryLitter(page); }
         mods::ScriptData QueryScenery(const mods::QueryPage& page) override { return mods::QueryScenery(page); }
@@ -1360,6 +1432,7 @@ OBL_TEST_CASE("script_runtime.reads_presentation_objects_from_the_world")
             return
           end
           assert(r.gender_counts.male == 1 and r.gender_counts.female == 2)
+          assert(r.opinions.attractiveness ~= nil and r.opinions.totty == nil)
           assert(#r.shortage_beers == 1 and r.shortage_beers[1] == "ALE")
           assert(r.disasters[1] == "beer_shortage" and r.disasters[3] == "festival")
           local post = obl.game.building(10)
@@ -1368,11 +1441,21 @@ OBL_TEST_CASE("script_runtime.reads_presentation_objects_from_the_world")
           local bar = obl.game.building(11)
           assert(bar.repair_interval == 20 and bar.beach_open == nil and bar.swimming_area == nil)
           assert(bar.beer_key == "CIDER" and bar.beer_strength == 0.75 and bar.beer_price == 9.5)
-          assert(obl.game.building(12).swimming_area == -1 and obl.game.building(12).beach_open == false)
+          assert(obl.game.building(12).swimming_area == nil and obl.game.building(12).beach_open == false)
 
           local guests = obl.game.guests()
           assert(#guests == 3 and guests[1].gender == "m" and guests[2].gender == "f")
-          assert(obl.game.guest(21).gender == "f")
+          local g20 = obl.game.guest(20)
+          assert(g20.desire == "ACCOMDTN" and math.abs(g20.desire_value - 0.5) < 1e-5)
+          local g21 = obl.game.guest(21)
+          assert(g21.gender == "f" and g21.opinions.attractiveness ~= nil and g21.opinions.totty == nil)
+          assert(g21.desire == "yoga" and math.abs(g21.desire_value - 0.8) < 1e-5)
+          local staff = obl.game.staff()
+          assert(#staff == 3)
+          assert(staff[1].profession == "cleaner" and staff[1].custom == false and staff[1].home == nil and staff[1].directed_to == nil)
+          assert(staff[2].profession == "spa" and staff[2].custom == true and staff[2].key == "spa_attendant" and
+            staff[2].home == 10 and staff[2].directed_to == 11)
+          assert(staff[3].profession == "lifeguard_jr" and staff[3].custom == true and staff[3].key == "lifeguard_jr")
           local sharks = obl.game.sharks()
           assert(#sharks == 1)
           local shark = sharks[1]
@@ -1446,12 +1529,40 @@ OBL_TEST_CASE("script_runtime.reads_presentation_objects_from_the_world")
     unfinished.m_InfluenceArea = -1;
     tables::GuestDef maleDef{}, femaleDef{};
     femaleDef.m_Gender = 1;
+    maleDef.m_Needs = {{.m_key = "yoga", .m_named = true}};
+    femaleDef.m_Needs = {{.m_key = "yoga", .m_named = true}};
     object::Guest male{}, female{}, otherGuest{};
     male.m_id = 20;
     male.m_definition = &maleDef;
+    male.m_desires[0] = 0.5f;
+    male.m_needs[0] = 0.5f; // tie goes to pack desire
     female.m_id = 21;
     female.m_definition = otherGuest.m_definition = &femaleDef;
+    female.m_desires[0] = 0.4f;
+    female.m_needs[0] = 0.8f; // strictly stronger mod need wins
     otherGuest.m_id = 22;
+
+    tables::StaffDef spaDef{}, jrDef{};
+    spaDef.m_key = "spa_attendant";
+    spaDef.m_ProfessionGroup = "spa";
+    jrDef.m_key = "lifeguard_jr";
+    object::Staff cleaner{};
+    cleaner.m_type = object::ObjectType::Cleaner;
+    cleaner.m_id = 40;
+    cleaner.m_HomeID = -1;
+    cleaner.m_GotoObject = -1;
+    object::CustomStaff spa{}, jr{};
+    spa.m_type = object::ObjectType::CustomStaff;
+    spa.m_id = 41;
+    spa.m_staffDefinition = &spaDef;
+    spa.m_HomeID = 10;
+    spa.m_DirectStaff = 1;
+    spa.m_GotoObject = 11;
+    jr.m_type = object::ObjectType::CustomStaff;
+    jr.m_id = 42;
+    jr.m_staffDefinition = &jrDef;
+    jr.m_HomeID = -1;
+    jr.m_GotoObject = -1;
 
     tables::SceneryDef binDef{}, lampDef{};
     binDef.m_key = "BIN";
@@ -1484,7 +1595,7 @@ OBL_TEST_CASE("script_runtime.reads_presentation_objects_from_the_world")
     object::Manager manager;
     manager.m_buildings = {&post, &bar, &unfinished};
     manager.m_guests = {&male, &female, &otherGuest};
-    manager.m_others = {&bin, &shark, &firstLitter, nullptr, &lamp, &secondLitter};
+    manager.m_others = {&bin, &shark, &firstLitter, nullptr, &lamp, &secondLitter, &cleaner, &spa, &jr};
     // Populate more than one maximum-size page to check the Lua cap.
     manager.m_others.insert(manager.m_others.end(), 501, &lamp);
     manager.m_others.insert(manager.m_others.end(), 501, &secondLitter);

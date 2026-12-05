@@ -161,8 +161,17 @@ const WorldEventInfo kWorldEvents[] = {
         {world_script::WorldEvent::Purchase, "Purchase"},
 };
 
-constexpr const char* kWeatherKindNames[] = {"HeatWave", "Normal", "Overcast", "LightRain", "HeavyRain", "ThunderStorm"};
-constexpr const char* kDisasterKindNames[] = {"Sharks", "WaterContamination", "BeerShortage", "Lightning", "Strike"};
+constexpr const char* kWeatherKindNames[] = {"heat_wave", "normal", "overcast", "light_rain", "heavy_rain", "thunderstorm"};
+constexpr const char* kWeatherKindAliases[] = {"HeatWave", "Normal", "Overcast", "LightRain", "HeavyRain", "Thunderstorm"};
+constexpr const char* kDisasterKindNames[] = {"sharks", "water_contamination", "beer_shortage", "lightning", "strike"};
+constexpr const char* kDisasterKindAliases[] = {"Sharks", "WaterContamination", "BeerShortage", "Lightning", "Strike"};
+
+std::optional<size_t> FindNamedKind(std::string_view key, std::span<const char* const> canonical, std::span<const char* const> aliases)
+{
+    for (size_t i = 0; i < canonical.size(); ++i)
+        if (ascii::EqualsNoCase(canonical[i], key) || ascii::EqualsNoCase(aliases[i], key)) return i;
+    return std::nullopt;
+}
 
 // Dialogs that announce a scenario win or loss (bot::OutcomeOfDialog). A mod world script may not open them.
 constexpr std::string_view kRefusedModMenus[] = {"ScenarioWon", "GameWon", "ScenarioLost"};
@@ -228,6 +237,32 @@ const char* WeatherKindName(uint32_t state)
 const char* DisasterKindName(int kind)
 {
     return kind >= 0 && static_cast<size_t>(kind) < std::size(kDisasterKindNames) ? kDisasterKindNames[kind] : "";
+}
+
+std::optional<uint32_t> FindWeatherKind(std::string_view key)
+{
+    const auto index = FindNamedKind(key, kWeatherKindNames, kWeatherKindAliases);
+    return index ? std::optional<uint32_t>(static_cast<uint32_t>(*index)) : std::nullopt;
+}
+
+std::optional<int> FindBuiltinDisasterKind(std::string_view key)
+{
+    const auto index = FindNamedKind(key, kDisasterKindNames, kDisasterKindAliases);
+    return index ? std::optional<int>(static_cast<int>(*index)) : std::nullopt;
+}
+
+bool MatchesWorldEventFilter(world_script::WorldEvent event, std::string_view filter, std::string_view key)
+{
+    if (filter.empty() || ascii::EqualsNoCase(filter, key)) return true;
+    if (event == world_script::WorldEvent::WeatherChanged) {
+        const auto expected = FindWeatherKind(filter);
+        return expected && expected == FindWeatherKind(key);
+    }
+    if (event == world_script::WorldEvent::DisasterStarted || event == world_script::WorldEvent::DisasterFinished) {
+        const auto expected = FindBuiltinDisasterKind(filter);
+        return expected && expected == FindBuiltinDisasterKind(key);
+    }
+    return false;
 }
 
 bool IsRefusedModFunction(int functionId)

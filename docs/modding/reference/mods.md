@@ -15,11 +15,11 @@ Names are non-empty, case-sensitive, and use the following ASCII characters.
 | Class | Characters | Used by |
 |---|---|---|
 | ID | Lowercase letters, digits, `_`, `-` | Mod and pack IDs, settings and world option IDs (up to 64 bytes), `actions`, `world_actions`, `object_params` keys, and Lua command field IDs |
-| Variable name | Letters of either case, digits, `_`, `-` | `ModVar`, `SetVar`, and `GuiValue` names. Lua GUI value names have a 32-byte limit. A GUI control binding has a 31-byte limit for the full key, including its prefix and mod ID |
+| Variable name | Letters of either case, digits, `_`, `-` | `ModVar`, `SetVar`, and `ModValue` names (up to 32 bytes for `ModValue` and GUI control bindings; 127 bytes for a qualified `ModVar:` or `ModValue:` control key) |
 | Text key | Letters of either case, digits, `_` | Text table keys passed to `PayMoney`, `ChargeMoney`, or `NotifyPlayer` |
 | Overlay image name | Lowercase letters, digits, `_`, `-`, `.` | `obl.overlay.image` takes a filename in `overlay/` with a non-empty stem and a `.png` suffix, up to 128 bytes total. Consecutive dots are forbidden |
 
-In a qualified name such as `GuiValue:my_mod.Status-2` or `ModVar.my_mod.Status-2`, `my_mod` follows the ID rule and
+In a qualified name such as `ModValue:my_mod.Status-2` or `ModVar.my_mod.Status-2`, `my_mod` follows the ID rule and
 `Status-2` follows the variable name rule.
 
 ## mod.json

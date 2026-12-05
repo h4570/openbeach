@@ -124,4 +124,24 @@ expect-last ferries 1
 expect-last shows 1
 expect-last beers 1
 expect-last leave_known 6
+expect-last disaster_start_legacy 1
+expect-last disaster_end_legacy 1
+
+# Legacy PascalCase weather/disaster aliases in SetWeather, StartDisaster, SuppressDisaster and OnEvent filters.
+command mod-action mod=l0_world_events_ext action=legacy value=1
+step 5
+mod-world-script-report l0_world_events_ext/events_ext.wsc
+expect-last heat_legacy 1
+expect-last heat_key_ok 1
+expect-last beer_start_legacy 1
+expect-last beer_key_ok 1
+command mod-action mod=l0_world_events_ext action=legacy value=2
+step 5
+mod-world-script-report l0_world_events_ext/events_ext.wsc
+expect-last light_rain_legacy 1
+expect-last beer_end_legacy 1
+command mod-action mod=l0_world_events_ext action=legacy value=3
+step 5
+mod-world-script-report l0_world_events_ext/events_ext.wsc
+expect-last heavy_rain_legacy 1
 quit

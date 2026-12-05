@@ -9,7 +9,7 @@ namespace obl::gui_variable {
 inline constexpr int kTextCapacity = 1026;
 
 // A `Variable` control key that names an active mod's value: `ModVar:<mod>.<name>` for a shared world mod variable,
-// `GuiValue:<mod>.<name>` for a value a presentation script set with obl.gui.set_value.
+// `ModValue:<mod>.<name>` for a value a presentation script set with obl.gui.set_value.
 enum class ModBindingKind {
     None,
     WorldVariable,

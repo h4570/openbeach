@@ -4,5 +4,12 @@
   "id": "l0_world_events_ext",
   "title": "L0 extended world events",
   "mod_version": "1.0.0",
-  "pack": "l0"
+  "pack": "l0",
+  "world_actions": [
+    {
+      "id": "legacy",
+      "min": 1,
+      "max": 3
+    }
+  ]
 }

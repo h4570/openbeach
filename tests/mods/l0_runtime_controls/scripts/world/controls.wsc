@@ -4,7 +4,7 @@ State STATE_WORLD_STARTUP
 		Set ModVar.water_started 0;
 		Set ModVar.overcast_started 0;
 		If ( ModOption.block_water == 1 )
-			Set Arg1 "WaterContamination";
+			Set Arg1 "water_contamination";
 			Set Arg2 1;
 			Function SuppressDisaster;
 		End
@@ -19,7 +19,7 @@ State STATE_WORLD_STARTUP
 		Set Arg2 1;
 		Function StartDisaster;
 		Set ModVar.queued Result;
-		Set Arg1 "HeavyRain";
+		Set Arg1 "heavy_rain";
 		Set Arg2 0.5;
 		Function SetWeather;
 		Set Arg1 2;
@@ -31,13 +31,13 @@ State STATE_WORLD_STARTUP
 		Function SuppressDisaster;
 	End
 	OnEvent ModAction water
-		Set Arg1 "WaterContamination";
+		Set Arg1 "water_contamination";
 		Set Arg2 0;
 		Function SuppressDisaster;
 		Set Arg2 0.1;
 		Function StartDisaster;
 	End
-	OnEvent DisasterFinished WaterContamination
+	OnEvent DisasterFinished water_contamination
 		Add ModVar.water_finished 1;
 	End
 	OnEvent DisasterStarted bloom
@@ -46,19 +46,19 @@ State STATE_WORLD_STARTUP
 	OnEvent DisasterFinished bloom
 		Add ModVar.bloom_finished 1;
 	End
-	OnEvent DisasterStarted WaterContamination
+	OnEvent DisasterStarted water_contamination
 		Add ModVar.water_started 1;
 	End
-	OnEvent DisasterStarted Lightning
+	OnEvent DisasterStarted lightning
 		Add ModVar.lightning_started 1;
 	End
-	OnEvent WeatherChanged HeavyRain
+	OnEvent WeatherChanged heavy_rain
 		Add ModVar.rain_started 1;
 	End
-	OnEvent WeatherChanged Normal
+	OnEvent WeatherChanged normal
 		Add ModVar.rain_finished 1;
 	End
-	OnEvent WeatherChanged Overcast
+	OnEvent WeatherChanged overcast
 		Add ModVar.overcast_started 1;
 	End
 	OnEvent VehicleLoading

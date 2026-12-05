@@ -57,6 +57,9 @@ std::optional<world_script::WorldEvent> FindWorldEvent(std::string_view name);
 const char* WorldEventName(world_script::WorldEvent event);
 const char* WeatherKindName(uint32_t state);
 const char* DisasterKindName(int kind);
+std::optional<uint32_t> FindWeatherKind(std::string_view key);
+std::optional<int> FindBuiltinDisasterKind(std::string_view key);
+bool MatchesWorldEventFilter(world_script::WorldEvent event, std::string_view filter, std::string_view key);
 
 // Calls that a mod world script is not allowed to make (the scenario keeps the last word on winning and losing).
 bool IsRefusedModFunction(int functionId);

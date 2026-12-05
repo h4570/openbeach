@@ -6,6 +6,7 @@
 #include "core/fatal.h"
 #include "game/messages/message_state.h"
 #include "core/call_counter.h"
+#include "game/world/world_script_api.h"
 #include "game/world/world_script_machine.h"
 #include "game/ui/gui_tooltip.h"
 
@@ -121,7 +122,7 @@ bool WorldScriptDispatchEvent(WorldScript& script, world_script::WorldEvent even
     bool handled = false;
     for (const world_script::WorldEventHandler& handler : script::OnEventHandlers(script, script.m_currentState)) {
         if (handler.event != event) continue;
-        if (!handler.filter.empty() && !ascii::EqualsNoCase(handler.filter, context.key)) continue;
+        if (!world_script_parse::MatchesWorldEventFilter(event, handler.filter, context.key)) continue;
         if (handler.commands) {
             RunList(handler.commands);
             handled = true;

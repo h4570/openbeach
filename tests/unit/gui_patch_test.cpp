@@ -417,25 +417,28 @@ OBL_TEST_CASE("gui_patch.variable_mod_bindings_need_an_active_mod_and_a_valid_ke
     OBL_REQUIRE(gv::ParseModBinding("ModVar:my_mod.score", binding));
     OBL_CHECK(binding.kind == gv::ModBindingKind::WorldVariable);
     OBL_CHECK(binding.mod == "my_mod" && binding.name == "score");
-    OBL_REQUIRE(gv::ParseModBinding("GuiValue:my_mod.Status-2", binding));
+    OBL_REQUIRE(gv::ParseModBinding("ModValue:my_mod.Status-2", binding));
     OBL_CHECK(binding.kind == gv::ModBindingKind::PresentationValue);
     OBL_CHECK(binding.mod == "my_mod" && binding.name == "Status-2");
     for (const char* bad : {"ModVar:my_mod", "ModVar:my_mod.", "ModVar:.score", "ModVar:my_mod.a.b", "ModVar:my mod.score",
-                 "ModVar:my_mod.sc ore", "ModVar:My-Mod.score", "GuiValue:my_mod", "Other:my_mod.score"})
+                 "ModVar:my_mod.sc ore", "ModVar:My-Mod.score", "ModValue:my_mod", "Other:my_mod.score"})
         OBL_CHECK(!gv::ParseModBinding(bad, binding));
-    OBL_CHECK(gv::HasModBindingPrefix("GuiValue:broken"));
+    OBL_CHECK(gv::HasModBindingPrefix("ModValue:broken"));
+    OBL_CHECK(!gv::HasModBindingPrefix("GuiValue:my_mod.score"));
     OBL_CHECK(!gv::HasModBindingPrefix("PlayerMoney"));
 
     const std::vector<std::string> active = {"my_mod"};
+    const std::string maxName(32, 'a');
     const std::string patch = R"json({"format":"obl.gui_patch","version":1,"ops":[
         {"op":"add_control","dialog":"MainMenu","control":"Variable(0,0,10,10,ModVar:my_mod.score,0,16777215,0) id=world_value"},
-        {"op":"add_control","dialog":"MainMenu","control":"Variable(0,0,10,10,GuiValue:my_mod.status,0,16777215,0) id=script_value"}]})json";
+        {"op":"add_control","dialog":"MainMenu","control":"Variable(0,0,10,10,ModValue:my_mod.)json" +
+            maxName + R"json(,0,16777215,0) id=script_value"}]})json";
     const gp::PatchSource source{"my_mod", "mods/my_mod/gui/main_menu.patch.json", patch};
     gp::ApplyResult out;
     std::string error;
     OBL_REQUIRE(gp::ApplyPatches(kSampleMenu, std::span(&source, 1), active, 800, 600, out, error));
     OBL_CHECK(Contains(out.scriptText, "ModVar:my_mod.score"));
-    OBL_CHECK(Contains(out.scriptText, "GuiValue:my_mod.status"));
+    OBL_CHECK(Contains(out.scriptText, "ModValue:my_mod." + maxName));
     const std::vector<std::string> none;
     OBL_CHECK(!gp::ApplyPatches(kSampleMenu, std::span(&source, 1), none, 800, 600, out, error) && Contains(error, "not active"));
 
@@ -448,7 +451,7 @@ OBL_TEST_CASE("gui_patch.variable_mod_bindings_need_an_active_mod_and_a_valid_ke
         OBL_CHECK(Contains(error, expected));
     };
     expectFail("Variable(0,0,10,10,ModVar:my_mod,0,16777215,0)", "expected");
-    expectFail("Variable(0,0,10,10,ModVar:my_mod.abcdefghijklmnopqrst,0,16777215,0)", "longer than");
+    expectFail("Variable(0,0,10,10,ModVar:my_mod." + std::string(33, 'a') + ",0,16777215,0)", "longer than 32");
 }
 
 OBL_TEST_CASE("gui_patch.text_fields_edit_an_active_mod_presentation_value")
@@ -464,19 +467,21 @@ OBL_TEST_CASE("gui_patch.text_fields_edit_an_active_mod_presentation_value")
         OBL_CHECK(!gp::ApplyPatches(kSampleMenu, std::span(&bad, 1), active, 800, 600, out, error));
         OBL_CHECK(Contains(error, expected));
     };
-    expectFail("TextField(0,0,10,10,ModVar:my_mod.score,0,16777215)", "GuiValue");
-    expectFail("TextField(0,0,10,10,PlayerMoney,0,16777215)", "GuiValue");
-    expectFail("TextField(0,0,10,10,GuiValue:my_mod,0,16777215)", "expected");
-    expectFail("TextField(0,0,10,10,GuiValue:my_mod.a.b,0,16777215)", "expected");
-    expectFail("TextField(0,0,10,10,GuiValue:my_mod.abcdefghijklmnopqrst,0,16777215)", "longer than");
+    expectFail("TextField(0,0,10,10,ModVar:my_mod.score,0,16777215)", "ModValue");
+    expectFail("TextField(0,0,10,10,PlayerMoney,0,16777215)", "ModValue");
+    expectFail("TextField(0,0,10,10,ModValue:my_mod,0,16777215)", "expected");
+    expectFail("TextField(0,0,10,10,ModValue:my_mod.a.b,0,16777215)", "expected");
+    expectFail("TextField(0,0,10,10,ModValue:my_mod." + std::string(33, 'a') + ",0,16777215)", "longer than 32");
 
+    const std::string maxName(32, 'b');
     const std::string patch = R"json({"format":"obl.gui_patch","version":1,"ops":[
-        {"op":"add_control","dialog":"MainMenu","control":"TextField(0,0,10,10,GuiValue:my_mod.name,0,16777215) id=name_field"}]})json";
+        {"op":"add_control","dialog":"MainMenu","control":"TextField(0,0,10,10,ModValue:my_mod.)json" +
+            maxName + R"json(,0,16777215) id=name_field"}]})json";
     const gp::PatchSource source{"my_mod", "mods/my_mod/gui/main_menu.patch.json", patch};
     gp::ApplyResult out;
     std::string error;
     OBL_REQUIRE(gp::ApplyPatches(kSampleMenu, std::span(&source, 1), active, 800, 600, out, error));
-    OBL_CHECK(Contains(out.scriptText, "GuiValue:my_mod.name"));
+    OBL_CHECK(Contains(out.scriptText, "ModValue:my_mod." + maxName));
     const std::vector<std::string> none;
     OBL_CHECK(!gp::ApplyPatches(kSampleMenu, std::span(&source, 1), none, 800, 600, out, error) && Contains(error, "not active"));
 }
