@@ -291,6 +291,16 @@ std::string ReadText(const std::filesystem::path& file)
     return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 }
 
+struct WorkingDirectory {
+    std::filesystem::path previous = std::filesystem::current_path();
+    explicit WorkingDirectory(const std::filesystem::path& path) { std::filesystem::current_path(path); }
+    ~WorkingDirectory()
+    {
+        std::error_code ec;
+        std::filesystem::current_path(previous, ec);
+    }
+};
+
 // The `name` of every table row "| `name` |" in the section `heading` (up to the next "## ") of a reference page.
 std::vector<std::string> ListedNames(const std::string& page, const std::string& heading, const std::regex& row)
 {
@@ -1144,6 +1154,43 @@ OBL_TEST_CASE("script_runtime.input_camera_gui_and_overlay_calls_reach_the_host"
     OBL_CHECK(host.overlay[1].kind == mods::OverlayOp::Kind::Text && host.overlay[1].text == "FPS" && host.overlay[1].font == "guifont8");
     OBL_CHECK(host.overlay[3].image == game.path / "mods" / "calls" / "overlay" / "icon.png" && host.overlay[3].w == 32);
     OBL_CHECK(host.overlay[4].kind == mods::OverlayOp::Kind::View && host.overlay[4].sw == 10 && host.overlay[4].w == 40);
+}
+
+OBL_TEST_CASE("script_runtime.caches_overlay_image_paths_until_restart")
+{
+    test::TempPath game("scripts-overlay-image-cache");
+    std::filesystem::create_directories(game.path);
+    WorkingDirectory workingDirectory(game.path);
+    const std::string id = "image_cache";
+    const auto source = game.path / "alternate" / "nested";
+    const auto shipped = source / "mods" / id / "overlay" / "icon.png";
+    const auto cached = game.path / "mod-cache" / id / "overlay" / "icon.png";
+    Write(shipped, "shipped");
+    const std::string script = R"(
+        function on_frame()
+          obl.overlay.image(0, 0, "icon.png")
+        end)";
+    const std::vector<mods::ScriptMod> list = {Mod(source, id, script)};
+    FakeHost host;
+    mods::ScriptRuntime runtime(host);
+    runtime.Start(list);
+    runtime.Frame(0.02f);
+    OBL_REQUIRE(host.overlay.size() == 1);
+    OBL_CHECK(host.overlay[0].image == shipped);
+
+    std::filesystem::remove(shipped);
+    Write(cached, "cached");
+    host.overlay.clear();
+    runtime.Frame(0.02f);
+    OBL_REQUIRE(host.overlay.size() == 1);
+    OBL_CHECK(host.overlay[0].image == shipped);
+
+    runtime.Stop();
+    runtime.Start(list);
+    host.overlay.clear();
+    runtime.Frame(0.02f);
+    OBL_REQUIRE(host.overlay.size() == 1);
+    OBL_CHECK(host.overlay[0].image == std::filesystem::path("mod-cache") / id / "overlay" / "icon.png");
 }
 
 OBL_TEST_CASE("script_runtime.gui_values_validate_their_name_and_value")
