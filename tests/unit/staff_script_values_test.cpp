@@ -60,6 +60,7 @@ struct FakeEnv {
     bool open = true;
     float dayTime = 12.0f;
     float serve[2] = {100.0f, 200.0f};
+    object::Base* served = nullptr;
 
     explicit FakeEnv(Fixture& fixture) : f(fixture) {}
 
@@ -73,9 +74,10 @@ struct FakeEnv {
         log.push_back("open");
         return open;
     }
-    void ServePosition(object::Base*, float& x, float& y)
+    void ServePosition(object::Base* building, float& x, float& y)
     {
         log.push_back("serve");
+        served = building;
         x = serve[0];
         y = serve[1];
     }
@@ -264,6 +266,18 @@ OBL_TEST_CASE("staff_script_values.at_home_looks_at_the_truncated_distance_to_th
     OBL_CHECK_EQ(Get(f, env, 0xac).bits & 0xff, 0);
     f.staff->m_WorldXYZ[1] = -3.0e9f; // 200 + 3e9 wraps into the 32-bit range as 3000000200 -> negative -> large: not near
     OBL_CHECK_EQ(Get(f, env, 0xac).bits & 0xff, 0);
+}
+
+OBL_TEST_CASE("staff_script_values.at_home_without_the_home_building_answers_false")
+{
+    Fixture f;
+    FakeEnv env(f);
+    f.staff->m_WorldXYZ[0] = 100.0f;
+    f.staff->m_WorldXYZ[1] = 200.0f;
+    f.staff->m_HomeID = 8; // the building is gone (demolished)
+    OBL_CHECK_EQ(Get(f, env, 0xac).bits & 0xff, 0);
+    OBL_CHECK_EQ(env.served, nullptr); // no serve point was read
+    OBL_CHECK_EQ(env.log.size(), size_t(1)); // only the lookup
 }
 
 OBL_TEST_CASE("staff_script_values.at_home_most_negative_difference_counts_as_near")

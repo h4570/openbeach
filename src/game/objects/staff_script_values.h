@@ -77,11 +77,13 @@ template<class Env> bool AtWork(const Staff& s, Env& env)
 
 // `AtHome` (0xac): the serve point of the home building is within the integer part of 0.1 of the member's own position on both axes,
 // i.e. the truncated differences are 0 (the absolute value of the most negative int stays negative, so it counts as near). The x test comes
-// first and the y difference is only computed after it passed.
+// first and the y difference is only computed after it passed. A home that is gone (demolished) answers false: there is no serve point.
 template<class Env> bool AtHome(const Staff& s, Env& env)
 {
+    object::Base* home = env.Object(s.m_HomeID);
+    if (!home) return false;
     float x = 0, y = 0;
-    env.ServePosition(env.Object(s.m_HomeID), x, y);
+    env.ServePosition(home, x, y);
     const auto Near = [](int32_t difference) {
         const uint32_t sign = static_cast<uint32_t>(difference >> 31);
         const int32_t magnitude = static_cast<int32_t>((static_cast<uint32_t>(difference) ^ sign) - sign);
