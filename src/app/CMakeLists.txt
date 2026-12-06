@@ -221,6 +221,7 @@ add_library(openbeach OBJECT
     ../game/objects/script_program_run.cpp
     ../game/objects/script_program_run.h
     ../game/world/world_script.cpp
+    ../game/world/mod_script_helpers.h
     ../game/world/world_script_effects.cpp
     ../game/world/world_script_effects.h
     ../game/world/object_params.cpp
@@ -436,6 +437,7 @@ add_library(openbeach OBJECT
     ../testing/replay.cpp
     ../testing/replay.h
     ../testing/world_params.cpp
+    ../testing/world_script_drivers.cpp
     ../testing/world_params.h
     ../testing/png.cpp
     ../testing/gui_image_bar_frame.cpp

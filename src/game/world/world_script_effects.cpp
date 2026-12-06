@@ -30,6 +30,7 @@
 #include "game/ui/gui_manager_types.h"
 #include "game/ui/text_table.h"
 #include "game/world/object_params.h"
+#include "game/world/mod_script_helpers.h"
 #include "game/world/world_create.h"
 #include "game/world/world_effects.h"
 #include "game/world/world_params.h"
@@ -55,7 +56,13 @@ using object::Base;
 using script::ScriptValue;
 using world::World;
 
-constexpr int32_t kTypeText = 1, kTypeInt = 2, kTypeFloat = 3;
+using mod_script_helpers::Given;
+using mod_script_helpers::Int;
+using mod_script_helpers::kTypeFloat;
+using mod_script_helpers::kTypeInt;
+using mod_script_helpers::kTypeText;
+using mod_script_helpers::Number;
+using mod_script_helpers::Text;
 constexpr int kMaxScriptLitter = 20;
 constexpr int kMaxRandomBreakdowns = 16;
 constexpr int kMaxRandomIntCount = 32768;
@@ -64,27 +71,6 @@ mods::MusicControl* g_musicControl = nullptr;
 bool IsCount(double value, int max)
 {
     return value >= 0.0 && value <= max && std::floor(value) == value;
-}
-
-double Number(const ScriptValue& value)
-{
-    return script_value::ToFloat(value.type, static_cast<uint32_t>(value.bits));
-}
-
-const char* Text(const ScriptValue& value)
-{
-    return value.type == kTypeText ? script::text::Of(value.bits) : nullptr;
-}
-
-// A register a script did not set: the integer zero every run starts with. (A written `0` is a number, so it counts as given.)
-bool Given(const ScriptValue& value)
-{
-    return value.type != kTypeInt || value.bits != 0;
-}
-
-ScriptValue Int(int32_t value)
-{
-    return {kTypeInt, value};
 }
 
 // A guest type key as the catalog spells it, or "" when the register is not a text naming a guest type.
