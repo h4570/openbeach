@@ -15,7 +15,7 @@ CE QU'IL VOUS FAUT
   tardif, et les dossiers installés de ceux-ci. Une copie inconnue de l'importateur est refusée avec un message, sans rien
   modifier.
 [win]- Windows 10 ou 11, 64 bits.
-[linux]- Linux x86-64 avec glibc 2.35 ou plus récente (Debian 12, Ubuntu 22.04 et suivants) et un bureau X11 ou Wayland.
+[linux]- Linux x86-64 ou arm64 avec glibc 2.35 ou plus récente (Debian 12, Ubuntu 22.04 et suivants) et un bureau X11 ou Wayland.
 [mac]- Un Mac à puce Apple (M1 ou plus récent) avec macOS 13.3 Ventura ou plus récent ;
 [mac]  les Mac à processeur Intel ne sont pas pris en charge.
 

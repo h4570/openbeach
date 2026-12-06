@@ -62,9 +62,11 @@ Go to the **[Latest Release](https://github.com/h4570/openbeach/releases/latest)
 
 | Platform | File to download | Requirements & status |
 |---|---|---|
-| **Windows (Installer)** | `openbeach-*-windows-x64-installer.exe` | **Recommended for Windows** (64-bit) |
-| **Windows (Portable)** | `openbeach-*-windows-x64.zip` | 64-bit, no installer needed |
+| **Windows (Installer)** | `openbeach-*-windows-x64-installer.exe` | **Recommended for Windows x64** (64-bit) |
+| **Windows (Portable)** | `openbeach-*-windows-x64.zip` | x64 (64-bit), no installer needed |
+| **Windows on ARM (Portable)** | `openbeach-*-windows-arm64.zip` | arm64 (Windows 11 on ARM), no installer |
 | **Linux** | `openbeach-*-linux-x86_64.tar.gz` | x86-64, glibc 2.35+ (Debian 12, Ubuntu 22.04+) |
+| **Linux on ARM** | `openbeach-*-linux-arm64.tar.gz` | arm64 (aarch64), glibc 2.35+ (Debian 12, Ubuntu 22.04+) |
 | **macOS** *(experimental)* | `openbeach-*-macos-arm64.dmg` | Apple silicon, macOS 13.3+ |
 | **Android** *(experimental)* | `openbeach-*-android-arm64.apk` | arm64, Android 8.0+ |
 
@@ -74,10 +76,12 @@ Go to the **[Latest Release](https://github.com/h4570/openbeach/releases/latest)
 2. When prompted, select your Beach Life `.iso` file and choose your game language.
 3. Wait for the one-time import to complete, then launch **OpenBeach** from your Desktop or Start menu.
 
+On Windows 11 on ARM, use the portable `openbeach-*-windows-arm64.zip` below instead: the installer is x64-only.
+
 <details>
 <summary><b>Windows (Portable ZIP) instructions</b></summary>
 
-1. Unzip `openbeach-*-windows-x64.zip` into a folder you can write to (avoid `Program Files`).
+1. Unzip `openbeach-*-windows-x64.zip` (or `openbeach-*-windows-arm64.zip` on Windows 11 on ARM) into a folder you can write to (avoid `Program Files`).
 2. Drag your Beach Life `.iso` or installed game folder onto `game\Import.cmd` once (or follow `README.<language>.txt` in the top folder — available in all six languages of the game).
 3. Start `game\Play.cmd`.
 
@@ -88,7 +92,7 @@ Tip: `AGENTS.md` in the archive also lets an AI coding agent run the setup for y
 <details>
 <summary><b>Linux instructions</b></summary>
 
-1. Extract `openbeach-*-linux-x86_64.tar.gz` (requires glibc 2.35+, e.g. Debian 12 or Ubuntu 22.04 and later).
+1. Extract `openbeach-*-linux-x86_64.tar.gz` on x86-64 or `openbeach-*-linux-arm64.tar.gz` on arm64 (both require glibc 2.35+, e.g. Debian 12 or Ubuntu 22.04 and later).
 2. Run `game/import.sh <path-to-iso-or-game-folder>` once (see `README.<language>.txt` for the full steps and optional system packages).
 3. Start `game/play.sh` or launch **OpenBeach** from your applications menu.
 

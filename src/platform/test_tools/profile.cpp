@@ -3,6 +3,9 @@
 #if defined(_M_X64)
 #define OBL_STACK(ctx) (ctx).Rsp
 #define OBL_PC(ctx) (ctx).Rip
+#elif defined(_M_ARM64) || defined(_M_ARM64EC)
+#define OBL_STACK(ctx) (ctx).Sp
+#define OBL_PC(ctx) (ctx).Pc
 #else
 #define OBL_STACK(ctx) (ctx).Esp
 #define OBL_PC(ctx) (ctx).Eip

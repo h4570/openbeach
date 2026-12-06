@@ -15,7 +15,7 @@ WAS DU BRAUCHST
   spätere englische CD und die installierten Ordner davon. Eine Kopie, die der Importer nicht kennt, wird mit einer
   Meldung abgelehnt, und nichts wird verändert.
 [win]- Windows 10 oder 11, 64 Bit.
-[linux]- x86-64-Linux mit glibc 2.35 oder neuer (Debian 12, Ubuntu 22.04 und neuer) und ein X11- oder Wayland-Desktop.
+[linux]- x86-64- oder arm64-Linux mit glibc 2.35 oder neuer (Debian 12, Ubuntu 22.04 und neuer) und ein X11- oder Wayland-Desktop.
 [mac]- Ein Mac mit Apple-Chip (M1 oder neuer) und macOS 13.3 Ventura oder neuer;
 [mac]  Macs mit Intel-Prozessor werden nicht unterstützt.
 

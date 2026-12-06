@@ -13,7 +13,7 @@ QUÉ NECESITAS
   Funcionan: el CD europeo y el CD francés/alemán, el CD UK/US (Virtual Resort: Spring Break), el CD inglés posterior y
   sus carpetas instaladas. Una copia que el importador no conoce se rechaza con un mensaje y no se cambia nada.
 [win]- Windows 10 u 11 de 64 bits.
-[linux]- Linux x86-64 con glibc 2.35 o posterior (Debian 12, Ubuntu 22.04 y posteriores) y un escritorio X11 o Wayland.
+[linux]- Linux x86-64 o arm64 con glibc 2.35 o posterior (Debian 12, Ubuntu 22.04 y posteriores) y un escritorio X11 o Wayland.
 [mac]- Un Mac con chip de Apple (M1 o posterior) y macOS 13.3 Ventura o posterior;
 [mac]  los Mac con procesador Intel no son compatibles.
 

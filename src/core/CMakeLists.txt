@@ -63,9 +63,12 @@ target_include_directories(obl_core PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(obl_core PRIVATE obl_zlib)
 # The running version, for core/engine_version.h and everything that checks `engine_min` (formats/mod_pack, game/mods).
 target_compile_definitions(obl_core PUBLIC "OBL_ENGINE_VERSION=\"${OBL_VERSION}\"")
-# The float contract of every project target (src/game/CMakeLists.txt): det_math depends on it.
-if(MSVC)
+# The float contract of every project target (src/game/CMakeLists.txt): det_math depends on it. /arch:AVX2 is x64-only;
+# an ARM64 build keeps scalar NEON with /fp:precise.
+if(MSVC AND NOT OBL_MSVC_ARM64)
     target_compile_options(obl_core PUBLIC /arch:AVX2 /fp:precise)
+elseif(MSVC)
+    target_compile_options(obl_core PUBLIC /fp:precise)
 endif()
 
 # The schema validator on its own: the converter validates its output with it and links nothing else of obl_common.

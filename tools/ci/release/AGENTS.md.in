@@ -48,8 +48,8 @@ people, one file per language. Source and documentation: https://github.com/h457
 [mac]- Do not change files inside the app: that breaks its signature.
 
 ## 1. Check the system
-[win]- Windows 10 or 11, x64. PowerShell 5.1 or newer is part of Windows.
-[linux]- x86-64 Linux with glibc 2.35 or newer: `ldd --version`. The game needs an X11 or Wayland session.
+[win]- Windows 10 or 11, x64 or arm64. PowerShell 5.1 or newer is part of Windows.
+[linux]- x86-64 or arm64 Linux with glibc 2.35 or newer: `ldd --version`. The game needs an X11 or Wayland session.
 [linux]- Run-time libraries: `README.en.txt`, "LIBRARIES" (Debian/Ubuntu package list). Without them SDL falls
 [linux]  back (no OpenGL: software rendering, no sound server: silence); a missing X11/Wayland library stops the window.
 [mac]- A Mac with Apple silicon and macOS 13.3 or newer: `uname -m` prints `arm64`, `sw_vers -productVersion` 13.3 or more.

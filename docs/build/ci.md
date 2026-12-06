@@ -26,18 +26,24 @@ pages with the code, and the game tests install the example mods. A run by hand 
 request open, and merging it makes the tag and the GitHub release. Events of `github.token` start no other workflow, so
 whatever a release needs runs in this file, after `release` and on its outputs `release_created` and `tag_name`:
 - the site: `release` starts the CI run with `deploy` (below);
-- `linux`: builds the Linux tarball on Ubuntu 22.04, runs the L0 references on the optimized build, smoke-tests it under
+- `linux`: builds the x86-64 tarball on Ubuntu 22.04, runs the L0 references on the optimized build, smoke-tests it under
   Xvfb (also in `debian:12` and `ubuntu:24.04` containers) and attaches it to the release ([releases.md](releases.md));
-- `windows`: builds the Windows zip and installer on `windows-2025`, runs the same L0 references, starts the packed game
+- `linux-arm64`: the same build and smoke test on the native arm64 runner `ubuntu-22.04-arm`, with the ELF machine checked,
+  and attaches `openbeach-<version>-linux-arm64.tar.gz`;
+- `windows`: builds the x64 zip and installer on `windows-2025`, runs the same L0 references, starts the packed game
   and the silently installed one hidden and attaches both;
+- `windows-arm64`: builds the arm64 zip natively on `windows-11-vs2026-arm`, runs the same L0 references, starts the
+  packed game hidden, checks its PE machine and attaches `openbeach-<version>-windows-arm64.zip` (no installer: Inno Setup
+  has no arm64 compiler);
 - `macos` (experimental): builds the arm64 disk image on `macos-15`, runs the same L0 references, starts the demo from
   the packed app and attaches the `.dmg`;
 - `android` (experimental): cross-compiles `libmain.so` for `arm64-v8a` on `ubuntu-24.04`, packages and signs the APK
   without Gradle, checks its manifest, ELF 16 KB alignment and signature (`tools/ci/android_smoke.py`) and attaches the
   `.apk` ([android.md](android.md)).
 
-By hand (`workflow_dispatch`) only `linux`, `windows`, `macos` and `android` run and keep the archives as the workflow
-artifacts `linux-release`, `windows-release`, `macos-release` and `android-release`.
+By hand (`workflow_dispatch`) only `linux`, `linux-arm64`, `windows`, `windows-arm64`, `macos` and `android` run and keep
+the archives as the workflow artifacts `linux-release`, `linux-arm64-release`, `windows-release`, `windows-arm64-release`,
+`macos-release` and `android-release`.
 
 The CI run started after a release replaces the push run of the same commit, so a merged release pull request publishes
 the site; a newer push would cancel it too, and the site then needs the run by hand.

@@ -4,10 +4,10 @@ project(OpenBeach VERSION ${OBL_VERSION} LANGUAGES C CXX)
 # A release bump of version.txt reconfigures, so the executables' version resources follow it.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS version.txt)
 
-# The game builds as x64 Windows (docs/build/building.md). A 64-bit configure off Windows builds only the portable
+# The game builds as x64 or arm64 Windows (docs/build/building.md). A 64-bit configure off Windows builds only the portable
 # part (cmake/portable_only.cmake); the Linux obl-sim and unit builds have their own CMakeLists (src/host_linux, tests/unit/linux).
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
-    message(FATAL_ERROR "OpenBeach builds for x64 Windows or, portable part only, x64 Linux. Use a preset from CMakePresets.json.")
+    message(FATAL_ERROR "OpenBeach builds for 64-bit Windows (x64, arm64) or, portable part only, 64-bit Linux. Use a preset from CMakePresets.json.")
 elseif(NOT WIN32)
     set(OBL_PORTABLE_ONLY ON)
 endif()
@@ -63,6 +63,12 @@ include(cmake/zlib_inflate.cmake)
 include(cmake/lua.cmake)
 
 add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE _CRT_SECURE_NO_WARNINGS)
+# /arch:AVX2 is an x64 flag: ARM64 MSVC rejects it. Both architectures keep /fp:precise as the float contract.
+if(MSVC AND CMAKE_CXX_COMPILER_ARCHITECTURE_ID MATCHES "^ARM")
+    set(OBL_MSVC_ARM64 ON)
+else()
+    set(OBL_MSVC_ARM64 OFF)
+endif()
 if(MSVC)
     add_compile_options(/W4 /utf-8 /permissive-)
 endif()

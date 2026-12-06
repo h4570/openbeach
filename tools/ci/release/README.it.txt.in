@@ -14,7 +14,7 @@ COSA TI SERVE
   recente e le loro cartelle installate. Una copia che l'importatore non conosce viene rifiutata con un messaggio, senza
   cambiare nulla.
 [win]- Windows 10 o 11 a 64 bit.
-[linux]- Linux x86-64 con glibc 2.35 o più recente (Debian 12, Ubuntu 22.04 e successivi) e un desktop X11 o Wayland.
+[linux]- Linux x86-64 o arm64 con glibc 2.35 o più recente (Debian 12, Ubuntu 22.04 e successivi) e un desktop X11 o Wayland.
 [mac]- Un Mac con chip Apple (M1 o successivo) e macOS 13.3 Ventura o successivo;
 [mac]  i Mac con processore Intel non sono supportati.
 

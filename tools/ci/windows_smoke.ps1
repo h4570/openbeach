@@ -1,11 +1,27 @@
 # Smoke test of an unpacked Windows release (docs/build/releases.md): starts game\OpenBeach.exe hidden on a copy of its
 # L0 game directory with the dummy audio driver, the way Demo.cmd does, waits until the main loop presents frames, then
 # stops the host. The default game directory is checked too: without --game-dir the program must pick game\userdata.
-#   ./tools/ci/windows_smoke.ps1 <unpacked release directory>
-param([Parameter(Mandatory)][string]$Release)
+#   ./tools/ci/windows_smoke.ps1 <unpacked release directory> [-Arch x64|arm64]
+# -Arch states which architecture the archive must contain (default x64); the PE header of game\OpenBeach.exe is checked
+# before it runs, so a mislabelled archive fails at once.
+param(
+    [Parameter(Mandatory)][string]$Release,
+    [ValidateSet('x64', 'arm64')][string]$Arch = 'x64'
+)
 $ErrorActionPreference = 'Stop'
 $game = Join-Path (Resolve-Path $Release) 'game'
 $exe = Join-Path $game 'OpenBeach.exe'
+$stream = [IO.File]::OpenRead($exe)
+try {
+    $reader = [IO.BinaryReader]::new($stream)
+    $stream.Position = 0x3c
+    $stream.Position = $reader.ReadInt32() + 4
+    $machine = $reader.ReadUInt16()
+} finally {
+    $stream.Dispose()
+}
+$expected = if ($Arch -eq 'arm64') { 0xAA64 } else { 0x8664 } # IMAGE_FILE_MACHINE_ARM64 / AMD64
+if ($machine -ne $expected) { throw "game\OpenBeach.exe has PE machine 0x$('{0:X4}' -f $machine), not $Arch" }
 $work = Join-Path ([IO.Path]::GetTempPath()) "obl-smoke-$PID"
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 # The game writes its ini, log and saves into the game directory: a copy keeps the unpacked release untouched.

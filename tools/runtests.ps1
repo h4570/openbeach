@@ -3,6 +3,7 @@
 # reserve the full suite for changes with broad impact.
 #   ./tools/runtests.ps1                    all tests (rebuilds first when the game is older than the sources)
 #   ./tools/runtests.ps1 -Filter power*     only tests whose file name matches
+#   ./tools/runtests.ps1 -Arch arm64        the arm64 build tree (default x64; pass it on an arm64 machine, Windows on ARM)
 #   ./tools/runtests.ps1 -NoBuild           never build; refuses when a needed configuration is older than the sources
 #   ./tools/runtests.ps1 -Config Debug      every entry on Debug (default Auto: @config header, then .golden on RelWithDebInfo, the rest Debug;
 #                                           only the configurations the selected entries use are built)
@@ -29,6 +30,7 @@ param(
     # Auto: fixture @config rel|debug, then .golden on RelWithDebInfo, otherwise Debug; Debug or RelWithDebInfo
     # forces one configuration for every entry (a full Debug run: -Config Debug).
     [ValidateSet('Auto', 'Debug', 'RelWithDebInfo')][string]$Config = 'Auto',
+    [ValidateSet('x64', 'arm64')][string]$Arch = 'x64',
     [switch]$NoBuild,
     [switch]$Verbose,
     [switch]$UpdateGolden,
@@ -48,6 +50,8 @@ param(
     [ValidateSet('public', 'private')][string]$Pack = 'private'
 )
 $ErrorActionPreference = 'Stop'
+# Child runs (testrun.ps1, runtests_worker.ps1, autotest.ps1) inherit the build architecture through the environment.
+$env:OBL_BUILD_ARCH = $Arch
 $repo = Resolve-Path (Join-Path $PSScriptRoot '..')
 . (Join-Path $PSScriptRoot 'common.ps1')
 . (Join-Path $PSScriptRoot 'testrun.ps1')
@@ -92,8 +96,8 @@ $newestUnit = Get-ChildItem -LiteralPath (Join-Path $repo 'src\common'), (Join-P
     Sort-Object LastWriteTime | Select-Object -Last 1
 foreach ($cfg in $configs) {
     $built = @(
-        (Join-Path $repo "build\x64\bin\$cfg\OpenBeach.exe"),
-        (Join-Path $repo "build\x64\bin\$cfg\obl_unit_tests.exe"))
+        (Join-Path $repo "build\$Arch\bin\$cfg\OpenBeach.exe"),
+        (Join-Path $repo "build\$Arch\bin\$cfg\obl_unit_tests.exe"))
     $stale = @($built | Where-Object { -not (Test-Path $_) }).Count -gt 0
     if (-not $stale) {
         # MSBuild relinks each binary only for its own inputs: OpenBeach.exe (the whole game) is checked against
@@ -102,16 +106,17 @@ foreach ($cfg in $configs) {
         if (-not $stale -and $newestUnit) { $stale = $newestUnit.LastWriteTime -gt (Get-Item $built[1]).LastWriteTime }
     }
     if (-not $stale) { continue }
-    if ($NoBuild) { throw "$cfg build is missing or older than $($newest.Name); run without -NoBuild (or ./build.ps1 -Config $(if ($cfg -eq 'Debug') { 'debug' } else { 'release' }))" }
+    if ($NoBuild) { throw "$cfg build is missing or older than $($newest.Name); run without -NoBuild (or ./build.ps1 -Arch $Arch -Config $(if ($cfg -eq 'Debug') { 'debug' } else { 'release' }))" }
     Write-Host "$cfg build is missing or older than $($newest.Name) - building"
-    & (Join-Path $repo 'build.ps1') -Config $(if ($cfg -eq 'Debug') { 'debug' } else { 'release' })
+    & (Join-Path $repo 'build.ps1') -Arch $Arch -Config $(if ($cfg -eq 'Debug') { 'debug' } else { 'release' })
     if ($LASTEXITCODE) { throw "$cfg build failed ($LASTEXITCODE)" }
 }
 
 # ctest ships with the CMake bundled in Visual Studio (see build.ps1).
 function Find-CTest {
+    $tools = if ($Arch -eq 'arm64') { 'Microsoft.VisualStudio.Component.VC.Tools.ARM64' } else { 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64' }
     $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-    $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    $vs = & $vswhere -latest -products * -requires $tools -property installationPath
     $path = Join-Path $vs 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\ctest.exe'
     if (-not (Test-Path $path)) { throw "ctest not found in Visual Studio installation: $vs" }
     $path
@@ -119,7 +124,7 @@ function Find-CTest {
 
 function Get-CTestArgs([string]$test) {
     $name = [IO.Path]::GetFileNameWithoutExtension($test)
-    @('--test-dir', (Join-Path $repo "build\x64"), '-C', (Resolve-TestConfig $test $Config), '-R', "^$name`$", '-V')
+    @('--test-dir', (Join-Path $repo "build\$Arch"), '-C', (Resolve-TestConfig $test $Config), '-R', "^$name`$", '-V')
 }
 
 function Invoke-CTest([string]$test) {
@@ -171,9 +176,9 @@ if ($gameTests.Count -gt 0) {
     }
     # Build any mod asset recipes against the staged L0 pack into run/mod-cache/.
     $converterCandidates = @(
-        (Join-Path $repo "build\x64\bin\$Config\obl-convert.exe"),
-        (Join-Path $repo 'build\x64\bin\Debug\obl-convert.exe'),
-        (Join-Path $repo 'build\x64\bin\RelWithDebInfo\obl-convert.exe')
+        (Join-Path $repo "build\$Arch\bin\$Config\obl-convert.exe"),
+        (Join-Path $repo "build\$Arch\bin\Debug\obl-convert.exe"),
+        (Join-Path $repo "build\$Arch\bin\RelWithDebInfo\obl-convert.exe")
     )
     $converter = $converterCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if ($converter) {

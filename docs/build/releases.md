@@ -1,15 +1,21 @@
 # Release archives
 
-Every GitHub release carries a player's archive per system, a Windows installer, an experimental macOS disk image and an
-experimental Android APK, built by `.github/workflows/release.yml` ([ci.md](ci.md#release-workflow)):
+Every GitHub release carries a player's archive per system and architecture (x64 and arm64 for Windows and Linux), a
+Windows x64 installer, an experimental macOS disk image and an experimental Android APK, built by
+`.github/workflows/release.yml` ([ci.md](ci.md#release-workflow)):
 
 | Asset | Job |
 |---|---|
 | `openbeach-<version>-windows-x64.zip` | `windows` |
 | `openbeach-<version>-windows-x64-installer.exe` | `windows`, from the same staged directory as the zip ([Installer](#installer)) |
+| `openbeach-<version>-windows-arm64.zip` | `windows-arm64` |
 | `openbeach-<version>-linux-x86_64.tar.gz` | `linux` |
+| `openbeach-<version>-linux-arm64.tar.gz` | `linux-arm64` |
 | `openbeach-<version>-macos-arm64.dmg` | `macos`, experimental ([macOS](#macos)) |
 | `openbeach-<version>-android-arm64.apk` | `android`, experimental ([Android](#android)) |
+
+Windows on ARM gets the arm64 zip only: Inno Setup has no arm64 compiler, so the installer stays x64 (it runs on Windows
+on ARM through emulation, but installs the x64 build).
 
 No debug info is published: the PDBs stay in the build tree, and the Linux and macOS binaries are stripped (the exported
 symbols stay, so a crash report still names exported functions).
@@ -138,23 +144,26 @@ references as Linux before anything is packed. SDL builds its Cocoa video, Core 
 Then `strip -x`, `stage.py --platform macos`, the ad-hoc signature and `hdiutil create -format UDZO`. The job runs on
 `macos-15` (Apple silicon).
 
-**Windows** (`tools/ci/windows_release.ps1`): the `x64` preset with `-DOBL_CONVERT_ON_BUILD=OFF`, RelWithDebInfo, the
-static MSVC runtime of every build, so the zip needs no redistributable; Inno Setup 6 builds the installer.
-`tools/runtests.ps1 -Pack public -Config
-RelWithDebInfo` then runs the same L0 set as Linux before anything is packed. The job runs on `windows-2025`, which has
-Visual Studio 2026 (the preset's generator).
+**Windows** (`tools/ci/windows_release.ps1`): the `x64` or `arm64` preset (`-Arch x64|arm64`) with
+`-DOBL_CONVERT_ON_BUILD=OFF`, RelWithDebInfo, the static MSVC runtime of every build, so the zip needs no
+redistributable. `tools/runtests.ps1 -Pack public -Arch <arch> -Config RelWithDebInfo` then runs the same L0 set as Linux
+before anything is packed. The x64 job runs on `windows-2025` and adds the Inno Setup 6 installer; the arm64 job runs on
+`windows-11-vs2026-arm` (Windows 11 on ARM with Visual Studio 2026, the preset's generator).
 
-**Linux** (`tools/ci/linux_release.sh`, packages: `tools/ci/linux_release_packages.sh`):
+**Linux** (`tools/ci/linux_release.sh`, packages: `tools/ci/linux_release_packages.sh`), on `ubuntu-22.04` for x64 and
+`ubuntu-22.04-arm` for arm64:
 - `tools/obl_sim_linux.sh` with `OBL_SIM_BUILD_TYPE=RelWithDebInfo` (the script's default stays Debug). The game targets
   get `-O2` and the same floating-point flags in every configuration ([../architecture/linux-host.md](../architecture/linux-host.md#toolchain-and-abi)).
 - libstdc++ and libgcc link statically (`-static-libstdc++ -static-libgcc`), so only glibc is a shared C/C++ runtime.
 - The optimized `obl-sim` of the same build runs the L0 scripts, the L0 replays and `golden_hash_l0_s1` before
   anything is packed: a moved world hash fails the job.
-- Each binary's newest glibc symbol must be at most 2.35 (`OBL_GLIBC_MAX`) and no `GLIBCXX_` symbol may remain.
+- Each binary's newest glibc symbol must be at most 2.35 (`OBL_GLIBC_MAX`), no `GLIBCXX_` symbol may remain, and its ELF
+  machine must match the name: `x86_64` or `aarch64` selected with `OBL_ARCH`.
 
 ## Linux portability
-The job runs on Ubuntu 22.04: glibc 2.35 is the floor, so Debian 12 (2.36) and Ubuntu 22.04 and later run it. A build
-on Ubuntu 24.04 would need glibc 2.38 (`__isoc23_strtol`, `fmod`) and GLIBCXX 3.4.31, which Debian 12 lacks.
+The jobs run on Ubuntu 22.04 (x64 and arm64): glibc 2.35 is the floor, so Debian 12 (2.36) and Ubuntu 22.04 and later
+run it on both architectures. A build on Ubuntu 24.04 would need glibc 2.38 (`__isoc23_strtol`, `fmod`) and GLIBCXX
+3.4.31, which Debian 12 lacks.
 
 SDL3 links statically; the binary itself needs only `libc`, `libm` (and the dynamic loader). SDL loads its drivers at
 run time (`dlopen`): X11 (`libX11`, `libXext`, `libXcursor`, `libXi`, `libXfixes`, `libXrandr`, `libXss`), Wayland
@@ -163,17 +172,18 @@ PulseAudio, PipeWire, JACK, sndio). A missing library only removes that driver: 
 presents, without audio the game is silent. The README names the Debian/Ubuntu packages in every language section.
 
 ## Smoke tests
-- **Windows:** `tools/ci/windows_smoke.ps1 <unpacked zip>` starts `game\OpenBeach.exe --hidden` on a copy of `game\l0`
-  with `OBL_PACK=l0` and the dummy audio driver, waits for the first presented menu frame and a few seconds in the menu,
-  then stops the host. The job also installs with the installer (`/VERYSILENT`, no `/ISO`) into `build/installed` and runs
-  the same test there. It also checks that `game\obl_catalog_sign.exe` and `build_catalog.py` exist and that the signer
-  derives the public key of the RFC 8032 test seed.
-- **Linux:** `tools/ci/linux_smoke.sh <unpacked tarball>` starts `game/OpenBeach --no-settings` the same way under Xvfb (never a real
-  display) with SDL's X11 driver, then sends `SIGTERM`; SDL turns it into its quit event, and the test expects `WinMain
-  returned 0`, `process exit` and exit code 0. `tools/ci/linux_smoke_distros.sh` runs it in clean `debian:12` and
-  `ubuntu:24.04` containers with only the README's packages (its English section, the first list) and Xvfb. The job
-  keeps a screenshot of the Xvfb screen in its artifact. The same test runs the catalog signer's `pubkey` on the RFC 8032
-  test seed.
+- **Windows:** `tools/ci/windows_smoke.ps1 <unpacked zip> [-Arch x64|arm64]` checks the PE machine of
+  `game\OpenBeach.exe`, then starts it `--hidden` on a copy of `game\l0` with `OBL_PACK=l0` and the dummy audio driver,
+  waits for the first presented menu frame and a few seconds in the menu, then stops the host. The x64 job also installs
+  with the installer (`/VERYSILENT`, no `/ISO`) into `build/installed` and runs the same test there. It also checks that
+  `game\obl_catalog_sign.exe` and `build_catalog.py` exist and that the signer derives the public key of the RFC 8032 test
+  seed.
+- **Linux:** `tools/ci/linux_smoke.sh <unpacked tarball>` checks the ELF machine (x86-64 or AArch64, `OBL_ARCH`), then
+  starts `game/OpenBeach --no-settings` under Xvfb (never a real display) with SDL's X11 driver, then sends `SIGTERM`;
+  SDL turns it into its quit event, and the test expects `WinMain returned 0`, `process exit` and exit code 0.
+  `tools/ci/linux_smoke_distros.sh` runs the x64 test in clean `debian:12` and `ubuntu:24.04` containers with only the
+  README's packages (its English section, the first list) and Xvfb. The jobs keep a screenshot of the Xvfb screen in their
+  artifacts. The same test runs the catalog signer's `pubkey` on the RFC 8032 test seed.
 
 - **macOS:** `tools/ci/macos_smoke.sh <OpenBeach.app>` runs on the app in the mounted disk image: `openbeach-launcher
   --demo --no-settings` under a temporary `HOME`, the same log checks in a Cocoa window, `SIGTERM` and a clean exit; the job keeps a
@@ -185,10 +195,11 @@ Gatekeeper on a downloaded copy, real input, a real audio device, Wayland and a 
 
 ## Testing without a release
 Run the workflow by hand (`gh workflow run release.yml --ref <branch>`): the `release` job is skipped, and `linux`,
-`windows`, `macos` and `android` build, test and pack, then keep the archives (installer, disk image and APK) as the
-workflow artifacts `linux-release`, `windows-release`, `macos-release` and `android-release` (14 days) with the version
-`<version.txt>-dev.<commit>`. Only a release run attaches them to the release (`gh release upload <tag> --clobber`).
-Locally: `./tools/ci/windows_release.ps1 [-SkipTests]`, in WSL `bash tools/ci/linux_release.sh` (an LF copy of the
-checkout, [../testing/unit-tests.md](../testing/unit-tests.md)), on a Mac with Xcode's command line tools, CMake and Ninja
-`bash tools/ci/macos_release.sh` (`OBL_SKIP_TESTS=1` skips the L0 references), and with the Android SDK/NDK and JDK
+`linux-arm64`, `windows`, `windows-arm64`, `macos` and `android` build, test and pack, then keep the archives (installer,
+disk images and APK) as the workflow artifacts `linux-release`, `linux-arm64-release`, `windows-release`,
+`windows-arm64-release`, `macos-release` and `android-release` (14 days) with the version `<version.txt>-dev.<commit>`.
+Only a release run attaches them to the release (`gh release upload <tag> --clobber`).
+Locally: `./tools/ci/windows_release.ps1 [-SkipTests] [-Arch arm64]`, in WSL `bash tools/ci/linux_release.sh` (an LF copy
+of the checkout, [../testing/unit-tests.md](../testing/unit-tests.md)), on a Mac with Xcode's command line tools, CMake and
+Ninja `bash tools/ci/macos_release.sh` (`OBL_SKIP_TESTS=1` skips the L0 references), and with the Android SDK/NDK and JDK
 `bash tools/ci/android_release.sh`.
