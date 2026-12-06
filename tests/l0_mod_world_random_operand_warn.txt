@@ -1,8 +1,8 @@
 # A mod world script that uses the legacy Random<n> or RandDWORD<n> prefixes is warned about at start-up, naming RandomInt.
 # @env OBL_PACK=l0
-# @env OBL_MODS=l0_world_random_legacy
-# @expect-log mod warning: mod "l0_world_random_legacy" .*Random<n> draws nothing in a mod world script; use the RandomInt function instead
-# @expect-log mod warning: mod "l0_world_random_legacy" .*RandDWORD<n> draws nothing in a mod world script; use the RandomInt function instead
+# @env OBL_MODS=l0_world_random_unused
+# @expect-log mod warning: mod "l0_world_random_unused" .*Random<n> draws nothing in a mod world script; use the RandomInt function instead
+# @expect-log mod warning: mod "l0_world_random_unused" .*RandDWORD<n> draws nothing in a mod world script; use the RandomInt function instead
 # @timeout 180
 seed 1
 fixed-dt 0.02
