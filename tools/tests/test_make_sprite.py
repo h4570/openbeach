@@ -214,6 +214,30 @@ class MakeSpriteTest(unittest.TestCase):
             self.assertNotEqual(res.returncode, 0)
             self.assertIn("4 directions", res.stderr)
 
+    def test_make_light_frame_encodes_plus_24_offset(self) -> None:
+        sys.path.insert(0, str(REPO / "tools"))
+        try:
+            from make_sprite import make_light_frame
+        finally:
+            sys.path.pop(0)
+
+        im = Image.new("RGBA", (5, 1))
+        im.putdata([
+            (255, 255, 255, 0),    # transparent -> unlit (0, 0)
+            (0, 0, 0, 255),        # black -> unlit (0, 0)
+            (1, 1, 1, 255),        # dimmest lit -> level 1 + 24 = 25
+            (128, 128, 128, 255),  # mid -> level 8 + 24 = 32
+            (255, 255, 255, 255),  # brightest -> level 15 + 24 = 39
+        ])
+        out = make_light_frame(im, alpha_threshold=128)
+        self.assertEqual(list(out.getdata()), [
+            (0, 0),
+            (0, 0),
+            (25, 255),
+            (32, 255),
+            (39, 255),
+        ])
+
 
 if __name__ == "__main__":
     unittest.main()

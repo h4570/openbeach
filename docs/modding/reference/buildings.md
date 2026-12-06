@@ -149,7 +149,7 @@ the mod from loading and identifies the catalog record and variant.
 
 Run `tools/make_sprite.py` to convert PNG frames into an indexed `obl.sprite` v1 asset:
 
-- `--kind building` writes a 256-color palette (`<name>.palettes.png`), a `color` plane sheet, and a matching `depth` plane sheet (255 under every opaque pixel if `--depth` is omitted) plus `depth_extents`. Optional `--lightmap`, `--shadow`, and `--pick` PNGs add the corresponding building planes (`lightmap` glows at night when `[Video] LightEffects=1`).
+- `--kind building` writes a 256-color palette (`<name>.palettes.png`), a `color` plane sheet, and a matching `depth` plane sheet (255 under every opaque pixel if `--depth` is omitted) plus `depth_extents`. Optional `--lightmap`, `--shadow`, and `--pick` PNGs add the corresponding building planes (`lightmap` encodes tone levels `1..15` as `25..39`, i.e. `24 + level`, with `0` unlit, and glows at night when `[Video] LightEffects=1`).
 - `--kind ui` writes a 256-color UI sprite with default hotspot `[0, 0]`, suitable for `icon_sprite` (48x48 on L0), `icon_locked_sprite`, and `preview_sprite`.
 - `--directions N` splits frames across `N` rotations; pass `--repeat-directions` to reuse one set of frames across all directions via `frame_map`.
 - `--spec <file.json>` builds multi-animation sprites from a JSON description.
