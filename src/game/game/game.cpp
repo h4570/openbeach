@@ -34,6 +34,7 @@
 #include "game/game/game_api.h"
 #include "game/game/command_loop.h"
 #include "game/mods/presentation_scripts.h"
+#include "game/mods/presentation_scripts_internal.h"
 #include "game/mods/dev_mode.h"
 #include "game/ui/gui_content_runtime.h"
 #include "game/ui/gui_layouts_runtime.h"
@@ -352,7 +353,7 @@ template<class T, void (*Destructor)(T*)> void DestroyNew(T* object)
 
 void Destruct(Game* game)
 {
-    mods::StopPresentationScripts();
+    mods::presentation_internal::Shutdown();
     // A quit during startup can leave a partial game with no progress loaded.
     if (GetContext().gameConstructed) {
         Save(game);
@@ -491,6 +492,7 @@ Game* ConstructAfterMovie(Game* game, HINSTANCE__* instance, void* window, bool 
         ui::InputShowSystemCursor();
     }
     if (keepLoading && !keepLoading()) return nullptr;
+    mods::presentation_internal::Initialize();
     const auto* parameters = game_parameters::Current();
     game->m_renderer = game::Member<ui::Renderer>(
             ui::ConstructRenderer(new ui::Renderer{}, window, 800, 600, false), {&DestroyNew<ui::Renderer, &ui::DestructRenderer>});

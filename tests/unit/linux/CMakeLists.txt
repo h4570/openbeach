@@ -77,6 +77,11 @@ list(REMOVE_ITEM COMMON_SOURCES
     ${REPO}/src/game/mods/dev_mode.cpp
     ${REPO}/src/game/mods/game_snapshot.cpp
     ${REPO}/src/game/mods/overlay_draw.cpp
+    ${REPO}/src/game/mods/presentation_gui.cpp
+    ${REPO}/src/game/mods/presentation_host.cpp
+    ${REPO}/src/game/mods/presentation_input.cpp
+    ${REPO}/src/game/mods/presentation_music.cpp
+    ${REPO}/src/game/mods/presentation_overlay.cpp
     ${REPO}/src/game/mods/presentation_scripts.cpp
     ${REPO}/src/game/game/game_parameters.cpp
     ${REPO}/src/game/map/grid_areas.cpp
