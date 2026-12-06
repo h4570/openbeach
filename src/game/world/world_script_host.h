@@ -230,10 +230,14 @@ private:
         m_modWorldScripts.clear();
         m_events.reset();
         m_sharedModVars.clear();
+        m_modOptions.clear();
+        m_objectParams.clear();
         m_arrivalWeights.clear();
         m_arrivalBonus = 0;
         m_arrivalGenderBias = 0;
         m_effects.clear();
+        // m_scenarioSetId and m_setVars stay: they belong to the scenario set in progress, not to the mod scripts, and
+        // world_factory restores them after this drop; clearing them here would change what a set carries between scenarios.
     }
 
     std::vector<Entry> m_objectScripts;
