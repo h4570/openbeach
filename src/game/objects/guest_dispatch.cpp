@@ -74,6 +74,20 @@ void PostMessage(const Message& message)
     messages::message_facade::Post(Handler(), &copy);
 }
 
+// A timeout ends a building use or a script takeover the same way: drop the sprite the script showed and stop the guest.
+void StopTimedOutGuest(Guest& guest)
+{
+    if (guest.m_attachedSprite) {
+        kReleaseSprite(ui::GetSpriteBank(), guest.m_attachedSprite);
+        guest.m_attachedSprite = nullptr;
+    }
+    Message stop{};
+    stop.sender = static_cast<int>(guest.m_id);
+    stop.receiver = static_cast<int>(guest.m_id);
+    stop.type = messages::MT_MOVESTOP;
+    PostMessage(stop);
+}
+
 bool BuildingUseAlive(const Guest& guest)
 {
     if (guest.m_useBuildingId < 0) return false;
@@ -311,17 +325,7 @@ bool EndGuestBuildingUse(Guest& guest, bool timedOut)
     guest.m_useBuildingId = -1;
     guest.m_useReturnState = 0;
     guest.m_useTimeRemaining = 0.0f;
-    if (timedOut) {
-        if (guest.m_attachedSprite) {
-            kReleaseSprite(ui::GetSpriteBank(), guest.m_attachedSprite);
-            guest.m_attachedSprite = nullptr;
-        }
-        Message stop{};
-        stop.sender = static_cast<int>(guest.m_id);
-        stop.receiver = static_cast<int>(guest.m_id);
-        stop.type = messages::MT_MOVESTOP;
-        PostMessage(stop);
-    }
+    if (timedOut) StopTimedOutGuest(guest);
     if (buildingAlive) {
         guest.m_state = returnState;
         guest.OnEnterState(returnState);
@@ -346,17 +350,7 @@ bool EndGuestScriptTakeover(Guest& guest, bool timedOut)
     guest.m_endingTakeover = true;
     guest.OnExitState();
     guest.m_endingTakeover = false;
-    if (timedOut) {
-        if (guest.m_attachedSprite) {
-            kReleaseSprite(ui::GetSpriteBank(), guest.m_attachedSprite);
-            guest.m_attachedSprite = nullptr;
-        }
-        Message stop{};
-        stop.sender = static_cast<int>(guest.m_id);
-        stop.receiver = static_cast<int>(guest.m_id);
-        stop.type = messages::MT_MOVESTOP;
-        PostMessage(stop);
-    }
+    if (timedOut) StopTimedOutGuest(guest);
     if (TryEnterTakeover(guest, kind, returnState, guest.m_takeoverExtension + 1)) return true;
 
     const int32_t arrivalVehicleId = guest.m_pendingArrivalVehicleId;

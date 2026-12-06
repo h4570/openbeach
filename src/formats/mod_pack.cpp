@@ -229,6 +229,27 @@ bool ReadKeyList(const nlohmann::json& value, key_actions::KeyList& keys, std::s
     return key_actions::ParseKeys(text, keys, error);
 }
 
+bool ReadInt32(const nlohmann::json& item, const char* name, int32_t& out)
+{
+    const auto field = item.find(name);
+    if (field == item.end() || !field->is_number_integer() || field->get<int64_t>() < INT32_MIN || field->get<int64_t>() > INT32_MAX)
+        return false;
+    out = field->get<int32_t>();
+    return true;
+}
+
+// Reads an action's or world action's `id` and builds the `"action \"id\": "` prefix its messages use.
+bool ReadActionId(const nlohmann::json& item, const char* kind, std::string& id, std::string& where, std::string& error)
+{
+    if (!ReadString(item, "id", id, error)) return false;
+    where = std::string(kind) + " \"" + id + "\": ";
+    if (!mod_names::IsId(id)) {
+        error = where + "expected an id (lowercase letters, digits, _ and -)";
+        return false;
+    }
+    return true;
+}
+
 bool ReadActions(const nlohmann::json& doc, std::vector<key_actions::ModAction>& actions, std::string& error)
 {
     const auto it = FindManifestField(doc, "actions");
@@ -243,12 +264,8 @@ bool ReadActions(const nlohmann::json& doc, std::vector<key_actions::ModAction>&
             error = "an action is not an object";
             return false;
         }
-        if (!ReadString(item, "id", action.id, error)) return false;
-        const std::string where = "action \"" + action.id + "\": ";
-        if (!mod_names::IsId(action.id)) {
-            error = where + "expected an id (lowercase letters, digits, _ and -)";
-            return false;
-        }
+        std::string where;
+        if (!ReadActionId(item, "action", action.id, where, error)) return false;
         for (const auto& other : actions)
             if (other.id == action.id) {
                 error = where + "listed twice";
@@ -287,25 +304,20 @@ bool ReadWorldActions(const nlohmann::json& doc, std::vector<WorldAction>& actio
             error = "a world action is not an object";
             return false;
         }
-        if (!ReadString(item, "id", action.id, error)) return false;
-        const std::string where = "world action \"" + action.id + "\": ";
-        if (!mod_names::IsId(action.id)) {
-            error = where + "expected an id (lowercase letters, digits, _ and -)";
-            return false;
-        }
+        std::string where;
+        if (!ReadActionId(item, "world action", action.id, where, error)) return false;
         for (const auto& other : actions)
             if (other.id == action.id) {
                 error = where + "listed twice";
                 return false;
             }
         for (const char* key : {"min", "max"}) {
-            const auto bound = item.find(key);
-            if (bound == item.end() || !bound->is_number_integer() || bound->get<int64_t>() < INT32_MIN ||
-                    bound->get<int64_t>() > INT32_MAX) {
+            int32_t value = 0;
+            if (!ReadInt32(item, key, value)) {
                 error = where + "\"" + key + "\" is not a 32-bit integer";
                 return false;
             }
-            (key[1] == 'i' ? action.min : action.max) = bound->get<int32_t>();
+            (key[1] == 'i' ? action.min : action.max) = value;
         }
         if (action.min > action.max) {
             error = where + "\"min\" is above \"max\"";
@@ -313,15 +325,6 @@ bool ReadWorldActions(const nlohmann::json& doc, std::vector<WorldAction>& actio
         }
         actions.push_back(std::move(action));
     }
-    return true;
-}
-
-bool ReadInt32(const nlohmann::json& item, const char* name, int32_t& out)
-{
-    const auto field = item.find(name);
-    if (field == item.end() || !field->is_number_integer() || field->get<int64_t>() < INT32_MIN || field->get<int64_t>() > INT32_MAX)
-        return false;
-    out = field->get<int32_t>();
     return true;
 }
 
@@ -480,6 +483,16 @@ bool PresentationRecipeOutputAllowed(std::string_view text)
     if (output.starts_with("overlay/") && output.find('/', 8) == std::string::npos) return true;
     if (output.starts_with("images/screens/") && output.find('/', 15) == std::string::npos) return true;
     return false;
+}
+
+// The one refusal both content checks give for a file a presentation mod may not ship. PresentationMayShip is the rule;
+// this text is what the player reads, so the two can never drift apart.
+std::string PresentationFileRefusal(std::string_view file)
+{
+    return "a presentation mod may not ship \"" + std::string(file) +
+            "\" (only validated sprites/, scripts/presentation/, music/, overlay/<name>.png, images/screens/<name>.png and "
+            "<name>_wide.json, text/<lang>.patch.json, gui/<name>.patch.json, recipes of presentation data and documents at "
+            "the top)";
 }
 
 // The files a presentation mod may not ship, in name order.
@@ -716,11 +729,7 @@ bool CheckManifestContent(
         return fail("a world mod may not declare \"settings\" (no setting reaches the simulation; make it a presentation mod)");
     if (manifest.scope == Scope::Presentation && !manifest.worldOptions.empty())
         return fail("a presentation mod may not declare \"world_options\" (only a world mod is recorded in saves and replays)");
-    if (!refusedFile.empty())
-        return fail("a presentation mod may not ship \"" + std::string(refusedFile) +
-                "\" (only validated sprites/, scripts/presentation/, overlay/<name>.png, images/screens/<name>.png, "
-                "text/<lang>.patch.json, "
-                "gui/<name>.patch.json and recipes of presentation data and documents at the top)");
+    if (!refusedFile.empty()) return fail(PresentationFileRefusal(refusedFile));
     if (manifest.api > kPresentationApi)
         return fail("needs the presentation script API " + std::to_string(manifest.api) + ", this game has " +
                 std::to_string(kPresentationApi) + "; update the game");
@@ -777,11 +786,7 @@ static bool CheckActive(const std::filesystem::path& gameDirectory, std::string_
                 return false;
             if (mod.manifest.scope == Scope::Presentation)
                 for (const std::string& file : RefusedFiles(*directory))
-                    if (refuse("a presentation mod may not ship \"" + file +
-                                "\" (only scripts/presentation/, overlay/<name>.png, images/screens/<name>.png, recipes/<name>.json for "
-                                "presentation images, "
-                                "text/<lang>.patch.json, gui/<name>.patch.json of presentation data and documents at the top)"))
-                        return false;
+                    if (refuse(PresentationFileRefusal(file))) return false;
             if (mod.manifest.api > kPresentationApi &&
                     refuse("needs the presentation script API " + std::to_string(mod.manifest.api) + ", this game has " +
                             std::to_string(kPresentationApi) + "; update the game"))

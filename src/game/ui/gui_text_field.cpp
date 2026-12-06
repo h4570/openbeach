@@ -20,13 +20,12 @@
 
 namespace obl::gui::text_field {
 namespace {
+
 // The window with the keyboard focus gets text input while a field is edited; a headless run has none.
 void SetTextInputActive(bool active)
 {
     platform::SetTextInputActive(active);
 }
-} // namespace
-namespace {
 
 namespace own = own_widgets;
 constexpr uint32_t kSunkenLine = 0xc6d6ff;
