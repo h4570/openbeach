@@ -39,7 +39,7 @@ This list is generated from [api-surface.json](../api-surface.json). The stabili
 | `data.format` | `obl.scenario` | **Stability:** `stable` | 1.0.0 (v1) | — |
 | `data.format` | `obl.scenario_set` | **Stability:** `stable` | 1.16.0 (v1) | — |
 | `data.format` | `obl.scenery` | **Stability:** `stable` | 1.0.0 (v2) | — |
-| `data.format` | `obl.screen_backdrop` | **Stability:** `experimental` | 1.18.0 (v1) | — |
+| `data.format` | `obl.screen_backdrop` | **Stability:** `stable` | 1.18.0 (v1) | — |
 | `data.format` | `obl.sound_script` | **Stability:** `stable` | 1.0.0 (v2) | — |
 | `data.format` | `obl.sprite` | **Stability:** `stable` | 1.0.0 (v1) | — |
 | `data.format` | `obl.staff` | **Stability:** `stable` | 1.0.0 (v2) | — |

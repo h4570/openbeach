@@ -1,6 +1,6 @@
 # World options
 
-> **Stability:** `experimental` — `world_options` and `ModOption.<id>` may change before stabilizing, until a real mod (official or ported) uses them (#175).
+> **Stability:** `stable` — `world_options`, `ModOption.<id>`, and `WorldOptionsPanel`.
 
 A world mod offers choices for a new game: start cash, hazards on or off, a difficulty. The values are chosen when the game
 starts, then stay fixed for the life of the world. A mod that would otherwise ship one scenario per combination ships one script

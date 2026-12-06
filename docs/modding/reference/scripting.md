@@ -5,7 +5,7 @@ the simulation, in a sandbox, and reach the world only through game commands, so
 them. Engine overview: [mods/index.md](../../architecture/mods/index.md). Code: `src/game/mods/script_runtime*.cpp` (the runtime and
 its per-domain bindings), `src/game/mods/presentation_scripts.cpp` (frames, input, commands and the overlay of the game).
 
-**API version 1 is experimental.** See [Mod API and format versions](api-versions.md) for the compatibility policy
+API version 1 has a **stable** core surface (callbacks, `obl.overlay` core drawing, `obl.game` queries, `obl.game_store`, `obl.screen`, `obl.camera`, `obl.gui.select`/`bar_bounds`, `obl.settings.get`, `obl.stats`); other APIs remain `experimental`. See [Mod API and format versions](api-versions.md) for the compatibility policy
 that applies as interfaces become stable.
 
 ## Files and manifest
@@ -205,7 +205,7 @@ GUI state that is not a game command: nothing here reaches the simulation or a r
 | `obl.gui.set_bar_offset(dx, dy)` | draws the [bottom bar](#bottom-bar) `(dx, dy)` pixels from its layout position; `(0, 0)` puts it back. **Stability:** `experimental` |
 | `obl.gui.set_bar_visible(visible)` | `false` hides the bottom bar, `true` shows it. **Stability:** `experimental` |
 | `obl.gui.set_bar_width(width)` | lays out the [bottom bar](#bottom-bar)'s anchors as if the screen were `width` pixels wide (clamped to the screen width); `0` or `nil` restores the screen width. **Stability:** `experimental` |
-| `obl.gui.bar_bounds()` | reads the bottom bar, or `nil` when the game shows none (outside a world, in the camera view). Returns `{name, x, y, w, h, visible}`. **Stability:** `experimental` |
+| `obl.gui.bar_bounds()` | reads the bottom bar, or `nil` when the game shows none (outside a world, in the camera view). Returns `{name, x, y, w, h, visible}`. **Stability:** `stable` |
 
 Both queries are read-only and use the game pixel coordinates of `obl.input.click`. `nearest_control` reports the
 inclusive hit-box size (`x1 - x0 + 1`, so `x..x + w - 1` are the hit pixels), whereas `front_dialog` and `bar_bounds`
@@ -252,7 +252,7 @@ per frame.
 |---|---|
 | `obl.overlay.rect(x, y, w, h, color)` | a filled rectangle |
 | `obl.overlay.frame(x, y, w, h, color)` | the outline of a rectangle, one pixel wide |
-| `obl.overlay.line(x1, y1, x2, y2, color)` | experimental, a one-pixel line in the current layer, including both endpoints |
+| `obl.overlay.line(x1, y1, x2, y2, color)` | a one-pixel line in the current layer, including both endpoints |
 | `obl.overlay.tint(color)` | experimental, a screen-wide color blended over the world before the GUI; always in the world layer |
 | `obl.overlay.text(x, y, text, font, color)` | UTF-8 text in a font of the pack (`guifont8`, `guifont8b`: the names under the pack's `fonts/`); `color` defaults to white; a font the pack lacks is an error |
 | `obl.overlay.measure(text, font)` | the text's width and height in pixels |
@@ -301,7 +301,7 @@ A copy taken after the simulation's tick: reading it cannot change the simulatio
 `script_runtime_test` compares the tables of this section and the linked command reference with what the engine registers.
 
 ### World queries
-**Stability:** `experimental`, like the rest of the API. Each call is a copy taken when it is called, after the last tick, from the game's
+**Stability:** `stable` for `in_world`, `state`, `building`, `buildings`, and `selected` (other `obl.game` functions remain `experimental`). Each call is a copy taken when it is called, after the last tick, from the game's
 records without calling into any object: reading cannot change the simulation, so world hashes, saves and replays are the same
 with or without a mod that reads. A call builds its answer only when a script asks, so a mod that does not read costs nothing.
 Outside a world every call answers `nil`. Whole numbers (ids, counts, hours) are Lua integers, the rest floats; ids are the ids of `obl.game.buildings()`, `selected()` and
@@ -371,7 +371,7 @@ directory, so updating the mod keeps it. Keys and string values may take 64 KiB 
 mod is switched off. The browser build keeps no mods yet, so neither does it keep stores.
 
 ### Game store
-****Stability:** `experimental`.** `obl.game_store` has the same value rules and limits as `obl.store`, but its values belong to the current game:
+**Stability:** `stable`. `obl.game_store` has the same value rules and limits as `obl.store`, but its values belong to the current game:
 the game writes them into the save and restores them on load. A new game starts empty, and loading another save replaces them.
 It is presentation data: the simulation, replays and world hashes never read it. A save without values writes no section, so
 saves without them stay byte-identical. `obl.store` keeps its values across games and stays outside saves.

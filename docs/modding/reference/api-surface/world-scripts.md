@@ -154,7 +154,7 @@ This list is generated from [api-surface.json](../api-surface.json). The stabili
 | `world.value_prefix` | `DefaultBeer` | **Stability:** `stable` | 1.0.0 | — |
 | `world.value_prefix` | `EventActive` | **Stability:** `stable` | 1.0.0 | — |
 | `world.value_prefix` | `Flag` | **Stability:** `stable` | 1.0.0 | — |
-| `world.value_prefix` | `ModOption.` | **Stability:** `experimental` | 1.18.0 | — |
+| `world.value_prefix` | `ModOption.` | **Stability:** `stable` | 1.18.0 | — |
 | `world.value_prefix` | `ModVar.` | **Stability:** `experimental` | 1.14.0 | — |
 | `world.value_prefix` | `RandDWORD` | **Stability:** `experimental` | 1.0.0 | yes; use `RandomInt` |
 | `world.value_prefix` | `Random` | **Stability:** `experimental` | 1.0.0 | yes; use `RandomInt` |

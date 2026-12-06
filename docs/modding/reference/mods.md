@@ -60,7 +60,7 @@ In a qualified name such as `ModValue:my_mod.Status-2` or `ModVar.my_mod.Status-
   `scripts/presentation/*.lua` must name it.
 - `settings` (optional): what the player can set for the mod, see [Settings](#settings); presentation mods only.
 - `world_options` (optional): choices a world mod offers at a new game, fixed for the world and recorded in saves and replays; world mods
-  only, experimental, see [world-options.md](world-options.md).
+  only; **Stability:** `stable`; see [world-options.md](world-options.md).
 - `actions`, `bindings` (optional): named actions the mod adds and keys it moves, see [actions.md](actions.md).
 - `world_actions` (optional, world mods only; **Stability:** `experimental`): what the player may send to the mod's world scripts, a list of
   `{ "id": "loan", "min": 1, "max": 3 }` (id: see [Names](#names); `min` and `max` are 32-bit integers, `min` at most

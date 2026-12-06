@@ -277,7 +277,7 @@
     {
       "group": "data.format",
       "name": "obl.screen_backdrop",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.18.0",
       "format_version": 1,
       "doc": "formats.md"
@@ -540,7 +540,7 @@
     {
       "group": "gui.control",
       "name": "WorldOptionsPanel",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.18.0",
       "doc": "gui-patches.md"
     },
@@ -649,7 +649,7 @@
     {
       "group": "lua.api",
       "name": "obl.camera.pan",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -689,7 +689,7 @@
     {
       "group": "lua.api",
       "name": "obl.camera.tile_to_screen",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.18.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -705,7 +705,7 @@
     {
       "group": "lua.api",
       "name": "obl.camera.zoom",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -721,7 +721,7 @@
     {
       "group": "lua.api",
       "name": "obl.game.building",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -729,7 +729,7 @@
     {
       "group": "lua.api",
       "name": "obl.game.buildings",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -769,7 +769,7 @@
     {
       "group": "lua.api",
       "name": "obl.game.in_world",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -817,7 +817,7 @@
     {
       "group": "lua.api",
       "name": "obl.game.selected",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -841,7 +841,7 @@
     {
       "group": "lua.api",
       "name": "obl.game.state",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -849,7 +849,7 @@
     {
       "group": "lua.api",
       "name": "obl.game_store.get",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -857,7 +857,7 @@
     {
       "group": "lua.api",
       "name": "obl.game_store.set",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -865,7 +865,7 @@
     {
       "group": "lua.api",
       "name": "obl.gui.bar_bounds",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.18.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -953,7 +953,7 @@
     {
       "group": "lua.api",
       "name": "obl.gui.select",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -1129,7 +1129,7 @@
     {
       "group": "lua.api",
       "name": "obl.overlay.frame",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -1145,7 +1145,7 @@
     {
       "group": "lua.api",
       "name": "obl.overlay.line",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -1153,7 +1153,7 @@
     {
       "group": "lua.api",
       "name": "obl.overlay.measure",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -1161,7 +1161,7 @@
     {
       "group": "lua.api",
       "name": "obl.overlay.rect",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -1177,7 +1177,7 @@
     {
       "group": "lua.api",
       "name": "obl.overlay.text",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -1225,7 +1225,7 @@
     {
       "group": "lua.api",
       "name": "obl.screen.safe_area",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -1233,7 +1233,7 @@
     {
       "group": "lua.api",
       "name": "obl.screen.size",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -1241,7 +1241,7 @@
     {
       "group": "lua.api",
       "name": "obl.settings.get",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -1257,7 +1257,7 @@
     {
       "group": "lua.api",
       "name": "obl.stats.fps",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -1265,7 +1265,7 @@
     {
       "group": "lua.api",
       "name": "obl.stats.frame_ms",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "kind": "function",
       "doc": "scripting.md"
@@ -1289,21 +1289,21 @@
     {
       "group": "lua.callback",
       "name": "on_action",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "doc": "scripting.md"
     },
     {
       "group": "lua.callback",
       "name": "on_frame",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "doc": "scripting.md"
     },
     {
       "group": "lua.callback",
       "name": "on_input",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "doc": "scripting.md"
     },
@@ -1317,21 +1317,21 @@
     {
       "group": "lua.callback",
       "name": "on_setting",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "doc": "scripting.md"
     },
     {
       "group": "lua.callback",
       "name": "on_start",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "doc": "scripting.md"
     },
     {
       "group": "lua.callback",
       "name": "on_stop",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.14.0",
       "doc": "scripting.md"
     },
@@ -2492,7 +2492,7 @@
     {
       "group": "manifest.field",
       "name": "world_options",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.18.0",
       "doc": "mods.md"
     },
@@ -4007,7 +4007,7 @@
     {
       "group": "world.value_prefix",
       "name": "ModOption.",
-      "stability": "experimental",
+      "stability": "stable",
       "added_in": "1.18.0",
       "doc": "world-scripts.md"
     },

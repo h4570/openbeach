@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/badge/Linux-supported-0078D4?logo=linux&logoColor=white" alt="Linux: supported">
   <img src="https://img.shields.io/badge/macOS-experimental-FF7A59?logo=apple&logoColor=white" alt="macOS: experimental">
   <img src="https://img.shields.io/badge/Android-experimental-FF7A59?logo=android&logoColor=white" alt="Android: experimental">
-  <a href="docs/modding/index.md"><img src="https://img.shields.io/badge/Mods-experimental-FF7A59?logo=lua&logoColor=white" alt="Mods: experimental"></a>
+  <a href="docs/modding/index.md"><img src="https://img.shields.io/badge/Mods-stable%20core-2EA043?logo=lua&logoColor=white" alt="Mods: stable core"></a>
 </p>
 
 <p align="center">

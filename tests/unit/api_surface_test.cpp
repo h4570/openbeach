@@ -200,9 +200,10 @@ OBL_TEST_CASE("api_surface.experimental_uses_are_reported_from_mod_sources")
     std::filesystem::create_directories(directory / "scripts/world");
     {
         std::ofstream manifest(directory / "mod.json", std::ios::binary);
-        manifest << R"({"format":"obl.mod","version":1,"id":"surface_test","title":"Surface test","world_options":[{"id":"mode"}]})";
+        manifest
+                << R"({"format":"obl.mod","version":1,"id":"surface_test","title":"Surface test","world_options":[{"id":"mode"}],"world_actions":[{"id":"ping"}]})";
         std::ofstream lua(directory / "scripts/presentation/main.lua", std::ios::binary);
-        lua << "function on_start() obl.gui.value('mode') end\n";
+        lua << "function on_start() obl.gui.value('mode') end\nfunction on_input_observe() end\n";
         std::ofstream world(directory / "scripts/world/main.wsc", std::ios::binary);
         world << "State STATE_WORLD_STARTUP OnEvent DayStarted Set ModVar.ready 1; Function RandomInt; End End\n";
     }
@@ -210,9 +211,11 @@ OBL_TEST_CASE("api_surface.experimental_uses_are_reported_from_mod_sources")
     const auto has = [&](std::string_view group, std::string_view name) {
         return std::any_of(uses.begin(), uses.end(), [&](const auto& use) { return use.group == group && use.name == name; });
     };
-    OBL_CHECK(has("manifest.field", "world_options"));
+    OBL_CHECK(!has("manifest.field", "world_options"));
+    OBL_CHECK(has("manifest.field", "world_actions"));
     OBL_CHECK(has("lua.api", "obl.gui.value"));
-    OBL_CHECK(has("lua.callback", "on_start"));
+    OBL_CHECK(!has("lua.callback", "on_start"));
+    OBL_CHECK(has("lua.callback", "on_input_observe"));
     OBL_CHECK(has("world.value_prefix", "ModVar."));
     // RandomInt is its own function, not a use of the legacy Random<n> prefix.
     OBL_CHECK(has("world.function", "RandomInt"));
