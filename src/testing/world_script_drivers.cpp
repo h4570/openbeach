@@ -94,9 +94,9 @@ test::CallCounter g_driveExec("world.script-execute-command-fixture");
 constexpr int32_t kInt = 2, kFloat = 3;
 constexpr int32_t kOpAnd = 0, kOpEqual = 4, kOpNotEqual = 7;
 
-int32_t Truncate(float value)
+int32_t Truncate(int32_t floatBits)
 {
-    return static_cast<int32_t>(value);
+    return script_value::ToInt(kFloat, static_cast<uint32_t>(floatBits));
 }
 constexpr int32_t kTextKey = 0x36, kNoRightOperand = 0x110;
 

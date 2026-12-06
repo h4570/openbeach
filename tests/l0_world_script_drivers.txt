@@ -1,0 +1,14 @@
+# Exercise both world-script call-drive fixtures and their counted entry points.
+# @env OBL_PACK=l0
+# @timeout 120
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+call-drive world.script-eval-condition-fixture 1
+call-report world.script-eval-condition
+expect-last-range calls 10000 1000000
+call-drive world.script-execute-command-fixture 1
+call-report world.script-execute-command
+expect-last-range calls 1 1000000
+quit
