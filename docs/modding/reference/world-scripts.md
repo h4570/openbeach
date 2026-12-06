@@ -184,8 +184,9 @@ End
 - A text argument is a quoted string. A tile is two numbers (column, row). A number that is not written (an optional argument) is the
   integer zero the run started with; a written `0` is a number.
 - Negative numbers cannot be written in a script: a change of -0.2 is `Set Arg1 0; Minus Arg1 0.2;`.
-- The simulation effects draw only on the simulation's random numbers, so replays stay exact. They do nothing while a save loads (the start-up state
-  runs again then), so an effect never happens twice. `PlayMusic` is presentation-only and does not change simulation state.
+- The simulation effects draw only on the simulation's random numbers, so replays stay exact. `RandomInt` draws only when the function is called,
+  once for a valid call and not at all for an invalid count. Functions do nothing while a save loads (the start-up state runs again then), so an
+  effect never happens twice. `PlayMusic` is presentation-only and does not change simulation state.
 - A wrong argument or a call over a limit stops the game with a message that names the mod, the script, the line and the function.
 
 World functions whose object-script names would collide have distinct names: `BookIncome`/`BookCost` (the object functions
@@ -225,6 +226,7 @@ functions of the same base name.
 | `DisableBuildTree` | none | 0 | **Stability:** `experimental`. Drops all prerequisites in the running world, as with `build_tree: "none"`. |
 | `PlayMusic` | Arg1: playlist filename | none | **Stability:** `experimental`. Cues that playlist track when audio is available; a headless run, or a name that is not exactly one playlist track, does nothing. It does not affect the world hash or replay. |
 | `DamageRandomBuildings` | Arg1: number (0..16), Arg2: building catalog key (optional) | buildings broken | **Stability:** `experimental` — draws that many different working buildings anywhere on the map (of that key, if given) and breaks them as `BreakBuilding` does. |
+| `RandomInt` | Arg1: count (whole number, 1..32768) | integer from 0 to count - 1 | **Stability:** `experimental` — consumes one simulation random draw and returns it modulo count. |
 | `SetBuildingPrice` | Arg1: building id, Arg2: zero-based commodity slot, Arg3: price | none | **Stability:** `experimental` — sets the price of a commodity slot (0..999.99), like the player's price control. |
 | `SetBeerPrice` | Arg1: building id, Arg2: price | none | **Stability:** `experimental` — sets the price of the building's beer slot (0..999.99); a building that sells no beer is refused. |
 | `SpawnLitter` | Arg1: count (0..20), Arg2/Arg3: tile column and row (optional), Arg4: litter scenery key (optional) | items placed | **Stability:** `experimental` — drops litter on walkable tiles within one tile of the given point. With no coordinates it samples walkable tiles occupied by guests. With no key it uses the first litter entry in the scenery catalog. The normal resort litter settings and global cap apply. |

@@ -319,6 +319,7 @@ inline constexpr ApiSurfaceEntry kApiSurfaceEntries[] = {
         {"world.function", "PlayEffectAt", "experimental", false, ""},
         {"world.function", "PlayEffectOn", "experimental", false, ""},
         {"world.function", "PlayMusic", "experimental", false, ""},
+        {"world.function", "RandomInt", "experimental", false, ""},
         {"world.function", "RepairBuilding", "experimental", false, ""},
         {"world.function", "SelectGuests", "experimental", false, ""},
         {"world.function", "SelectGuestsAround", "experimental", false, ""},

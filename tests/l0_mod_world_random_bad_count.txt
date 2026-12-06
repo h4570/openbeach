@@ -1,0 +1,13 @@
+# RandomInt refuses an invalid count before it draws from the simulation RNG.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_world_random
+# @timeout 120
+# @expect-exit 1
+# @expect-log Function RandomInt: Arg1 must be a whole number from 1 to 32768
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+command mod-action mod=l0_world_random action=bad_count value=1
+step 1
+quit

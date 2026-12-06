@@ -1,0 +1,51 @@
+# A mod world script can draw bounded simulation randomness, keep its draws in saved script variables, and resume after load.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_world_random
+# @timeout 240
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+command mod-action mod=l0_world_random action=single value=1
+step 1
+mod-world-script-report l0_world_random/random.wsc
+expect-last var0 1
+expect-last var6 0
+command mod-action mod=l0_world_random action=start value=1
+step 1000
+command mod-action mod=l0_world_random action=stop value=1
+step 1
+mod-world-script-report l0_world_random/random.wsc
+expect-last-range var0 900 1105
+expect-last-range var1 120 280
+expect-last-range var2 120 280
+expect-last-range var3 120 280
+expect-last-range var4 120 280
+expect-last-range var5 120 280
+expect-last-range var6 0 4
+command mod-action mod=l0_world_random action=snapshot value=1
+step 1
+mod-world-script-report l0_world_random/random.wsc
+expect-same var0 snapshot_total
+expect-same var1 snapshot_0
+expect-same var2 snapshot_1
+expect-same var3 snapshot_2
+expect-same var4 snapshot_3
+expect-same var5 snapshot_4
+expect-same var6 snapshot_last
+save-obl testlogs/l0_mod_world_random.obl.save
+load-obl-save testlogs/l0_mod_world_random.obl.save
+await world-loaded
+mod-world-script-report l0_world_random/random.wsc
+expect-same var0 snapshot_total
+expect-same var1 snapshot_0
+expect-same var2 snapshot_1
+expect-same var3 snapshot_2
+expect-same var4 snapshot_3
+expect-same var5 snapshot_4
+expect-same var6 snapshot_last
+command mod-action mod=l0_world_random action=single value=5
+step 1
+mod-world-script-report l0_world_random/random.wsc
+expect-last-range var6 0 4
+quit

@@ -67,6 +67,7 @@ This list is generated from [api-surface.json](../api-surface.json). The stabili
 | `world.function` | `PlayEffectAt` | **Stability:** `experimental` | 1.18.0 | — |
 | `world.function` | `PlayEffectOn` | **Stability:** `experimental` | 1.18.0 | — |
 | `world.function` | `PlayMusic` | **Stability:** `experimental` | 1.18.0 | — |
+| `world.function` | `RandomInt` | **Stability:** `experimental` | 1.18.0 | — |
 | `world.function` | `RepairBuilding` | **Stability:** `experimental` | 1.18.0 | — |
 | `world.function` | `ResumeGame` | **Stability:** `stable` | 1.0.0 | — |
 | `world.function` | `SelectGuests` | **Stability:** `experimental` | 1.18.0 | — |

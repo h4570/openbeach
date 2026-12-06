@@ -58,6 +58,7 @@ using world::World;
 constexpr int32_t kTypeText = 1, kTypeInt = 2, kTypeFloat = 3;
 constexpr int kMaxScriptLitter = 20;
 constexpr int kMaxRandomBreakdowns = 16;
+constexpr int kMaxRandomIntCount = 32768;
 mods::MusicControl* g_musicControl = nullptr;
 
 bool IsCount(double value, int max)
@@ -438,6 +439,14 @@ std::string DamageRandomBuildings(Registers& r)
         if (object::BuildingBreakDown(buildings[i])) ++broken;
     }
     r.result = Int(broken);
+    return {};
+}
+
+std::string RandomInt(Registers& r)
+{
+    const double count = Number(r.arg[0]);
+    if (!IsCount(count, kMaxRandomIntCount) || count == 0.0) return "Arg1 must be a whole number from 1 to 32768";
+    r.result = Int(game::Rand() % static_cast<int>(count));
     return {};
 }
 
@@ -829,6 +838,7 @@ std::string Call(World& world, world_script::ModWorldScript& mod, int id, Regist
     case api::kSpawnLitter: return SpawnLitter(world, registers);
     case api::kFindBuildingByKey: return FindBuildingByKey(registers);
     case api::kDamageRandomBuildings: return DamageRandomBuildings(registers);
+    case api::kRandomInt: return RandomInt(registers);
     case api::kSetBuildingPrice: return SetPrice(registers, false);
     case api::kSetBeerPrice: return SetPrice(registers, true);
     case api::kAllowBuilding: return AllowBuilding(world, registers);
