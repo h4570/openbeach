@@ -232,8 +232,9 @@ template<class Env> bool CastsLight(Env& env, const Building& o)
 // the copy away leave that sprite on its light map animation.
 template<class Env> void DrawLightMask(Env& env, Building& b, uint8_t* lightBuffer)
 {
+    if (b.m_pickOffset < 0) return;
     SpriteInstance& sprite = *MainSprite(b);
-    if (b.m_pickOffset != -1) SetAnim(sprite, b.m_pickOffset);
+    SetAnim(sprite, b.m_pickOffset);
     const int32_t width = env.Width(), height = env.Height();
     const int32_t camX = env.CameraX(), camY = env.CameraY();
     int32_t screen[2];
