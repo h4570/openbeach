@@ -110,18 +110,19 @@ bool WriteWorldJson(const world::World& world, uint32_t scriptState, const JsonC
         std::set<int32_t> seen;
         for (size_t i = 0; i < world.m_showBookings.size(); ++i) {
             const world::RuntimeShowBooking& booking = world.m_showBookings[i];
-            const std::string building = context.buildingKey ? context.buildingKey(booking.building) : std::string();
             const std::string event = context.eventKey ? context.eventKey(booking.event) : std::string();
             if (booking.id <= 0 || booking.id >= world.m_nextShowBookingId || !seen.insert(booking.id).second) {
                 if (error.empty()) error = "World.runtime_show_bookings[" + std::to_string(i) + "]: invalid or duplicate id";
                 continue;
             }
-            if (building.empty() && error.empty()) error = "World.runtime_show_bookings[" + std::to_string(i) + "]: no catalog building";
+            if (booking.building < 0 && error.empty()) {
+                error = "World.runtime_show_bookings[" + std::to_string(i) + "]: invalid building id";
+            }
             if (event.empty() && error.empty()) error = "World.runtime_show_bookings[" + std::to_string(i) + "]: no catalog show";
             if (booking.day < 0 || !std::isfinite(booking.start) || booking.start < 0.0f || booking.start >= 24.0f) {
                 if (error.empty()) error = "World.runtime_show_bookings[" + std::to_string(i) + "]: invalid schedule";
             }
-            bookings.push_back({{"id", booking.id}, {"building", building}, {"show", event}, {"day", booking.day},
+            bookings.push_back({{"id", booking.id}, {"building", booking.building}, {"show", event}, {"day", booking.day},
                     {"start", json_float::Bits(std::bit_cast<uint32_t>(booking.start))}, {"started", booking.started}});
         }
         out["runtime_show_bookings"] = std::move(bookings);
