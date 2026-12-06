@@ -29,6 +29,11 @@ add_library(obl_common STATIC
     mods/presentation_scripts.h
     mods/script_runtime.cpp
     mods/script_runtime.h
+    mods/script_runtime_game.cpp
+    mods/script_runtime_gui.cpp
+    mods/script_runtime_input.cpp
+    mods/script_runtime_internal.h
+    mods/script_runtime_store.cpp
     ui/palette_modifiers.cpp
     ui/palette_modifiers.h
     ui/screen_backdrop.cpp
