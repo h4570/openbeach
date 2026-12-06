@@ -28,10 +28,10 @@ inline const char* Text(const script::ScriptValue& value)
     return value.type == kTypeText ? script::text::Of(value.bits) : nullptr;
 }
 
-// A register a script did not set: the integer zero every run starts with. (A written `0` is a number, so it counts as given.)
+// Whether a register holds a non-zero value or text; clearing an optional ArgN with `0` omits it.
 inline bool Given(const script::ScriptValue& value)
 {
-    return value.type != kTypeInt || value.bits != 0;
+    return value.type == kTypeText || Number(value) != 0.0;
 }
 
 inline script::ScriptValue Int(int32_t value)
