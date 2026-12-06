@@ -429,8 +429,8 @@ bool ExecuteBuildingEventCommand(const std::string& name, const std::vector<std:
         building->Building::OnExitState();
         // Slot 4 initializes STATE_STARTUP (1); event simulation runs in STATE_NULL (0).
         building->m_state = 0;
-        // This fixture creates a finished stage directly; the SpawnBuilding helper also inserts a build job for normal tests.
-        construction::runtime::DeleteJob(game::GetWorld()->m_constructionManager, building->m_id);
+        // The 3-arg form places a finished venue directly without leaving a pending build job.
+        if (args.size() == 3) construction::runtime::DeleteJob(game::GetWorld()->m_constructionManager, building->m_id);
         object::BuildingOpen(building);
         OBL_LOG("autotest: event-build %s id=%d", key.c_str(), building->m_id);
     } else if (name == "event-guests-at" && args.size() == 2) {
