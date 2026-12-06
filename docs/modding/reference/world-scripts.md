@@ -181,8 +181,8 @@ End
 - The registers and the guest selection belong to one run of a script (a tick's `OnUpdate`, one event, one message). Each run starts with
   them empty, so nothing is saved and a reload goes on the same. An event a function raises (`BuildingBroken`) runs the handlers with registers of
   their own and leaves the caller's alone.
-- A text argument is a quoted string. A tile is two numbers (column, row). A number that is not written (an optional argument) is the
-  integer zero the run started with; a written `0` is a number.
+- A text argument is a quoted string. A tile is two numbers (column, row). An optional argument that is not written is `0` (and `Set ArgN 0;`
+  clears a register back to omitted for later calls in the same run).
 - Negative numbers cannot be written in a script: a change of -0.2 is `Set Arg1 0; Minus Arg1 0.2;`.
 - The simulation effects draw only on the simulation's random numbers, so replays stay exact. `RandomInt` draws only when the function is called,
   once for a valid call and not at all for an invalid count. Functions do nothing while a save loads (the start-up state runs again then), so an

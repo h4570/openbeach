@@ -2,11 +2,13 @@
 // state budgets, the calls refused at start-up, `OnEvent` blocks and the reference page.
 #include "unit_test.h"
 #include "game/objects/script_types.h"
+#include "game/world/mod_script_helpers.h"
 #include "game/world/world_script_api.h"
 #include "game/world/world_script_host.h"
 #include "game/world/world_script_parse.h"
 #include "game/world/world_script_types.h"
 
+#include <bit>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -389,4 +391,15 @@ OBL_TEST_CASE("world_script_mod.pascal_case_weather_and_disaster_aliases_match_f
     OBL_CHECK(!MatchesWorldEventFilter(WorldEvent::DisasterStarted, "bloom", "water_contamination"));
     OBL_CHECK(MatchesWorldEventFilter(WorldEvent::BuildingFinished, "KIOSK", "kiosk"));
     OBL_CHECK(!MatchesWorldEventFilter(WorldEvent::GuestArrived, "HeatWave", "heat_wave"));
+}
+
+OBL_TEST_CASE("world_script_mod.given_treats_float_zero_as_omitted")
+{
+    using namespace obl::mod_script_helpers;
+    OBL_CHECK(!Given(Int(0)));
+    OBL_CHECK(!Given({kTypeFloat, 0}));
+    OBL_CHECK(!Given({kTypeFloat, std::bit_cast<int32_t>(-0.0f)}));
+    OBL_CHECK(Given(Int(1)));
+    OBL_CHECK(Given({kTypeFloat, std::bit_cast<int32_t>(1.5f)}));
+    OBL_CHECK(Given({kTypeText, 0}));
 }
