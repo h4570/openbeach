@@ -58,17 +58,17 @@ OBL_TEST_CASE("world_save_json.writes_the_obl_save_keys_and_drops_the_old_only_r
     OBL_CHECK_EQ((--out.end()).key(), std::string("script_state"));
 }
 
-OBL_TEST_CASE("save.world_runtime_show_bookings_write_catalog_keys_and_keep_the_next_id")
+OBL_TEST_CASE("save.world_runtime_show_bookings_write_building_id_and_show_key")
 {
     auto world = std::make_unique<world::World>();
     world->m_nextShowBookingId = 4;
-    world->m_showBookings.push_back({3, 5, 7, 6, 19.5f, false});
+    world->m_showBookings.push_back({3, 142, 7, 6, 19.5f, false});
     nlohmann::ordered_json out;
     std::string error;
     OBL_REQUIRE(world_save::WriteWorldJson(*world, 0, Context(), out, error));
     OBL_CHECK_EQ(out["next_show_booking_id"].get<int>(), 4);
     OBL_CHECK_EQ(out["runtime_show_bookings"].dump(),
-            std::string(R"([{"id":3,"building":"hotel","show":"l0_booking_show","day":6,"start":19.5,"started":false}])"));
+            std::string(R"([{"id":3,"building":142,"show":"l0_booking_show","day":6,"start":19.5,"started":false}])"));
 }
 
 OBL_TEST_CASE("world_save_json.refuses_values_obl_save_cannot_hold")

@@ -289,7 +289,7 @@
             "type": "object",
             "properties": {
               "id": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
-              "building": { "$ref": "obl.common#/$defs/key" },
+              "building": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
               "show": { "$ref": "obl.common#/$defs/key" },
               "day": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
               "start": { "$ref": "#/$defs/f32" },

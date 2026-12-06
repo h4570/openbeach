@@ -115,21 +115,27 @@ OBL_TEST_CASE("world_load_json.missing_optional_keys_read_as_the_bridge_defaults
     OBL_CHECK(world->m_showBookings.empty());
 }
 
-OBL_TEST_CASE("save.world_runtime_show_bookings_read_started_records_and_reject_unknown_catalog_keys")
+OBL_TEST_CASE("save.world_runtime_show_bookings_read_started_records_and_reject_invalid_entries")
 {
     world::World world;
     uint32_t scriptState = 0;
     std::string error;
     const nlohmann::json valid = {{"next_show_booking_id", 2},
             {"runtime_show_bookings",
-                    {{{"id", 1}, {"building", "hotel"}, {"show", "l0_booking_show"}, {"day", 0}, {"start", "f32:41980000"},
+                    {{{"id", 1}, {"building", 142}, {"show", "l0_booking_show"}, {"day", 0}, {"start", "f32:41980000"},
                             {"started", true}}}}};
     OBL_REQUIRE(world_save::ReadWorldJson(valid, ReadContext(), world, scriptState, error));
     OBL_REQUIRE(world.m_showBookings.size() == 1);
+    OBL_CHECK_EQ(world.m_showBookings.front().building, 142);
     OBL_CHECK(world.m_showBookings.front().started);
     OBL_CHECK(!world_save::ReadWorldJson(
             nlohmann::json{{"runtime_show_bookings",
-                    {{{"id", 1}, {"building", "unknown"}, {"show", "l0_booking_show"}, {"day", 0}, {"start", "f32:41980000"}}}}},
+                    {{{"id", 1}, {"building", 142}, {"show", "unknown"}, {"day", 0}, {"start", "f32:41980000"}}}}},
+            ReadContext(), world, scriptState, error));
+    OBL_CHECK(error.starts_with("World.runtime_show_bookings:"));
+    OBL_CHECK(!world_save::ReadWorldJson(
+            nlohmann::json{{"runtime_show_bookings",
+                    {{{"id", 1}, {"building", -1}, {"show", "l0_booking_show"}, {"day", 0}, {"start", "f32:41980000"}}}}},
             ReadContext(), world, scriptState, error));
     OBL_CHECK(error.starts_with("World.runtime_show_bookings:"));
 }

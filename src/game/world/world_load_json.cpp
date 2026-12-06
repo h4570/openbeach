@@ -188,13 +188,16 @@ bool ReadWorldJson(const json& in, const ReadContext& context, world::World& wor
                 if (id <= 0 || id > std::numeric_limits<int32_t>::max() || day < 0 || day > std::numeric_limits<int32_t>::max())
                     throw std::runtime_error("runtime_show_bookings[" + std::to_string(i) + "] has an out-of-range id or day");
                 if (!ids.insert(static_cast<int32_t>(id)).second) throw std::runtime_error("runtime_show_bookings has duplicate ids");
-                const json* buildingKey = entry.contains("building") ? &entry["building"] : nullptr;
+                const json* buildingField = entry.contains("building") ? &entry["building"] : nullptr;
                 const json* eventKey = entry.contains("show") ? &entry["show"] : nullptr;
-                if (!buildingKey || !buildingKey->is_string() || !eventKey || !eventKey->is_string())
-                    throw std::runtime_error("runtime_show_bookings entry has no building or show key");
-                const int32_t building = context.buildingId ? context.buildingId(buildingKey->get_ref<const std::string&>()) : -1;
+                if (!buildingField || !buildingField->is_number_integer() || !eventKey || !eventKey->is_string())
+                    throw std::runtime_error("runtime_show_bookings entry has no building id or show key");
+                const int64_t buildingValue = buildingField->get<int64_t>();
+                if (buildingValue < 0 || buildingValue > std::numeric_limits<int32_t>::max())
+                    throw std::runtime_error("runtime_show_bookings entry has an out-of-range building id");
+                const int32_t building = static_cast<int32_t>(buildingValue);
                 const int32_t event = context.eventId ? context.eventId(eventKey->get_ref<const std::string&>()) : -1;
-                if (building < 0 || event < 0) throw std::runtime_error("runtime_show_bookings entry names an unknown building or show");
+                if (event < 0) throw std::runtime_error("runtime_show_bookings entry names an unknown show");
                 if (!entry.contains("start")) throw std::runtime_error("runtime_show_bookings entry has no start time");
                 const auto bits = FloatBits(entry["start"]);
                 if (!bits) throw std::runtime_error("runtime_show_bookings entry has an invalid start time");
