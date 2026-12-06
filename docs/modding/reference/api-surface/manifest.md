@@ -24,6 +24,6 @@ This list is generated from [api-surface.json](../api-surface.json). The stabili
 | `manifest.field` | `title` | **Stability:** `stable` | 1.14.0 | — |
 | `manifest.field` | `version` | **Stability:** `stable` | 1.14.0 | — |
 | `manifest.field` | `world_actions` | **Stability:** `experimental` | 1.18.0 | — |
-| `manifest.field` | `world_options` | **Stability:** `experimental` | 1.18.0 | — |
+| `manifest.field` | `world_options` | **Stability:** `stable` | 1.18.0 | — |
 
 See also: [Mod API and format versions](../api-versions.md).

@@ -1,10 +1,9 @@
 # Wide screen backdrops
 
-**Stability:** `experimental`
+**Stability:** `stable`
 
 The front end (opening, main menu, scenario choice, loading, extras and credits screens) is 800x600, so a wider window or
-display shows bars beside it. A mod may fill them with a wide picture drawn behind the frame. The format is experimental and
-may change in a minor release.
+display shows bars beside it. A mod may fill them with a wide picture drawn behind the frame.
 
 ## Files
 `<key>` is the screen picture's name: the dialog that shows `TGA(0, 0, 800, 600, title.tga)` has the key `title`.
