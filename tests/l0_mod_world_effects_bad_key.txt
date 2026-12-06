@@ -3,7 +3,7 @@
 # @env OBL_MODS=l0_world_effects
 # @timeout 120
 # @expect-exit 1
-# @expect-log FatalError: A mod world script failed at line 129: l0_world_effects scripts/world/effects.wsc: Function BookIncome: Arg2 the text key "NO_SUCH_TEXT_KEY" has no text
+# @expect-log FatalError: A mod world script failed at line 144: l0_world_effects scripts/world/effects.wsc: Function BookIncome: Arg2 the text key "NO_SUCH_TEXT_KEY" has no text
 seed 1
 fixed-dt 0.02
 boot-gameplay scenario 1
