@@ -1,0 +1,60 @@
+# Runtime show bookings can be canceled and rebooked, survive a save, and use the ordinary show and admission path.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_show_booking
+# @timeout 300
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 2
+await gameplay
+event-build CLEANERSHACK 80 65
+step 2
+object-find building CLEANERSHACK 1
+expect-last count 2
+log venue_a venue_a=$id
+object-find building CLEANERSHACK 0
+expect-last count 2
+log venue_b venue_b=$id
+event-cancel-at $venue_a
+event-cancel-at $venue_b
+set-hour 18.6
+command mod-action mod=l0_show_booking action=book value=$venue_b
+step 1
+mod-world-script-report l0_show_booking/booking.wsc
+expect-last cancel_result 1
+expect-last booking_b 2
+expect-last invalid_venue 0
+expect-last invalid_show 0
+expect-last invalid_time 0
+expect-last conflict 0
+expect-last pending_a 3
+spawn-guests 1
+step 1
+save-obl testlogs/l0_mod_show_booking.obl.save
+load-obl-save testlogs/l0_mod_show_booking.obl.save
+await world-loaded
+# Demolition drops A's pending booking; both scheduling and cancellation refuse it cleanly afterward.
+command demolish object=$venue_a
+step 1
+command mod-action mod=l0_show_booking action=demolition_check value=$venue_a
+step 1
+mod-world-script-report l0_show_booking/booking.wsc
+expect-last demolition_refusal 0
+expect-last demolition_cancel 0
+# The rebooked show starts at B, spawns the catalog cast, and charges the declared live-event price through admission.
+set-hour 19
+step 5
+event-check-actors-at $venue_b 3 17 1
+event-admit-at $venue_b
+step 200
+mod-world-script-report l0_show_booking/booking.wsc
+expect-last started 1
+expect-same last_venue venue_b
+expect-last admission_count 1
+expect-last admission_cents 300
+# Passing the old A booking's time does not start a second show at A.
+set-hour 21
+step 5
+mod-world-script-report l0_show_booking/booking.wsc
+expect-last started 1
+expect-same last_venue venue_b
+quit

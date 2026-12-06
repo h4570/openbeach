@@ -40,9 +40,22 @@ struct BuildingEventsJson {
         float duration = 0.0f;
         float price = 0.0f;
     };
+    struct Runtime {
+        bool active = false;
+        int32_t bookingId = 0;
+        int32_t event = -1;
+        uint32_t actorCount = 0;
+        std::vector<int32_t> actors;
+        uint32_t guestCount = 0;
+        std::vector<int32_t> guests;
+        float start = 0.0f;
+        float duration = 0.0f;
+        float price = 0.0f;
+    };
     int32_t owner = 0;
     uint8_t active = 0;
     Slot slots[3];
+    Runtime runtime;
 };
 
 // A building's guest queue as the building load reads it (the tail and points are dropped fields, applied after the load).

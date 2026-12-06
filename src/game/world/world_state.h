@@ -8,6 +8,7 @@
 #include <memory>
 #include <string>
 #include <type_traits>
+#include <vector>
 
 // The World's own state as named groups. Field names m_* are the ones used by
 // WriteWorldJson; array lengths come from its array counts. The groups are base structs, so a reader still writes `world.m_gameTime` while
@@ -198,6 +199,16 @@ struct CircuitPoint {
     int32_t y;
 };
 
+// An experimental, one-off show scheduled by a mod world script. Started entries remain until the building's normal show lifecycle ends.
+struct RuntimeShowBooking {
+    int32_t id = 0;
+    int32_t building = 0;
+    int32_t event = -1;
+    int32_t day = 0;
+    float start = 0.0f;
+    bool started = false;
+};
+
 // The ferry's boats and the jet-ski / power-boat circuits. The boat list holds raw pointer values as opaque ints: the
 // save writes them, nothing reads them back, and they stay so until the save format changes.
 struct Boats {
@@ -295,6 +306,10 @@ struct World : Subsystems, Clock, Scenario, Texts, Boats, Power, Counters, Finan
     // Experimental: work areas of cleaners and mechanics by object id (empty when no mod assigned one; saved and hashed only then). An entry
     // goes away with its staff member.
     std::map<uint32_t, WorkArea> m_staffWorkAreas;
+
+    // Experimental: pending and active one-off shows; absent from saves and hashes until the API is used.
+    std::vector<RuntimeShowBooking> m_showBookings;
+    int32_t m_nextShowBookingId = 1;
 };
 
 } // namespace obl::world

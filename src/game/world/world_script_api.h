@@ -43,7 +43,8 @@ constexpr int kSelectGuests = 1000, kSelectGuestsAround = 1001, kChangeSelectedG
               kSetWeather = 1032, kSetWeatherPaused = 1033, kSpawnArrival = 1034, kSetArrivalsPaused = 1035, kCureSelectedGuests = 1036,
               kSoberSelectedGuests = 1037, kCureGuest = 1038, kSoberGuest = 1039, kRepairBuilding = 1040, kCleanDirtyToilet = 1041,
               kEmptyBin = 1042, kSetBuildingStat = 1043, kSetBuildingLook = 1044, kSetBuildingName = 1045, kGetGuestDesire = 1046,
-              kGetBuildingStat = 1047, kSetObjectParam = 1048, kRandomInt = 1049, kLastModFunction = kRandomInt;
+              kGetBuildingStat = 1047, kSetObjectParam = 1048, kRandomInt = 1049, kScheduleShow = 1050, kCancelShow = 1051,
+              kLastModFunction = kCancelShow;
 // The register values (read and written like a variable).
 constexpr int kScriptValueArg1 = 0xf8, kScriptValueArg4 = 0xfb, kScriptValueResult = 0xfc;
 inline bool IsModFunction(int id)

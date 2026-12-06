@@ -16,10 +16,13 @@
 #include "game/messages/message_handler.h"
 #include "game/world/world_params.h"
 #include "game/world/world_script.h"
+#include "game/world/world_state.h"
 #include "game/objects/building_methods.h"
 #include "game/world/save_objects_load.h"
 
 #include <cstring>
+#include <algorithm>
+#include <cstddef>
 
 namespace obl::object {
 using game::GetGrid;
@@ -40,7 +43,7 @@ BuildingEventsCallObserver g_callObserver;
 
 EventSlot& Current(BuildingEvents* events)
 {
-    return events->m_slots[events->m_CurrentSlot];
+    return events->m_runtimeSlotActive ? events->m_runtimeSlot : events->m_slots[events->m_CurrentSlot];
 }
 MessageHandler* Handler()
 {
@@ -83,9 +86,8 @@ bool IdAt(const IdDeque& deque, int i, int32_t& id)
     id = deque[static_cast<size_t>(i)];
     return true;
 }
-void SetEvent(BuildingEvents* events, int index, int id)
+void SetEvent(EventSlot& slot, BuildingEvents* events, int id)
 {
-    auto& slot = events->m_slots[index];
     slot.m_EventID = id;
     const auto* def = Definition(id);
     slot.m_intensity[0] = def->m_intensity[0] * events->m_intensityMultiplier;
@@ -93,10 +95,16 @@ void SetEvent(BuildingEvents* events, int index, int id)
     slot.m_price = def->m_price;
     slot.m_cost = def->m_cost;
 }
+void SetEvent(BuildingEvents* events, int index, int id)
+{
+    SetEvent(events->m_slots[index], events, id);
+}
 BuildingEvents* Create(BuildingEvents* events, int owner)
 {
     events->m_OwnerID = owner;
     events->m_eventActive = 0;
+    events->m_runtimeSlotActive = 0;
+    events->m_runtimeBookingId = 0;
     events->m_intensityMultiplier = 1.0f;
     events->m_CurrentSlot = 0;
     int id = -1;
@@ -123,7 +131,14 @@ void Advance(BuildingEvents* events)
         if (IdAt(Current(events).m_guests, i, id)) PostDelayed(events, id, messages::MT_EVENT_FINISHED, 2.0f);
     Current(events).m_guests.clear();
     Current(events).m_NumGuests = 0;
-    if (++events->m_CurrentSlot == 3) events->m_CurrentSlot = 0;
+    if (events->m_runtimeSlotActive) {
+        const int32_t bookingId = events->m_runtimeBookingId;
+        events->m_runtimeSlotActive = 0;
+        events->m_runtimeBookingId = 0;
+        std::erase_if(GetWorld()->m_showBookings, [&](const world::RuntimeShowBooking& booking) { return booking.id == bookingId; });
+    } else if (++events->m_CurrentSlot == 3) {
+        events->m_CurrentSlot = 0;
+    }
     events->m_eventActive = 0;
 }
 void Cancel(BuildingEvents* events)
@@ -139,6 +154,12 @@ void Cancel(BuildingEvents* events)
     }
     Current(events).m_guests.clear();
     Current(events).m_NumGuests = 0;
+    if (events->m_runtimeSlotActive) {
+        const int32_t bookingId = events->m_runtimeBookingId;
+        events->m_runtimeSlotActive = 0;
+        events->m_runtimeBookingId = 0;
+        std::erase_if(GetWorld()->m_showBookings, [&](const world::RuntimeShowBooking& booking) { return booking.id == bookingId; });
+    }
     events->m_eventActive = 0;
 }
 void Visibility(BuildingEvents* events, uint8_t visible)
@@ -174,6 +195,23 @@ void SpawnActor(BuildingEvents* events, int type, int variant, const char* custo
     Message command{-2, -2, 0, 0, type};
     world::PostPlaceCommand(command, &actor);
 }
+void StartShow(BuildingEvents* events, const tables::EventDef& definition)
+{
+    Current(events).m_NumActors = 0;
+    const auto cast = CastOf(definition);
+    for (int i = 0; i < cast.count; ++i)
+        SpawnActor(
+                events, cast.type, cast.randomVariant ? Rand() % 2 : i, definition.m_hasCast ? definition.m_castSprite.c_str() : nullptr);
+    for (int i = 0, id = 0; i < Current(events).m_NumGuests; ++i)
+        if (IdAt(Current(events).m_guests, i, id)) PostDelayed(events, id, messages::MT_EVENT_STARTING, 2.0f);
+    events->m_eventActive = 1; // Unknown event keys also become active, without an actor.
+    const int eventId = Current(events).m_EventID;
+    if (events->m_runtimeSlotActive) {
+        for (world::RuntimeShowBooking& booking : GetWorld()->m_showBookings)
+            if (booking.id == events->m_runtimeBookingId) booking.started = true;
+    }
+    world::DispatchModWorldEvent(*GetWorld(), world_script::WorldEvent::ShowStarted, {definition.m_key, events->m_OwnerID, eventId});
+}
 void Update(BuildingEvents* events)
 {
     float hour = GetWorld()->m_gameDayTime;
@@ -196,19 +234,8 @@ void Update(BuildingEvents* events)
         return;
     }
     if (!building_events::CanStart(Current(events), hour)) return;
-    Current(events).m_NumActors = 0;
     const tables::EventDef* definition = Definition(Current(events).m_EventID);
-    const auto cast = CastOf(*definition);
-    for (int i = 0; i < cast.count; ++i)
-        SpawnActor(
-                events, cast.type, cast.randomVariant ? Rand() % 2 : i, definition->m_hasCast ? definition->m_castSprite.c_str() : nullptr);
-    for (int i = 0, id = 0; i < Current(events).m_NumGuests; ++i)
-        if (IdAt(Current(events).m_guests, i, id)) PostDelayed(events, id, messages::MT_EVENT_STARTING, 2.0f);
-    events->m_eventActive = 1; // Unknown event keys also become active, without an actor.
-    const int eventId = Current(events).m_EventID;
-    const tables::EventDef* def = Definition(eventId);
-    world::DispatchModWorldEvent(
-            *GetWorld(), world_script::WorldEvent::ShowStarted, {def ? def->m_key : std::string(), events->m_OwnerID, eventId});
+    StartShow(events, *definition);
 }
 
 void Observe(BuildingEventsCall call, BuildingEvents* events, bool after)
@@ -268,6 +295,44 @@ void BuildingEvents::SetSlotEvent(int index, int id)
 {
     object::SetEvent(this, index, id);
 }
+bool BuildingEvents::PrepareBookedShow(int id, float start, int32_t bookingId)
+{
+    if (m_eventActive || m_runtimeSlotActive || bookingId <= 0) return false;
+    object::SetEvent(m_runtimeSlot, this, id);
+    m_runtimeSlot.m_start = start;
+    m_runtimeSlot.m_duration = 2.5f;
+    m_runtimeSlot.m_NumActors = 0;
+    m_runtimeSlot.m_actors.clear();
+    EventSlot& scheduled = m_slots[m_CurrentSlot];
+    m_runtimeSlot.m_NumGuests = scheduled.m_NumGuests;
+    m_runtimeSlot.m_guests.swap(scheduled.m_guests);
+    scheduled.m_NumGuests = 0;
+    m_runtimeSlotActive = 1;
+    m_runtimeBookingId = bookingId;
+    return true;
+}
+bool BuildingEvents::StartBookedShow()
+{
+    const double hour = GetWorld()->m_gameDayTime;
+    if (!m_runtimeSlotActive || m_eventActive || !building_api::IsOpen(object::Owner(this)) || hour < m_runtimeSlot.m_start ||
+            hour >= static_cast<double>(m_runtimeSlot.m_start) + m_runtimeSlot.m_duration)
+        return false;
+    object::StartShow(this, *object::Definition(m_runtimeSlot.m_EventID));
+    return true;
+}
+void BuildingEvents::CancelBookedShow(int32_t bookingId)
+{
+    if (!m_runtimeSlotActive || m_eventActive || m_runtimeBookingId != bookingId) return;
+    EventSlot& scheduled = m_slots[m_CurrentSlot];
+    scheduled.m_guests.insert(scheduled.m_guests.end(), m_runtimeSlot.m_guests.begin(), m_runtimeSlot.m_guests.end());
+    scheduled.m_NumGuests += m_runtimeSlot.m_NumGuests;
+    m_runtimeSlotActive = 0;
+    m_runtimeBookingId = 0;
+    m_runtimeSlot.m_actors.clear();
+    m_runtimeSlot.m_guests.clear();
+    m_runtimeSlot.m_NumActors = 0;
+    m_runtimeSlot.m_NumGuests = 0;
+}
 void BuildingEvents::PostToGuestsDelayed(messages::Message* message, float delay)
 {
     object::DelayGuests(this, message, delay);
@@ -278,6 +343,8 @@ void BuildingEvents::LoadSaved(const world_save::BuildingEventsJson& in)
 {
     m_OwnerID = in.owner;
     m_eventActive = in.active;
+    m_runtimeSlotActive = 0;
+    m_runtimeBookingId = 0;
     for (int i = 0; i < 3; ++i) {
         const auto& from = in.slots[i];
         object::SetEvent(this, i, from.event);
@@ -289,6 +356,18 @@ void BuildingEvents::LoadSaved(const world_save::BuildingEventsJson& in)
         slot.m_start = from.start;
         slot.m_duration = from.duration;
         slot.m_price = from.price;
+    }
+    if (in.runtime.active) {
+        object::SetEvent(m_runtimeSlot, this, in.runtime.event);
+        m_runtimeSlot.m_NumActors = static_cast<int32_t>(in.runtime.actorCount);
+        m_runtimeSlot.m_actors.insert(m_runtimeSlot.m_actors.end(), in.runtime.actors.begin(), in.runtime.actors.end());
+        m_runtimeSlot.m_NumGuests = static_cast<int32_t>(in.runtime.guestCount);
+        m_runtimeSlot.m_guests.insert(m_runtimeSlot.m_guests.end(), in.runtime.guests.begin(), in.runtime.guests.end());
+        m_runtimeSlot.m_start = in.runtime.start;
+        m_runtimeSlot.m_duration = in.runtime.duration;
+        m_runtimeSlot.m_price = in.runtime.price;
+        m_runtimeSlotActive = 1;
+        m_runtimeBookingId = in.runtime.bookingId;
     }
     if (game::GetWorld()) {
         int index = building_events::ChooseSlot(*this, game::GetWorld()->m_gameDayTime);
@@ -305,9 +384,17 @@ int BuildingEvents::GetSlotEventId(int index) const
 {
     return m_slots[index].m_EventID;
 }
+const EventSlot& BuildingEvents::CurrentSlot() const
+{
+    return m_runtimeSlotActive ? m_runtimeSlot : m_slots[m_CurrentSlot];
+}
+int32_t BuildingEvents::RuntimeBookingId() const
+{
+    return m_runtimeSlotActive ? m_runtimeBookingId : 0;
+}
 bool BuildingEvents::IsSlotActive(int index) const
 {
-    return m_eventActive && index == m_CurrentSlot;
+    return m_eventActive && !m_runtimeSlotActive && index == m_CurrentSlot;
 }
 } // namespace obl::object
 

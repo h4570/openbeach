@@ -25,9 +25,11 @@
 #include "core/json_float.h"
 
 #include <bit>
+#include <cstddef>
 #include <cstring>
 #include <functional>
 #include <map>
+#include <string>
 #include <string_view>
 
 namespace obl::world_save {
@@ -319,6 +321,19 @@ public:
             Place(base + ".slots[].start") = world_save::Float(slot.m_start);
             Place(base + ".slots[].duration") = world_save::Float(slot.m_duration);
             Place(base + ".slots[].price") = world_save::Float(slot.m_price);
+        }
+        if (events.m_runtimeSlotActive) {
+            const object::EventSlot& slot = events.m_runtimeSlot;
+            ordered_json& runtime = Place(base + ".runtime");
+            runtime["booking_id"] = events.m_runtimeBookingId;
+            CatalogValue((base + ".runtime.event").c_str(), slot.m_EventID, "events", m_context.eventKey);
+            runtime["actor_count"] = static_cast<uint32_t>(slot.m_NumActors);
+            runtime["actors"] = slot.m_actors;
+            runtime["guest_count"] = static_cast<uint32_t>(slot.m_NumGuests);
+            runtime["guests"] = slot.m_guests;
+            runtime["start"] = world_save::Float(slot.m_start);
+            runtime["duration"] = world_save::Float(slot.m_duration);
+            runtime["price"] = world_save::Float(slot.m_price);
         }
     }
     // The thought list: the thinking object and the text of each entry.

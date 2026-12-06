@@ -26,10 +26,12 @@
 
 #include <algorithm>
 #include <bit>
+#include <cstddef>
 #include <cstring>
 #include <functional>
 #include <map>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -266,6 +268,21 @@ public:
             slot.start = FloatValue("building.events.slots[].start", Member(in, "start"));
             slot.duration = FloatValue("building.events.slots[].duration", Member(in, "duration"));
             slot.price = FloatValue("building.events.slots[].price", Member(in, "price"));
+        }
+        if (const json* runtime = Member(*v, "runtime")) {
+            if (!runtime->is_object()) return Fail("building.events.runtime", "not an object");
+            events.runtime.active = true;
+            const uint32_t bookingId = Integer("building.events.runtime.booking_id", Member(*runtime, "booking_id"));
+            if (bookingId == 0 || bookingId > 0x7fffffffu) return Fail("building.events.runtime.booking_id", "not a positive id");
+            events.runtime.bookingId = static_cast<int32_t>(bookingId);
+            events.runtime.event = CatalogId("building.events.runtime.event", Member(*runtime, "event"), "events", m_context.eventId);
+            events.runtime.actorCount = Integer("building.events.runtime.actor_count", Member(*runtime, "actor_count"));
+            events.runtime.actors = IdList("building.events.runtime.actors", Member(*runtime, "actors"));
+            events.runtime.guestCount = Integer("building.events.runtime.guest_count", Member(*runtime, "guest_count"));
+            events.runtime.guests = IdList("building.events.runtime.guests", Member(*runtime, "guests"));
+            events.runtime.start = FloatValue("building.events.runtime.start", Member(*runtime, "start"));
+            events.runtime.duration = FloatValue("building.events.runtime.duration", Member(*runtime, "duration"));
+            events.runtime.price = FloatValue("building.events.runtime.price", Member(*runtime, "price"));
         }
         if (m_error.empty()) m_callbacks.buildingEvents(b, events);
     }

@@ -1,0 +1,101 @@
+#obl-script 1 world
+State STATE_WORLD_STARTUP
+	OnEntry
+		Set EventActiveL0_BOOKING_SHOW 1;
+		ChangeState STATE_BOOKING;
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End
+
+State STATE_BOOKING
+	OnEntry
+	End
+	OnUpdate
+	End
+	OnEvent ModAction book
+		Set Arg1 "cleanershack";
+		Function FindBuildingByKey;
+		Set ModVar.venue_a Result;
+		Set Arg1 ModVar.venue_a;
+		Set Arg2 "l0_booking_show";
+		Set Arg3 0;
+		Set Arg4 19;
+		Function ScheduleShow;
+		Set ModVar.booking_a Result;
+		Set Arg1 ModVar.booking_a;
+		Function CancelShow;
+		Set ModVar.cancel_result Result;
+
+		Set Arg1 EventValue;
+		Set ModVar.venue_b EventValue;
+		Set Arg2 "l0_booking_show";
+		Set Arg3 0;
+		Set Arg4 19;
+		Function ScheduleShow;
+		Set ModVar.booking_b Result;
+
+		Set Arg1 0;
+		Set Arg2 "l0_booking_show";
+		Set Arg3 0;
+		Set Arg4 19;
+		Function ScheduleShow;
+		Set ModVar.invalid_venue Result;
+
+		Set Arg1 ModVar.venue_b;
+		Set Arg2 "missing_show";
+		Set Arg3 0;
+		Set Arg4 19;
+		Function ScheduleShow;
+		Set ModVar.invalid_show Result;
+
+		Set Arg2 "l0_booking_show";
+		Set Arg4 22;
+		Function ScheduleShow;
+		Set ModVar.invalid_time Result;
+
+		Set Arg4 19.5;
+		Function ScheduleShow;
+		Set ModVar.conflict Result;
+
+		Set Arg1 ModVar.venue_a;
+		Set Arg4 20.5;
+		Function ScheduleShow;
+		Set ModVar.pending_a Result;
+	End
+	OnEvent ModAction demolition_check
+		Set Arg1 EventValue;
+		Set Arg2 "l0_booking_show";
+		Set Arg3 0;
+		Set Arg4 20.5;
+		Function ScheduleShow;
+		Set ModVar.demolition_refusal Result;
+		Set Arg1 ModVar.pending_a;
+		Function CancelShow;
+		Set ModVar.demolition_cancel Result;
+	End
+	OnEvent ModAction replay_book
+		Set Arg1 "cleanershack";
+		Function FindBuildingByKey;
+		Set Arg1 Result;
+		Set Arg2 "l0_booking_show";
+		Set Arg3 0;
+		Set Arg4 19;
+		Function ScheduleShow;
+		Set ModVar.replay_booking Result;
+	End
+	OnEvent ShowStarted l0_booking_show
+		Add ModVar.started 1;
+		Set ModVar.last_venue EventObjectId;
+	End
+	OnEvent Purchase cleanershack
+		If ( EventDetailKey == "livevent" )
+			Add ModVar.admission_count 1;
+			Add ModVar.admission_cents EventValue;
+		End
+	End
+	OnExit
+	End
+End

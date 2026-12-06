@@ -710,7 +710,7 @@ public:
     float EventPrice() const
     {
         const object::BuildingEvents* events = m_building.m_events; // a LIVEVENT building has its schedule
-        return events ? events->m_slots[events->m_CurrentSlot].m_price : 0.0f;
+        return events ? events->CurrentSlot().m_price : 0.0f;
     }
     uint32_t QueueSize() const
     {
@@ -745,7 +745,7 @@ public:
     float EventCost() const
     {
         const object::BuildingEvents* events = m_building.m_events; // as EventPrice
-        return events ? events->m_slots[events->m_CurrentSlot].m_cost : 0.0f;
+        return events ? events->CurrentSlot().m_cost : 0.0f;
     }
     int32_t FamilyOf(int32_t commodityId) const { return world::world_params::GetCommodityFamilyOf(GetWorldParams(), commodityId); }
     int32_t FamilyId(const char* key) const { return world::world_params::GetCommodityFamilyId(GetWorldParams(), key); }

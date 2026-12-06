@@ -17,6 +17,7 @@ world_save::JsonContext WriteContext()
     world_save::JsonContext context;
     context.narrowToUtf8 = [](std::string_view text) { return std::string(text); };
     context.buildingKey = [](int32_t id) { return id == 3 ? std::string("beachbar") : id == 5 ? std::string("hotel") : std::string(); };
+    context.eventKey = [](int32_t id) { return id == 7 ? std::string("l0_booking_show") : std::string(); };
     return context;
 }
 
@@ -28,6 +29,7 @@ world_save::ReadContext ReadContext()
         return text.find('~') == std::string_view::npos; // a stand-in for a character outside the code page
     };
     context.buildingId = [](std::string_view key) { return key == "beachbar" ? 3 : key == "hotel" ? 5 : -1; };
+    context.eventId = [](std::string_view key) { return key == "l0_booking_show" ? 7 : -1; };
     return context;
 }
 
@@ -48,6 +50,8 @@ OBL_TEST_CASE("world_load_json.reads_back_what_the_writer_wrote")
     world->m_todayGuestDepart[1] = 11;
     world->m_profitRecord[3] = std::numeric_limits<float>::quiet_NaN();
     world->m_costRecord[127] = -0.0f;
+    world->m_nextShowBookingId = 4;
+    world->m_showBookings.push_back({3, 5, 7, 6, 19.5f, false});
     nlohmann::ordered_json written;
     std::string error;
     OBL_REQUIRE(world_save::WriteWorldJson(*world, 6, WriteContext(), written, error));
@@ -71,6 +75,14 @@ OBL_TEST_CASE("world_load_json.reads_back_what_the_writer_wrote")
     OBL_CHECK_EQ(loaded->m_todayGuestDepart[1], 11);
     OBL_CHECK(std::memcmp(&loaded->m_profitRecord[3], &world->m_profitRecord[3], sizeof(float)) == 0);
     OBL_CHECK(std::memcmp(&loaded->m_costRecord[127], &world->m_costRecord[127], sizeof(float)) == 0);
+    OBL_CHECK_EQ(loaded->m_nextShowBookingId, 4);
+    OBL_REQUIRE(loaded->m_showBookings.size() == 1);
+    OBL_CHECK_EQ(loaded->m_showBookings[0].id, 3);
+    OBL_CHECK_EQ(loaded->m_showBookings[0].building, 5);
+    OBL_CHECK_EQ(loaded->m_showBookings[0].event, 7);
+    OBL_CHECK_EQ(loaded->m_showBookings[0].day, 6);
+    OBL_CHECK_EQ(loaded->m_showBookings[0].start, 19.5f);
+    OBL_CHECK(!loaded->m_showBookings[0].started);
     nlohmann::ordered_json again;
     OBL_REQUIRE(world_save::WriteWorldJson(*loaded, scriptState, WriteContext(), again, error));
     OBL_CHECK_EQ(again.dump(), written.dump());
@@ -85,6 +97,8 @@ OBL_TEST_CASE("world_load_json.missing_optional_keys_read_as_the_bridge_defaults
     world->m_validBuildingIDs[0] = 8;
     world->m_objectiveStatus[3] = 1;
     world->m_incomeRecord[0] = 2.0f;
+    world->m_nextShowBookingId = 9;
+    world->m_showBookings.push_back({8, 5, 7, 6, 19.5f, false});
     std::snprintf(world->m_mapId, sizeof(world->m_mapId), "old");
     uint32_t scriptState = 5;
     std::string error;
@@ -97,6 +111,27 @@ OBL_TEST_CASE("world_load_json.missing_optional_keys_read_as_the_bridge_defaults
     OBL_CHECK(world->m_incomeRecord[0] == 0.0f);
     OBL_CHECK_EQ(world->m_mapId[0], '\0');
     OBL_CHECK_EQ(scriptState, 0u);
+    OBL_CHECK_EQ(world->m_nextShowBookingId, 1);
+    OBL_CHECK(world->m_showBookings.empty());
+}
+
+OBL_TEST_CASE("save.world_runtime_show_bookings_read_started_records_and_reject_unknown_catalog_keys")
+{
+    world::World world;
+    uint32_t scriptState = 0;
+    std::string error;
+    const nlohmann::json valid = {{"next_show_booking_id", 2},
+            {"runtime_show_bookings",
+                    {{{"id", 1}, {"building", "hotel"}, {"show", "l0_booking_show"}, {"day", 0}, {"start", "f32:41980000"},
+                            {"started", true}}}}};
+    OBL_REQUIRE(world_save::ReadWorldJson(valid, ReadContext(), world, scriptState, error));
+    OBL_REQUIRE(world.m_showBookings.size() == 1);
+    OBL_CHECK(world.m_showBookings.front().started);
+    OBL_CHECK(!world_save::ReadWorldJson(
+            nlohmann::json{{"runtime_show_bookings",
+                    {{{"id", 1}, {"building", "unknown"}, {"show", "l0_booking_show"}, {"day", 0}, {"start", "f32:41980000"}}}}},
+            ReadContext(), world, scriptState, error));
+    OBL_CHECK(error.starts_with("World.runtime_show_bookings:"));
 }
 
 OBL_TEST_CASE("world_load_json.refuses_values_the_world_cannot_hold")

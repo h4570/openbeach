@@ -60,4 +60,7 @@ inline std::string CheckChance(double chance)
 // Runs function `id` (world_script_parse::kSelectGuests ...) of `mod`'s script; the answer goes to registers.result. Returns "" or the error text.
 std::string Call(world::World& world, world_script::ModWorldScript& mod, int id, Registers& registers);
 
+// Advances pending mod bookings after the clock update and before building updates.
+void UpdateShowBookings(world::World& world);
+
 } // namespace obl::world_script_effects

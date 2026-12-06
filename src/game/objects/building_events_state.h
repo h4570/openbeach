@@ -27,10 +27,13 @@ struct EventSlot {
 
 struct BuildingEvents {
     EventSlot m_slots[3];
+    EventSlot m_runtimeSlot;
     int32_t m_OwnerID; // owning building
     uint8_t m_eventActive;
+    uint8_t m_runtimeSlotActive;
     float m_intensityMultiplier; // starts at 1.0
     int32_t m_CurrentSlot; // 0..2; not saved, LoadSaved chooses it again
+    int32_t m_runtimeBookingId;
 
     // The game-bound operations (building_events.cpp).
     void Update();
@@ -41,11 +44,16 @@ struct BuildingEvents {
     void AddActor(int id);
     void AddGuest(int id);
     void SetSlotEvent(int index, int id);
+    bool PrepareBookedShow(int id, float start, int32_t bookingId);
+    bool StartBookedShow();
+    void CancelBookedShow(int32_t bookingId);
     void PostToGuestsDelayed(messages::Message* message, float delay);
     // The fields of an obl.save `building.events` record, then the current slot from the time of day.
     void LoadSaved(const world_save::BuildingEventsJson& in);
     int GetActiveEventId(); // -1 when no event runs
     int GetSlotEventId(int index) const;
+    const EventSlot& CurrentSlot() const;
+    int32_t RuntimeBookingId() const;
     bool IsSlotActive(int index) const;
 };
 

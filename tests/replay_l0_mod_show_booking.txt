@@ -1,0 +1,7 @@
+# The runtime show booking replay reaches the same booking, show-start, cast and admission checkpoints.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_show_booking
+# @timeout 300
+replay replays/l0_mod_show_booking.replay
+expect-last mismatches 0
+quit

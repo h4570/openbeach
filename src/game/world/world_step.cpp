@@ -4,6 +4,7 @@
 #include "game/ui/input.h"
 #include "game/world/world_effects.h"
 #include "game/world/world_script.h"
+#include "game/world/world_script_effects.h"
 #include "game/world/world_step.h"
 #include "game/events/event_manager.h"
 #include "game/weather/weather.h"
@@ -55,7 +56,11 @@ public:
         world_effects::Update();
     }
     void RebuildProviders() { object::commodity_providers::Rebuild(m_world->m_commodityProviders); }
-    void UpdateObjects() { world::UpdateObjects(*m_world); }
+    void UpdateObjects()
+    {
+        world_script_effects::UpdateShowBookings(*m_world);
+        world::UpdateObjects(*m_world);
+    }
     void CheckMissingStaffFeedback() { world::CheckMissingStaffFeedback(*m_world); }
     void UpdateFeedback() { feedback::Feedback(m_world->m_feedbackManager).Update(); }
     void UpdateDayCycle() { world::UpdateDayCycle(*m_world); }

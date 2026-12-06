@@ -4,8 +4,13 @@
 #include "core/json_float.h"
 
 #include <bit>
+#include <cmath>
+#include <cstddef>
 #include <cstring>
+#include <limits>
 #include <set>
+#include <string>
+#include <string_view>
 #include <utility>
 
 namespace obl::world_save {
@@ -95,6 +100,32 @@ bool WriteWorldJson(const world::World& world, uint32_t scriptState, const JsonC
     error.clear();
     Writer writer{context, out, error};
     VisitFields(world, static_cast<const uint32_t&>(scriptState), writer);
+    if (!world.m_showBookings.empty() || world.m_nextShowBookingId > 1) {
+        if (world.m_nextShowBookingId <= 0) {
+            if (error.empty()) error = "World.next_show_booking_id: not a positive id";
+        } else if (world.m_nextShowBookingId > 1) {
+            out["next_show_booking_id"] = world.m_nextShowBookingId;
+        }
+        ordered_json bookings = ordered_json::array();
+        std::set<int32_t> seen;
+        for (size_t i = 0; i < world.m_showBookings.size(); ++i) {
+            const world::RuntimeShowBooking& booking = world.m_showBookings[i];
+            const std::string building = context.buildingKey ? context.buildingKey(booking.building) : std::string();
+            const std::string event = context.eventKey ? context.eventKey(booking.event) : std::string();
+            if (booking.id <= 0 || booking.id >= world.m_nextShowBookingId || !seen.insert(booking.id).second) {
+                if (error.empty()) error = "World.runtime_show_bookings[" + std::to_string(i) + "]: invalid or duplicate id";
+                continue;
+            }
+            if (building.empty() && error.empty()) error = "World.runtime_show_bookings[" + std::to_string(i) + "]: no catalog building";
+            if (event.empty() && error.empty()) error = "World.runtime_show_bookings[" + std::to_string(i) + "]: no catalog show";
+            if (booking.day < 0 || !std::isfinite(booking.start) || booking.start < 0.0f || booking.start >= 24.0f) {
+                if (error.empty()) error = "World.runtime_show_bookings[" + std::to_string(i) + "]: invalid schedule";
+            }
+            bookings.push_back({{"id", booking.id}, {"building", building}, {"show", event}, {"day", booking.day},
+                    {"start", json_float::Bits(std::bit_cast<uint32_t>(booking.start))}, {"started", booking.started}});
+        }
+        out["runtime_show_bookings"] = std::move(bookings);
+    }
     return error.empty();
 }
 

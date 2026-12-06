@@ -109,6 +109,10 @@ save written without mods is byte for byte what it was before mods existed.
   field is left. The values apply only to that building ([world scripts](../../modding/reference/world-scripts.md#instance-stats)).
   A saved look uses `{"mod":"my_mod","variant":"blue"}` and a name uses `{"mod":"my_mod","text":"Blue Kiosk"}`.
   Cleared fields are omitted. The name is UTF-8 and the variant key resolves against the building catalog.
+- Runtime show bookings use optional `world.runtime_show_bookings` entries with a positive id, building and show catalog keys,
+  day, start hour and started flag; `world.next_show_booking_id` preserves the next id. A due booking's armed slot lives in
+  optional `building.events.runtime` with its cast and waiting guests. These keys are omitted until the experimental booking API
+  is used, so older save documents and saves from worlds that do not use it keep their prior form; missing keys load as no bookings.
 - World scripts extend the existing `world.available_buildings` list by catalog key. `DisableBuildTree` writes the optional
   `world.build_tree_disabled` flag when used.
 - Optional `world.runtime_controls` stores disaster suppression and active or queued disasters, weather overrides,

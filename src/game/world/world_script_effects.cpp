@@ -2,6 +2,7 @@
 #include "game/world/world_script_effects.h"
 
 #include "core/ascii_case.h"
+#include "core/log.h"
 #include "core/mod_names.h"
 #include "game/events/event_manager.h"
 #include "game/ferry/ferry_state.h"
@@ -13,6 +14,9 @@
 #include "game/map/grid_state.h"
 #include "game/map/path_tiles.h"
 #include "game/objects/building_methods.h"
+#include "game/objects/building_api.h"
+#include "game/objects/building_events.h"
+#include "game/objects/building_events_state.h"
 #include "game/objects/building_set_variable.h"
 #include "game/objects/building_upgrade.h"
 #include "game/objects/guest_lookups.h"
@@ -42,10 +46,13 @@
 #include <algorithm>
 #include <bit>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+#include <limits>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace obl::world_script_effects {
@@ -789,6 +796,114 @@ std::string PlayMusic(Registers& r)
     return {};
 }
 
+const tables::EventDef* FindShow(std::string_view key)
+{
+    tables::WorldParams* params = game::GetWorldParams();
+    for (uint32_t i = 0; i < static_cast<uint32_t>(params->m_numEvents); ++i) {
+        const tables::EventDef* definition = world::world_params::GetEventDefinition(params, static_cast<int>(i));
+        if (definition && ascii::EqualsNoCase(definition->m_key, key)) return definition;
+    }
+    return nullptr;
+}
+
+object::Building* BuildingById(World& world, int32_t id)
+{
+    Base* candidate = object::object_manager::ObjectById(world.m_objectManager, static_cast<uint32_t>(id));
+    return candidate && candidate->m_type == object::ObjectType::Building ? static_cast<object::Building*>(candidate) : nullptr;
+}
+
+void LogShowBookingRefusal(const world_script::ModWorldScript& mod, const char* function, std::string_view reason)
+{
+    OBL_LOG("world script %s/%s: %s refused: %.*s", mod.modId.c_str(), mod.scriptName.c_str(), function, static_cast<int>(reason.size()),
+            reason.data());
+}
+
+bool Overlaps(float start, float otherStart, float otherDuration)
+{
+    if (!std::isfinite(otherStart) || !std::isfinite(otherDuration) || otherDuration < 0.0f) return true;
+    const double end = static_cast<double>(start) + building_events::kShowDuration;
+    const double otherEnd = static_cast<double>(otherStart) + otherDuration;
+    return static_cast<double>(start) <= otherEnd && static_cast<double>(otherStart) <= end;
+}
+
+std::string ScheduleShow(World& world, world_script::ModWorldScript& mod, Registers& r)
+{
+    const double buildingValue = Number(r.arg[0]);
+    const char* showKey = Text(r.arg[1]);
+    const double dayValue = Number(r.arg[2]);
+    const double startValue = Number(r.arg[3]);
+    auto refuse = [&](std::string_view reason) {
+        LogShowBookingRefusal(mod, "ScheduleShow", reason);
+        r.result = Int(0);
+        return std::string();
+    };
+    if (!std::isfinite(buildingValue) || buildingValue < 0.0 || buildingValue > std::numeric_limits<int32_t>::max() ||
+            std::floor(buildingValue) != buildingValue)
+        return refuse("Arg1 must be a building object id");
+    object::Building* building = BuildingById(world, static_cast<int32_t>(buildingValue));
+    if (!building || !building->m_definition || building->m_definition->m_Behavior != BuildingBehavior::Stage || !building->m_events ||
+            object::building_api::HasBuildJob(building))
+        return refuse("Arg1 must name a finished stage building");
+    if (building->m_waitingForDeath != 0 || object::building_api::HasDemolishJob(building))
+        return refuse("the stage building is being demolished");
+    if (!showKey || showKey[0] == '\0') return refuse("Arg2 must be an available catalog show key");
+    const tables::EventDef* show = FindShow(showKey);
+    if (!show || show->m_available == 0) return refuse("Arg2 must be an available catalog show key");
+    if (!std::isfinite(dayValue) || dayValue < 0.0 || dayValue > std::numeric_limits<int32_t>::max() || std::floor(dayValue) != dayValue)
+        return refuse("Arg3 must be a non-negative in-game day");
+    if (!std::isfinite(startValue) || startValue < 0.0 || startValue + building_events::kShowDuration >= 24.0)
+        return refuse("Arg4 must be a start hour whose 2.5-hour show ends before midnight");
+    const int32_t day = static_cast<int32_t>(dayValue);
+    const float start = static_cast<float>(startValue);
+    if (!std::isfinite(start) || static_cast<double>(start) + building_events::kShowDuration >= 24.0)
+        return refuse("Arg4 must remain before midnight at the stored precision");
+    if (day < world.m_gameDay || (day == world.m_gameDay && start <= world.m_gameDayTime))
+        return refuse("the requested show time must be in the future");
+
+    const object::BuildingEvents& events = *building->m_events;
+    for (const object::EventSlot& slot : events.m_slots)
+        if (Overlaps(start, slot.m_start, slot.m_duration)) return refuse("the requested time conflicts with the venue's regular schedule");
+    for (const world::RuntimeShowBooking& booking : world.m_showBookings) {
+        if (booking.building == static_cast<int32_t>(building->m_id) && booking.day == day &&
+                Overlaps(start, booking.start, building_events::kShowDuration))
+            return refuse("the requested time conflicts with another show at the venue");
+    }
+    if (world.m_nextShowBookingId <= 0 || world.m_nextShowBookingId == std::numeric_limits<int32_t>::max())
+        return refuse("the booking id range is exhausted");
+
+    const int32_t bookingId = world.m_nextShowBookingId++;
+    world.m_showBookings.push_back({bookingId, static_cast<int32_t>(building->m_id), show->m_id, day, start, false});
+    r.result = Int(bookingId);
+    return {};
+}
+
+std::string CancelShow(World& world, world_script::ModWorldScript& mod, Registers& r)
+{
+    const double bookingValue = Number(r.arg[0]);
+    auto refuse = [&](std::string_view reason) {
+        LogShowBookingRefusal(mod, "CancelShow", reason);
+        r.result = Int(0);
+        return std::string();
+    };
+    if (!std::isfinite(bookingValue) || bookingValue <= 0.0 || bookingValue > std::numeric_limits<int32_t>::max() ||
+            std::floor(bookingValue) != bookingValue)
+        return refuse("Arg1 must be a positive booking id");
+    const int32_t bookingId = static_cast<int32_t>(bookingValue);
+    auto booking = std::find_if(world.m_showBookings.begin(), world.m_showBookings.end(),
+            [&](const world::RuntimeShowBooking& candidate) { return candidate.id == bookingId; });
+    if (booking == world.m_showBookings.end()) return refuse("the booking is unknown or has already started");
+    if (booking->started) return refuse("the booking has already started");
+    object::Building* building = BuildingById(world, booking->building);
+    if (!building || !building->m_events || building->m_waitingForDeath != 0 || object::building_api::HasDemolishJob(building)) {
+        world.m_showBookings.erase(booking);
+        return refuse("the booking venue is no longer available");
+    }
+    building->m_events->CancelBookedShow(bookingId);
+    world.m_showBookings.erase(booking);
+    r.result = Int(1);
+    return {};
+}
+
 } // namespace
 
 void SetMusicControl(mods::MusicControl* music)
@@ -825,6 +940,8 @@ std::string Call(World& world, world_script::ModWorldScript& mod, int id, Regist
     case api::kFindBuildingByKey: return FindBuildingByKey(registers);
     case api::kDamageRandomBuildings: return DamageRandomBuildings(registers);
     case api::kRandomInt: return RandomInt(registers);
+    case api::kScheduleShow: return ScheduleShow(world, mod, registers);
+    case api::kCancelShow: return CancelShow(world, mod, registers);
     case api::kSetBuildingPrice: return SetPrice(registers, false);
     case api::kSetBeerPrice: return SetPrice(registers, true);
     case api::kAllowBuilding: return AllowBuilding(world, registers);
@@ -850,6 +967,47 @@ std::string Call(World& world, world_script::ModWorldScript& mod, int id, Regist
     case api::kTintScreen: return world_effects::StartScreen(false, registers.arg[0], registers.arg[1], registers.arg[2]);
     case api::kFlashScreen: return world_effects::StartScreen(true, registers.arg[0], registers.arg[1], registers.arg[2]);
     default: return "no such function";
+    }
+}
+
+void UpdateShowBookings(World& world)
+{
+    std::vector<int32_t> bookingIds;
+    bookingIds.reserve(world.m_showBookings.size());
+    for (const world::RuntimeShowBooking& booking : world.m_showBookings) bookingIds.push_back(booking.id);
+    for (int32_t bookingId : bookingIds) {
+        auto current = std::find_if(world.m_showBookings.begin(), world.m_showBookings.end(),
+                [&](const world::RuntimeShowBooking& booking) { return booking.id == bookingId; });
+        if (current == world.m_showBookings.end()) continue;
+        const world::RuntimeShowBooking booking = *current;
+        object::Building* building = BuildingById(world, booking.building);
+        const bool demolition = building && (building->m_waitingForDeath != 0 || object::building_api::HasDemolishJob(building));
+        if (!building || !building->m_events || (demolition && !booking.started)) {
+            if (building && building->m_events) building->m_events->CancelBookedShow(booking.id);
+            OBL_LOG("world show booking %d dropped because its venue is unavailable", booking.id);
+            world.m_showBookings.erase(current);
+            continue;
+        }
+        if (booking.started) continue;
+        if (booking.day < world.m_gameDay) {
+            building->m_events->CancelBookedShow(booking.id);
+            OBL_LOG("world show booking %d dropped because its start time passed", booking.id);
+            world.m_showBookings.erase(current);
+            continue;
+        }
+        if (booking.day == world.m_gameDay && world.m_gameDayTime >= booking.start) {
+            object::BuildingEvents* events = building->m_events;
+            if (static_cast<double>(world.m_gameDayTime) > static_cast<double>(booking.start) + building_events::kShowDuration) {
+                events->CancelBookedShow(booking.id);
+                OBL_LOG("world show booking %d dropped because its start window passed", booking.id);
+                world.m_showBookings.erase(current);
+                continue;
+            }
+            if (events->RuntimeBookingId() != booking.id && !events->PrepareBookedShow(booking.event, booking.start, booking.id)) {
+                continue;
+            }
+            if (events->RuntimeBookingId() == booking.id) events->StartBookedShow();
+        }
     }
 }
 
