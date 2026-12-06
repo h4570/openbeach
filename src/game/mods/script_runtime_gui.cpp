@@ -9,7 +9,9 @@
 #include <numeric>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace obl::mods {
@@ -22,52 +24,40 @@ constexpr size_t kMaxGuiValueText = 1024;
 // Drawing calls one mod may make per frame; the overlay is redrawn every frame, so more is a script that forgot to stop.
 constexpr int kMaxOverlayOps = 4096;
 
-int RunGui(lua_State* L, GuiRequest& request)
+int RunGui(lua_State* L, const GuiRequest& request)
 {
-    lua_pushboolean(L, Of(L).host->Gui(request));
+    lua_pushboolean(L, ScriptHostDomain<ScriptGuiHost>(*Of(L).host).Gui(request));
     return 1;
-}
-
-int GuiByName(lua_State* L, GuiRequest::Op op, bool position)
-{
-    GuiRequest request;
-    request.op = op;
-    request.name = luaL_checkstring(L, 1);
-    if (position) {
-        request.x = CheckCoordinate(L, 2);
-        request.y = CheckCoordinate(L, 3);
-    }
-    return RunGui(L, request);
 }
 
 int ApiGuiShow(lua_State* L)
 {
-    return GuiByName(L, GuiRequest::Op::ShowControl, false);
+    return RunGui(L, ShowControlRequest{luaL_checkstring(L, 1)});
 }
 
 int ApiGuiHide(lua_State* L)
 {
-    return GuiByName(L, GuiRequest::Op::HideControl, false);
+    return RunGui(L, HideControlRequest{luaL_checkstring(L, 1)});
 }
 
 int ApiGuiMove(lua_State* L)
 {
-    return GuiByName(L, GuiRequest::Op::MoveControl, true);
+    return RunGui(L, MoveControlRequest{luaL_checkstring(L, 1), CheckCoordinate(L, 2), CheckCoordinate(L, 3)});
 }
 
 int ApiGuiOpen(lua_State* L)
 {
-    return GuiByName(L, GuiRequest::Op::OpenDialog, false);
+    return RunGui(L, OpenDialogRequest{luaL_checkstring(L, 1)});
 }
 
 int ApiGuiClose(lua_State* L)
 {
-    return GuiByName(L, GuiRequest::Op::CloseDialog, false);
+    return RunGui(L, CloseDialogRequest{luaL_checkstring(L, 1)});
 }
 
 int ApiGuiMoveDialog(lua_State* L)
 {
-    return GuiByName(L, GuiRequest::Op::MoveDialog, true);
+    return RunGui(L, MoveDialogRequest{luaL_checkstring(L, 1), CheckCoordinate(L, 2), CheckCoordinate(L, 3)});
 }
 
 int ApiGuiSelect(lua_State* L)
@@ -77,32 +67,30 @@ int ApiGuiSelect(lua_State* L)
         lua_pushboolean(L, false);
         return 1;
     }
-    GuiRequest request;
-    request.op = GuiRequest::Op::Select;
-    request.id = static_cast<uint32_t>(id);
-    return RunGui(L, request);
+    return RunGui(L, SelectObjectRequest{static_cast<uint32_t>(id)});
 }
 
 int ApiGuiPlace(lua_State* L)
 {
-    GuiRequest request;
-    request.op = GuiRequest::Op::Place;
-    request.kind = luaL_checkstring(L, 1);
-    if (request.kind != "building" && request.kind != "scenery") return luaL_argerror(L, 1, "the kind is \"building\" or \"scenery\"");
-    request.name = luaL_checkstring(L, 2);
-    return RunGui(L, request);
+    const std::string_view kind = luaL_checkstring(L, 1);
+    PlacementKind placement;
+    if (kind == "building")
+        placement = PlacementKind::Building;
+    else if (kind == "scenery")
+        placement = PlacementKind::Scenery;
+    else
+        return luaL_argerror(L, 1, "the kind is \"building\" or \"scenery\"");
+    return RunGui(L, PlaceToolRequest{placement, luaL_checkstring(L, 2)});
 }
 
 int ApiGuiCancel(lua_State* L)
 {
-    GuiRequest request;
-    request.op = GuiRequest::Op::CancelTool;
-    return RunGui(L, request);
+    return RunGui(L, CancelToolRequest{});
 }
 
 int ApiGuiPlacement(lua_State* L)
 {
-    const auto placement = Of(L).host->Placement();
+    const auto placement = ScriptHostDomain<ScriptGuiHost>(*Of(L).host).Placement();
     if (!placement) {
         lua_pushnil(L);
         return 1;
@@ -131,7 +119,7 @@ int ApiGuiNearestControl(lua_State* L)
     const int y = CheckCoordinate(L, 2);
     const double radius = luaL_checknumber(L, 3);
     if (!(radius >= 0 && radius <= kMaxCoordinate)) return luaL_argerror(L, 3, "a radius out of range");
-    if (const auto control = Of(L).host->NearestControl(x, y, radius))
+    if (const auto control = ScriptHostDomain<ScriptGuiHost>(*Of(L).host).NearestControl(x, y, radius))
         PushGuiBounds(L, control->bounds, control->kind);
     else
         lua_pushnil(L);
@@ -140,7 +128,7 @@ int ApiGuiNearestControl(lua_State* L)
 
 int ApiGuiFrontDialog(lua_State* L)
 {
-    if (const auto dialog = Of(L).host->FrontDialog())
+    if (const auto dialog = ScriptHostDomain<ScriptGuiHost>(*Of(L).host).FrontDialog())
         PushGuiBounds(L, *dialog);
     else
         lua_pushnil(L);
@@ -149,35 +137,23 @@ int ApiGuiFrontDialog(lua_State* L)
 
 int ApiGuiSetBarOffset(lua_State* L)
 {
-    GuiRequest request;
-    request.op = GuiRequest::Op::SetBarOffset;
-    request.x = CheckCoordinate(L, 1);
-    request.y = CheckCoordinate(L, 2);
-    request.mod = Of(L).id;
-    return RunGui(L, request);
+    return RunGui(L, SetBarOffsetRequest{CheckCoordinate(L, 1), CheckCoordinate(L, 2), Of(L).id});
 }
 
 int ApiGuiSetBarVisible(lua_State* L)
 {
     luaL_checktype(L, 1, LUA_TBOOLEAN);
-    GuiRequest request;
-    request.op = GuiRequest::Op::SetBarVisible;
-    request.x = lua_toboolean(L, 1);
-    request.mod = Of(L).id;
-    return RunGui(L, request);
+    return RunGui(L, SetBarVisibilityRequest{lua_toboolean(L, 1) != 0, Of(L).id});
 }
 
 int ApiGuiSetBarWidth(lua_State* L)
 {
-    GuiRequest request;
-    request.op = GuiRequest::Op::SetBarWidth;
+    int width = 0;
     if (!lua_isnoneornil(L, 1)) {
-        const int width = CheckCoordinate(L, 1);
+        width = CheckCoordinate(L, 1);
         if (width < 0) return luaL_argerror(L, 1, "a width must not be negative");
-        request.x = width;
     }
-    request.mod = Of(L).id;
-    return RunGui(L, request);
+    return RunGui(L, SetBarWidthRequest{width, Of(L).id});
 }
 
 // obl.gui.set_value(name, value): a text a GUI patch Variable with `ModValue:<mod>.<name>` shows; nil clears it.
@@ -187,9 +163,9 @@ int ApiGuiSetValue(lua_State* L)
     const char* name = luaL_checklstring(L, 1, &nameLength);
     if (nameLength > mod_names::kMaxGuiValueName || !mod_names::IsVariableName(std::string_view(name, nameLength)))
         return luaL_argerror(L, 1, "a variable name is 1 to 32 ASCII letters, digits, _ and -");
-    GuiRequest request;
-    request.op = GuiRequest::Op::SetValue;
-    request.name.assign(name, nameLength);
+    SetGuiValueRequest request;
+    request.mod = Of(L).id;
+    request.variableName.assign(name, nameLength);
     const int type = lua_type(L, 2);
     if (type != LUA_TNONE && type != LUA_TNIL) {
         if (type != LUA_TNUMBER && type != LUA_TSTRING) return luaL_argerror(L, 2, "a value is a number, a string, or nil to clear it");
@@ -202,13 +178,12 @@ int ApiGuiSetValue(lua_State* L)
         request.value = std::string(text, textLength);
         lua_pop(L, 1);
     }
-    request.mod = Of(L).id;
     return RunGui(L, request);
 }
 
 int ApiGuiBarBounds(lua_State* L)
 {
-    if (const auto bar = Of(L).host->BarBounds()) {
+    if (const auto bar = ScriptHostDomain<ScriptGuiHost>(*Of(L).host).BarBounds()) {
         PushGuiBounds(L, bar->bounds);
         lua_pushboolean(L, bar->visible);
         lua_setfield(L, -2, "visible");
@@ -224,7 +199,8 @@ int ApiGuiValue(lua_State* L)
     const char* name = luaL_checklstring(L, 1, &nameLength);
     if (nameLength > mod_names::kMaxGuiValueName || !mod_names::IsVariableName(std::string_view(name, nameLength)))
         return luaL_argerror(L, 1, "a variable name is 1 to 32 ASCII letters, digits, _ and -");
-    if (const std::optional<std::string> value = Of(L).host->GuiValue(Of(L).id, std::string(name, nameLength)))
+    if (const std::optional<std::string> value =
+                    ScriptHostDomain<ScriptGuiHost>(*Of(L).host).GuiValue(Of(L).id, std::string(name, nameLength)))
         lua_pushlstring(L, value->data(), value->size());
     else
         lua_pushnil(L);
@@ -245,7 +221,7 @@ void Draw(lua_State* L, const OverlayOp& op)
     OverlayOp placed = op;
     // Tint and tile draw in the world whatever the layer says: their coordinates and meaning are the world's, not the screen's.
     placed.world = op.kind == OverlayOp::Kind::Tint || op.kind == OverlayOp::Kind::Tile || mod.worldLayer;
-    mod.host->Draw(placed);
+    ScriptHostDomain<ScriptOverlayHost>(*mod.host).Draw(placed);
 }
 
 int Box(lua_State* L, OverlayOp::Kind kind)
@@ -291,7 +267,8 @@ int ApiOverlayText(lua_State* L)
     op.text = luaL_checkstring(L, 3);
     op.font = luaL_checkstring(L, 4);
     op.color = static_cast<uint32_t>(luaL_opt(L, CheckColor, 5, 0xFFFFFFFFll));
-    if (!Of(L).host->MeasureText(op.text, op.font)) return luaL_error(L, "obl.overlay.text: the pack has no font \"%s\"", op.font.c_str());
+    if (!ScriptHostDomain<ScriptOverlayHost>(*Of(L).host).MeasureText(op.text, op.font))
+        return luaL_error(L, "obl.overlay.text: the pack has no font \"%s\"", op.font.c_str());
     Draw(L, op);
     return 0;
 }
@@ -299,7 +276,7 @@ int ApiOverlayText(lua_State* L)
 int ApiOverlayMeasure(lua_State* L)
 {
     const std::string text = luaL_checkstring(L, 1), font = luaL_checkstring(L, 2);
-    const auto size = Of(L).host->MeasureText(text, font);
+    const auto size = ScriptHostDomain<ScriptOverlayHost>(*Of(L).host).MeasureText(text, font);
     if (!size) return luaL_error(L, "obl.overlay.measure: the pack has no font \"%s\"", font.c_str());
     lua_pushinteger(L, size->first);
     lua_pushinteger(L, size->second);
@@ -381,7 +358,7 @@ int ApiOverlayView(lua_State* L)
 
 int ApiScreenSize(lua_State* L)
 {
-    const ScreenInfo screen = Of(L).host->Screen();
+    const ScreenInfo screen = ScriptHostDomain<ScriptOverlayHost>(*Of(L).host).Screen();
     lua_pushinteger(L, screen.width);
     lua_pushinteger(L, screen.height);
     return 2;
@@ -389,14 +366,14 @@ int ApiScreenSize(lua_State* L)
 
 int ApiScreenAspect(lua_State* L)
 {
-    const ScreenInfo screen = Of(L).host->Screen();
+    const ScreenInfo screen = ScriptHostDomain<ScriptOverlayHost>(*Of(L).host).Screen();
     lua_pushnumber(L, screen.height > 0 ? static_cast<lua_Number>(screen.width) / screen.height : 0.0);
     return 1;
 }
 
 int ApiScreenSafeArea(lua_State* L)
 {
-    const ScreenInfo screen = Of(L).host->Screen();
+    const ScreenInfo screen = ScriptHostDomain<ScriptOverlayHost>(*Of(L).host).Screen();
     lua_createtable(L, 0, 4);
     SetInteger(L, "left", screen.safeLeft);
     SetInteger(L, "top", screen.safeTop);

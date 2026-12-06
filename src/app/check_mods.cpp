@@ -53,7 +53,7 @@ std::string Lower(std::string value)
     return value;
 }
 
-class CheckHost : public mods::ScriptHost {
+class CheckHost : public mods::ScriptHost, public mods::ScriptCommandHost, public mods::ScriptGameQueryHost {
 public:
     explicit CheckHost(const fs::path& ini) : m_ini(ini) {}
     void Log(const std::string&) override {}

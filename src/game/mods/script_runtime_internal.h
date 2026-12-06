@@ -114,6 +114,7 @@ void PushSetting(lua_State* L, const settings_schema::Field& field, const std::s
 
 // Registers the `obl` tables of one domain on the table at the top of the stack. RegisterApi calls each in turn.
 void RegisterGameBindings(lua_State* L);
+void RegisterCommandBindings(lua_State* L);
 void RegisterGuiBindings(lua_State* L);
 void RegisterInputBindings(lua_State* L);
 void RegisterStoreBindings(lua_State* L);

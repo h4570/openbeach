@@ -36,6 +36,9 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
 #include <vector>
 
 namespace obl::mods::presentation_internal {
@@ -221,15 +224,15 @@ bool HasBar(const ui::GuiManager& manager)
     return manager.m_mainItem && manager.m_mode != gui_manager_frame::kCameraMode && manager.m_mode != gui_manager_frame::kNoGuiMode;
 }
 
-bool PlaceTool(const GuiRequest& request)
+bool PlaceTool(const PlaceToolRequest& request)
 {
     ui::GuiManager* gui = game::GetGuiManager();
     tables::WorldParams* params = game::GetWorldParams();
     if (!gui || !game::GetWorld() || !params) return false;
-    if (request.kind == "building") {
+    if (request.kind == PlacementKind::Building) {
         for (int i = 0; i < params->m_numBuildings; ++i)
             // Catalog keys are compared as the game's own lookups compare them, ignoring case.
-            if (ascii::EqualsNoCase(world::world_params::GetBuildingDef(params, i)->m_key, request.name)) {
+            if (ascii::EqualsNoCase(world::world_params::GetBuildingDef(params, i)->m_key, request.catalogKey)) {
                 gui->SetContext(kContextBuilding, i);
                 gui->SetMode(kModePlaceBuilding);
                 return true;
@@ -238,7 +241,7 @@ bool PlaceTool(const GuiRequest& request)
     }
     for (int i = 0; i < params->m_numScenery; ++i) {
         const tables::SceneryDef* def = world::world_params::GetSceneryDef(params, i);
-        if (!ascii::EqualsNoCase(def->m_key, request.name)) continue;
+        if (!ascii::EqualsNoCase(def->m_key, request.catalogKey)) continue;
         gui->SetContext(kContextScenery, i);
         // Paths and grass (category 1) are painted, other scenery is placed, as the scenery panel picks the tool.
         gui->SetMode(def->m_Category != 1 ? kModePlaceScenery : gui::IsGrass(*def) ? kModePlaceGrass : kModePlacePavement);
@@ -381,47 +384,60 @@ std::optional<GuiBarView> QueryBarBounds()
 bool ApplyGuiRequest(const GuiRequest& request)
 {
     namespace gui = gui_patch_runtime;
-    using Op = GuiRequest::Op;
-    if (request.op == Op::SetValue) {
-        SetPresentationValue(request.mod, request.name, request.value);
+    if (const auto* value = std::get_if<SetGuiValueRequest>(&request)) {
+        SetPresentationValue(value->mod, value->variableName, value->value);
         return true;
     }
     ui::GuiManager* manager = game::GetGuiManager();
     if (!manager) return false;
-    switch (request.op) {
-    case Op::SetBarOffset:
-    case Op::SetBarVisible:
-    case Op::SetBarWidth: {
-        bar_layout::State& bar = bar_layout::Current();
-        const int screenW = manager->m_renderer ? manager->m_renderer->m_width : 0;
-        const int before = screenW > 0 ? bar_layout::LayoutWidth(screenW) : bar.width;
-        if (request.op == Op::SetBarOffset) {
-            bar.dx = request.x;
-            bar.dy = request.y;
-        } else if (request.op == Op::SetBarVisible)
-            bar.hidden = !request.x;
-        else
-            bar.width = request.x;
-        bar.owner = request.mod;
-        const int after = screenW > 0 ? bar_layout::LayoutWidth(screenW) : bar.width;
-        if (request.op == Op::SetBarWidth && before != after) manager->ReloadBar();
-        return true;
-    }
-    case Op::SetValue: return true; // handled above, before the manager lookup
-    case Op::ShowControl: return gui::SetControlVisible(manager, request.name, true);
-    case Op::HideControl: return gui::SetControlVisible(manager, request.name, false);
-    case Op::MoveControl: return gui::MoveControl(manager, request.name, request.x, request.y);
-    case Op::OpenDialog: return gui::ShowDialog(manager, request.name);
-    case Op::CloseDialog: return gui::HideDialog(manager, request.name);
-    case Op::MoveDialog: return gui::MoveDialog(manager, request.name, request.x, request.y);
-    case Op::Select: return SelectObject(request.id);
-    case Op::Place: return PlaceTool(request);
-    case Op::CancelTool:
-        if (!game::GetWorld()) return false;
-        manager->SetMode(gui_actions::kModeDefault);
-        return true;
-    }
-    return false;
+    return std::visit(
+            [manager](const auto& typed) {
+                using Request = std::decay_t<decltype(typed)>;
+                if constexpr (std::is_same_v<Request, ShowControlRequest>)
+                    return gui::SetControlVisible(manager, typed.control, true);
+                else if constexpr (std::is_same_v<Request, HideControlRequest>)
+                    return gui::SetControlVisible(manager, typed.control, false);
+                else if constexpr (std::is_same_v<Request, MoveControlRequest>)
+                    return gui::MoveControl(manager, typed.control, typed.x, typed.y);
+                else if constexpr (std::is_same_v<Request, OpenDialogRequest>)
+                    return gui::ShowDialog(manager, typed.dialog);
+                else if constexpr (std::is_same_v<Request, CloseDialogRequest>)
+                    return gui::HideDialog(manager, typed.dialog);
+                else if constexpr (std::is_same_v<Request, MoveDialogRequest>)
+                    return gui::MoveDialog(manager, typed.dialog, typed.x, typed.y);
+                else if constexpr (std::is_same_v<Request, SelectObjectRequest>)
+                    return SelectObject(typed.objectId);
+                else if constexpr (std::is_same_v<Request, PlaceToolRequest>)
+                    return PlaceTool(typed);
+                else if constexpr (std::is_same_v<Request, CancelToolRequest>) {
+                    if (!game::GetWorld()) return false;
+                    manager->SetMode(gui_actions::kModeDefault);
+                    return true;
+                } else if constexpr (std::is_same_v<Request, SetBarOffsetRequest>) {
+                    bar_layout::State& bar = bar_layout::Current();
+                    bar.dx = typed.offsetX;
+                    bar.dy = typed.offsetY;
+                    bar.owner = typed.mod;
+                    return true;
+                } else if constexpr (std::is_same_v<Request, SetBarVisibilityRequest>) {
+                    bar_layout::State& bar = bar_layout::Current();
+                    bar.hidden = !typed.visible;
+                    bar.owner = typed.mod;
+                    return true;
+                } else if constexpr (std::is_same_v<Request, SetBarWidthRequest>) {
+                    bar_layout::State& bar = bar_layout::Current();
+                    const int screenW = manager->m_renderer ? manager->m_renderer->m_width : 0;
+                    const int before = screenW > 0 ? bar_layout::LayoutWidth(screenW) : bar.width;
+                    bar.width = typed.width;
+                    bar.owner = typed.mod;
+                    const int after = screenW > 0 ? bar_layout::LayoutWidth(screenW) : bar.width;
+                    if (before != after) manager->ReloadBar();
+                    return true;
+                } else {
+                    return false;
+                }
+            },
+            request);
 }
 
 std::optional<ScreenPoint> QueryTileToScreen(int x, int y)
