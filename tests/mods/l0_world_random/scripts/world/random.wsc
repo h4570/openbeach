@@ -1,0 +1,67 @@
+#obl-script 1 world
+// Mod world scripts draw on the simulation stream only when RandomInt is called.
+State STATE_WORLD_STARTUP
+	OnEntry
+		ChangeState STATE_RANDOM;
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End
+
+State STATE_RANDOM
+	OnEntry
+	End
+	OnUpdate
+		If ( Var7 == 1 )
+			Set Arg1 5;
+			Function RandomInt;
+			Set Var6 Result;
+			Add Var0 1;
+			If ( Result == 0 )
+				Add Var1 1;
+			End
+			If ( Result == 1 )
+				Add Var2 1;
+			End
+			If ( Result == 2 )
+				Add Var3 1;
+			End
+			If ( Result == 3 )
+				Add Var4 1;
+			End
+			If ( Result == 4 )
+				Add Var5 1;
+			End
+		End
+	End
+	OnEvent ModAction start
+		Set Var7 1;
+	End
+	OnEvent ModAction stop
+		Set Var7 0;
+	End
+	OnEvent ModAction single
+		Set Arg1 EventValue;
+		Function RandomInt;
+		Set Var6 Result;
+		Add Var0 1;
+	End
+	OnEvent ModAction snapshot
+		Set Var7 0;
+		Set ModVar.snapshot_total Var0;
+		Set ModVar.snapshot_0 Var1;
+		Set ModVar.snapshot_1 Var2;
+		Set ModVar.snapshot_2 Var3;
+		Set ModVar.snapshot_3 Var4;
+		Set ModVar.snapshot_4 Var5;
+		Set ModVar.snapshot_last Var6;
+	End
+	OnEvent ModAction bad_count
+		Set Arg1 0;
+		Function RandomInt;
+	End
+	OnExit
+	End
+End

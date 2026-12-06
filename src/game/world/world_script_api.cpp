@@ -123,6 +123,7 @@ const NamedRow kModFunctions[] = {
         {kGetGuestDesire, "GetGuestDesire"},
         {kGetBuildingStat, "GetBuildingStat"},
         {kSetObjectParam, "SetObjectParam"},
+        {kRandomInt, "RandomInt"},
 };
 
 const NamedRow kModValues[] = {

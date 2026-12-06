@@ -3331,6 +3331,13 @@
     },
     {
       "group": "world.function",
+      "name": "RandomInt",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
       "name": "RepairBuilding",
       "stability": "experimental",
       "added_in": "1.18.0",

@@ -1,0 +1,15 @@
+# Records the L0 world random API's simulation draws for exact replay comparison.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_world_random
+# @timeout 300
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+record replays/l0_mod_world_random.replay every 100
+await gameplay
+command mod-action mod=l0_world_random action=start value=1
+step 1000
+command mod-action mod=l0_world_random action=stop value=1
+step 1
+record end
+quit
