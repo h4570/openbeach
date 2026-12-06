@@ -109,6 +109,11 @@ add_library(obl_common STATIC
     ui/gui_layouts.cpp
     ui/gui_patch.cpp
     ui/gui_patch.h
+    ui/gui_patch_apply.cpp
+    ui/gui_patch_internal.h
+    ui/gui_patch_layout.cpp
+    ui/gui_patch_parse.cpp
+    ui/gui_patch_validate.cpp
     ui/own_controls.cpp
     ui/own_controls.h
     ui/gui_layouts.h
