@@ -1122,26 +1122,26 @@ void Destruct(world_script::WorldScript& script, const Memory& memory)
         script.m_onEvent[i].clear();
     }
 }
-template<typename Fn> bool ForEachCommandList(const world_script::WorldScript& script, Fn&& fn)
+template<typename Callback> bool ForEachCommandList(const world_script::WorldScript& script, Callback&& callback)
 {
     for (uint32_t i = 0; i < script.m_numStates; ++i) {
         const auto& state = script.m_states[i];
-        if (!fn(state.m_onEntry) || !fn(state.m_onExit) || !fn(state.m_onUpdate)) return false;
+        if (!callback(state.m_onEntry) || !callback(state.m_onExit) || !callback(state.m_onUpdate)) return false;
         for (uint32_t j = 0; j < state.m_NumHandlers; ++j)
-            if (!fn(state.m_handlers[j].m_onReceipt) || !fn(state.m_handlers[j].m_onSend)) return false;
+            if (!callback(state.m_handlers[j].m_onReceipt) || !callback(state.m_handlers[j].m_onSend)) return false;
         for (const auto& handler : script.m_onEvent[i])
-            if (!fn(handler.commands)) return false;
+            if (!callback(handler.commands)) return false;
     }
     return true;
 }
 
-template<typename Fn> bool WalkCommands(const ScriptCommand* list, Fn&& fn)
+template<typename Callback> bool WalkCommands(const ScriptCommand* list, Callback&& callback)
 {
     for (const ScriptCommand* node = list; node; node = node->m_next) {
-        if (!fn(*node)) return false;
+        if (!callback(*node)) return false;
         if (node->m_opcode == kScriptOpIf && node->m_data) {
             const auto& data = *static_cast<const ScriptIfData*>(node->m_data);
-            if (!WalkCommands(data.m_true, fn) || !WalkCommands(data.m_false, fn)) return false;
+            if (!WalkCommands(data.m_true, callback) || !WalkCommands(data.m_false, callback)) return false;
         }
     }
     return true;
