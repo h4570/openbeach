@@ -45,7 +45,7 @@ each one into the logical grid:
 |---|---|---|
 | `color` | `--frames` | The picture, indexed with the sprite's palettes. |
 | `depth` | `--depth` | Gray depth values of the building. Without `--depth` the tool writes 255 under every opaque pixel. |
-| `light` | `--lightmap` | Night glow: a gray brightness mapped to tone levels 1 to 15. It shows when `[Video] LightEffects=1`. |
+| `light` | `--lightmap` | Night glow: a gray brightness mapped to tone levels `1..15` encoded with a `+24` offset (`25..39`; `0` is unlit). It shows when `[Video] LightEffects=1`. |
 | `shadow` | `--shadow` | A mask of the shadow the building casts. |
 | `pick` | `--pick` | A mask of the pixels that pick the building on the map. |
 

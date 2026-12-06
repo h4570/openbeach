@@ -158,13 +158,13 @@ def make_custom_depth_frame(depth_rgba: Image.Image, color_rgba: Image.Image, al
 
 
 def make_light_frame(light_rgba: Image.Image, alpha_threshold: int) -> Image.Image:
-    """Light plane: tone-table level (1..15) scaled from grayscale brightness, 0 where unlit."""
+    """Light plane: tone-table level (24 + 1..15 = 25..39) scaled from grayscale brightness, 0 where unlit."""
     w, h = light_rgba.size
     out = Image.new("LA", (w, h), (0, 0))
     light_data = list(get_pixels(light_rgba))
     light_l = list(get_pixels(light_rgba.convert("L")))
     pixels = [
-        (max(1, min(15, round(lv * 15 / 255))), 255) if (rgba[3] >= alpha_threshold and lv > 0) else (0, 0)
+        (24 + max(1, min(15, round(lv * 15 / 255))), 255) if (rgba[3] >= alpha_threshold and lv > 0) else (0, 0)
         for rgba, lv in zip(light_data, light_l)
     ]
     out.putdata(pixels)
