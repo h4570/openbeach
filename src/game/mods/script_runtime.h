@@ -14,6 +14,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 // The runtime of the presentation scripts of mods (docs/modding/reference/scripting.md): one sandboxed Lua state per mod, outside
@@ -70,32 +71,73 @@ struct CameraView {
     int zoomLevel = 1;
 };
 
-// A GUI call (obl.gui): dialogs and controls by name, the object selection and the build tool.
-struct GuiRequest {
-    enum class Op {
-        ShowControl,
-        HideControl,
-        MoveControl,
-        OpenDialog,
-        CloseDialog,
-        MoveDialog,
-        Select,
-        Place,
-        CancelTool,
-        SetBarOffset, // x, y: the offset of the bottom bar from its layout position
-        SetBarVisible, // x: 0 hides the bottom bar
-        SetBarWidth, // x: anchor width for the bottom bar (0 restores the screen width)
-        SetValue, // name, value: the presentation value a GUI patch Variable shows; nullopt clears it
-    };
-    Op op = Op::ShowControl;
-    std::string name; // the control id, the dialog name, the building/scenery key of Place, or the value name of SetValue
-    std::string kind; // Place: "building" or "scenery"
-    std::optional<std::string> value; // SetValue: the text the Variable shows
+// Small, typed calls made by obl.gui. Their fields describe the value they carry.
+struct ShowControlRequest {
+    std::string control;
+};
+
+struct HideControlRequest {
+    std::string control;
+};
+
+struct MoveControlRequest {
+    std::string control;
     int x = 0;
     int y = 0;
-    uint32_t id = 0; // Select: the object id
-    std::string mod{}; // the calling mod (the bar calls and SetValue)
 };
+
+struct OpenDialogRequest {
+    std::string dialog;
+};
+
+struct CloseDialogRequest {
+    std::string dialog;
+};
+
+struct MoveDialogRequest {
+    std::string dialog;
+    int x = 0;
+    int y = 0;
+};
+
+struct SelectObjectRequest {
+    uint32_t objectId = 0;
+};
+
+enum class PlacementKind { Building, Scenery };
+
+struct PlaceToolRequest {
+    PlacementKind kind = PlacementKind::Building;
+    std::string catalogKey;
+};
+
+struct CancelToolRequest {};
+
+struct SetBarOffsetRequest {
+    int offsetX = 0;
+    int offsetY = 0;
+    std::string mod;
+};
+
+struct SetBarVisibilityRequest {
+    bool visible = true;
+    std::string mod;
+};
+
+struct SetBarWidthRequest {
+    int width = 0;
+    std::string mod;
+};
+
+struct SetGuiValueRequest {
+    std::string mod;
+    std::string variableName;
+    std::optional<std::string> value;
+};
+
+using GuiRequest = std::variant<ShowControlRequest, HideControlRequest, MoveControlRequest, OpenDialogRequest, CloseDialogRequest,
+        MoveDialogRequest, SelectObjectRequest, PlaceToolRequest, CancelToolRequest, SetBarOffsetRequest, SetBarVisibilityRequest,
+        SetBarWidthRequest, SetGuiValueRequest>;
 
 // One drawing call of the overlay, in game pixels. Colors are 0xAARRGGBB.
 struct OverlayOp {
@@ -285,57 +327,104 @@ public:
     virtual void Play(std::string_view name) = 0;
 };
 
-// What a script may reach beyond its sandbox. The game supplies the real one (presentation_scripts.cpp), unit tests a fake.
+// Services for runtime logging and settings, which are not owned by a particular Lua table.
 class ScriptHost {
 public:
     virtual ~ScriptHost() = default;
     // A line for the game log (print, obl.log, the runtime's own messages).
     virtual void Log(const std::string& line) = 0;
-    // A command from ScriptCommands, already parsed and checked against the list.
-    virtual void SubmitCommand(command::Command command) = 0;
-    // Whether a world is in settled gameplay, so a command submitted now runs at the next tick.
-    virtual bool InWorld() const = 0;
     // The text of the setting `key` of `mod` as the player's openbeach.ini holds it (`[Mod.<mod>] <key>`); nullopt when it has none.
     // The runtime checks it against the mod's declared setting and falls back to the default (docs/modding/reference/mods.md#settings).
     virtual std::optional<std::string> ReadSetting(const std::string& mod, const std::string& key) const = 0;
-    // The presentation value `ModValue:<mod>.<name>` of that mod (obl.gui.value); nullopt when it has not been set.
-    virtual std::optional<std::string> GuiValue(const std::string& /*mod*/, const std::string& /*name*/) { return std::nullopt; }
+};
+
+// A script command is parsed and checked against the allowed list before it reaches this host.
+class ScriptCommandHost {
+public:
+    virtual ~ScriptCommandHost() = default;
+    virtual void SubmitCommand(command::Command) {}
+};
+
+// The per-game store (obl.game_store): null means calls do nothing because there is no active world.
+class ScriptStoreHost {
+public:
+    virtual ~ScriptStoreHost() = default;
+    virtual GameStore* GameStoreValues() { return nullptr; }
+};
+
+// Presentation-only access to the live playlist and one-shot sounds.
+class ScriptAudioHost {
+public:
+    virtual ~ScriptAudioHost() = default;
     virtual MusicControl* Music() { return nullptr; }
     virtual SoundControl* Sound() { return nullptr; }
-    // The per-game store (obl.game_store): the values a mod keeps for the current save. The game supplies the store of the running
-    // game, tests a local one; null means the calls do nothing.
-    virtual GameStore* GameStoreValues() { return nullptr; }
+};
 
-    // The calls of the input, camera, GUI, overlay and information blocks. Each has a default that does nothing (or answers
-    // "not available"), so a host offers what it can: the game all of them, a unit test what it checks.
+// Input events presented to the game as if they came from its device layer.
+class ScriptInputHost {
+public:
+    virtual ~ScriptInputHost() = default;
     virtual void SynthesizeInput(const SyntheticInput&) {}
     virtual void ReleaseSyntheticKeys(const std::string&) {}
+    // "mouse", "touch" or empty: what moved the pointer last.
+    virtual std::string LastPointer() const { return {}; }
+};
+
+// Camera position, zoom and map projection for obl.camera.
+class ScriptCameraHost {
+public:
+    virtual ~ScriptCameraHost() = default;
     virtual std::optional<CameraView> Camera() const { return std::nullopt; }
     // False when there is no map view to move (outside a world).
     virtual bool SetCameraPosition(int, int) { return false; }
     virtual bool SetZoomLevel(int) { return false; }
+    // The projection of the map view: tile centers, the tile under a screen point, and an object's screen position.
+    virtual std::optional<ScreenPoint> TileToScreen(int, int) const { return std::nullopt; }
+    virtual std::optional<ScreenPoint> ScreenToTile(int, int) const { return std::nullopt; }
+    virtual std::optional<ScreenPoint> ObjectToScreen(uint32_t) const { return std::nullopt; }
+    // The center of a tile in world coordinates, for calls that take a world point (obl.camera.tile_to_world).
+    virtual std::optional<WorldPointView> TileToWorld(int, int) const { return std::nullopt; }
+};
+
+// Named GUI controls, dialogs, bottom bar and presentation values.
+class ScriptGuiHost {
+public:
+    virtual ~ScriptGuiHost() = default;
     virtual bool Gui(const GuiRequest&) { return false; }
     virtual std::optional<PlacementView> Placement() const { return std::nullopt; }
     virtual std::optional<GuiControlView> NearestControl(int, int, double) const { return std::nullopt; }
     virtual std::optional<GuiBoundsView> FrontDialog() const { return std::nullopt; }
     virtual std::optional<GuiBarView> BarBounds() const { return std::nullopt; }
+    // The presentation value `ModValue:<mod>.<name>` of that mod (obl.gui.value).
+    virtual std::optional<std::string> GuiValue(const std::string&, const std::string&) { return std::nullopt; }
+};
+
+// Script drawing and screen information (obl.overlay and obl.screen).
+class ScriptOverlayHost {
+public:
+    virtual ~ScriptOverlayHost() = default;
     virtual void Draw(const OverlayOp&) {}
-    // The projection of the map view (obl.camera): the centre of a tile at its terrain height, the tile under a screen point, and
-    // an object's position; nullopt outside a world, off the map or (objects) off the screen.
-    virtual std::optional<ScreenPoint> TileToScreen(int /*x*/, int /*y*/) const { return std::nullopt; }
-    virtual std::optional<ScreenPoint> ScreenToTile(int /*x*/, int /*y*/) const { return std::nullopt; }
-    virtual std::optional<ScreenPoint> ObjectToScreen(uint32_t /*id*/) const { return std::nullopt; }
-    // The centre of a tile in world coordinates, for calls that take a world point (obl.camera.tile_to_world).
-    virtual std::optional<WorldPointView> TileToWorld(int /*x*/, int /*y*/) const { return std::nullopt; }
     // The size of `text` in the pack font `font`; nullopt when the pack has no such font.
     virtual std::optional<std::pair<int, int>> MeasureText(const std::string&, const std::string&) { return std::nullopt; }
     virtual ScreenInfo Screen() const { return {}; }
-    // "mouse", "touch" or empty: what moved the pointer last.
-    virtual std::string LastPointer() const { return {}; }
+};
+
+// The key table (obl.actions): all actions and the player's binding for one.
+class ScriptActionHost {
+public:
+    virtual ~ScriptActionHost() = default;
     // The key table (obl.actions): every action with its keys, and the player's binding for one. `keys` is a list of key names like
     // "F5, F6", "none" to unbind or "default" for the action's own keys; the answer is empty on success, else the reason.
     virtual std::vector<ActionInfo> Actions() { return {}; }
     virtual std::string BindAction(const std::string&, const std::string&) { return "key bindings are not available"; }
+};
+
+// Immutable game state and world queries exposed through obl.game.
+class ScriptGameQueryHost {
+public:
+    virtual ~ScriptGameQueryHost() = default;
+    // Whether a world is in settled gameplay, so a command submitted now runs at the next tick.
+    virtual bool InWorld() const { return false; }
     // The game state after the last tick; null outside a world.
     virtual const GameSnapshot* Snapshot() { return nullptr; }
     // The world queries (obl.game.finances, resort, building, guests, guest, staff, mod_var): each builds its answer when called, from
@@ -357,6 +446,15 @@ public:
     // The value of the mod parameter `key` (`object_params`) of one object; nil when the object or the declaration does not exist.
     virtual ScriptData QueryObjectParam(uint32_t /*object*/, const std::string& /*mod*/, const std::string& /*key*/) { return {}; }
 };
+
+// A binding asks only for the domain it uses; absent domains answer with their default implementation. A game host can implement
+// every domain, while a test fake inherits just the domains its case exercises.
+template<class Domain> Domain& ScriptHostDomain(ScriptHost& host)
+{
+    if (auto* domain = dynamic_cast<Domain*>(&host)) return *domain;
+    static Domain unavailable;
+    return unavailable;
+}
 
 struct ScriptLimits {
     // Lua VM instructions one call into a mod may run (a lifecycle function, or loading its files) before it is stopped.

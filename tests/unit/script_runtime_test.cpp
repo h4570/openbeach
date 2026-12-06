@@ -30,6 +30,8 @@
 #include <regex>
 #include <sstream>
 #include <string>
+#include <string_view>
+#include <variant>
 #include <utility>
 #include <vector>
 
@@ -77,7 +79,16 @@ struct FakeSound : mods::SoundControl {
     void Play(std::string_view name) override { played.emplace_back(name); }
 };
 
-struct FakeHost : mods::ScriptHost {
+struct FakeHost : mods::ScriptHost,
+                  mods::ScriptCommandHost,
+                  mods::ScriptStoreHost,
+                  mods::ScriptAudioHost,
+                  mods::ScriptInputHost,
+                  mods::ScriptCameraHost,
+                  mods::ScriptGuiHost,
+                  mods::ScriptOverlayHost,
+                  mods::ScriptActionHost,
+                  mods::ScriptGameQueryHost {
     std::vector<std::string> lines;
     std::vector<std::string> commands; // text form
     bool inWorld = true;
@@ -203,7 +214,18 @@ struct FakeHost : mods::ScriptHost {
     bool Gui(const mods::GuiRequest& request) override
     {
         gui.push_back(request);
-        return request.name != "missing";
+        return std::visit(
+                [](const auto& typed) {
+                    if constexpr (requires { typed.control; })
+                        return typed.control != "missing";
+                    else if constexpr (requires { typed.dialog; })
+                        return typed.dialog != "missing";
+                    else if constexpr (requires { typed.catalogKey; })
+                        return typed.catalogKey != "missing";
+                    else
+                        return true;
+                },
+                request);
     }
     void Draw(const mods::OverlayOp& op) override { overlay.push_back(op); }
     // The projection: a tile (x, y) is at (10 x, 20 y); a screen point maps back by division; object 7 is on screen, others are not.
@@ -1141,16 +1163,20 @@ OBL_TEST_CASE("script_runtime.input_camera_gui_and_overlay_calls_reach_the_host"
     OBL_CHECK(host.Logged("mod calls: camera nil")); // outside a world
     OBL_CHECK(host.Logged("mod calls: missing false"));
     OBL_REQUIRE(host.gui.size() == 10);
-    using Op = mods::GuiRequest::Op;
-    OBL_CHECK(host.gui[0].op == Op::OpenDialog && host.gui[0].name == "BuildPanel");
-    OBL_CHECK(host.gui[1].op == Op::MoveControl && host.gui[1].x == 3 && host.gui[1].y == 4);
-    OBL_CHECK(host.gui[3].op == Op::Select && host.gui[3].id == 42);
-    OBL_CHECK(host.gui[4].op == Op::Place && host.gui[4].kind == "building" && host.gui[4].name == "kiosk");
-    OBL_CHECK(host.gui[5].op == Op::CancelTool);
-    OBL_CHECK(host.gui[6].op == Op::SetBarOffset && host.gui[6].x == 240 && host.gui[6].y == -3 && host.gui[6].mod == "calls");
-    OBL_CHECK(host.gui[7].op == Op::SetBarVisible && host.gui[7].x == 0 && host.gui[7].mod == "calls");
-    OBL_CHECK(host.gui[8].op == Op::SetBarWidth && host.gui[8].x == 800 && host.gui[8].mod == "calls");
-    OBL_CHECK(host.gui[9].op == Op::SetBarWidth && host.gui[9].x == 0 && host.gui[9].mod == "calls");
+    OBL_CHECK(std::get<mods::OpenDialogRequest>(host.gui[0]).dialog == "BuildPanel");
+    OBL_CHECK(std::get<mods::MoveControlRequest>(host.gui[1]).x == 3 && std::get<mods::MoveControlRequest>(host.gui[1]).y == 4);
+    OBL_CHECK(std::get<mods::SelectObjectRequest>(host.gui[3]).objectId == 42);
+    OBL_CHECK(std::get<mods::PlaceToolRequest>(host.gui[4]).kind == mods::PlacementKind::Building &&
+            std::get<mods::PlaceToolRequest>(host.gui[4]).catalogKey == "kiosk");
+    OBL_CHECK(std::holds_alternative<mods::CancelToolRequest>(host.gui[5]));
+    OBL_CHECK(std::get<mods::SetBarOffsetRequest>(host.gui[6]).offsetX == 240 &&
+            std::get<mods::SetBarOffsetRequest>(host.gui[6]).offsetY == -3 &&
+            std::get<mods::SetBarOffsetRequest>(host.gui[6]).mod == "calls");
+    OBL_CHECK(!std::get<mods::SetBarVisibilityRequest>(host.gui[7]).visible &&
+            std::get<mods::SetBarVisibilityRequest>(host.gui[7]).mod == "calls");
+    OBL_CHECK(
+            std::get<mods::SetBarWidthRequest>(host.gui[8]).width == 800 && std::get<mods::SetBarWidthRequest>(host.gui[8]).mod == "calls");
+    OBL_CHECK(std::get<mods::SetBarWidthRequest>(host.gui[9]).width == 0 && std::get<mods::SetBarWidthRequest>(host.gui[9]).mod == "calls");
     OBL_CHECK(host.Logged("mod calls: negwidth false"));
     OBL_CHECK(host.Logged("mod calls: bar nil"));
 
@@ -1222,12 +1248,14 @@ OBL_TEST_CASE("script_runtime.gui_values_validate_their_name_and_value")
     FakeHost host;
     mods::ScriptRuntime runtime(host);
     runtime.Start(list);
-    using Op = mods::GuiRequest::Op;
     OBL_REQUIRE(host.gui.size() == 3u);
-    OBL_CHECK(host.gui[0].op == Op::SetValue && host.gui[0].name == "Hud-2" && host.gui[0].value == std::optional<std::string>("12"));
-    OBL_CHECK(host.gui[0].mod == "values");
-    OBL_CHECK(host.gui[1].op == Op::SetValue && host.gui[1].name == "label" && host.gui[1].value == std::optional<std::string>("ready"));
-    OBL_CHECK(host.gui[2].op == Op::SetValue && host.gui[2].name == "label" && !host.gui[2].value);
+    OBL_CHECK(std::get<mods::SetGuiValueRequest>(host.gui[0]).variableName == "Hud-2" &&
+            std::get<mods::SetGuiValueRequest>(host.gui[0]).value == std::optional<std::string>("12"));
+    OBL_CHECK(std::get<mods::SetGuiValueRequest>(host.gui[0]).mod == "values");
+    OBL_CHECK(std::get<mods::SetGuiValueRequest>(host.gui[1]).variableName == "label" &&
+            std::get<mods::SetGuiValueRequest>(host.gui[1]).value == std::optional<std::string>("ready"));
+    OBL_CHECK(std::get<mods::SetGuiValueRequest>(host.gui[2]).variableName == "label" &&
+            !std::get<mods::SetGuiValueRequest>(host.gui[2]).value);
     OBL_CHECK(host.Logged("mod values: badname false"));
     OBL_CHECK(host.Logged("mod values: badtype false"));
     OBL_CHECK(host.Logged("mod values: big false"));

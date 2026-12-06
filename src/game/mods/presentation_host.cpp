@@ -44,7 +44,16 @@
 namespace obl::mods::presentation_internal {
 namespace {
 
-class GameScriptHost final : public ScriptHost {
+class GameScriptHost final : public ScriptHost,
+                             public ScriptCommandHost,
+                             public ScriptStoreHost,
+                             public ScriptAudioHost,
+                             public ScriptInputHost,
+                             public ScriptCameraHost,
+                             public ScriptGuiHost,
+                             public ScriptOverlayHost,
+                             public ScriptActionHost,
+                             public ScriptGameQueryHost {
 public:
     void Log(const std::string& line) override { OBL_LOG("%s", line.c_str()); }
     void SubmitCommand(command::Command command) override { game::SubmitCommand(std::move(command)); }

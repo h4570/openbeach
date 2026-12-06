@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace obl::mods {
@@ -30,7 +31,7 @@ int SynthesizeAt(lua_State* L, SyntheticInput::Kind kind)
     input.x = CheckCoordinate(L, 1);
     input.y = CheckCoordinate(L, 2);
     input.button = CheckButton(L, 3);
-    Of(L).host->SynthesizeInput(input);
+    ScriptHostDomain<ScriptInputHost>(*Of(L).host).SynthesizeInput(input);
     return 0;
 }
 
@@ -61,7 +62,7 @@ template<SyntheticInput::Kind Kind> int ApiInputKey(lua_State* L)
     synthetic.kind = Kind;
     synthetic.key = key;
     synthetic.mod = mod.id;
-    mod.host->SynthesizeInput(synthetic);
+    ScriptHostDomain<ScriptInputHost>(*mod.host).SynthesizeInput(synthetic);
     return 0;
 }
 
@@ -76,13 +77,13 @@ int ApiInputMove(lua_State* L)
         input.x = CheckCoordinate(L, 1);
         input.y = CheckCoordinate(L, 2);
     }
-    Of(L).host->SynthesizeInput(input);
+    ScriptHostDomain<ScriptInputHost>(*Of(L).host).SynthesizeInput(input);
     return 0;
 }
 
 int ApiInputLastPointer(lua_State* L)
 {
-    const std::string pointer = Of(L).host->LastPointer();
+    const std::string pointer = ScriptHostDomain<ScriptInputHost>(*Of(L).host).LastPointer();
     if (pointer.empty())
         lua_pushnil(L);
     else
@@ -94,7 +95,7 @@ constexpr double kZoomScales[] = {2.0, 1.0, 0.5}; // by zoom level, as the rende
 
 int ApiCameraPosition(lua_State* L)
 {
-    const std::optional<CameraView> camera = Of(L).host->Camera();
+    const std::optional<CameraView> camera = ScriptHostDomain<ScriptCameraHost>(*Of(L).host).Camera();
     if (!camera) {
         lua_pushnil(L);
         return 1;
@@ -107,7 +108,7 @@ int ApiCameraPosition(lua_State* L)
 int ApiCameraSetPosition(lua_State* L)
 {
     const int x = CheckCoordinate(L, 1), y = CheckCoordinate(L, 2);
-    lua_pushboolean(L, Of(L).host->SetCameraPosition(x, y));
+    lua_pushboolean(L, ScriptHostDomain<ScriptCameraHost>(*Of(L).host).SetCameraPosition(x, y));
     return 1;
 }
 
@@ -115,14 +116,14 @@ int ApiCameraPan(lua_State* L)
 {
     const int dx = CheckCoordinate(L, 1), dy = CheckCoordinate(L, 2);
     Mod& mod = Of(L);
-    const std::optional<CameraView> camera = mod.host->Camera();
-    lua_pushboolean(L, camera && mod.host->SetCameraPosition(camera->x + dx, camera->y + dy));
+    const std::optional<CameraView> camera = ScriptHostDomain<ScriptCameraHost>(*mod.host).Camera();
+    lua_pushboolean(L, camera && ScriptHostDomain<ScriptCameraHost>(*mod.host).SetCameraPosition(camera->x + dx, camera->y + dy));
     return 1;
 }
 
 int ApiCameraZoom(lua_State* L)
 {
-    const std::optional<CameraView> camera = Of(L).host->Camera();
+    const std::optional<CameraView> camera = ScriptHostDomain<ScriptCameraHost>(*Of(L).host).Camera();
     if (!camera) {
         lua_pushnil(L);
         return 1;
@@ -144,7 +145,7 @@ int ApiCameraSetZoom(lua_State* L)
     int best = 1;
     for (int level = 0; level < 3; ++level)
         if (std::fabs(std::log(scale / kZoomScales[level])) < std::fabs(std::log(scale / kZoomScales[best]))) best = level;
-    lua_pushboolean(L, Of(L).host->SetZoomLevel(best));
+    lua_pushboolean(L, ScriptHostDomain<ScriptCameraHost>(*Of(L).host).SetZoomLevel(best));
     return 1;
 }
 
@@ -163,14 +164,14 @@ int PushPoint(lua_State* L, const std::optional<ScreenPoint>& point)
 int ApiCameraTileToScreen(lua_State* L)
 {
     const int x = CheckCoordinate(L, 1), y = CheckCoordinate(L, 2);
-    return PushPoint(L, Of(L).host->TileToScreen(x, y));
+    return PushPoint(L, ScriptHostDomain<ScriptCameraHost>(*Of(L).host).TileToScreen(x, y));
 }
 
 // obl.camera.screen_to_tile(x, y): the tile under that point of the image; nil off the map.
 int ApiCameraScreenToTile(lua_State* L)
 {
     const int x = CheckCoordinate(L, 1), y = CheckCoordinate(L, 2);
-    return PushPoint(L, Of(L).host->ScreenToTile(x, y));
+    return PushPoint(L, ScriptHostDomain<ScriptCameraHost>(*Of(L).host).ScreenToTile(x, y));
 }
 
 // obl.camera.tile_to_world(x, y): the centre of the tile in world coordinates, for calls that take a world point (for example
@@ -178,7 +179,7 @@ int ApiCameraScreenToTile(lua_State* L)
 int ApiCameraTileToWorld(lua_State* L)
 {
     const int x = CheckCoordinate(L, 1), y = CheckCoordinate(L, 2);
-    const auto point = Of(L).host->TileToWorld(x, y);
+    const auto point = ScriptHostDomain<ScriptCameraHost>(*Of(L).host).TileToWorld(x, y);
     if (!point) {
         lua_pushnil(L);
         return 1;
@@ -197,7 +198,7 @@ int ApiCameraObjectToScreen(lua_State* L)
         lua_pushnil(L);
         return 1;
     }
-    return PushPoint(L, Of(L).host->ObjectToScreen(static_cast<uint32_t>(id)));
+    return PushPoint(L, ScriptHostDomain<ScriptCameraHost>(*Of(L).host).ObjectToScreen(static_cast<uint32_t>(id)));
 }
 
 void PushKeyList(lua_State* L, const std::vector<std::string>& keys)
@@ -211,7 +212,7 @@ void PushKeyList(lua_State* L, const std::vector<std::string>& keys)
 
 int ApiActionsList(lua_State* L)
 {
-    const std::vector<ActionInfo> actions = Of(L).host->Actions();
+    const std::vector<ActionInfo> actions = ScriptHostDomain<ScriptActionHost>(*Of(L).host).Actions();
     lua_createtable(L, static_cast<int>(actions.size()), 0);
     for (size_t i = 0; i < actions.size(); ++i) {
         lua_createtable(L, 0, 6);
@@ -247,7 +248,7 @@ int ApiActionsBind(lua_State* L)
     } else {
         keys = luaL_checkstring(L, 2);
     }
-    const std::string error = Of(L).host->BindAction(name, keys);
+    const std::string error = ScriptHostDomain<ScriptActionHost>(*Of(L).host).BindAction(name, keys);
     lua_pushboolean(L, error.empty());
     if (error.empty()) return 1;
     lua_pushstring(L, error.c_str());

@@ -7,7 +7,9 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -105,7 +107,7 @@ int ApiGameStoreGet(lua_State* L)
 {
     const std::string key = StoreKey(L, "obl.game_store");
     const Mod& mod = Of(L);
-    GameStore* store = mod.host->GameStoreValues();
+    GameStore* store = ScriptHostDomain<ScriptStoreHost>(*mod.host).GameStoreValues();
     if (!store) {
         lua_pushnil(L);
         return 1;
@@ -124,7 +126,7 @@ int ApiGameStoreSet(lua_State* L)
 {
     const std::string key = StoreKey(L, "obl.game_store");
     Mod& mod = Of(L);
-    GameStore* store = mod.host->GameStoreValues();
+    GameStore* store = ScriptHostDomain<ScriptStoreHost>(*mod.host).GameStoreValues();
     if (!store) {
         lua_pushboolean(L, false);
         return 1;
@@ -160,7 +162,7 @@ const char* MusicModeName(MusicMode mode)
 
 int ApiMusicCurrent(lua_State* L)
 {
-    MusicControl* music = Of(L).host->Music();
+    MusicControl* music = ScriptHostDomain<ScriptAudioHost>(*Of(L).host).Music();
     const std::optional<MusicState> state = music ? music->Current() : std::nullopt;
     if (!state) {
         lua_pushnil(L);
@@ -176,7 +178,7 @@ int ApiMusicCurrent(lua_State* L)
 
 int ApiMusicTracks(lua_State* L)
 {
-    MusicControl* music = Of(L).host->Music();
+    MusicControl* music = ScriptHostDomain<ScriptAudioHost>(*Of(L).host).Music();
     const std::vector<MusicTrack> tracks = music ? music->Tracks() : std::vector<MusicTrack>{};
     lua_createtable(L, static_cast<int>(tracks.size()), 0);
     for (size_t i = 0; i < tracks.size(); ++i) {
@@ -190,13 +192,13 @@ int ApiMusicTracks(lua_State* L)
 
 int ApiMusicNext(lua_State* L)
 {
-    if (MusicControl* music = Of(L).host->Music()) music->Next();
+    if (MusicControl* music = ScriptHostDomain<ScriptAudioHost>(*Of(L).host).Music()) music->Next();
     return 0;
 }
 
 int ApiMusicPrevious(lua_State* L)
 {
-    if (MusicControl* music = Of(L).host->Music()) music->Previous();
+    if (MusicControl* music = ScriptHostDomain<ScriptAudioHost>(*Of(L).host).Music()) music->Previous();
     return 0;
 }
 
@@ -206,7 +208,7 @@ int ApiMusicPlay(lua_State* L)
     size_t size = 0;
     const char* text = lua_tolstring(L, 1, &size);
     if (size == 0) return luaL_error(L, "obl.music.play: track name must not be empty");
-    MusicControl* music = Of(L).host->Music();
+    MusicControl* music = ScriptHostDomain<ScriptAudioHost>(*Of(L).host).Music();
     if (!music) {
         lua_pushboolean(L, false);
         return 1;
@@ -239,7 +241,7 @@ int ApiMusicSetMode(lua_State* L)
         mode = MusicMode::Night;
     else
         return luaL_error(L, "obl.music.set_mode: mode must be \"auto\", \"day\" or \"night\"");
-    if (MusicControl* music = Of(L).host->Music()) music->SetMode(mode);
+    if (MusicControl* music = ScriptHostDomain<ScriptAudioHost>(*Of(L).host).Music()) music->SetMode(mode);
     return 0;
 }
 
@@ -250,7 +252,7 @@ int ApiSoundPlay(lua_State* L)
     size_t size = 0;
     const char* text = lua_tolstring(L, 1, &size);
     if (size == 0) return luaL_error(L, "obl.sound.play: sound name must not be empty");
-    SoundControl* sound = Of(L).host->Sound();
+    SoundControl* sound = ScriptHostDomain<ScriptAudioHost>(*Of(L).host).Sound();
     if (!sound) return 0;
     const std::string_view name(text, size);
     if (!sound->Has(name)) return luaL_error(L, "obl.sound.play: no sound named \"%s\"", text);

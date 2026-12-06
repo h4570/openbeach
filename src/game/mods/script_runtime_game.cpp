@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace obl::mods {
 
@@ -14,7 +15,7 @@ using Mod = ScriptRuntime::Mod;
 
 int ApiInWorld(lua_State* L)
 {
-    lua_pushboolean(L, Of(L).host->InWorld());
+    lua_pushboolean(L, ScriptHostDomain<ScriptGameQueryHost>(*Of(L).host).InWorld());
     return 1;
 }
 
@@ -31,7 +32,7 @@ void PushObject(lua_State* L, const ObjectInfo& object)
 
 int ApiGameState(lua_State* L)
 {
-    const GameSnapshot* game = Of(L).host->Snapshot();
+    const GameSnapshot* game = ScriptHostDomain<ScriptGameQueryHost>(*Of(L).host).Snapshot();
     if (!game) {
         lua_pushnil(L);
         return 1;
@@ -51,7 +52,7 @@ int ApiGameState(lua_State* L)
 
 int ApiGameBuildings(lua_State* L)
 {
-    const GameSnapshot* game = Of(L).host->Snapshot();
+    const GameSnapshot* game = ScriptHostDomain<ScriptGameQueryHost>(*Of(L).host).Snapshot();
     if (!game) {
         lua_pushnil(L);
         return 1;
@@ -66,7 +67,7 @@ int ApiGameBuildings(lua_State* L)
 
 int PushOptionalObject(lua_State* L, const std::optional<ObjectInfo> GameSnapshot::* field)
 {
-    const GameSnapshot* game = Of(L).host->Snapshot();
+    const GameSnapshot* game = ScriptHostDomain<ScriptGameQueryHost>(*Of(L).host).Snapshot();
     if (!game || !(game->*field)) {
         lua_pushnil(L);
         return 1;
@@ -118,13 +119,13 @@ void PushData(lua_State* L, const ScriptData& data)
 
 int ApiGameFinances(lua_State* L)
 {
-    PushData(L, Of(L).host->QueryFinances());
+    PushData(L, ScriptHostDomain<ScriptGameQueryHost>(*Of(L).host).QueryFinances());
     return 1;
 }
 
 int ApiGameResort(lua_State* L)
 {
-    PushData(L, Of(L).host->QueryResort());
+    PushData(L, ScriptHostDomain<ScriptGameQueryHost>(*Of(L).host).QueryResort());
     return 1;
 }
 
@@ -134,7 +135,7 @@ int ApiGameBuilding(lua_State* L)
     if (id < 0 || id > UINT32_MAX)
         lua_pushnil(L);
     else
-        PushData(L, Of(L).host->QueryBuilding(static_cast<uint32_t>(id)));
+        PushData(L, ScriptHostDomain<ScriptGameQueryHost>(*Of(L).host).QueryBuilding(static_cast<uint32_t>(id)));
     return 1;
 }
 
@@ -144,7 +145,7 @@ int ApiGameGuest(lua_State* L)
     if (id < 0 || id > UINT32_MAX)
         lua_pushnil(L);
     else
-        PushData(L, Of(L).host->QueryGuest(static_cast<uint32_t>(id)));
+        PushData(L, ScriptHostDomain<ScriptGameQueryHost>(*Of(L).host).QueryGuest(static_cast<uint32_t>(id)));
     return 1;
 }
 
@@ -188,31 +189,31 @@ int ApiGameGuests(lua_State* L)
         query.drunk = OptionalFlag(L, 1, "drunk");
         query.leaving = OptionalFlag(L, 1, "leaving");
     }
-    PushData(L, Of(L).host->QueryGuests(query));
+    PushData(L, ScriptHostDomain<ScriptGameQueryHost>(*Of(L).host).QueryGuests(query));
     return 1;
 }
 
 int ApiGameStaff(lua_State* L)
 {
-    PushData(L, Of(L).host->QueryStaff());
+    PushData(L, ScriptHostDomain<ScriptGameQueryHost>(*Of(L).host).QueryStaff());
     return 1;
 }
 
 int ApiGameSharks(lua_State* L)
 {
-    PushData(L, Of(L).host->QuerySharks());
+    PushData(L, ScriptHostDomain<ScriptGameQueryHost>(*Of(L).host).QuerySharks());
     return 1;
 }
 
 int ApiGameLitter(lua_State* L)
 {
-    PushData(L, Of(L).host->QueryLitter(ReadQueryPage(L, "obl.game.litter")));
+    PushData(L, ScriptHostDomain<ScriptGameQueryHost>(*Of(L).host).QueryLitter(ReadQueryPage(L, "obl.game.litter")));
     return 1;
 }
 
 int ApiGameScenery(lua_State* L)
 {
-    PushData(L, Of(L).host->QueryScenery(ReadQueryPage(L, "obl.game.scenery")));
+    PushData(L, ScriptHostDomain<ScriptGameQueryHost>(*Of(L).host).QueryScenery(ReadQueryPage(L, "obl.game.scenery")));
     return 1;
 }
 
@@ -220,7 +221,7 @@ int ApiGameModVar(lua_State* L)
 {
     const std::string mod = luaL_checkstring(L, 1);
     const std::string name = luaL_checkstring(L, 2);
-    PushData(L, Of(L).host->QueryModVar(mod, name));
+    PushData(L, ScriptHostDomain<ScriptGameQueryHost>(*Of(L).host).QueryModVar(mod, name));
     return 1;
 }
 
@@ -233,7 +234,7 @@ int ApiGameObjectParam(lua_State* L)
         lua_pushnil(L);
         return 1;
     }
-    PushData(L, Of(L).host->QueryObjectParam(static_cast<uint32_t>(object), mod, key));
+    PushData(L, ScriptHostDomain<ScriptGameQueryHost>(*Of(L).host).QueryObjectParam(static_cast<uint32_t>(object), mod, key));
     return 1;
 }
 
