@@ -49,7 +49,12 @@ search by distance.
     litter held by a cleaner is skipped (`cleaning.find_best_scored_job_capabilities_and_claims`).
 13. Requests whose object no longer exists are deleted during the scored search
     (`cleaning.find_best_scored_job_drops_requests_of_vanished_objects`).
-14. A new manager has two empty lists and both counters at 0 (`cleaning_lifecycle.a_new_manager_has_two_empty_lists`).
+14. A cleaner with a work area ([script-commands.md](../modding/reference/script-commands.md#staff-work-areas)) searches the scored
+    list through that area: a request whose object lies outside it is skipped and stays queued, in the same pass that drops
+    vanished objects. The urgent search has no such check, so a call-cleaner is served from anywhere. Without an area the
+    search is the one of rules 11-13 (`cleaning.work_area_limits_scored_jobs_but_not_urgent_ones`, the game script
+    `tests/l0_staff_work_area.txt`).
+15. A new manager has two empty lists and both counters at 0 (`cleaning_lifecycle.a_new_manager_has_two_empty_lists`).
 
 ## Not covered by tests
 - The distance measure is "tile distance" as the test's numbers show (10 for 10 tiles on one axis, 60 for 30 and 30), a

@@ -345,11 +345,12 @@ Outside a world every call answers `nil`. Whole numbers (ids, counts, hours) are
   (the engine's name, such as `"SNACKS"`, or the need's key when strictly stronger than every pack desire; absent
   while none is above zero), `opinions` the seven opinions as in `resort()`, `leaving` set for a guest who goes early.
 - `obl.game.staff()` gives a list of `{id, profession, custom, key, name, x, y, home, shift_start, shift_end, wage, happiness, state,
-  directed_to}`: `profession` is `"service"`, `"lifeguard"`, `"mechanic"`, `"rep"`, `"builder"`, `"cleaner"`, `"security"`, or for custom staff the `profession_group` (falling back to `key` or `"custom"`);
+  directed_to, work_area}`: `profession` is `"service"`, `"lifeguard"`, `"mechanic"`, `"rep"`, `"builder"`, `"cleaner"`, `"security"`, or for custom staff the `profession_group` (falling back to `key` or `"custom"`);
   `custom` is `true` for a `"script": "CUSTOM"` staff member and `false` otherwise;
   `home` is the id of the building the member belongs to (absent when none); the shift hours are whole hours (a shift past midnight has
   `shift_start` above `shift_end`); `state` the engine's state number; `directed_to` is the object the player sent the member to (absent
-  when none). The engine has no field for what a member is doing beyond `state`.
+  when none); `work_area` is `{left, top, right, bottom}` in tiles when a cleaner or mechanic has a [work area](script-commands.md#staff-work-areas) (absent
+  without one). The engine has no field for what a member is doing beyond `state`.
 - `obl.game.sharks()` gives a list of active sharks as `{id, x, y, area}`. `x` and `y` are tile coordinates, and `area` gives
   the shark's swimming rectangle as `{left, top, right, bottom}` in the same tile space.
 - `obl.game.litter(filter)` gives litter on the ground as `{id, x, y}`. `obl.game.scenery(filter)` gives other placed scenery

@@ -1351,6 +1351,13 @@
     },
     {
       "group": "lua.command",
+      "name": "clear-staff-work-area",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command",
       "name": "copy-staff-wage",
       "stability": "experimental",
       "added_in": "1.18.0",
@@ -1588,6 +1595,13 @@
       "doc": "script-commands.md"
     },
     {
+      "group": "lua.command",
+      "name": "set-staff-work-area",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
       "group": "lua.command_field",
       "name": "call-cleaner.building",
       "stability": "experimental",
@@ -1599,6 +1613,13 @@
       "name": "call-repair.building",
       "stability": "experimental",
       "added_in": "1.14.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "clear-staff-work-area.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
       "doc": "script-commands.md"
     },
     {
@@ -2296,6 +2317,41 @@
     {
       "group": "lua.command_field",
       "name": "set-staff-wage.wage",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-staff-work-area.bottom",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-staff-work-area.left",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-staff-work-area.right",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-staff-work-area.staff",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "script-commands.md"
+    },
+    {
+      "group": "lua.command_field",
+      "name": "set-staff-work-area.top",
       "stability": "experimental",
       "added_in": "1.18.0",
       "doc": "script-commands.md"

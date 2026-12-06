@@ -7,6 +7,7 @@ This list is generated from [api-surface.json](../api-surface.json). The stabili
 |---|---|---|---|---|
 | `lua.command` | `call-cleaner` | **Stability:** `experimental` | 1.18.0 | — |
 | `lua.command` | `call-repair` | **Stability:** `experimental` | 1.18.0 | — |
+| `lua.command` | `clear-staff-work-area` | **Stability:** `experimental` | 1.18.0 | — |
 | `lua.command` | `copy-staff-wage` | **Stability:** `experimental` | 1.18.0 | — |
 | `lua.command` | `demolish` | **Stability:** `experimental` | 1.18.0 | — |
 | `lua.command` | `dismiss-staff` | **Stability:** `experimental` | 1.18.0 | — |
@@ -41,8 +42,10 @@ This list is generated from [api-surface.json](../api-surface.json). The stabili
 | `lua.command` | `set-show` | **Stability:** `experimental` | 1.18.0 | — |
 | `lua.command` | `set-staff-shift` | **Stability:** `experimental` | 1.18.0 | — |
 | `lua.command` | `set-staff-wage` | **Stability:** `experimental` | 1.18.0 | — |
+| `lua.command` | `set-staff-work-area` | **Stability:** `experimental` | 1.18.0 | — |
 | `lua.command_field` | `call-cleaner.building` | **Stability:** `experimental` | 1.14.0 | — |
 | `lua.command_field` | `call-repair.building` | **Stability:** `experimental` | 1.14.0 | — |
+| `lua.command_field` | `clear-staff-work-area.staff` | **Stability:** `experimental` | 1.18.0 | — |
 | `lua.command_field` | `copy-staff-wage.staff` | **Stability:** `experimental` | 1.18.0 | — |
 | `lua.command_field` | `copy-staff-wage.wage` | **Stability:** `experimental` | 1.18.0 | — |
 | `lua.command_field` | `demolish.building` | **Stability:** `experimental` | 1.14.0 | — |
@@ -138,5 +141,10 @@ This list is generated from [api-surface.json](../api-surface.json). The stabili
 | `lua.command_field` | `set-staff-shift.start` | **Stability:** `experimental` | 1.18.0 | — |
 | `lua.command_field` | `set-staff-wage.staff` | **Stability:** `experimental` | 1.18.0 | — |
 | `lua.command_field` | `set-staff-wage.wage` | **Stability:** `experimental` | 1.18.0 | — |
+| `lua.command_field` | `set-staff-work-area.bottom` | **Stability:** `experimental` | 1.18.0 | — |
+| `lua.command_field` | `set-staff-work-area.left` | **Stability:** `experimental` | 1.18.0 | — |
+| `lua.command_field` | `set-staff-work-area.right` | **Stability:** `experimental` | 1.18.0 | — |
+| `lua.command_field` | `set-staff-work-area.staff` | **Stability:** `experimental` | 1.18.0 | — |
+| `lua.command_field` | `set-staff-work-area.top` | **Stability:** `experimental` | 1.18.0 | — |
 
 See also: [Mod API and format versions](../api-versions.md).

@@ -40,6 +40,8 @@ object::Base* ObjectById(int id)
 // The game side of the Env contract (src/game/cleaning/cleaning_logic.h).
 class GameEnv {
 public:
+    // `area` is the work area of the cleaner that searches, null for none.
+    explicit GameEnv(const world::WorkArea* area = nullptr) : m_area(area) {}
     float GameTime() { return game::GetWorld()->m_gameTime; }
     bool ObjectExists(int id) { return ObjectById(id) != nullptr; }
     uint8_t ObjectClass(int id) { return static_cast<uint8_t>(ObjectById(id)->m_type); }
@@ -61,6 +63,16 @@ public:
     void ObjectTile(int id, int out[2]) { ObjectById(id)->GetTilePosition(out); }
     void WorldToTile(const float* point, int out[2]) { ui::MapView::WorldToTile(out, point); }
     int CleanerCount() { return object::object_manager::CountByClass(game::GetObjectManager(), kCleanerClass); }
+    bool OutsideWorkArea(int id)
+    {
+        if (!m_area) return false;
+        int tile[2];
+        ObjectTile(id, tile);
+        return !m_area->Contains(tile[0], tile[1]);
+    }
+
+private:
+    const world::WorkArea* m_area;
 };
 
 // ---- the queue methods ---------------------------------------------------------------------------------------------------------------
@@ -173,10 +185,11 @@ int FindUrgentJob(cleaning::Manager* manager, int* typeOut, bool bins, bool scen
     return cleaning::FindUrgentJob(*manager, env, typeOut, bins, scenery, buildings);
 }
 
-int FindBestScoredJob(cleaning::Manager* manager, const float* point, int* typeOut, bool bins, bool litter, bool toilets)
+int FindBestScoredJob(
+        cleaning::Manager* manager, const float* point, int* typeOut, bool bins, bool litter, bool toilets, const world::WorkArea* area)
 {
     g_calls[MethodFindBestScoredJob].Count();
-    GameEnv env;
+    GameEnv env(area);
     return cleaning::FindBestScoredJob(*manager, env, point, typeOut, bins, litter, toilets);
 }
 

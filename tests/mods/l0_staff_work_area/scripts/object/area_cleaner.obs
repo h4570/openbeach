@@ -1,0 +1,27 @@
+#obl-script 1 object
+// The L0 cleaner with the search of the real one: every quarter second it takes an urgent job (a call-cleaner), else the best scored job
+// of its work area, and cleans that toilet at once, so a test sees which job the engine handed out without waiting for a walk.
+State STATE_NULL
+	OnEntry
+		PlayAnimation "D_STAND_NORMAL";
+		ChangeState STATE_STARTUP;
+	End
+End
+
+State STATE_STARTUP
+	OnEntry
+		Message MT_L0_AREA_TICK Me 0 0 Time 0.25;
+	End
+	Message MT_L0_AREA_TICK
+		OnReceipt
+			Function FindUrgentClean;
+			If (DestObject == NO_OBJECT)
+				Function FindBestScoredJob;
+			End
+			If (DestObject != NO_OBJECT)
+				Function CleanToilet;
+			End
+			Message MT_L0_AREA_TICK Me 0 0 Time 0.25;
+		End
+	End
+End

@@ -48,11 +48,11 @@ constexpr const char* kPlatform =
 
 // Explicit opt-in so debug and future engine commands stay private until they have a scripting contract.
 constexpr std::string_view kCommands[] = {"set-paused", "resume-game", "set-game-speed", "place-building", "place-scenery", "paint-surface",
-        "dozer", "demolish", "hire-staff", "dismiss-staff", "set-staff-wage", "copy-staff-wage", "set-staff-shift", "send-staff",
-        "send-staff-to", "set-cleaner-toilets", "set-cleaner-bins", "set-cleaner-litter", "set-mechanic-repair", "set-mechanic-vandals",
-        "set-mechanic-water", "set-rep-guest-time", "set-security-harshness", "set-building-open", "call-repair", "call-cleaner",
-        "set-price", "set-event-price", "set-beer", "set-beer-strength", "set-beer-price", "set-show", "set-repair-interval",
-        "set-beach-open-policy", "mod-action", "set-object-param"};
+        "dozer", "demolish", "hire-staff", "dismiss-staff", "set-staff-wage", "copy-staff-wage", "set-staff-shift", "set-staff-work-area",
+        "clear-staff-work-area", "send-staff", "send-staff-to", "set-cleaner-toilets", "set-cleaner-bins", "set-cleaner-litter",
+        "set-mechanic-repair", "set-mechanic-vandals", "set-mechanic-water", "set-rep-guest-time", "set-security-harshness",
+        "set-building-open", "call-repair", "call-cleaner", "set-price", "set-event-price", "set-beer", "set-beer-strength",
+        "set-beer-price", "set-show", "set-repair-interval", "set-beach-open-policy", "mod-action", "set-object-param"};
 
 constexpr std::string_view kOnStart = "on_start", kOnFrame = "on_frame", kOnInput = "on_input", kOnInputObserve = "on_input_observe",
                            kOnAction = "on_action", kOnSetting = "on_setting", kOnStop = "on_stop";
@@ -86,6 +86,12 @@ constexpr ScriptCommandField kCommandFields[] = {
         {"set-staff-shift", "staff", "staff", false},
         {"set-staff-shift", "start", "start", false},
         {"set-staff-shift", "end", "end", false},
+        {"set-staff-work-area", "staff", "staff", false},
+        {"set-staff-work-area", "left", "left", false},
+        {"set-staff-work-area", "top", "top", false},
+        {"set-staff-work-area", "right", "right", false},
+        {"set-staff-work-area", "bottom", "bottom", false},
+        {"clear-staff-work-area", "staff", "staff", false},
         {"send-staff", "staff", "staff", false},
         {"send-staff", "x", "x", false},
         {"send-staff", "y", "y", false},

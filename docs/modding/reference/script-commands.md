@@ -21,6 +21,8 @@ the same fields and executor checks. Replays record them like any other command.
 | `set-staff-wage` | `staff wage` | **Stability:** `experimental` |
 | `copy-staff-wage` | `staff wage` | **Stability:** `experimental` |
 | `set-staff-shift` | `staff start end` | **Stability:** `experimental` |
+| `set-staff-work-area` | `staff left top right bottom` | **Stability:** `experimental` |
+| `clear-staff-work-area` | `staff` | **Stability:** `experimental` |
 | `send-staff` | `staff x y z` | **Stability:** `experimental` |
 | `send-staff-to` | `staff target` | **Stability:** `experimental` |
 | `set-cleaner-toilets` | `staff value` | **Stability:** `experimental` |
@@ -51,6 +53,28 @@ the same fields and executor checks. Replays record them like any other command.
 Object fields (`building`, `object`, `staff`, `target`, `home`) take object IDs. For `demolish`, `set-beer-strength`, `set-beer-price`, `set-repair-interval`, and the staff preference commands, `object` (and `value` on `set-beer-price`) remain accepted as aliases for compatibility with replay command names. On `set-beach-open-policy`, `building` and `staff` are accepted as aliases for `object`. For a command that requires the building's own
 dialog state, the executor checks that the target exists, has a building dialog, has no construction or demolition job and
 isn't pending removal. The dialog can stay closed. Command-specific checks still apply.
+
+## Staff work areas
+**Stability:** `experimental` — `set-staff-work-area`, `clear-staff-work-area` and the `work_area` field of `obl.game.staff()` may change
+before stabilizing.
+
+A work area is a rectangle of tiles that guides the jobs a built-in cleaner or mechanic picks on its own. `set-staff-work-area` gives a
+member `left top right bottom` (tile coordinates, both corners on the map, `left <= right` and `top <= bottom`; the edges belong to
+the area), `clear-staff-work-area` takes the area away again. Other professions and custom staff are refused. Each member has at
+most one area, a new `set-staff-work-area` replaces it, and the area goes away with the member.
+
+- **Boundary:** an object is inside when the tile `obl.game.building(id)` / `obl.game.litter()` report for it (`x`, `y`, the tile the
+  object stands on; a building's origin tile) lies in the rectangle. Nothing else decides, not even the distance to the member.
+- **Automatic picks:** a cleaner with an area takes litter, bins and toilets inside it, and a mechanic takes inspections, breakdowns,
+  scenery repairs and plants to water inside it, on its own choice only. A job outside stays queued for the other staff. With no job inside the
+  member waits as if there were none; an area can be empty of work.
+- **Explicit work wins:** `call-cleaner` and `call-repair` queue urgent jobs, which any cleaner or mechanic may take wherever the
+  object is; `send-staff` and `send-staff-to` send the member where the command says. When the job is done the member's next automatic
+  pick is inside its area again. A job a member holds when the area is set or cleared stays its own.
+- **Reading:** `obl.game.staff()` gives `work_area = {left, top, right, bottom}` for a member with one and no field without.
+- **Saves and replays:** the areas are saved (`world.staff_work_areas`) and hashed only while one exists, so saves, replays and world hashes
+  of resorts without areas do not change. The commands are recorded and replayed like any other. The test mod `l0_staff_work_area`
+  (`tests/l0_staff_work_area.txt`, `tests/replay_l0_staff_work_area.txt`) covers picks, explicit calls, saving and replay.
 
 `hire-staff` takes `"cleaner"`, `"builder"`, `"mechanic"`, `"rep"`, `"lifeguard"`, `"security"` (matching `obl.game.staff()`), or a `"script": "CUSTOM"` staff catalog key (the PascalCase names `Cleaner`, `Builder`, `Mechanic`, `Rep`, `Lifeguard`, and `SecurityGuard` are also accepted). If a mod defines a `"script": "CUSTOM"` staff entry with one of the lowercase keys (`cleaner`, `builder`, `mechanic`, `rep`, `lifeguard`, `security`), passing that lowercase key targets the custom staff instead of translating to the built-in PascalCase name.
 With `home`, the ID must name an available home of that profession with a free staff slot. Omitting `home` uses the

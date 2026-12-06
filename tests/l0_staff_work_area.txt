@@ -1,0 +1,142 @@
+# Work areas of cleaners (set-staff-work-area, docs/modding/reference/script-commands.md#staff-work-areas), with the test mod
+# l0_staff_work_area, whose cleaner script runs the engine's own job search: it takes an urgent job (call-cleaner), else the best
+# scored job, and cleans the toilet it got at once. Two toilet blocks stand in two areas of the island:
+# 1. without an area the cleaner takes a dirty toilet wherever it is;
+# 2. with an area around the first block, two dirty blocks are cleaned only inside it, the other stays queued;
+# 3. an explicit call-cleaner outside the area is served, and the automatic work inside the area goes on afterwards;
+# 4. the area survives a save and reload, still guides the picks, and clear-staff-work-area frees the queued job;
+# 5. refused commands: a builder, corners out of order, a rectangle off the map, a missing member.
+# The L0 pack has no mechanic definition, so the mechanics' search is covered by the repair_manager unit tests.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_staff_work_area
+# @timeout 120
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 2
+await gameplay
+step 50
+object-find staff Builder 0
+log builder builder=$id
+command set-staff-shift staff=$builder start=0 end=23
+object-find staff Builder 1
+command set-staff-shift staff=$id start=0 end=23
+command set-game-speed level=2
+command place-building key=LOO x=57 y=62 dir=0
+command place-building key=LOO x=69 y=62 dir=0
+step 3000
+object-find building LOO 0
+expect-last count 2
+log west west=$id
+object-find building LOO 1
+log east east=$id
+object-find staff Cleaner 0
+expect-last count 1
+log cleaner cleaner=$id
+command set-staff-shift staff=$cleaner start=0 end=23
+step 5
+object-report $cleaner
+expect-last has-area 0
+expect-last area-left -1
+
+# 1. No area: the east block is cleaned although the cleaner has nothing to do with it.
+building-visits 30 $east
+step 10
+object-report $east
+expect-last visits 0
+object-report $west
+expect-last visits 0
+
+# 2. An area around the west block (placed at tile 57,62): both blocks dirty, only the west one is cleaned.
+command set-staff-work-area staff=$cleaner left=54 top=59 right=60 bottom=65
+step 2
+command-report
+expect-last rejected 0
+object-report $cleaner
+expect-last has-area 1
+expect-last area-left 54
+expect-last area-top 59
+expect-last area-right 60
+expect-last area-bottom 65
+building-visits 30 $west
+building-visits 30 $east
+step 20
+object-report $west
+expect-last visits 0
+object-report $east
+expect-last visits 30
+cleaning-report east
+expect-last pending 1
+step 200
+object-report $east
+expect-last visits 30
+cleaning-report east
+expect-last pending 1
+
+# 3. An explicit call outside the area wins; the next dirty block inside the area is again picked automatically.
+command call-cleaner building=$east
+step 10
+object-report $east
+expect-last visits 0
+cleaning-report east
+expect-last pending 0
+building-visits 30 $west
+building-visits 30 $east
+step 20
+object-report $west
+expect-last visits 0
+object-report $east
+expect-last visits 30
+
+# 4. Save and reload: the area, and with it the picks, are the same.
+save-obl testlogs/l0_staff_work_area.obl.save
+load-obl-save testlogs/l0_staff_work_area.obl.save
+await world-loaded
+step 5
+object-find staff Cleaner 0
+expect-last count 1
+log cleaner cleaner=$id
+object-report $cleaner
+expect-last has-area 1
+expect-last area-left 54
+expect-last area-top 59
+expect-last area-right 60
+expect-last area-bottom 65
+object-find building LOO 0
+log west west=$id
+object-find building LOO 1
+log east east=$id
+object-report $east
+expect-last visits 30
+building-visits 30 $west
+step 20
+object-report $west
+expect-last visits 0
+object-report $east
+expect-last visits 30
+command clear-staff-work-area staff=$cleaner
+step 2
+object-report $cleaner
+expect-last has-area 0
+step 20
+object-report $east
+expect-last visits 0
+
+# 5. Refusals leave the area alone.
+command set-staff-work-area staff=$cleaner left=54 top=59 right=60 bottom=65
+object-find staff Builder 0
+log builder builder=$id
+command set-staff-work-area staff=$builder left=1 top=1 right=2 bottom=2
+command set-staff-work-area staff=$cleaner left=60 top=59 right=54 bottom=65
+command set-staff-work-area staff=$cleaner left=54 top=65 right=60 bottom=59
+command set-staff-work-area staff=$cleaner left=-1 top=59 right=60 bottom=65
+command set-staff-work-area staff=$cleaner left=54 top=59 right=60 bottom=100000
+command set-staff-work-area staff=999999 left=1 top=1 right=2 bottom=2
+command clear-staff-work-area staff=$builder
+step 2
+command-report
+expect-last rejected 7
+object-report $cleaner
+expect-last has-area 1
+expect-last area-left 54
+expect-last area-bottom 65
+quit

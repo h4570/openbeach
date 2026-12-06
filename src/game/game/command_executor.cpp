@@ -380,6 +380,34 @@ CommandResult Apply(const SetStaffShift& c)
     return kApplied;
 }
 
+// Only the built-in cleaners and mechanics search for jobs with the cleaning and repair managers, so only they take a work area.
+CommandResult WorkAreaStaff(ObjectId id, object::Base*& out)
+{
+    if (const CommandResult check = PlayerStaff(id, out); !check.applied) return check;
+    const ObjectType type = TypeOf(out);
+    if (type != ObjectType::Cleaner && type != ObjectType::Mechanic) return Reject("work areas are for cleaners and mechanics");
+    return kApplied;
+}
+
+// A work area is stored as given once both corners are on the map in order; it may hold no job at all (a member with it then waits).
+CommandResult Apply(const SetStaffWorkArea& c)
+{
+    object::Base* member = nullptr;
+    if (const CommandResult check = WorkAreaStaff(c.staff, member); !check.applied) return check;
+    if (!OnMap(c.left, c.top) || !OnMap(c.right, c.bottom)) return Reject("work area off the map");
+    if (c.left > c.right || c.top > c.bottom) return Reject("work area corners out of order");
+    GetWorld()->m_staffWorkAreas[c.staff] = world::WorkArea{c.left, c.top, c.right, c.bottom};
+    return kApplied;
+}
+
+CommandResult Apply(const ClearStaffWorkArea& c)
+{
+    object::Base* member = nullptr;
+    if (const CommandResult check = WorkAreaStaff(c.staff, member); !check.applied) return check;
+    GetWorld()->m_staffWorkAreas.erase(c.staff);
+    return kApplied;
+}
+
 // GuiModeSendStaff::OnMouse on the ground: the tile under the point must be walkable land without a building
 // (the send-staff mode's can-direct check without a target).
 CommandResult Apply(const SendStaff& c)

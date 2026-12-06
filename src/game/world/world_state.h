@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game/player/player_state.h"
+#include "game/world/work_area.h"
 
 #include <cstdint>
 #include <map>
@@ -290,6 +291,10 @@ struct World : Subsystems, Clock, Scenario, Texts, Boats, Power, Counters, Finan
 
     // Experimental: next guest group id (1 when no groups have arrived; saved and hashed only when > 1).
     int32_t m_nextGroupId = 1;
+
+    // Experimental: work areas of cleaners and mechanics by object id (empty when no mod assigned one; saved and hashed only then). An entry
+    // goes away with its staff member.
+    std::map<uint32_t, WorkArea> m_staffWorkAreas;
 };
 
 } // namespace obl::world

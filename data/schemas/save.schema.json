@@ -610,6 +610,39 @@
           "description": "Experimental: next guest group id allocated for arriving groups. Absent when 1 (no groups have arrived).",
           "type": "integer",
           "minimum": 1
+        },
+        "staff_work_areas": {
+          "description": "Experimental: tile rectangles (edges included) that mods assigned to cleaners and mechanics as work areas. Absent when no member has one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "staff": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "left": {
+                "$ref": "#/$defs/i32"
+              },
+              "top": {
+                "$ref": "#/$defs/i32"
+              },
+              "right": {
+                "$ref": "#/$defs/i32"
+              },
+              "bottom": {
+                "$ref": "#/$defs/i32"
+              }
+            },
+            "required": [
+              "staff",
+              "left",
+              "top",
+              "right",
+              "bottom"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [

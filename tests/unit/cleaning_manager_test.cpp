@@ -8,6 +8,7 @@
 #include <cstring>
 #include <iterator>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -33,6 +34,7 @@ struct TestEnv {
     int cleaners = 1;
     int worldToTileCalls = 0;
     std::vector<std::pair<int, bool>> cleanerClaims; // SetCleanerClaimed calls in order
+    std::set<int> outsideArea; // objects outside the searching cleaner's work area
 
     ObjectModel& Get(int id) { return objects[id]; }
     float GameTime() { return time; }
@@ -58,6 +60,7 @@ struct TestEnv {
         out[0] = target[0], out[1] = target[1];
     }
     int CleanerCount() { return cleaners; }
+    bool OutsideWorkArea(int id) { return outsideArea.count(id) != 0; }
 };
 
 struct Fixture {
@@ -402,4 +405,25 @@ OBL_TEST_CASE("cleaning.type_of_name_ignores_case")
     OBL_CHECK(obl::cleaning::TypeOfName("LITTER") == obl::cleaning::kTypeLitter);
     OBL_CHECK(obl::cleaning::TypeOfName("bin") == obl::cleaning::kTypeBin);
     OBL_CHECK(obl::cleaning::TypeOfName("bench") == obl::cleaning::kTypeNone);
+}
+
+OBL_TEST_CASE("cleaning.work_area_limits_scored_jobs_but_not_urgent_ones")
+{
+    Fixture f;
+    f.env.target[0] = 10, f.env.target[1] = 10;
+    f.Add(1, "Bin", 10, 11); // nearest, outside the area
+    f.Add(2, "Litter", 10, 40);
+    for (int id : {1, 2}) AddJob(f.manager, f.env, id);
+    f.env.outsideArea = {1};
+    int type = 99;
+    OBL_CHECK_EQ(FindBestScoredJob(f.manager, f.env, kPoint, &type, true, true, true), 2);
+    OBL_CHECK_EQ(type, kTypeLitter);
+    OBL_CHECK_EQ(FindBestScoredJob(f.manager, f.env, kPoint, &type, true, true, true), -1); // the bin stays queued for the others
+    OBL_CHECK_EQ(f.Pending(), 1u);
+    OBL_CHECK_EQ(f.JobAt(0).id, 1);
+
+    f.Urgent(1);
+    f.JobAt(0).timeCalled = 1.0f;
+    OBL_CHECK_EQ(FindUrgentJob(f.manager, f.env, &type, true, true, true), 1); // an urgent call ignores the area
+    OBL_CHECK_EQ(type, kTypeBin);
 }

@@ -193,6 +193,12 @@ int FindBestScoredJob(Manager& manager, Env& env, const float* point, int* typeO
             pending = manager.jobs.erase(pending);
             continue;
         }
+        // A cleaner with a work area picks only inside it; Env::OutsideWorkArea is false for one without (and for an urgent search, which has
+        // no such check).
+        if (env.OutsideWorkArea(id)) {
+            ++pending;
+            continue;
+        }
         int tile[2];
         env.ObjectTile(id, tile);
         int distance = std::abs(tile[1] - target[1]) + std::abs(tile[0] - target[0]);

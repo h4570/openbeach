@@ -248,6 +248,13 @@ void ReportObject(const std::vector<std::string>& args)
                 " wage=%d start=%d end=%d home=%d direct=%d direct-x=%g direct-y=%g direct-object=%d goto=%d", member->m_Wage,
                 member->m_StartTime, member->m_EndTime, member->m_HomeID, member->m_DirectStaff, member->m_DirectPos[0],
                 member->m_DirectPos[1], member->m_directedToObject, member->m_GotoObject);
+        // The work area a mod assigned (experimental); -1 everywhere without one.
+        const auto& areas = game::GetWorld()->m_staffWorkAreas;
+        const auto area = areas.find(member->m_id);
+        const bool hasArea = area != areas.end();
+        used += std::snprintf(line + used, sizeof(line) - used, " has-area=%d area-left=%d area-top=%d area-right=%d area-bottom=%d",
+                hasArea ? 1 : 0, hasArea ? area->second.left : -1, hasArea ? area->second.top : -1, hasArea ? area->second.right : -1,
+                hasArea ? area->second.bottom : -1);
         if (type == object::ObjectType::Cleaner) {
             const auto* cleaner = reinterpret_cast<const object::Cleaner*>(object);
             std::snprintf(line + used, sizeof(line) - used, " clean-litter=%d clean-toilets=%d clean-bins=%d", cleaner->m_cleanLitter,
