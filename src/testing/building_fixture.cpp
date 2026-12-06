@@ -1,7 +1,7 @@
 // Fixtures for the parts of Building::Update that a scenario rarely reaches:
 //   building-list [NAME]                 log id, name, state, open status, visits and wear of every building (or of the ones named NAME) and
 //                                        report `buildings=<n>`
-//   building-visits <n> [NAME]           m_VisitsSinceCleaned = n and m_calledCleaning = 0 for every building (or the ones named NAME): the
+//   building-visits <n> [NAME|id]        m_VisitsSinceCleaned = n and m_calledCleaning = 0 for every building (or the ones named NAME, or the one with this id): the
 //                                        toilet (LOO) then asks for a cleaner and keeps the flies buzzing, the others only count the visits
 //   building-age <n> [NAME]             m_BuildingAge = n (the chance of a breakdown roll is FAIL_AGE * age + FAIL_PERCENT, capped at 90 %)
 //   building-price <p> [NAME]            m_Commod_Price of all five slots = p for every building (or the ones named NAME): guests that are asked a price
@@ -45,9 +45,12 @@ std::vector<object::Building*> Buildings()
     return list;
 }
 
+// An empty filter matches every building, digits the building with that id, anything else the buildings with that name.
 bool Named(const object::Building* building, const std::string& name)
 {
-    return name.empty() || ascii::EqualsNoCase(name, building->m_Name);
+    if (name.empty()) return true;
+    if (name.find_first_not_of("0123456789") == std::string::npos) return building->m_id == static_cast<uint32_t>(std::stoul(name));
+    return ascii::EqualsNoCase(name, building->m_Name);
 }
 
 // "<id>" (digits) or a building name (the first one in the object manager's order).

@@ -1,0 +1,78 @@
+# Recording script of the reference replay l0_staff_work_area.replay (docs/testing/replays.md): the commands that give a cleaner a work area
+# and take it away again, played on a world with three dirty toilet blocks, the cleaner already limited to the first. Not a manifest test;
+# re-record with
+#   ./tools/replay.ps1 -Record tests/replays/l0_staff_work_area.record.txt
+# The fixture is duplicated in replay_l0_staff_work_area.txt so playback can build its own starting save (the area is part of it).
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_staff_work_area
+# @timeout 180
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 2
+await gameplay
+step 50
+object-find staff Builder 0
+command set-staff-shift staff=$id start=0 end=23
+object-find staff Builder 1
+command set-staff-shift staff=$id start=0 end=23
+command set-game-speed level=2
+command place-building key=LOO x=57 y=62 dir=0
+command place-building key=LOO x=69 y=62 dir=0
+command place-building key=LOO x=63 y=63 dir=0
+step 3500
+object-find staff Cleaner 0
+log cleaner cleaner=$id
+command set-staff-shift staff=$cleaner start=0 end=23
+command set-staff-work-area staff=$cleaner left=54 top=59 right=60 bottom=65
+step 2
+building-visits 30 LOO
+save-obl testlogs/l0_staff_work_area.obl.save
+
+seed 1
+fixed-dt 0.02
+record replays/l0_staff_work_area.replay save testlogs/l0_staff_work_area.obl.save every 10
+await world-loaded
+object-find building LOO 0
+log west west=$id
+object-find building LOO 1
+log east east=$id
+object-find building LOO 2
+log middle middle=$id
+object-find staff Cleaner 0
+log cleaner cleaner=$id
+object-find staff Builder 0
+log builder builder=$id
+object-report $cleaner
+expect-last has-area 1
+
+# The cleaner works inside its area only.
+step 30
+object-report $west
+expect-last visits 0
+object-report $middle
+expect-last visits 30
+object-report $east
+expect-last visits 30
+
+# A call outside the area is served, and a new area around the middle block frees the job inside it.
+command call-cleaner building=$east
+step 20
+object-report $east
+expect-last visits 0
+object-report $middle
+expect-last visits 30
+command set-staff-work-area staff=$cleaner left=60 top=60 right=66 bottom=66
+step 20
+object-report $middle
+expect-last visits 0
+
+# Refusals, then the area is cleared.
+command set-staff-work-area staff=$builder left=1 top=1 right=2 bottom=2
+command set-staff-work-area staff=$cleaner left=9 top=1 right=2 bottom=2
+command set-staff-work-area staff=$cleaner left=1 top=1 right=2 bottom=100000
+command clear-staff-work-area staff=$cleaner
+step 10
+object-report $cleaner
+expect-last has-area 0
+record end
+quit

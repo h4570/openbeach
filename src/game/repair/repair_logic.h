@@ -66,7 +66,10 @@ template<class Env> void ScanJobs(Manager& manager, Env& env, Scan& result, cons
         }
     };
 
+    // The work area of the searching mechanic limits the jobs it picks on its own: an urgent job (the player's call-repair) is never skipped.
+    // Env::OutsideWorkArea is false for a mechanic without an area.
     for (Job& job : manager.buildingJobs) {
+        if (job.urgent == 0 && env.OutsideWorkArea(job.id)) continue;
         if (job.urgent != 0) {
             if (waited(job) && env.ObjectExists(job.id) && !env.IsMechanicClaimed(job.id))
                 consider(job, result.urgentFound, result.urgent, result.urgentList, manager.buildingJobs);
@@ -80,6 +83,7 @@ template<class Env> void ScanJobs(Manager& manager, Env& env, Scan& result, cons
     }
     if (result.urgentFound != 0) return;
     for (Job& job : manager.sceneryJobs) {
+        if (job.urgent == 0 && env.OutsideWorkArea(job.id)) continue;
         if (job.urgent != 0) {
             if (waited(job) && env.ObjectExists(job.id) && !env.IsCleanerClaimed(job.id))
                 consider(job, result.urgentFound, result.urgent, result.urgentList, manager.sceneryJobs);
@@ -209,6 +213,7 @@ template<class Env> int FindPlantToWater(Manager& manager, Env& env, const float
         size_t index = static_cast<uint32_t>(env.Rand()) % static_cast<uint32_t>(count);
         PlantInfo plant = env.PlantAt(index);
         if (!plant.waterable || plant.inactive) continue;
+        if (env.OutsideWorkArea(plant.id)) continue;
         float dx = point[0] - plant.pos[0];
         float dy = point[1] - plant.pos[1];
         float dz = point[2] - plant.pos[2];

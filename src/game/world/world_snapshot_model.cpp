@@ -18,7 +18,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <initializer_list>
+#include <map>
 
 namespace obl::world_snapshot {
 
@@ -93,6 +95,17 @@ void EmitWorldFields(WorldSnapshot& s, const world::World& w, uint32_t scriptSta
         for (const auto& [key, weight] : w.m_worldScriptHost->ArrivalWeights()) {
             s.String("key", key.c_str());
             s.Int("weight", weight);
+        }
+    }
+    if (!w.m_staffWorkAreas.empty()) {
+        // Only a world where a mod assigned a work area emits the class, so other worlds hash as before.
+        s.Class("StaffWorkAreas");
+        for (const auto& [staff, area] : w.m_staffWorkAreas) {
+            s.Int("staff", static_cast<int32_t>(staff));
+            s.Int("left", area.left);
+            s.Int("top", area.top);
+            s.Int("right", area.right);
+            s.Int("bottom", area.bottom);
         }
     }
     if (w.m_nextGroupId > 1) {

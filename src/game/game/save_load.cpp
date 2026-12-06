@@ -473,6 +473,14 @@ bool WriteDocument(
     if (!runtimeControls.empty()) document["world"]["runtime_controls"] = std::move(runtimeControls);
     if (live.m_scriptDisabledBuildTree) document["world"]["build_tree_disabled"] = true;
     if (live.m_nextGroupId > 1) document["world"]["next_group_id"] = live.m_nextGroupId;
+    if (!live.m_staffWorkAreas.empty()) {
+        // Work areas of cleaners and mechanics (docs/modding/reference/script-commands.md#staff-work-areas); a world without one writes no key.
+        nlohmann::ordered_json areas = nlohmann::ordered_json::array();
+        for (const auto& [staff, area] : live.m_staffWorkAreas)
+            areas.push_back(nlohmann::ordered_json{
+                    {"staff", staff}, {"left", area.left}, {"top", area.top}, {"right", area.right}, {"bottom", area.bottom}});
+        document["world"]["staff_work_areas"] = std::move(areas);
+    }
     if (live.m_worldScriptHost && !live.m_worldScriptHost->Effects().empty()) {
         // Running effects of mod scripts; a world without one writes no key.
         nlohmann::ordered_json effects = nlohmann::ordered_json::array();
@@ -829,6 +837,20 @@ uint32_t ReadWorld(obl::world::World& world)
     world.m_nextGroupId = 1;
     if (const auto it = worldJson.find("next_group_id"); it != worldJson.end() && it->is_number_integer())
         world.m_nextGroupId = std::max<int32_t>(1, it->get<int32_t>());
+    world.m_staffWorkAreas.clear();
+    if (const auto it = worldJson.find("staff_work_areas"); it != worldJson.end() && it->is_array()) {
+        for (const nlohmann::json& entry : *it) {
+            if (!entry.is_object()) continue;
+            bool whole = true;
+            for (const char* key : {"staff", "left", "top", "right", "bottom"})
+                whole = whole && entry.contains(key) && entry.at(key).is_number_integer();
+            if (!whole) continue;
+            const obl::world::WorkArea area{entry.at("left").get<int32_t>(), entry.at("top").get<int32_t>(),
+                    entry.at("right").get<int32_t>(), entry.at("bottom").get<int32_t>()};
+            if (area.left > area.right || area.top > area.bottom) continue;
+            world.m_staffWorkAreas[entry.at("staff").get<uint32_t>()] = area;
+        }
+    }
     return scriptState;
 }
 

@@ -30,6 +30,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <map>
 #include <unordered_set>
 
 namespace obl::mods {
@@ -413,6 +414,15 @@ ScriptData QueryStaff()
         map.Set("happiness", D::Number(staff.m_happiness));
         map.Set("state", D::Number(staff.m_state));
         if (staff.m_DirectStaff && staff.m_GotoObject >= 0) map.Set("directed_to", D::Number(staff.m_GotoObject));
+        // The tile rectangle of a work area a mod assigned (absent without one), as the set-staff-work-area command takes it.
+        if (const world::World* world = game::GetWorld()) {
+            if (const auto found = world->m_staffWorkAreas.find(staff.m_id); found != world->m_staffWorkAreas.end()) {
+                D area = D::Map();
+                area.Set("left", D::Number(found->second.left)).Set("top", D::Number(found->second.top));
+                area.Set("right", D::Number(found->second.right)).Set("bottom", D::Number(found->second.bottom));
+                map.Set("work_area", std::move(area));
+            }
+        }
         list.Add(std::move(map));
     }
     return list;

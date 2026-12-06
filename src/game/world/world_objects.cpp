@@ -15,6 +15,7 @@
 #include "game/objects/guest_group.h"
 
 #include <cstdint>
+#include <map>
 
 namespace obl::world {
 namespace {
@@ -43,6 +44,7 @@ public:
     void DeleteObject(uint32_t id)
     {
         m_world.m_objectManager->DeleteObject(id);
+        m_world.m_staffWorkAreas.erase(id);
         if (m_world.m_worldScriptHost) m_world.m_worldScriptHost->ForgetObjectParams(id);
     }
     void RefreshDialogs() { game::GetGuiManager()->RefreshAllDialogs(); }

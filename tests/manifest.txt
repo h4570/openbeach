@@ -64,6 +64,8 @@ l0_mod_character_work_bad_limit.txt @l0
 l0_mod_character_work_object_limit.txt @l0
 replays/l0_mod_character_work.record.txt @hidden @l0
 replay_l0_mod_character_work.txt @l0
+l0_staff_work_area.txt @l0 @headless
+replay_l0_staff_work_area.txt @l0
 l0_mod_script_disaster.txt @l0 @headless
 l0_mod_guest_extend.txt @l0
 l0_mod_guest_chain.txt @l0
@@ -225,3 +227,4 @@ l0_mod_scenario_template.txt @hidden @l0
 l0_mod_island.txt @l0
 l0_benchmark.txt @hidden @l0
 l0_reload_after_weather.txt @l0
+

@@ -1,0 +1,31 @@
+# The replay of l0_staff_work_area.replay (docs/testing/replays.md): a cleaner with a work area picks only the toilet blocks inside it, a call
+# outside is served, the area is replaced and cleared, and refused areas change nothing. The starting save, three dirty toilet blocks and a
+# cleaner limited to the first, is built here because saves are not committed; keep it equal to the head of
+# replays/l0_staff_work_area.record.txt. A mismatch names the tick.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_staff_work_area
+# @timeout 180
+# @expect-log replay ticks=.* commands=6 .* applied=3 rejected=3 ignored=0 mismatches=0
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 2
+await gameplay
+step 50
+object-find staff Builder 0
+command set-staff-shift staff=$id start=0 end=23
+object-find staff Builder 1
+command set-staff-shift staff=$id start=0 end=23
+command set-game-speed level=2
+command place-building key=LOO x=57 y=62 dir=0
+command place-building key=LOO x=69 y=62 dir=0
+command place-building key=LOO x=63 y=63 dir=0
+step 3500
+object-find staff Cleaner 0
+log cleaner cleaner=$id
+command set-staff-shift staff=$cleaner start=0 end=23
+command set-staff-work-area staff=$cleaner left=54 top=59 right=60 bottom=65
+step 2
+building-visits 30 LOO
+save-obl testlogs/l0_staff_work_area.obl.save
+replay replays/l0_staff_work_area.replay
+quit

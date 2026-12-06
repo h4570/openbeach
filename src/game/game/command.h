@@ -155,6 +155,34 @@ struct SetStaffShift {
     bool operator==(const SetStaffShift&) const = default;
 };
 
+// A mod's assignment of a work area to a built-in cleaner or mechanic (experimental, docs/modding/reference/script-commands.md#staff-work-areas):
+// the inclusive tile rectangle the member's own job picks stay inside. There is no GUI for it.
+struct SetStaffWorkArea {
+    static constexpr std::string_view kName = "set-staff-work-area";
+    ObjectId staff = 0;
+    int32_t left = 0;
+    int32_t top = 0;
+    int32_t right = 0;
+    int32_t bottom = 0;
+    template<class Self, class F> static void Fields(Self& command, F&& f)
+    {
+        f("staff", command.staff);
+        f("left", command.left);
+        f("top", command.top);
+        f("right", command.right);
+        f("bottom", command.bottom);
+    }
+    bool operator==(const SetStaffWorkArea&) const = default;
+};
+
+// Takes the work area of a member away; a member without one stays as it is.
+struct ClearStaffWorkArea {
+    static constexpr std::string_view kName = "clear-staff-work-area";
+    ObjectId staff = 0;
+    template<class Self, class F> static void Fields(Self& command, F&& f) { f("staff", command.staff); }
+    bool operator==(const ClearStaffWorkArea&) const = default;
+};
+
 // A send-staff click on the ground: the send-staff direct-to-point order with the world point under the cursor (copied bit for bit).
 struct SendStaff {
     static constexpr std::string_view kName = "send-staff";
@@ -507,10 +535,10 @@ using ObjectControl = std::variant<SetRepairInterval, SetBeerStrength, SetBeerPr
 std::optional<ObjectControl> MakeObjectControl(ObjectId object, std::string_view name, float value, const char** error = nullptr);
 
 using Command = std::variant<PlaceBuilding, PlaceScenery, PaintSurface, Dozer, Demolish, HireStaff, DismissStaff, SetStaffWage,
-        CopyStaffWage, SetStaffShift, SendStaff, SendStaffTo, SetBuildingOpen, CallRepair, CallCleaner, SetPrice, SetEventPrice, SetBeer,
-        SetShow, ResumeGame, BreakObject, SetGameSpeed, SetPaused, SetRepairInterval, SetBeerStrength, SetBeerPrice, SetBuildingOpenPolicy,
-        SetBeachOpenPolicy, SetCleanerToilets, SetCleanerBins, SetCleanerLitter, SetMechanicRepair, SetMechanicVandals, SetMechanicWater,
-        SetRepGuestTime, SetSecurityHarshness, ModAction, SetObjectParam>;
+        CopyStaffWage, SetStaffShift, SetStaffWorkArea, ClearStaffWorkArea, SendStaff, SendStaffTo, SetBuildingOpen, CallRepair,
+        CallCleaner, SetPrice, SetEventPrice, SetBeer, SetShow, ResumeGame, BreakObject, SetGameSpeed, SetPaused, SetRepairInterval,
+        SetBeerStrength, SetBeerPrice, SetBuildingOpenPolicy, SetBeachOpenPolicy, SetCleanerToilets, SetCleanerBins, SetCleanerLitter,
+        SetMechanicRepair, SetMechanicVandals, SetMechanicWater, SetRepGuestTime, SetSecurityHarshness, ModAction, SetObjectParam>;
 
 std::string_view Name(const Command& command);
 

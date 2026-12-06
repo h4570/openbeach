@@ -39,6 +39,8 @@ object::Base* ObjectById(int id)
 // game's imported rand().
 class GameEnv {
 public:
+    // `area` is the work area of the mechanic that searches, null for none.
+    explicit GameEnv(const world::WorkArea* area = nullptr) : m_area(area) {}
     float GameTime() { return game::GetWorld()->m_gameTime; }
     bool ObjectExists(int id) { return ObjectById(id) != nullptr; }
     uint8_t ObjectClass(int id) { return static_cast<uint8_t>(ObjectById(id)->m_type); }
@@ -53,6 +55,16 @@ public:
         if (object::Base* object = ObjectById(id)) static_cast<Prop*>(object)->SetMechanicClaimed(claimed ? 1 : 0);
     }
     int Rand() { return game::Rand(); }
+    // False without an area and for an object that is gone (the job's own checks drop it).
+    bool OutsideWorkArea(int id)
+    {
+        if (!m_area) return false;
+        const object::Base* object = ObjectById(id);
+        if (!object) return false;
+        int tile[2];
+        object->GetTilePosition(tile);
+        return !m_area->Contains(tile[0], tile[1]);
+    }
 
     size_t PlantCount()
     {
@@ -74,6 +86,7 @@ public:
     }
 
 private:
+    const world::WorkArea* m_area;
     object::object_manager::ObjectList m_plants;
     bool m_plantsRead = false;
 };
@@ -151,31 +164,31 @@ void AddUrgentJob(RepairManager* manager, int id)
     repair::AddUrgentJob(*manager, env, id);
 }
 
-void ScanJobs(RepairManager* manager, repair::Scan* result, const float* point, int kind)
+void ScanJobs(RepairManager* manager, repair::Scan* result, const float* point, int kind, const world::WorkArea* area)
 {
     g_calls[MethodScanJobs].Count();
-    GameEnv env;
+    GameEnv env(area);
     repair::ScanJobs(*manager, env, *result, point, kind);
 }
 
-int FindJob(RepairManager* manager, const float* point, int kind, uint32_t* typeOut)
+int FindJob(RepairManager* manager, const float* point, int kind, uint32_t* typeOut, const world::WorkArea* area)
 {
     g_calls[MethodFindJob].Count();
-    GameEnv env;
+    GameEnv env(area);
     return repair::FindJob(*manager, env, point, kind, typeOut);
 }
 
-int FindBetterJob(RepairManager* manager, const float* point, int currentId, uint32_t* typeOut)
+int FindBetterJob(RepairManager* manager, const float* point, int currentId, uint32_t* typeOut, const world::WorkArea* area)
 {
     g_calls[MethodLookForBetterJob].Count();
-    GameEnv env;
+    GameEnv env(area);
     return repair::FindBetterJob(*manager, env, point, currentId, typeOut);
 }
 
-int FindWateringJob(RepairManager* manager, const float* point)
+int FindWateringJob(RepairManager* manager, const float* point, const world::WorkArea* area)
 {
     g_calls[MethodFindWateringJob].Count();
-    GameEnv env;
+    GameEnv env(area);
     return repair::FindWateringJob(*manager, env, point);
 }
 

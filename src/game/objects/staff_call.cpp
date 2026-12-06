@@ -46,6 +46,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <map>
 #include <string>
 #include <vector>
 #include <type_traits>
@@ -183,6 +184,15 @@ void RunBuilderCall(object::Staff* employee, int32_t id)
     call::BuilderCallFunction(*static_cast<Builder*>(employee), id, env);
 }
 
+// The work area a mod assigned to this member (docs/modding/reference/script-commands.md#staff-work-areas), or null. Only the searches the
+// member starts on its own use it; an urgent search and a send-staff order do not.
+const world::WorkArea* WorkAreaOf(const object::Staff& employee)
+{
+    const auto& areas = GetWorld()->m_staffWorkAreas;
+    const auto found = areas.find(employee.m_id);
+    return found == areas.end() ? nullptr : &found->second;
+}
+
 struct CleanerEnv : BuilderEnv {
     int32_t FindJob(bool urgent, int32_t& type)
     {
@@ -193,7 +203,7 @@ struct CleanerEnv : BuilderEnv {
         // The three flags keep their positions: the urgent search reads them as bins, scenery and buildings (in that order).
         const bool bins = cleaner.m_cleanBins, litter = cleaner.m_cleanLitter, toilets = cleaner.m_cleanToilets;
         if (urgent) return cleaning::cleaning_facade::FindUrgentJob(manager, &type, bins, litter, toilets);
-        return cleaning::cleaning_facade::FindBestScoredJob(manager, point, &type, bins, litter, toilets);
+        return cleaning::cleaning_facade::FindBestScoredJob(manager, point, &type, bins, litter, toilets, WorkAreaOf(employee));
     }
     void CancelJob(int32_t id) { cleaning::cleaning_facade::CancelJob(GetWorld()->m_cleaningManager, id); }
     void OnCleaningAbandoned(int32_t id) { cleaning::cleaning_facade::OnCleaningAbandoned(GetWorld()->m_cleaningManager, id); }
@@ -240,19 +250,21 @@ struct MechanicEnv : BuilderEnv {
         float point[3];
         std::memcpy(point, employee.m_WorldXYZ, sizeof(point));
         // The type out-parameter is int32_t here and uint32_t in the facade: the same four bytes.
-        return repair::repair_facade::FindJob(GetWorld()->m_repairManager, point, filter, reinterpret_cast<uint32_t*>(&type));
+        return repair::repair_facade::FindJob(
+                GetWorld()->m_repairManager, point, filter, reinterpret_cast<uint32_t*>(&type), WorkAreaOf(employee));
     }
     int32_t BetterJob(int32_t current, int32_t& type)
     {
         float point[3];
         std::memcpy(point, employee.m_WorldXYZ, sizeof(point));
-        return repair::repair_facade::FindBetterJob(GetWorld()->m_repairManager, point, current, reinterpret_cast<uint32_t*>(&type));
+        return repair::repair_facade::FindBetterJob(
+                GetWorld()->m_repairManager, point, current, reinterpret_cast<uint32_t*>(&type), WorkAreaOf(employee));
     }
     int32_t WateringJob()
     {
         float point[3];
         std::memcpy(point, employee.m_WorldXYZ, sizeof(point));
-        return repair::repair_facade::FindWateringJob(GetWorld()->m_repairManager, point);
+        return repair::repair_facade::FindWateringJob(GetWorld()->m_repairManager, point, WorkAreaOf(employee));
     }
     void ReturnJob(int32_t id, uint32_t type) { repair::repair_facade::ReturnJob(GetWorld()->m_repairManager, id, type); }
     void ReleaseJob(int32_t id) { repair::repair_facade::ReleaseJob(GetWorld()->m_repairManager, id); }

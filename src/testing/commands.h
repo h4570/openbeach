@@ -17,7 +17,7 @@ namespace obl::test {
 //   place-find surface <KEY> / place-find dozer   the first tile the surface mode of the path or grass <KEY> can paint, or the dozer clear
 //   object-report <id>   `object-report exists= id= type= state= waiting= pos-x= pos-y=` plus, for a building, `open= user-close= build-job= demolish-job= income-today= visits= ...`
 //                        repair-interval= called-repair= called-clean= staff= price0..4= beer= max-guests= max-queue= upgrade=` (with a show schedule also `events=1 event-price0..2= event-id0..2=`)
-//                        and, for a vehicle, `vehicle-key= vehicle-type= vehicle-capacity=`; for a staff member, `wage= start= end= home= direct= direct-x= direct-y= direct-object= goto=` (the send-staff order)
+//                        and, for a vehicle, `vehicle-key= vehicle-type= vehicle-capacity=`; for a staff member, `wage= start= end= home= direct= direct-x= direct-y= direct-object= goto=` (the send-staff order), then `has-area= area-left= area-top= area-right= area-bottom=` (the work area, -1 without one)
 //   tile-report <x> <y>  `tile-report flags= grass= path=` (grass/path 1 when all bits of that surface are set)
 // `$key` in a directive's arguments -> the value of the live probe or latest report value `key` (e.g. `object=$id` after `object-find`):
 // whole values as integers, others as the shortest form of their float. False, with the key in `missing`, when a value is missing.

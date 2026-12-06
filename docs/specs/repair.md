@@ -69,6 +69,11 @@ repairs, inspections, scenery work and watering.
     `repair_lifecycle.remove_job_takes_the_first_pending_request_building_list_first`,
     `repair_lifecycle.count_urgent_jobs_is_breakdowns_plus_all_scenery_jobs`).
 
+15. A mechanic with a work area ([script-commands.md](../modding/reference/script-commands.md#staff-work-areas)) scans only the
+    normal jobs of objects inside it, and its plant searches skip plants outside it (a skipped plant still costs its draw). Urgent
+    jobs are never skipped, so a call-repair is served from anywhere. Without an area the scan is the one of rules 6-11
+    (`repair.work_area_limits_normal_jobs_but_not_urgent_ones`, `repair.work_area_skips_plants_outside`).
+
 ## Game scripts
 - `tests/command_call_repair.txt`: the player's call-repair command marks the building as called; an unknown id is
   rejected.

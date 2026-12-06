@@ -6,6 +6,7 @@
 
 #include <cstring>
 #include <map>
+#include <set>
 #include <vector>
 
 using namespace obl::repair;
@@ -29,6 +30,7 @@ struct TestEnv {
     std::vector<int> rolls; // values returned by Rand(), in order; the last one repeats
     size_t rolled = 0;
     std::vector<std::pair<int, bool>> claims; // SetMechanicClaimed calls in order
+    std::set<int> outsideArea; // objects outside the searching mechanic's work area
 
     int mechanics = 1;
     float GameTime() { return time; }
@@ -52,6 +54,7 @@ struct TestEnv {
         ++rolled;
         return v;
     }
+    bool OutsideWorkArea(int id) { return outsideArea.count(id) != 0; }
     size_t PlantCount() { return plants.size(); }
     PlantInfo PlantAt(size_t i) { return plants[i]; }
 };
@@ -562,4 +565,38 @@ OBL_TEST_CASE("repair.get_job_status_and_type")
     OBL_CHECK_EQ(GetJobStatus(f.manager, f.env, 1), 0);
     ReleaseJob(f.manager, f.env, 1);
     OBL_CHECK_EQ(GetJobType(f.manager, f.env, 1), -1);
+}
+
+OBL_TEST_CASE("repair.work_area_limits_normal_jobs_but_not_urgent_ones")
+{
+    Fixture f;
+    f.Building(1, 5); // nearest, outside the area
+    f.Building(2, 40);
+    f.env.outsideArea = {1};
+    uint32_t type = 99;
+    OBL_CHECK_EQ(FindJob(f.manager, f.env, kOrigin, 2, &type), 2); // the nearer job is skipped, not taken or dropped
+    OBL_CHECK_EQ(f.Pending(), 1u);
+    OBL_CHECK_EQ(f.manager.buildingJobs.front().id, 1);
+    OBL_CHECK_EQ(FindJob(f.manager, f.env, kOrigin, 2, &type), -1); // nothing left inside
+
+    f.Add(3, 90, 0, 0, 2);
+    AddUrgentJob(f.manager, f.env, 3);
+    f.manager.buildingJobs.back().timeCalled = 0.0f;
+    f.env.outsideArea = {1, 3};
+    OBL_CHECK_EQ(FindJob(f.manager, f.env, kOrigin, 2, &type), 3); // an urgent job is taken from outside the area
+    OBL_CHECK_EQ(f.manager.activeJobs.back().urgent, 1);
+}
+
+OBL_TEST_CASE("repair.work_area_skips_plants_outside")
+{
+    Fixture f;
+    PlantInfo outsidePlant;
+    outsidePlant.id = 1, outsidePlant.pos[0] = 500, outsidePlant.waterable = true;
+    PlantInfo insidePlant = outsidePlant;
+    insidePlant.id = 2, insidePlant.pos[0] = 600;
+    f.env.plants = {outsidePlant, insidePlant};
+    f.env.rolls = {0, 1, 1, 1, 1, 1, 1, 1};
+    f.env.outsideArea = {1};
+    int id = FindPlantToWater(f.manager, f.env, kOrigin, 0);
+    OBL_CHECK_EQ(id, 2);
 }

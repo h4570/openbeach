@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game/cleaning/cleaning_state.h"
+#include "game/world/work_area.h"
 
 #include <cstdint>
 
@@ -26,7 +27,9 @@ void OnCleaningStarted(cleaning::Manager* manager, int id);
 void OnCleaningAbandoned(cleaning::Manager* manager, int id);
 int ClaimObject(cleaning::Manager* manager, int id);
 int FindUrgentJob(cleaning::Manager* manager, int* typeOut, bool bins, bool scenery, bool buildings);
-int FindBestScoredJob(cleaning::Manager* manager, const float* point, int* typeOut, bool bins, bool litter, bool toilets);
+// `area` is the searching cleaner's work area (docs/modding/reference/script-commands.md#staff-work-areas): only objects on its tiles qualify.
+int FindBestScoredJob(cleaning::Manager* manager, const float* point, int* typeOut, bool bins, bool litter, bool toilets,
+        const world::WorkArea* area = nullptr);
 
 } // namespace cleaning_facade
 } // namespace obl::cleaning

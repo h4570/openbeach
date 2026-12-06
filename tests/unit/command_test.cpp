@@ -88,6 +88,8 @@ std::vector<Command> Samples()
             SetStaffWage{77, -12},
             CopyStaffWage{78, 3},
             SetStaffShift{77, 22, 6},
+            SetStaffWorkArea{77, 4, -2, 30, 41},
+            ClearStaffWorkArea{77},
             SendStaff{77, 10.5f, -11.25f, 0.0f},
             SendStaffTo{77, 4294967295u},
             SetBuildingOpen{123, true},

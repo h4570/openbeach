@@ -53,6 +53,8 @@ complete (below); object dialog controls use typed commands (`command_controls.h
 | `set-staff-wage` | `staff wage` | wage number adjuster: the member's `SetVariable("STAFF_WAGES")` | staff member; 0..999, setter clamps below 5 |
 | `copy-staff-wage` | `staff wage` | one member of "apply wage to all" (`CopyWageToClass`), then `StaffObject_RecalculateHappinessTarget` | staff member; 5..999 |
 | `set-staff-shift` | `staff start end` | `StaffObject_SetShift` (+/- buttons, "apply to all" submit the hours) | staff member, hours 0..23 |
+| `set-staff-work-area` | `staff left top right bottom` | a mod (Lua `obl.command`), a test script; no GUI | live cleaner or mechanic, both corners on the map, `left <= right`, `top <= bottom`; stored in `World::m_staffWorkAreas` and read by the cleaning and repair searches (experimental, [script-commands.md](../modding/reference/script-commands.md#staff-work-areas)) |
+| `clear-staff-work-area` | `staff` | a mod (Lua `obl.command`), a test script; no GUI | live cleaner or mechanic; a member without an area stays as it is |
 | `send-staff` | `staff x y z` | send mode click on the ground -> `the send-staff direct-to-point order` | staff member, the point's tile walkable land without building |
 | `send-staff-to` | `staff target` | send mode click on a picked object -> `StaffObject_DirectToTarget` | staff member, target exists |
 | `set-building-open` | `building open` | `OpenBuilding` / `CloseBuilding` | building in its own dialog state |
