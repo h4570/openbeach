@@ -102,7 +102,7 @@ each mod and its L0 test.
 | Runs | inside the simulation's tick; mod world scripts after the scenario's script in load order | outside the tick: input after the input update (`mods::PresentationInput`), the frame after the state's update (`mods::PresentationFrame`), the overlay before the present (`src/game/game/game.cpp`) |
 | Reaches the world | directly; part of the behavior contract | only through game commands ([commands.md](../commands.md)) |
 | Saves and replays | the mod is recorded | the mod is not recorded |
-| Code | `src/game/world/`, `src/game/objects/` | `src/game/mods/script_runtime.cpp` (one sandboxed Lua 5.4 state per mod), `presentation_scripts.cpp` (the game's host) |
+| Code | `src/game/world/`, `src/game/objects/` | `src/game/mods/script_runtime*.cpp` (one sandboxed Lua 5.4 state per mod), `presentation_scripts.cpp` (the game's host) |
 
 **Mod world scripts** (`scripts/world/*.wsc` of a world mod, [world-scripts.md](../../modding/reference/world-scripts.md)): the
 script host (`world_script_host.h`) owns them beside the scenario's script as `ModWorldScript` records (a parsed `WorldScript`, its

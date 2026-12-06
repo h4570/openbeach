@@ -2,8 +2,8 @@
 
 A mod may ship Lua scripts that change how the game looks or reacts to input: `scripts/presentation/*.lua`. They run outside
 the simulation, in a sandbox, and reach the world only through game commands, so a replay never needs the mod that produced
-them. Engine overview: [mods/index.md](../../architecture/mods/index.md). Code: `src/game/mods/script_runtime.cpp` (the runtime),
-`src/game/mods/presentation_scripts.cpp` (frames, input, commands and the overlay of the game).
+them. Engine overview: [mods/index.md](../../architecture/mods/index.md). Code: `src/game/mods/script_runtime*.cpp` (the runtime and
+its per-domain bindings), `src/game/mods/presentation_scripts.cpp` (frames, input, commands and the overlay of the game).
 
 **API version 1 is experimental.** See [Mod API and format versions](api-versions.md) for the compatibility policy
 that applies as interfaces become stable.
