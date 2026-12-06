@@ -757,77 +757,22 @@ void FreeValue(int kind, void* data, const Memory& memory)
 {
     if (OwnsData(kind) && data) memory.release(data);
 }
-void FreeList(ScriptCommand*& list, const Memory& memory)
-{
-    while (list) {
-        auto* node = list;
-        list = node->m_next;
-        void* payload = node->m_data;
-        if (payload) switch (node->m_opcode) {
-            case 1: {
-                auto& data = *static_cast<WorldScriptMessageData*>(payload);
-                const WorldScriptOperand values[] = {
-                        data.m_receiver, data.m_data, data.m_flags, data.m_floatData, data.m_state, data.m_sendFrom};
-                for (auto value : values) FreeValue(value.m_kind, value.m_data, memory);
-                break;
-            }
-            case 2: memory.release(static_cast<WorldScriptChangeStateData*>(payload)->m_name); break;
-            case 4: {
-                auto& data = *static_cast<ScriptIfData*>(payload);
-                FreeList(data.m_true, memory);
-                FreeList(data.m_false, memory);
-                FreeValue(data.m_leftKey, data.m_leftData, memory);
-                FreeValue(data.m_rightKey, data.m_rightData, memory);
-                break;
-            }
-            case 6:
-            case 7:
-            case 8:
-            case 9:
-            case 10: {
-                auto& data = *static_cast<ScriptAssignData*>(payload);
-                FreeValue(data.m_leftKey, data.m_leftData, memory);
-                FreeValue(data.m_rightKey, data.m_rightData, memory);
-                break;
-            }
-            case 11: memory.release(static_cast<WorldScriptTextData*>(payload)->m_text); break;
-            case 12: {
-                auto& data = *static_cast<WorldScriptCreateData*>(payload);
-                if (data.m_type) memory.release(data.m_type);
-                if (data.m_sprite) memory.release(data.m_sprite);
-                break;
-            }
-            case 15:
-            case 25: {
-                auto& data = *static_cast<WorldScriptTwoTextsData*>(payload);
-                if (data.m_first) memory.release(data.m_first);
-                if (data.m_second) memory.release(data.m_second);
-                break;
-            }
-            case 16:
-                if (auto* points = static_cast<WorldScriptAreaData*>(payload)->m_points) memory.release(points);
-                break;
-            case 22:
-                if (auto* target = static_cast<WorldScriptDisasterData*>(payload)->m_target) memory.release(target);
-                break;
-            }
-        if (payload) memory.release(payload);
-        memory.release(node);
-    }
-}
-
-// The command destructor and its payload helpers: the order of the delete calls and the deletes of null owned
-// pointers are the contract the dry-run check compares, so they differ from FreeList (which also serves rollback).
-void ReleaseValue(int kind, void* data, const Memory& memory)
-{
-    if (OwnsData(kind)) memory.release(data);
-}
-void ReleaseNodes(ScriptCommand*& head, const Memory& memory);
-void ReleasePayload(const ScriptCommand& node, const Memory& memory)
+// The command destructor and its payload helpers: when `strictDestructOrder` is true, the order of the delete calls
+// and the deletes of null owned pointers are the contract the dry-run check compares, so they differ from rollback
+// freeing (`strictDestructOrder == false`).
+void ReleaseNodes(ScriptCommand*& head, const Memory& memory, bool strictDestructOrder);
+void ReleasePayload(const ScriptCommand& node, const Memory& memory, bool strictDestructOrder)
 {
     void* payload = node.m_data;
     if (!payload) return;
-    auto text = [&](void* pointer) {
+    auto releaseVal = [&](int kind, void* data) {
+        if (strictDestructOrder) {
+            if (OwnsData(kind)) memory.release(data);
+        } else {
+            FreeValue(kind, data, memory);
+        }
+    };
+    auto releaseText = [&](void* pointer) {
         if (pointer) memory.release(pointer);
     };
     switch (node.m_opcode) {
@@ -838,24 +783,31 @@ void ReleasePayload(const ScriptCommand& node, const Memory& memory)
         auto& data = *static_cast<WorldScriptMessageData*>(payload);
         for (const WorldScriptOperand* operand :
                 {&data.m_receiver, &data.m_data, &data.m_flags, &data.m_floatData, &data.m_state, &data.m_sendFrom})
-            ReleaseValue(operand->m_kind, operand->m_data, memory);
+            releaseVal(operand->m_kind, operand->m_data);
         break;
     }
-    case 2: text(static_cast<WorldScriptChangeStateData*>(payload)->m_name); break;
+    case 2: releaseText(static_cast<WorldScriptChangeStateData*>(payload)->m_name); break;
     case 3:
+        if (!strictDestructOrder) break;
+        [[fallthrough]];
     case 15:
     case 25: {
         auto& data = *static_cast<WorldScriptTwoTextsData*>(payload);
-        text(data.m_first);
-        text(data.m_second);
+        releaseText(data.m_first);
+        releaseText(data.m_second);
         break;
     }
     case 4: {
         auto& data = *static_cast<ScriptIfData*>(payload);
-        ReleaseNodes(data.m_false, memory);
-        ReleaseNodes(data.m_true, memory);
-        ReleaseValue(data.m_leftKey, data.m_leftData, memory);
-        ReleaseValue(data.m_rightKey, data.m_rightData, memory);
+        if (strictDestructOrder) {
+            ReleaseNodes(data.m_false, memory, true);
+            ReleaseNodes(data.m_true, memory, true);
+        } else {
+            ReleaseNodes(data.m_true, memory, false);
+            ReleaseNodes(data.m_false, memory, false);
+        }
+        releaseVal(data.m_leftKey, data.m_leftData);
+        releaseVal(data.m_rightKey, data.m_rightData);
         break;
     }
     case 6:
@@ -864,19 +816,19 @@ void ReleasePayload(const ScriptCommand& node, const Memory& memory)
     case 9:
     case 10: {
         auto& data = *static_cast<ScriptAssignData*>(payload);
-        ReleaseValue(data.m_leftKey, data.m_leftData, memory);
-        ReleaseValue(data.m_rightKey, data.m_rightData, memory);
+        releaseVal(data.m_leftKey, data.m_leftData);
+        releaseVal(data.m_rightKey, data.m_rightData);
         break;
     }
-    case 11: text(static_cast<WorldScriptTextData*>(payload)->m_text); break;
+    case 11: releaseText(static_cast<WorldScriptTextData*>(payload)->m_text); break;
     case 12: {
         auto& data = *static_cast<WorldScriptCreateData*>(payload);
-        text(data.m_type);
-        text(data.m_sprite);
+        releaseText(data.m_type);
+        releaseText(data.m_sprite);
         break;
     }
-    case 16: text(static_cast<WorldScriptAreaData*>(payload)->m_points); break;
-    case 22: text(static_cast<WorldScriptDisasterData*>(payload)->m_target); break;
+    case 16: releaseText(static_cast<WorldScriptAreaData*>(payload)->m_points); break;
+    case 22: releaseText(static_cast<WorldScriptDisasterData*>(payload)->m_target); break;
     case 13:
     case 14:
     case 17:
@@ -884,18 +836,28 @@ void ReleasePayload(const ScriptCommand& node, const Memory& memory)
     case 19:
     case 21:
     case 24: break;
-    default: return; // opcode 5 and everything above 25: the node is freed, the payload is not
+    default:
+        if (strictDestructOrder) return; // opcode 5 and everything above 25: the node is freed, the payload is not
+        break;
     }
     memory.release(payload);
 }
-void ReleaseNodes(ScriptCommand*& head, const Memory& memory)
+void ReleaseNodes(ScriptCommand*& head, const Memory& memory, bool strictDestructOrder)
 {
     while (head) {
         auto* node = head;
         head = node->m_next;
-        ReleasePayload(*node, memory);
+        ReleasePayload(*node, memory, strictDestructOrder);
         memory.release(node);
     }
+}
+void FreeList(ScriptCommand*& list, const Memory& memory)
+{
+    ReleaseNodes(list, memory, false);
+}
+void ReleaseNodes(ScriptCommand*& head, const Memory& memory)
+{
+    ReleaseNodes(head, memory, true);
 }
 
 bool SameText(const char* a, const char* b)
@@ -1151,92 +1113,88 @@ void Destruct(world_script::WorldScript& script, const Memory& memory)
         script.m_onEvent[i].clear();
     }
 }
-bool ValidateModWorldScript(const world_script::WorldScript& script, std::string& error)
+template<typename Fn> bool ForEachCommandList(const world_script::WorldScript& script, Fn&& fn)
+{
+    for (uint32_t i = 0; i < script.m_numStates; ++i) {
+        const auto& state = script.m_states[i];
+        if (!fn(state.m_onEntry) || !fn(state.m_onExit) || !fn(state.m_onUpdate)) return false;
+        for (uint32_t j = 0; j < state.m_NumHandlers; ++j)
+            if (!fn(state.m_handlers[j].m_onReceipt) || !fn(state.m_handlers[j].m_onSend)) return false;
+        for (const auto& handler : script.m_onEvent[i])
+            if (!fn(handler.commands)) return false;
+    }
+    return true;
+}
+
+template<typename Fn> bool WalkCommands(const ScriptCommand* list, Fn&& fn)
+{
+    for (const ScriptCommand* node = list; node; node = node->m_next) {
+        if (!fn(*node)) return false;
+        if (node->m_opcode == kScriptOpIf && node->m_data) {
+            const auto& data = *static_cast<const ScriptIfData*>(node->m_data);
+            if (!WalkCommands(data.m_true, fn) || !WalkCommands(data.m_false, fn)) return false;
+        }
+    }
+    return true;
+}
+
+template<typename CheckNode> bool ValidateModScript(const world_script::WorldScript& script, std::string& error, CheckNode&& checkNode)
 {
     if (script.m_numStates == 0 || script::FindStateIndex(script.m_stateNames, script.m_numStates, script::kStartupState) < 0) {
         error = std::string("missing required ") + script::kStartupState + " state";
         return false;
     }
-    auto checkList = [&](auto&& recurse, const ScriptCommand* list) -> bool {
-        for (const ScriptCommand* node = list; node; node = node->m_next) {
-            if (!node->m_data) continue;
-            if (node->m_opcode == kScriptOpFunction) {
-                const auto& data = *static_cast<const ScriptFunctionData*>(node->m_data);
-                if (IsRefusedModFunction(data.m_function)) {
-                    std::string name = std::to_string(data.m_function);
-                    for (const NamedId& row : EngineFunctions())
-                        if (row.id == data.m_function) {
-                            name = row.name;
-                            break;
-                        }
-                    error = "mod world scripts may not call Function " + name + " (the scenario owns winning and losing)";
-                    return false;
-                }
-            } else if (node->m_opcode == kScriptOpShowMenu) {
-                const auto& data = *static_cast<const WorldScriptTwoTextsData*>(node->m_data);
-                if (data.m_first && IsRefusedModMenu(data.m_first)) {
-                    error = std::string("mod world scripts may not call ShowMenu ") + data.m_first +
-                            " (the scenario owns winning and losing)";
-                    return false;
-                }
-            } else if (node->m_opcode == kScriptOpIf) {
-                const auto& data = *static_cast<const ScriptIfData*>(node->m_data);
-                if (!recurse(recurse, data.m_true) || !recurse(recurse, data.m_false)) return false;
-            }
-        }
-        return true;
-    };
-    for (uint32_t i = 0; i < script.m_numStates; ++i) {
-        const auto& state = script.m_states[i];
-        if (!checkList(checkList, state.m_onEntry) || !checkList(checkList, state.m_onExit) || !checkList(checkList, state.m_onUpdate))
-            return false;
-        for (uint32_t j = 0; j < state.m_NumHandlers; ++j)
-            if (!checkList(checkList, state.m_handlers[j].m_onReceipt) || !checkList(checkList, state.m_handlers[j].m_onSend)) return false;
-        for (const auto& handler : script.m_onEvent[i])
-            if (!checkList(checkList, handler.commands)) return false;
-    }
+    const bool ok = ForEachCommandList(script, [&](const ScriptCommand* list) {
+        return WalkCommands(list, [&](const ScriptCommand& node) { return !node.m_data || checkNode(node); });
+    });
+    if (!ok) return false;
     error.clear();
     return true;
 }
-bool ValidateModScenarioScript(const world_script::WorldScript& script, std::string& error)
+
+bool ValidateModWorldScript(const world_script::WorldScript& script, std::string& error)
 {
-    if (script.m_numStates == 0 || script::FindStateIndex(script.m_stateNames, script.m_numStates, script::kStartupState) < 0) {
-        error = std::string("missing required ") + script::kStartupState + " state";
-        return false;
-    }
-    auto checkList = [&](auto&& recurse, const ScriptCommand* list) -> bool {
-        for (const ScriptCommand* node = list; node; node = node->m_next) {
-            if (!node->m_data) continue;
-            if (node->m_opcode == kScriptOpFunction) {
-                const auto& data = *static_cast<const ScriptFunctionData*>(node->m_data);
-                if (IsModFunction(data.m_function)) {
-                    error = "mod scenario scripts may not call the mod world functions (line " + std::to_string(data.m_line) + ")";
-                    return false;
-                }
-            } else if (node->m_opcode == kScriptOpShowMenu) {
-                const auto& data = *static_cast<const WorldScriptTwoTextsData*>(node->m_data);
-                if (data.m_first && std::string_view(data.m_first) == "GameWon") {
-                    error = "mod scenario scripts may not call ShowMenu GameWon (reserved for the pack campaign)";
-                    return false;
-                }
-            } else if (node->m_opcode == kScriptOpIf) {
-                const auto& data = *static_cast<const ScriptIfData*>(node->m_data);
-                if (!recurse(recurse, data.m_true) || !recurse(recurse, data.m_false)) return false;
+    return ValidateModScript(script, error, [&](const ScriptCommand& node) {
+        if (node.m_opcode == kScriptOpFunction) {
+            const auto& data = *static_cast<const ScriptFunctionData*>(node.m_data);
+            if (IsRefusedModFunction(data.m_function)) {
+                std::string name = std::to_string(data.m_function);
+                for (const NamedId& row : EngineFunctions())
+                    if (row.id == data.m_function) {
+                        name = row.name;
+                        break;
+                    }
+                error = "mod world scripts may not call Function " + name + " (the scenario owns winning and losing)";
+                return false;
+            }
+        } else if (node.m_opcode == kScriptOpShowMenu) {
+            const auto& data = *static_cast<const WorldScriptTwoTextsData*>(node.m_data);
+            if (data.m_first && IsRefusedModMenu(data.m_first)) {
+                error = std::string("mod world scripts may not call ShowMenu ") + data.m_first + " (the scenario owns winning and losing)";
+                return false;
             }
         }
         return true;
-    };
-    for (uint32_t i = 0; i < script.m_numStates; ++i) {
-        const auto& state = script.m_states[i];
-        if (!checkList(checkList, state.m_onEntry) || !checkList(checkList, state.m_onExit) || !checkList(checkList, state.m_onUpdate))
-            return false;
-        for (uint32_t j = 0; j < state.m_NumHandlers; ++j)
-            if (!checkList(checkList, state.m_handlers[j].m_onReceipt) || !checkList(checkList, state.m_handlers[j].m_onSend)) return false;
-        for (const auto& handler : script.m_onEvent[i])
-            if (!checkList(checkList, handler.commands)) return false;
-    }
-    error.clear();
-    return true;
+    });
+}
+bool ValidateModScenarioScript(const world_script::WorldScript& script, std::string& error)
+{
+    return ValidateModScript(script, error, [&](const ScriptCommand& node) {
+        if (node.m_opcode == kScriptOpFunction) {
+            const auto& data = *static_cast<const ScriptFunctionData*>(node.m_data);
+            if (IsModFunction(data.m_function)) {
+                error = "mod scenario scripts may not call the mod world functions (line " + std::to_string(data.m_line) + ")";
+                return false;
+            }
+        } else if (node.m_opcode == kScriptOpShowMenu) {
+            const auto& data = *static_cast<const WorldScriptTwoTextsData*>(node.m_data);
+            if (data.m_first && std::string_view(data.m_first) == "GameWon") {
+                error = "mod scenario scripts may not call ShowMenu GameWon (reserved for the pack campaign)";
+                return false;
+            }
+        }
+        return true;
+    });
 }
 std::string Diff(const world_script::WorldScript& a, const world_script::WorldScript& b, const ParseDetails* bDetails)
 {
@@ -1245,28 +1203,13 @@ std::string Diff(const world_script::WorldScript& a, const world_script::WorldSc
 ListStats Count(const world_script::WorldScript& script)
 {
     ListStats stats;
-    auto visit = [&](auto&& recurse, const ScriptCommand* list) -> void {
-        for (auto* node = list; node; node = node->m_next) {
+    ForEachCommandList(script, [&](const ScriptCommand* list) {
+        return WalkCommands(list, [&](const ScriptCommand& node) {
             ++stats.nodes;
-            if (node->m_opcode >= 0 && node->m_opcode < 26) ++stats.opcodes[node->m_opcode];
-            if (node->m_opcode == 4 && node->m_data) {
-                auto& condition = *static_cast<const ScriptIfData*>(node->m_data);
-                recurse(recurse, condition.m_true);
-                recurse(recurse, condition.m_false);
-            }
-        }
-    };
-    for (uint32_t i = 0; i < script.m_numStates; ++i) {
-        auto& state = script.m_states[i];
-        visit(visit, state.m_onEntry);
-        visit(visit, state.m_onExit);
-        visit(visit, state.m_onUpdate);
-        for (uint32_t j = 0; j < state.m_NumHandlers; ++j) {
-            visit(visit, state.m_handlers[j].m_onReceipt);
-            visit(visit, state.m_handlers[j].m_onSend);
-        }
-        for (const auto& handler : script.m_onEvent[i]) visit(visit, handler.commands);
-    }
+            if (node.m_opcode >= 0 && node.m_opcode < 26) ++stats.opcodes[node.m_opcode];
+            return true;
+        });
+    });
     return stats;
 }
 } // namespace obl::world_script_parse

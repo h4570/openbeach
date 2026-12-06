@@ -28,6 +28,7 @@
 #include "game/objects/script_text.h"
 #include "game/objects/script_value_convert.h"
 #include "game/world/object_params.h"
+#include "game/world/mod_script_helpers.h"
 #include "game/tables/world_params_leaves.h"
 #include "game/tables/world_params_tables.h"
 #include "game/ui/map_view.h"
@@ -47,33 +48,16 @@ namespace {
 
 using object::Base;
 
-constexpr int32_t kTypeText = 1, kTypeFloat = 3;
-
-double Number(const script::ScriptValue& value)
-{
-    return script_value::ToFloat(value.type, static_cast<uint32_t>(value.bits));
-}
-
-// The text of a register; null when the register holds no text.
-const char* Text(const script::ScriptValue& value)
-{
-    return value.type == kTypeText ? script::text::Of(value.bits) : nullptr;
-}
-
-script::ScriptValue Int(int32_t value)
-{
-    return {2, value};
-}
+using mod_script_helpers::Int;
+using mod_script_helpers::IsBuilding;
+using mod_script_helpers::kTypeFloat;
+using mod_script_helpers::kTypeText;
+using mod_script_helpers::Number;
+using mod_script_helpers::Text;
 
 Base* Find(double id)
 {
-    if (!std::isfinite(id) || id < 0 || id > 2147483647.0) return nullptr;
-    return object::object_manager::ObjectById(game::GetObjectManager(), static_cast<uint32_t>(id));
-}
-
-bool IsBuilding(const Base& object)
-{
-    return object.m_type == object::ObjectType::Building;
+    return mod_script_helpers::FindObject(id);
 }
 
 // The point an object is reached at: the entrance of a building that has one, else its position.
