@@ -819,3 +819,14 @@ OBL_TEST_CASE("building_draw.scaled_light_map_and_mask_use_logical_bounds")
         OBL_CHECK(Has(log, "blit-scaled 800 120,110 120x60 0,0 60x30 2\n"));
     }
 }
+
+OBL_TEST_CASE("building_draw.light_mask_skips_building_without_pick_plane")
+{
+    MaskScene scene;
+    scene.masked.object.m_pickOffset = -1;
+    scene.Run();
+    OBL_CHECK(!Has(scene.env.Joined(), "copy"));
+    OBL_CHECK(!Has(scene.env.Joined(), "frame"));
+    OBL_CHECK_EQ(scene.masked.sprite.instance.m_animIndex, 0);
+    OBL_CHECK_EQ(scene.lit.sprite.instance.m_animIndex, 0);
+}
