@@ -177,8 +177,6 @@ world.value_prefix:BuildingCount
 world.value_prefix:DefaultBeer
 world.value_prefix:EventActive
 world.value_prefix:Flag
-world.value_prefix:RandDWORD
-world.value_prefix:Random
 world.value_prefix:ScenarioObj
 world.value_prefix:SetVar.
 world.value_prefix:Var

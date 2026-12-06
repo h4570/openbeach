@@ -16,7 +16,9 @@ Use `OBL_PACK=l0` for the L0 pack. The default pack is `base`.
 The checker exits with status 0 when the checks pass and 8 when it finds errors. It reports independent errors together.
 When a file cannot be parsed, fix that diagnostic first and rerun so the checker can validate the data that depends on it.
 It also lists experimental API names and deprecated aliases found in active mods; those lines are informational. The game logs
-the same findings when mods start.
+the same findings when mods start. A mod world script that uses the legacy `Random<n>` or `RandDWORD<n>` value prefix is
+warned about as well, because those prefixes draw nothing; use the `RandomInt` function instead
+([world scripts](world-scripts.md#values-and-commands)).
 It loads presentation scripts in the normal Lua sandbox and calls `on_start` with a headless host. Run a game test for
 frame, input, and world callbacks and for behavior that needs a live game. The checker leaves settings and mod stores untouched. It validates [asset recipes](recipes.md) in memory without writing cache files.
 

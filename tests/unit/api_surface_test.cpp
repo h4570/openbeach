@@ -204,7 +204,7 @@ OBL_TEST_CASE("api_surface.experimental_uses_are_reported_from_mod_sources")
         std::ofstream lua(directory / "scripts/presentation/main.lua", std::ios::binary);
         lua << "function on_start() obl.gui.value('mode') end\n";
         std::ofstream world(directory / "scripts/world/main.wsc", std::ios::binary);
-        world << "State STATE_WORLD_STARTUP OnEvent DayStarted Set ModVar.ready 1; End End\n";
+        world << "State STATE_WORLD_STARTUP OnEvent DayStarted Set ModVar.ready 1; Function RandomInt; End End\n";
     }
     const auto uses = obl::mods::FindApiSurfaceUses(directory);
     const auto has = [&](std::string_view group, std::string_view name) {
@@ -214,4 +214,7 @@ OBL_TEST_CASE("api_surface.experimental_uses_are_reported_from_mod_sources")
     OBL_CHECK(has("lua.api", "obl.gui.value"));
     OBL_CHECK(has("lua.callback", "on_start"));
     OBL_CHECK(has("world.value_prefix", "ModVar."));
+    // RandomInt is its own function, not a use of the legacy Random<n> prefix.
+    OBL_CHECK(has("world.function", "RandomInt"));
+    OBL_CHECK(!has("world.value_prefix", "Random"));
 }

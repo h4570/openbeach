@@ -57,9 +57,10 @@ struct Parsed {
         return {&Allocate, &Release};
     }
     static int Beer(const char* name) { return std::strcmp(name, "TEST_BEER") == 0 ? 9 : 10; }
-    void Load(const std::string& text, const Vocabulary& vocabulary = SmallVocabulary(), ParseDetails* details = nullptr)
+    void Load(const std::string& text, const Vocabulary& vocabulary = SmallVocabulary(), ParseDetails* details = nullptr,
+            ParseWarnings* warnings = nullptr)
     {
-        Parse(script, text.data(), text.size(), vocabulary, Heap(), &Beer, details);
+        Parse(script, text.data(), text.size(), vocabulary, Heap(), &Beer, details, true, nullptr, warnings);
     }
     void Clear() { Destroy(script, Heap()); }
     ~Parsed()
@@ -546,4 +547,26 @@ OBL_TEST_CASE("world_script_parse.set_var_operand")
         }
         OBL_CHECK(threw);
     }
+}
+
+OBL_TEST_CASE("world_script_parse.random_and_rand_dword_operands_are_reported")
+{
+    Parsed p;
+    ParseWarnings warnings;
+    p.Load("State FIRST OnEntry Set Var1 Random5; Set Var2 RandDWORD8; End End\n", SmallVocabulary(), nullptr, &warnings);
+    OBL_CHECK(warnings.random);
+    OBL_CHECK(warnings.randDword);
+
+    // `Random` in Create and BoatEvent is a command keyword, not an operand.
+    p.Load("State FIRST OnEntry Create Scenery LITTER Random; BoatEvent Guests TYPE_A Random 4; End End\n", SmallVocabulary(), nullptr,
+            &warnings);
+    OBL_CHECK(!warnings.random);
+    OBL_CHECK(!warnings.randDword);
+
+    // A named value wins over the legacy prefixes, so it is not reported.
+    auto vocabulary = SmallVocabulary();
+    vocabulary.values.push_back({0x123, "Random100"});
+    p.Load("State FIRST OnEntry Set Var1 Random100; Function Debug; End End\n", vocabulary, nullptr, &warnings);
+    OBL_CHECK(!warnings.random);
+    OBL_CHECK(!warnings.randDword);
 }
