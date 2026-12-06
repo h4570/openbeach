@@ -3184,6 +3184,13 @@
     },
     {
       "group": "world.function",
+      "name": "CancelShow",
+      "stability": "experimental",
+      "added_in": "1.18.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
       "name": "ChangeSelectedGuestsDesire",
       "stability": "experimental",
       "added_in": "1.18.0",
@@ -3404,6 +3411,13 @@
       "name": "ResumeGame",
       "stability": "stable",
       "added_in": "1.0.0",
+      "doc": "world-scripts.md"
+    },
+    {
+      "group": "world.function",
+      "name": "ScheduleShow",
+      "stability": "experimental",
+      "added_in": "1.18.0",
       "doc": "world-scripts.md"
     },
     {

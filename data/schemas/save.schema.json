@@ -276,6 +276,29 @@
           },
           "uniqueItems": true
         },
+        "next_show_booking_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "The next experimental world-script show booking id; omitted until a booking is created."
+        },
+        "runtime_show_bookings": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+              "building": { "$ref": "obl.common#/$defs/key" },
+              "show": { "$ref": "obl.common#/$defs/key" },
+              "day": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+              "start": { "$ref": "#/$defs/f32" },
+              "started": { "type": "boolean" }
+            },
+            "required": ["id", "building", "show", "day", "start", "started"],
+            "additionalProperties": false
+          }
+        },
         "script_variables": {
           "type": "array",
           "items": {
@@ -5420,6 +5443,22 @@
                   "price": 0.0
                 }
               ]
+            },
+            "runtime": {
+              "type": "object",
+              "properties": {
+                "booking_id": { "$ref": "#/$defs/i32" },
+                "event": { "$ref": "#/$defs/catalog_ref" },
+                "actor_count": { "$ref": "#/$defs/u32" },
+                "actors": { "type": "array", "items": { "$ref": "#/$defs/i32" } },
+                "guest_count": { "$ref": "#/$defs/u32" },
+                "guests": { "type": "array", "items": { "$ref": "#/$defs/i32" } },
+                "start": { "$ref": "#/$defs/f32" },
+                "duration": { "$ref": "#/$defs/f32" },
+                "price": { "$ref": "#/$defs/f32" }
+              },
+              "required": ["booking_id", "event", "actor_count", "actors", "guest_count", "guests", "start", "duration", "price"],
+              "additionalProperties": false
             }
           },
           "additionalProperties": false

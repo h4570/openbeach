@@ -1,0 +1,14 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_show_booking",
+  "title": "L0 Runtime Show Booking",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "world",
+  "world_actions": [
+    { "id": "book", "min": 1, "max": 999999 },
+    { "id": "demolition_check", "min": 1, "max": 999999 },
+    { "id": "replay_book", "min": 0, "max": 0 }
+  ]
+}

@@ -3,6 +3,7 @@
 #include "core/ascii_case.h"
 #include "game/world/world_control_logic.h"
 
+#include <cstddef>
 #include <span>
 
 namespace obl::world_script_parse {
@@ -124,6 +125,8 @@ const NamedRow kModFunctions[] = {
         {kGetBuildingStat, "GetBuildingStat"},
         {kSetObjectParam, "SetObjectParam"},
         {kRandomInt, "RandomInt"},
+        {kScheduleShow, "ScheduleShow"},
+        {kCancelShow, "CancelShow"},
 };
 
 const NamedRow kModValues[] = {

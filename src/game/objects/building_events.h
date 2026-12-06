@@ -5,6 +5,8 @@
 
 namespace obl::building_events {
 
+inline constexpr float kShowDuration = 2.5f;
+
 // The compare uses the unrounded sum of two stored floats against the world hour.
 template<class Slot> bool PastEnd(const Slot& slot, float hour)
 {

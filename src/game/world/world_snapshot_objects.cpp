@@ -2,6 +2,7 @@
 #include "game/objects/object_base.h"
 #include "game/objects/object_shark.h"
 #include "game/objects/object_building.h"
+#include "game/objects/building_events_state.h"
 #include "game/objects/building_upgrade.h"
 #include "game/objects/object_scenery.h"
 #include "game/objects/object_guest.h"
@@ -16,6 +17,9 @@
 #include "game/world/world_snapshot_model.h"
 
 #include <iterator>
+#include <cstddef>
+#include <cstdint>
+#include <vector>
 
 // Object snapshots start with the manager header, followed by buildings, guests and other objects. Derived records precede base
 // records so the stream has a stable order. Each class emits only the fields selected by kObjectFields, using their save record types.
@@ -86,7 +90,22 @@ struct ClassEmitter {
     // The building's parts with their own records: only the queue is hashed.
     void Sprites(const char*, const object::Building&) {}
     void Construction(const object::Building&) {}
-    void Events(const char*, const object::Building&) {}
+    void Events(const char*, const object::Building& building)
+    {
+        if (!building.m_events || !building.m_events->m_runtimeSlotActive) return;
+        const object::BuildingEvents& events = *building.m_events;
+        const object::EventSlot& slot = events.m_runtimeSlot;
+        s.Class("RuntimeBuildingShow");
+        s.Int("building", static_cast<int32_t>(building.m_id));
+        s.Int("booking", events.m_runtimeBookingId);
+        s.Int("event", slot.m_EventID);
+        s.Float("start", slot.m_start);
+        s.Float("duration", slot.m_duration);
+        s.Float("price", slot.m_price);
+        s.Bool("active", events.m_eventActive);
+        for (int32_t actor : slot.m_actors) s.Int("actor", actor);
+        for (int32_t guest : slot.m_guests) s.Int("guest", guest);
+    }
     void Thoughts(const char*, const object::Building&) {}
     void Queue(const char* key, const object::Building& b, object::Hashed hashed)
     {

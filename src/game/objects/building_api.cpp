@@ -155,7 +155,7 @@ float ProviderScoreOf(const Building& b, int32_t slot, int32_t preference)
     if (!ascii::EqualsNoCase(key, "LIVEVENT"))
         return building_upgrade::AppealScore(b, (&b.m_Commod_Intensity[0][0])[slot * 2 + preference]);
     const object::BuildingEvents& events = *b.m_events;
-    return building_upgrade::AppealScore(b, events.m_slots[events.m_CurrentSlot].m_intensity[preference != 0 ? 1 : 0]);
+    return building_upgrade::AppealScore(b, events.CurrentSlot().m_intensity[preference != 0 ? 1 : 0]);
 }
 
 // The slot that sells beer, or kNoBeerSlot. The loop compares the display text (CommodityDef::m_name) with "Beer".

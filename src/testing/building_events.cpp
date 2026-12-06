@@ -3,6 +3,7 @@
 #include "building_events.h"
 #include "game/objects/building_methods.h"
 #include "game/construction/construction_state.h"
+#include "game/construction/construction_manager.h"
 #include "game/objects/object_registry_api.h"
 #include "flow.h"
 #include "world_state.h"
@@ -27,6 +28,7 @@
 #include "core/os.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <sstream>
@@ -35,6 +37,8 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <string>
+#include <vector>
 #include "game/ui/map_view_access.h"
 #include "game/ui/map_view.h"
 
@@ -338,12 +342,13 @@ void ResetBuildingEvents()
 
 bool ExecuteBuildingEventCommand(const std::string& name, const std::vector<std::string>& args)
 {
-    if (name != "event-build" && name != "event-state" && name != "hour" && name != "event-guests" && name != "event-slot" &&
-            name != "save-panel" && name != "save-confirm" && name != "load-slot" && name != "convert-save" && name != "load-obl-save" &&
-            name != "save-obl" && name != "claim-mods" && name != "mod-setting" && name != "world-option" && name != "bind-key" &&
-            name != "reload-keys" && name != "expect-obl-save-refused" && name != "event-expect" && name != "event-load-index" &&
-            name != "event-focus" && name != "event-tick" && name != "event-select" && name != "event-rotate" && name != "event-cancel" &&
-            name != "event-advance" && name != "event-visible" && name != "event-check-actors" && name != "event-delay" &&
+    if (name != "event-build" && name != "event-state" && name != "hour" && name != "event-guests" && name != "event-guests-at" &&
+            name != "event-cancel-at" && name != "event-admit-at" && name != "event-slot" && name != "save-panel" &&
+            name != "save-confirm" && name != "load-slot" && name != "convert-save" && name != "load-obl-save" && name != "save-obl" &&
+            name != "claim-mods" && name != "mod-setting" && name != "world-option" && name != "bind-key" && name != "reload-keys" &&
+            name != "expect-obl-save-refused" && name != "event-expect" && name != "event-load-index" && name != "event-focus" &&
+            name != "event-tick" && name != "event-select" && name != "event-rotate" && name != "event-cancel" && name != "event-advance" &&
+            name != "event-visible" && name != "event-check-actors" && name != "event-check-actors-at" && name != "event-delay" &&
             name != "event-open" && name != "event-normalize" && name != "event-synthetic")
         return false;
     if (name == "load-slot" && args.size() == 1) {
@@ -415,15 +420,74 @@ bool ExecuteBuildingEventCommand(const std::string& name, const std::vector<std:
         auto action = name == "save-panel" ? gui::gui_action_entries::SaveGamePanel : gui::gui_action_entries::SaveGameConfirm;
         if (name == "save-confirm") CaptureBuildingEvents();
         action(0);
-    } else if (name == "event-build" && args.size() == 2 && !Stage()) {
-        auto building = SpawnBuilding("STAGE", std::stoi(args[0]), std::stoi(args[1]));
+    } else if (name == "event-build" && (args.size() == 2 || args.size() == 3)) {
+        const std::string key = args.size() == 3 ? args[0] : "STAGE";
+        const size_t coordinate = args.size() == 3 ? 1 : 0;
+        auto building = SpawnBuilding(key, std::stoi(args[coordinate]), std::stoi(args[coordinate + 1]));
         if (!building) return true;
         building->m_state = 1;
         building->Building::OnExitState();
         // Slot 4 initializes STATE_STARTUP (1); event simulation runs in STATE_NULL (0).
         building->m_state = 0;
+        // This fixture creates a finished stage directly; the SpawnBuilding helper also inserts a build job for normal tests.
+        construction::runtime::DeleteJob(game::GetWorld()->m_constructionManager, building->m_id);
         object::BuildingOpen(building);
-        OBL_LOG("autotest: event-build id=%d", building->m_id);
+        OBL_LOG("autotest: event-build %s id=%d", key.c_str(), building->m_id);
+    } else if (name == "event-guests-at" && args.size() == 2) {
+        const int32_t buildingId = std::stoi(args[0]);
+        auto* base = object::object_manager::ObjectById(game::GetObjectManager(), buildingId);
+        auto* building = base && base->m_type == object::ObjectType::Building ? static_cast<object::Building*>(base) : nullptr;
+        if (!building || !building->m_events) {
+            Check(false, "event-guests-at-building");
+            return true;
+        }
+        object::Manager* manager = game::GetObjectManager();
+        const int count = std::stoi(args[1]);
+        for (int i = 0; i < count && i < static_cast<int>(manager->m_guests.size()); ++i)
+            building->m_events->AddGuest(manager->m_guests[static_cast<size_t>(i)]->m_id);
+        OBL_LOG("autotest: event-guests-at building=%d count=%d", buildingId, count);
+    } else if (name == "event-cancel-at" && args.size() == 1) {
+        const int32_t buildingId = std::stoi(args[0]);
+        auto* base = object::object_manager::ObjectById(game::GetObjectManager(), buildingId);
+        auto* building = base && base->m_type == object::ObjectType::Building ? static_cast<object::Building*>(base) : nullptr;
+        if (!building || !building->m_events) {
+            Check(false, "event-cancel-at-building");
+            return true;
+        }
+        building->m_events->CancelCurrent();
+        OBL_LOG("autotest: event-cancel-at building=%d", buildingId);
+    } else if (name == "event-admit-at" && args.size() == 1) {
+        const int32_t buildingId = std::stoi(args[0]);
+        auto* base = object::object_manager::ObjectById(game::GetObjectManager(), buildingId);
+        auto* building = base && base->m_type == object::ObjectType::Building ? static_cast<object::Building*>(base) : nullptr;
+        auto* manager = game::GetObjectManager();
+        if (!building || !building->m_events || manager->m_guests.empty()) {
+            Check(false, "event-admit-at-building-and-guest");
+            return true;
+        }
+        messages::Message admission{};
+        admission.sender = static_cast<int32_t>(manager->m_guests.back()->m_id);
+        admission.receiver = buildingId;
+        admission.type = messages::MT_IM_READY;
+        admission.flags = 1; // Stage slot 1 is LIVEVENT in this fixture.
+        admission.data = buildingId;
+        building->ReceiveMessage(&admission);
+        OBL_LOG("autotest: event-admit-at building=%d guest=%d", buildingId, admission.sender);
+    } else if (name == "event-check-actors-at" && args.size() == 4) {
+        const int32_t buildingId = std::stoi(args[0]);
+        auto* base = object::object_manager::ObjectById(game::GetObjectManager(), buildingId);
+        auto* building = base && base->m_type == object::ObjectType::Building ? static_cast<object::Building*>(base) : nullptr;
+        if (!building || !building->m_events) {
+            Check(false, "event-check-actors-at-building");
+            return true;
+        }
+        const auto& slot = building->m_events->CurrentSlot();
+        bool ok = slot.m_actors.size() == std::stoul(args[1]);
+        for (int id : Ids(slot.m_actors)) {
+            auto* object = object::object_manager::ObjectById(game::GetObjectManager(), id);
+            ok = ok && object && int(object->m_type) == std::stoi(args[2]) && int(object->m_visible) == std::stoi(args[3]);
+        }
+        Check(ok, "actors-count-type-visibility-at-building");
     } else if (auto building = Stage()) {
         object::BuildingEvents* events = building->m_events;
         if (!events) {

@@ -18,9 +18,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <map>
+#include <vector>
 
 namespace obl::world_snapshot {
 
@@ -106,6 +108,18 @@ void EmitWorldFields(WorldSnapshot& s, const world::World& w, uint32_t scriptSta
             s.Int("top", area.top);
             s.Int("right", area.right);
             s.Int("bottom", area.bottom);
+        }
+    }
+    if (!w.m_showBookings.empty() || w.m_nextShowBookingId > 1) {
+        s.Class("RuntimeShowBookings");
+        s.Int("next_id", w.m_nextShowBookingId);
+        for (const world::RuntimeShowBooking& booking : w.m_showBookings) {
+            s.Int("id", booking.id);
+            s.Int("building", booking.building);
+            s.Int("show", booking.event);
+            s.Int("day", booking.day);
+            s.Float("start", booking.start);
+            s.Bool("started", booking.started ? 1 : 0);
         }
     }
     if (w.m_nextGroupId > 1) {

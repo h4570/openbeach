@@ -1,0 +1,13 @@
+# Records deterministic replay hashes for a pending runtime show booking.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_show_booking
+# @timeout 300
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 2
+record replays/l0_mod_show_booking.replay every 25
+await gameplay
+command mod-action mod=l0_show_booking action=replay_book value=0
+step 200
+record end
+quit

@@ -18,6 +18,7 @@
 #include "core/call_counter.h"
 #include "game/objects/building_methods.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <bit>
@@ -96,7 +97,7 @@ const tables::EventDef& EventAt(const WorldParams& params, int event)
 const object::EventSlot* CurrentShow(const Building& building)
 {
     const BuildingEvents* events = building.m_events;
-    return events ? &events->m_slots[events->m_CurrentSlot] : nullptr;
+    return events ? &events->CurrentSlot() : nullptr;
 }
 
 } // namespace

@@ -5,8 +5,16 @@
 #include "game/world/save_json_values.h"
 
 #include <bit>
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <cstring>
+#include <limits>
 #include <map>
+#include <set>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
 namespace obl::world_save {
 namespace {
@@ -161,6 +169,65 @@ bool ReadWorldJson(const json& in, const ReadContext& context, world::World& wor
     }
     Reader reader{in, context, error};
     VisitFields(world, scriptState, reader);
+    world.m_showBookings.clear();
+    world.m_nextShowBookingId = 1;
+    try {
+        const auto bookings = in.find("runtime_show_bookings");
+        if (bookings != in.end()) {
+            if (!bookings->is_array() || bookings->size() > 4096) throw std::runtime_error("runtime_show_bookings is not a bounded list");
+            std::set<int32_t> ids;
+            int32_t largestId = 0;
+            for (size_t i = 0; i < bookings->size(); ++i) {
+                const json& entry = (*bookings)[i];
+                if (!entry.is_object()) throw std::runtime_error("runtime_show_bookings[" + std::to_string(i) + "] is not an object");
+                if (!entry.contains("id") || !entry["id"].is_number_integer() || !entry.contains("day") ||
+                        !entry["day"].is_number_integer())
+                    throw std::runtime_error("runtime_show_bookings[" + std::to_string(i) + "] has a non-integer id or day");
+                const int64_t id = entry["id"].get<int64_t>();
+                const int64_t day = entry["day"].get<int64_t>();
+                if (id <= 0 || id > std::numeric_limits<int32_t>::max() || day < 0 || day > std::numeric_limits<int32_t>::max())
+                    throw std::runtime_error("runtime_show_bookings[" + std::to_string(i) + "] has an out-of-range id or day");
+                if (!ids.insert(static_cast<int32_t>(id)).second) throw std::runtime_error("runtime_show_bookings has duplicate ids");
+                const json* buildingKey = entry.contains("building") ? &entry["building"] : nullptr;
+                const json* eventKey = entry.contains("show") ? &entry["show"] : nullptr;
+                if (!buildingKey || !buildingKey->is_string() || !eventKey || !eventKey->is_string())
+                    throw std::runtime_error("runtime_show_bookings entry has no building or show key");
+                const int32_t building = context.buildingId ? context.buildingId(buildingKey->get_ref<const std::string&>()) : -1;
+                const int32_t event = context.eventId ? context.eventId(eventKey->get_ref<const std::string&>()) : -1;
+                if (building < 0 || event < 0) throw std::runtime_error("runtime_show_bookings entry names an unknown building or show");
+                if (!entry.contains("start")) throw std::runtime_error("runtime_show_bookings entry has no start time");
+                const auto bits = FloatBits(entry["start"]);
+                if (!bits) throw std::runtime_error("runtime_show_bookings entry has an invalid start time");
+                const float start = std::bit_cast<float>(*bits);
+                if (!std::isfinite(start) || start < 0.0f || start >= 24.0f)
+                    throw std::runtime_error("runtime_show_bookings entry has an out-of-range start time");
+                if (entry.contains("started") && !entry["started"].is_boolean())
+                    throw std::runtime_error("runtime_show_bookings entry has a non-boolean started flag");
+                world.m_showBookings.push_back(
+                        {static_cast<int32_t>(id), building, event, static_cast<int32_t>(day), start, entry.value("started", false)});
+                largestId = std::max(largestId, static_cast<int32_t>(id));
+            }
+            const auto nextId = in.find("next_show_booking_id");
+            if (nextId != in.end()) {
+                if (!nextId->is_number_integer()) throw std::runtime_error("next_show_booking_id is not an integer");
+                const int64_t value = nextId->get<int64_t>();
+                if (value <= largestId || value > std::numeric_limits<int32_t>::max())
+                    throw std::runtime_error("next_show_booking_id is out of range");
+                world.m_nextShowBookingId = static_cast<int32_t>(value);
+            } else if (largestId < std::numeric_limits<int32_t>::max()) {
+                world.m_nextShowBookingId = largestId + 1;
+            } else {
+                throw std::runtime_error("runtime_show_bookings exhausted the booking id range");
+            }
+        } else if (const auto nextId = in.find("next_show_booking_id"); nextId != in.end()) {
+            if (!nextId->is_number_integer()) throw std::runtime_error("next_show_booking_id is not an integer");
+            const int64_t value = nextId->get<int64_t>();
+            if (value < 1 || value > std::numeric_limits<int32_t>::max()) throw std::runtime_error("next_show_booking_id is out of range");
+            world.m_nextShowBookingId = static_cast<int32_t>(value);
+        }
+    } catch (const std::exception& failure) {
+        if (error.empty()) error = std::string("World.runtime_show_bookings: ") + failure.what();
+    }
     return error.empty();
 }
 

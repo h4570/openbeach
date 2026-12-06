@@ -16,6 +16,7 @@ world_save::JsonContext Context()
     world_save::JsonContext context;
     context.narrowToUtf8 = [](std::string_view text) { return std::string(text); };
     context.buildingKey = [](int32_t id) { return id == 3 ? std::string("beachbar") : id == 5 ? std::string("hotel") : std::string(); };
+    context.eventKey = [](int32_t id) { return id == 7 ? std::string("l0_booking_show") : std::string(); };
     return context;
 }
 
@@ -50,9 +51,24 @@ OBL_TEST_CASE("world_save_json.writes_the_obl_save_keys_and_drops_the_old_only_r
     OBL_CHECK_EQ(out["script_state"].get<int>(), 6);
     OBL_CHECK(!out.contains("boat_list"));
     OBL_CHECK(!out.contains("boat_count"));
+    OBL_CHECK(!out.contains("next_show_booking_id"));
+    OBL_CHECK(!out.contains("runtime_show_bookings"));
     // The record order of the world save, available_buildings in the place of the valid-building records.
     OBL_CHECK_EQ(out.begin().key(), std::string("map_id"));
     OBL_CHECK_EQ((--out.end()).key(), std::string("script_state"));
+}
+
+OBL_TEST_CASE("save.world_runtime_show_bookings_write_catalog_keys_and_keep_the_next_id")
+{
+    auto world = std::make_unique<world::World>();
+    world->m_nextShowBookingId = 4;
+    world->m_showBookings.push_back({3, 5, 7, 6, 19.5f, false});
+    nlohmann::ordered_json out;
+    std::string error;
+    OBL_REQUIRE(world_save::WriteWorldJson(*world, 0, Context(), out, error));
+    OBL_CHECK_EQ(out["next_show_booking_id"].get<int>(), 4);
+    OBL_CHECK_EQ(out["runtime_show_bookings"].dump(),
+            std::string(R"([{"id":3,"building":"hotel","show":"l0_booking_show","day":6,"start":19.5,"started":false}])"));
 }
 
 OBL_TEST_CASE("world_save_json.refuses_values_obl_save_cannot_hold")

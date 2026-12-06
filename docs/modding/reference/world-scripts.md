@@ -227,6 +227,8 @@ functions of the same base name.
 | `PlayMusic` | Arg1: playlist filename | none | **Stability:** `experimental`. Cues that playlist track when audio is available; a headless run, or a name that is not exactly one playlist track, does nothing. It does not affect the world hash or replay. |
 | `DamageRandomBuildings` | Arg1: number (0..16), Arg2: building catalog key (optional) | buildings broken | **Stability:** `experimental` — draws that many different working buildings anywhere on the map (of that key, if given) and breaks them as `BreakBuilding` does. |
 | `RandomInt` | Arg1: count (whole number, 1..32768) | integer from 0 to count - 1 | **Stability:** `experimental` — consumes one simulation random draw and returns it modulo count. |
+| `ScheduleShow` | Arg1: building id, Arg2: catalog show key, Arg3: in-game day, Arg4: start hour | positive booking id, or `0` when refused | **Stability:** `experimental` — books a show at a finished stage building. See [runtime show bookings](#runtime-show-bookings). |
+| `CancelShow` | Arg1: booking id | `1` when canceled, `0` when refused | **Stability:** `experimental` — cancels a pending booking. See [runtime show bookings](#runtime-show-bookings). |
 | `SetBuildingPrice` | Arg1: building id, Arg2: zero-based commodity slot, Arg3: price | none | **Stability:** `experimental` — sets the price of a commodity slot (0..999.99), like the player's price control. |
 | `SetBeerPrice` | Arg1: building id, Arg2: price | none | **Stability:** `experimental` — sets the price of the building's beer slot (0..999.99); a building that sells no beer is refused. |
 | `SpawnLitter` | Arg1: count (0..20), Arg2/Arg3: tile column and row (optional), Arg4: litter scenery key (optional) | items placed | **Stability:** `experimental` — drops litter on walkable tiles within one tile of the given point. With no coordinates it samples walkable tiles occupied by guests. With no key it uses the first litter entry in the scenery catalog. The normal resort litter settings and global cap apply. |
@@ -240,6 +242,30 @@ functions of the same base name.
 | `PlayEffectOn` | Arg1: sprite, Arg2: object id, Arg3: minutes | none | **Stability:** `experimental` — a sprite effect on an object. |
 | `TintScreen` | Arg1: colour, Arg2: strength, Arg3: minutes | none | **Stability:** `experimental` — a screen colour. |
 | `FlashScreen` | Arg1: colour, Arg2: strength, Arg3: minutes | none | **Stability:** `experimental` — a screen colour that fades out. |
+
+### Runtime show bookings
+
+> **Stability:** `experimental` — `ScheduleShow` and `CancelShow` may change before stabilizing, until a real mod (official or ported) uses them.
+
+`ScheduleShow` takes the building's object id in `Arg1`, an available catalog show key in `Arg2`, a non-negative `GameDay`
+in `Arg3`, and a start hour in `Arg4`. The venue must be a finished building with the `stage` behavior. The show lasts 2.5
+in-game hours, so its start must be before 21.5 and its end must be before midnight. The requested time must still be in the
+future. The function refuses an invalid venue, unavailable or unknown show, invalid time, or a time that overlaps one of the
+venue's regular daily shows or another booking for that venue on that day. A refused call logs its reason and puts `0` in
+`Result`; a successful call returns a positive booking id that scripts can store in `ModVar.<name>`.
+
+`CancelShow` takes that positive id in `Arg1`. It returns `1` when it removes a pending booking and `0` with a log entry for
+an invalid or unknown id, an already-started show, or a booking whose venue is no longer available. A script can cancel a
+booking at one stage and book it again at another compatible stage. A pending booking is dropped if its venue starts being
+demolished or disappears. If a venue is closed at the scheduled hour, the show can start while the venue is open within its
+2.5-hour window; after that window the engine drops the booking.
+
+A booked show follows the same cast, guest attendance, live-event admission, and finance path as a scheduled show.
+`ShowStarted` reports the show key in `EventKey` and the actual host building's object id in `EventObjectId`. Pending bookings,
+the next booking id, and any armed runtime show slot are stored in optional save fields. Older saves without these fields load
+with no bookings. Replays record the script actions and check the same deterministic world state. The optional fields and
+world-hash records are absent when no script uses this API, so existing unmodded saves, replays, and hashes keep their prior
+form.
 
 A guest that `CreateGuest` makes did not arrive on a bus or ferry. If its `GuestLogic` is still in `STATE_GUEST_ENTERING_WORLD` after that state's entry runs (an arrival takeover that ended normally counts), the engine shows the guest and moves it to `STATE_GUEST_SEARCH_DESIRE`, so the visit starts where the script placed it. A `GuestLogic` that needs a different start can change state in its entering-world entry or in an arrival takeover (`extend_script`).
 
@@ -427,6 +453,7 @@ when active.
   `guest_query_details_test` (guest name and thought text), and
   `world_receive_test` (a mod script's `ChangeState` stays in that mod; messages reach the scenario, then the mods).
 - Game, L0, experimental script effects: `tests/l0_mod_script_vip.txt` and `tests/l0_mod_script_vip_limits.txt` (`tests/mods/l0_script_vip`: a guest with `extend_script` created, read, graded and made ill; the creation limit), `tests/l0_mod_script_disaster.txt` (`tests/mods/l0_script_disaster`: found and damaged buildings, prices, litter), `tests/l0_mod_script_queue_host.txt` (`tests/mods/l0_script_host`: a custom staff member walks to the busiest ride) and `tests/replay_l0_script_resort_effects.txt` (these effects recorded and replayed).
+- Game, L0, runtime show bookings: `tests/l0_mod_show_booking.txt` (`tests/mods/l0_show_booking`: cancellation and rebooking across two stages, invalid calls, demolition, save/load, one cast and `ShowStarted` at the new venue, and live-event admission accounting), `tests/replay_l0_mod_show_booking.txt` (pending booking state recorded and replayed with matching hashes).
 - Game, L0: `tests/l0_mod_arrival_steering.txt` (`tests/mods/l0_arrival_steering`: `arrival_weight`, `ArrivalWeight<TYPE>`, `ArrivalBonus`, `ArrivalGenderBias`, `OnEvent VehicleLoading` and save/load), `tests/l0_mod_world_effects.txt` (every effect function, a save reloaded), `tests/l0_mod_world_effects_bad_*.txt` (wrong arguments stop the game naming the line), `tests/replay_l0_mod_world_effects.txt` and its `_refused` twin, `tests/l0_mod_world_script.txt` (the mod `tests/mods/l0_world_script` pays 5000 each day: checked after two days
   and after a save written before midnight), `tests/replay_l0_mod_world_script.txt` and
   `tests/replay_l0_mod_world_script_refused.txt` (the replay recorded with the mod matches with it and is refused without it),
