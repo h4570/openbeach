@@ -587,6 +587,7 @@ constexpr int32_t kOpAnd = 0, kOpOr = 1, kOpGreater = 2, kOpLess = 3, kOpEqual =
 // Right-hand keys with a meaning of their own: a quoted text (the same key 0x36 GetScriptValue answers with the text)
 // and "no right operand" for a bare `If ( value )`.
 constexpr int32_t kTextKey = 0x36, kNoRightOperand = 0x110;
+test::CallCounter g_evalCalls("world.script-eval-condition");
 
 // A script value read as a float comes back without rounding (an int is loaded as an unsigned 64-bit value), and the
 // interpreter keeps the right-hand operand of a comparison at that width; a double holds every such value exactly.
@@ -611,6 +612,7 @@ Ordering Compare(double right, float left)
 
 bool EvalCondition(World& world, int32_t leftKey, int32_t* leftData, int32_t rightKey, int32_t* rightData, int32_t op)
 {
+    g_evalCalls.Count();
     if (rightKey == kNoRightOperand) { // `If ( value )`: true for a non-zero byte/int/float, never for a string
         const ScriptValue value = GetScriptValue(world, leftKey, leftData);
         switch (value.type) {
@@ -764,8 +766,6 @@ void WriteScriptValueEntry(World* world, int key, const void* index, int type, i
 
 // ---- EvalCondition ----------------------------------------------------------------------------------------------------
 
-test::CallCounter g_evalCalls("world.script-eval-condition");
-
 // A member function of the WorldScript (unused), five arguments: the left key/data, the right key/data and the operator, all taken from the `If`
 // command's payload.
 bool EvaluateConditionEntry(
@@ -803,7 +803,6 @@ void Store(World& world, int key, const void* index, ScriptValue value)
 
 bool Condition(World& world, const world_script::ScriptIfData& data)
 {
-    g_evalCalls.Count();
     return EvalCondition(world, data.m_leftKey, data.m_leftData, data.m_rightKey, data.m_rightData, data.m_op);
 }
 
