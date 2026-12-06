@@ -21,12 +21,18 @@ add_library(obl_common STATIC
     mods/mod_settings_file.h
     mods/overlay_draw.cpp
     mods/overlay_draw.h
+    mods/presentation_gui.cpp
+    mods/presentation_host.cpp
+    mods/presentation_input.cpp
+    mods/presentation_music.cpp
+    mods/presentation_overlay.cpp
     ui/own_layer.cpp
     ui/own_layer.h
     ui/world_options_screen.cpp
     ui/world_options_screen.h
     mods/presentation_scripts.cpp
     mods/presentation_scripts.h
+    mods/presentation_scripts_internal.h
     mods/script_runtime.cpp
     mods/script_runtime.h
     mods/script_runtime_game.cpp
