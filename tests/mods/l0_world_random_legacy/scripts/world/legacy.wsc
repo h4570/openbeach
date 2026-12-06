@@ -1,0 +1,26 @@
+#obl-script 1 world
+// The legacy Random<n> and RandDWORD<n> prefixes draw nothing in a mod world script; the engine warns and names RandomInt.
+State STATE_WORLD_STARTUP
+	OnEntry
+		ChangeState STATE_LEGACY;
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End
+
+State STATE_LEGACY
+	OnEntry
+		If ( Random100 < 20 )
+			Set Var0 1;
+		End
+		If ( RandDWORD100 < 20 )
+			Set Var1 1;
+		End
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End

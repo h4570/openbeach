@@ -30,6 +30,12 @@ using DisasterId = int (*)(const char*);
 struct ParseDetails {
     std::unordered_map<const void*, uint32_t> optionalFields;
 };
+// Legacy value prefixes an operand used. `Random<n>` and `RandDWORD<n>` resolve to kinds the interpreter cannot read, so they
+// never draw; the start-up check and `--check-mods` name RandomInt for mod world scripts that use them.
+struct ParseWarnings {
+    bool random = false;
+    bool randDword = false;
+};
 class ParseError : public std::runtime_error {
 public:
     using std::runtime_error::runtime_error;
@@ -41,7 +47,8 @@ public:
 // When `validateModifiers` is false (start-up check before WorldParams loads), unknown Weather desire modifiers are skipped and an
 // unknown Disaster kind is taken for a mod kind.
 void Parse(world_script::WorldScript& script, const char* text, size_t size, const Vocabulary& vocabulary, const Memory& memory,
-        BeerId beerId, ParseDetails* details = nullptr, bool validateModifiers = true, DisasterId disasterId = nullptr);
+        BeerId beerId, ParseDetails* details = nullptr, bool validateModifiers = true, DisasterId disasterId = nullptr,
+        ParseWarnings* warnings = nullptr);
 void Destroy(world_script::WorldScript& script, const Memory& memory);
 
 // Checks that a parsed mod world script has STATE_WORLD_STARTUP and makes no refused scenario-outcome calls

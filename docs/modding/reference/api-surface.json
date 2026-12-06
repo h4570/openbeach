@@ -3951,15 +3951,19 @@
     {
       "group": "world.value_prefix",
       "name": "RandDWORD",
-      "stability": "stable",
+      "stability": "experimental",
       "added_in": "1.0.0",
+      "deprecated": true,
+      "replacement": "RandomInt",
       "doc": "world-scripts.md"
     },
     {
       "group": "world.value_prefix",
       "name": "Random",
-      "stability": "stable",
+      "stability": "experimental",
       "added_in": "1.0.0",
+      "deprecated": true,
+      "replacement": "RandomInt",
       "doc": "world-scripts.md"
     },
     {

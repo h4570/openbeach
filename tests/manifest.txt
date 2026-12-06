@@ -135,6 +135,7 @@ l0_key_binding.txt @l0
 l0_mod_keys.txt @l0
 l0_mod_world_script.txt @l0
 l0_mod_world_random.txt @l0
+l0_mod_world_random_operand_warn.txt @l0
 l0_mod_world_random_bad_count.txt @l0
 replays/l0_mod_world_random.record.txt @hidden @l0
 l0_mod_world_script_not_equal.txt @l0

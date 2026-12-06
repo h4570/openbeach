@@ -122,6 +122,13 @@ class ModChecker(unittest.TestCase):
                     self.assertIn('source "images/screens/not_in_l0.png" not found in pack', output)
                     self.assertFalse((self.game / "mod-cache").exists())
 
+    def test_legacy_random_operand_warns_and_names_random_int(self):
+        mod = self.install(FIXTURES / "l0_world_random_legacy")
+        code, output = self.run_checker([mod])
+        self.assertEqual(code, 0, output)
+        self.assertIn("Random<n> draws nothing in a mod world script; use the RandomInt function", output)
+        self.assertIn("RandDWORD<n> draws nothing in a mod world script; use the RandomInt function", output)
+
     def test_crlf_object_and_world_scripts(self):
         if not (FIXTURES / "l0_crlf").is_dir():
             self.skipTest("l0_crlf fixture is not on this base")

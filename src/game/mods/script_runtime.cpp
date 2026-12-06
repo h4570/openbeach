@@ -872,6 +872,29 @@ bool IsWorldFile(const ModSourceFile& file)
     return file.relative.extension() == ".wsc";
 }
 
+// The world value prefixes that take a numeric index (Random100, Var0). Their name is a prefix of longer identifiers too
+// (`RandomInt`, `DamageRandomBuildings`), so the scan needs the digit after it.
+bool IsNumericValuePrefix(std::string_view name)
+{
+    static constexpr std::string_view kPrefixes[] = {"randdword", "random", "flag", "var", "scenarioobj"};
+    for (std::string_view prefix : kPrefixes)
+        if (name == prefix) return true;
+    return false;
+}
+
+bool ContainsNumericValuePrefix(std::string_view text, std::string_view name)
+{
+    size_t at = 0;
+    while ((at = text.find(name, at)) != std::string_view::npos) {
+        const size_t after = at + name.size();
+        const bool left = at == 0 || !IsNameByte(text[at - 1]);
+        const bool digit = after < text.size() && text[after] >= '0' && text[after] <= '9';
+        if (left && digit) return true;
+        ++at;
+    }
+    return false;
+}
+
 bool IsObjectFile(const ModSourceFile& file)
 {
     return file.relative.extension() == ".obs";
@@ -907,7 +930,10 @@ bool UsesSurfaceName(const ApiSurfaceEntry& entry, const ModSourceFile& file, st
     if (group == "world.function") return IsWorldFile(file) && ContainsName(lowered, "function " + name);
     if (group == "world.event") return IsWorldFile(file) && ContainsName(lowered, "onevent " + name);
     if (group == "world.value") return IsWorldFile(file) && ContainsName(lowered, name);
-    if (group == "world.value_prefix") return IsWorldFile(file) && lowered.find(name) != std::string_view::npos;
+    if (group == "world.value_prefix") {
+        if (!IsWorldFile(file)) return false;
+        return IsNumericValuePrefix(name) ? ContainsNumericValuePrefix(lowered, name) : lowered.find(name) != std::string_view::npos;
+    }
     if (group == "world.kind_alias") {
         if (!IsWorldFile(file)) return false;
         const size_t separator = name.find('.');

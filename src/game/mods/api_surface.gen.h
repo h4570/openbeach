@@ -363,5 +363,7 @@ inline constexpr ApiSurfaceEntry kApiSurfaceEntries[] = {
         {"world.value_prefix", "ArrivalWeight", "experimental", false, ""},
         {"world.value_prefix", "ModOption.", "experimental", false, ""},
         {"world.value_prefix", "ModVar.", "experimental", false, ""},
+        {"world.value_prefix", "RandDWORD", "experimental", true, "RandomInt"},
+        {"world.value_prefix", "Random", "experimental", true, "RandomInt"},
 };
 } // namespace obl::mods

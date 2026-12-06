@@ -20,9 +20,12 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <string>
+#include <vector>
 
 namespace obl::world {
 namespace {
@@ -180,7 +183,7 @@ std::vector<ModWorldScriptFile> DiscoverModWorldScripts()
 
 namespace {
 bool ParseAndValidateModScript(WorldScript& script, const ModWorldScriptFile& file, const ws::Vocabulary& vocabulary, ws::BeerId beerId,
-        bool validateModifiers, std::string& error)
+        bool validateModifiers, std::string& error, std::vector<std::string>* warnings)
 {
     std::string text;
     if (!script_pack::ReadScript(file.path, script_pack::Kind::World, text, error)) {
@@ -189,10 +192,11 @@ bool ParseAndValidateModScript(WorldScript& script, const ModWorldScriptFile& fi
     }
     const uint32_t size = static_cast<uint32_t>(text.size());
     text.push_back(static_cast<char>(file_io::kTerminator));
+    ws::ParseWarnings parseWarnings;
     try {
         // The start-up check (validateModifiers false) has no catalog to resolve disaster kinds against.
         ws::Parse(script, text.data(), size, vocabulary, kMemory, beerId, nullptr, validateModifiers,
-                validateModifiers ? &DisasterId : nullptr);
+                validateModifiers ? &DisasterId : nullptr, &parseWarnings);
     } catch (const std::exception& failure) {
         error = "mod \"" + file.modId + "\" (scripts/world/" + file.scriptName + "): " + failure.what();
         return false;
@@ -201,6 +205,13 @@ bool ParseAndValidateModScript(WorldScript& script, const ModWorldScriptFile& fi
     if (!ws::ValidateModWorldScript(script, reason)) {
         error = "mod \"" + file.modId + "\" (scripts/world/" + file.scriptName + "): " + reason;
         return false;
+    }
+    if (warnings) {
+        const std::string prefix = "mod \"" + file.modId + "\" (scripts/world/" + file.scriptName + "): ";
+        if (parseWarnings.random)
+            warnings->push_back(prefix + "Random<n> draws nothing in a mod world script; use the RandomInt function instead");
+        if (parseWarnings.randDword)
+            warnings->push_back(prefix + "RandDWORD<n> draws nothing in a mod world script; use the RandomInt function instead");
     }
     return true;
 }
@@ -230,8 +241,12 @@ bool CheckModWorldScripts(std::vector<std::string>* errors)
         WorldScript script{};
         ws::Construct(script);
         std::string error;
-        const bool parsed = ParseAndValidateModScript(script, file, g_vocabulary, &StartupBeerId, false, error);
+        std::vector<std::string> warnings;
+        const bool parsed =
+                ParseAndValidateModScript(script, file, g_vocabulary, &StartupBeerId, false, error, errors ? &warnings : nullptr);
         ws::Destroy(script, kMemory);
+        if (errors)
+            for (const std::string& warning : warnings) std::printf("mod warning: %s\n", warning.c_str());
         if (parsed) continue;
         report(error);
         valid = false;
@@ -249,6 +264,9 @@ bool LoadModWorldScript(world_script::WorldScript& script, const ModWorldScriptF
     auto vocabulary = g_vocabulary;
     for (const auto& beer : game::GetWorldParams()->m_beers) vocabulary.beers.push_back({beer.m_id, beer.m_key});
     AddCatalogModifiers(*game::GetWorldParams(), vocabulary);
-    return ParseAndValidateModScript(script, file, vocabulary, &BeerId, true, error);
+    std::vector<std::string> warnings;
+    const bool loaded = ParseAndValidateModScript(script, file, vocabulary, &BeerId, true, error, &warnings);
+    for (const std::string& warning : warnings) OBL_LOG("mod warning: %s", warning.c_str());
+    return loaded;
 }
 } // namespace obl::world

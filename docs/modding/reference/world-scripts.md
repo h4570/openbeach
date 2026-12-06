@@ -390,6 +390,10 @@ or has no `STATE_WORLD_STARTUP`, more than 10 states, or a syntax error. Every o
   `STATE_WORLD_STARTUP`), `DemoTime`, `ScenarioObj<n>` (the objective marks the player sees; they do not win),
   `BeerActive<BEER>`, `DefaultBeer<BUILDING>`, `EventActive<SHOW>`, `WeatherDayOffset`, `DisasterDayOffset`,
   `ArrivalWeight<TYPE>` (0..1000; **Stability:** `experimental`), `ArrivalBonus` (-100..500 percent; **Stability:** `experimental`).
+- `Random<n>` and `RandDWORD<n>` are legacy value prefixes with no random draw: the interpreter reads them as a value of an
+  unknown kind, so `If ( Random100 < 20 )` is never a chance. In a mod world script, use `Function RandomInt` with `Arg1`
+  as the count and read `Result` instead. `--check-mods` and the start-up log name the mod and file when a mod world
+  script uses either prefix.
 - `ArrivalGenderBias` (**Stability:** `experimental`) is a saved percentage clamped to -100..100, with 0 for normal arrivals.
   Positive values reduce the weight of male guest types, and negative values reduce the weight of female guest types.
   At either extreme the other gender's solo weight is zero. This also biases the solo gender mix of rating-based arrivals.
@@ -426,7 +430,8 @@ when active.
 - Game, L0: `tests/l0_mod_arrival_steering.txt` (`tests/mods/l0_arrival_steering`: `arrival_weight`, `ArrivalWeight<TYPE>`, `ArrivalBonus`, `ArrivalGenderBias`, `OnEvent VehicleLoading` and save/load), `tests/l0_mod_world_effects.txt` (every effect function, a save reloaded), `tests/l0_mod_world_effects_bad_*.txt` (wrong arguments stop the game naming the line), `tests/replay_l0_mod_world_effects.txt` and its `_refused` twin, `tests/l0_mod_world_script.txt` (the mod `tests/mods/l0_world_script` pays 5000 each day: checked after two days
   and after a save written before midnight), `tests/replay_l0_mod_world_script.txt` and
   `tests/replay_l0_mod_world_script_refused.txt` (the replay recorded with the mod matches with it and is refused without it),
-  `tests/l0_world_music_hint.txt` (`PlayMusic` cues the synthetic L0 track without moving the unmodded world-hash golden),
+  `tests/l0_mod_world_random_operand_warn.txt` (a mod script with the legacy `Random<n>`/`RandDWORD<n>` operands warns and
+  names `RandomInt`), `tests/l0_world_music_hint.txt` (`PlayMusic` cues the synthetic L0 track without moving the unmodded world-hash golden),
   `tests/l0_mod_world_events.txt` (`tests/mods/l0_world_events` counts each event), `tests/l0_mod_world_events_ext.txt`
   (`tests/mods/l0_world_events_ext` covers all world events, header filters, `EventKey`/`EventObjectId`/`EventValue`/`EventLeaveReason` and
   save/load), `tests/l0_mod_world_vars.txt` (`tests/mods/l0_world_vars_a` and `l0_world_vars_b` cover >32 `ModVar.<name>`

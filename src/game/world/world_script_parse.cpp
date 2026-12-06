@@ -51,7 +51,7 @@ bool IsEventCommandKeyword(std::string_view token)
 class Parser {
 public:
     Parser(WorldScript& script, const char* text, size_t size, const Vocabulary& vocabulary, const Memory& memory, BeerId beer,
-            ParseDetails* details, bool validateModifiers, DisasterId disaster)
+            ParseDetails* details, bool validateModifiers, DisasterId disaster, ParseWarnings* warnings)
         : m_script(script),
           m_before(script),
           m_text(text, size),
@@ -60,6 +60,7 @@ public:
           m_beer(beer),
           m_disaster(disaster),
           m_outDetails(details),
+          m_outWarnings(warnings),
           m_validateModifiers(validateModifiers)
     {}
     ~Parser()
@@ -92,6 +93,7 @@ private:
     BeerId m_beer;
     DisasterId m_disaster;
     ParseDetails* m_outDetails;
+    ParseWarnings* m_outWarnings;
     ParseDetails m_details;
     bool m_validateModifiers = true;
     size_t m_pos = 0;
@@ -211,6 +213,12 @@ private:
             const size_t prefixIndex = i - 4;
             const size_t length = prefixes[i].size();
             if (token.compare(0, length, prefixes[i]) == 0) {
+                if (m_outWarnings) {
+                    if (prefixes[i] == kRandDwordPrefix)
+                        m_outWarnings->randDword = true;
+                    else if (prefixes[i] == kRandomPrefix)
+                        m_outWarnings->random = true;
+                }
                 std::string suffix = token.substr(length);
                 return {ids[prefixIndex],
                         prefixIndex < 5 ? static_cast<void*>(Index(std::atoi(suffix.c_str()))) : static_cast<void*>(String(suffix))};
@@ -1053,10 +1061,11 @@ std::string Compare(const WorldScript& a, const WorldScript& b, ListStats* stats
 } // namespace
 
 void Parse(world_script::WorldScript& script, const char* text, size_t size, const Vocabulary& vocabulary, const Memory& memory,
-        BeerId beerId, ParseDetails* details, bool validateModifiers, DisasterId disasterId)
+        BeerId beerId, ParseDetails* details, bool validateModifiers, DisasterId disasterId, ParseWarnings* warnings)
 {
     if (details) *details = {};
-    Parser parser(script, text, size, vocabulary, memory, beerId, details, validateModifiers, disasterId);
+    if (warnings) *warnings = {};
+    Parser parser(script, text, size, vocabulary, memory, beerId, details, validateModifiers, disasterId, warnings);
     parser.Load();
 }
 void Destroy(world_script::WorldScript& script, const Memory& memory)
