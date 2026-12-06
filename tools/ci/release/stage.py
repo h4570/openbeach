@@ -25,17 +25,21 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 PLATFORMS = {
-    "windows": ("win", "Windows x64"),
-    "linux": ("linux", "Linux x86-64"),
-    "macos": ("mac", "macOS on Apple silicon"),
+    "windows": ("win", {"x64": "Windows x64", "arm64": "Windows arm64"}),
+    "linux": ("linux", {"x86_64": "Linux x86-64", "arm64": "Linux arm64"}),
+    "macos": ("mac", {"arm64": "macOS on Apple silicon"}),
 }
+# The architecture each platform's archive has when --arch is not given.
+DEFAULT_ARCH = {"windows": "x64", "linux": "x86_64", "macos": "arm64"}
+ARCHES = sorted({arch for _, titles in PLATFORMS.values() for arch in titles})
 # Every tag a template may use; a line with another one is a typo, not another platform.
 TAG = re.compile(r"^\[((?:win|linux|mac)(?:\|(?:win|linux|mac))*)\]")
 APP = "OpenBeach.app"
 
 
-def render(template, platform, version):
-    tag, title = PLATFORMS[platform]
+def render(template, platform, version, arch=None):
+    tag, titles = PLATFORMS[platform]
+    title = titles[arch or DEFAULT_ARCH[platform]]
     lines = []
     for line in template.read_text(encoding="utf-8").splitlines():
         match = TAG.match(line)
@@ -102,18 +106,18 @@ def stage_macos(version, out, binaries):
     os.symlink("/Applications", out / "Applications")
 
 
-def stage(platform, version, out, binaries):
+def stage(platform, version, out, binaries, arch=None):
     if out.is_symlink() or out.is_file():
         out.unlink()
     elif out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
     for template in sorted(HERE.glob("README.*.txt.in")):
-        readme = render(template, platform, version)
+        readme = render(template, platform, version, arch)
         if platform == "windows":
             readme = windows_paths(readme)
         write_text(out / template.name.removesuffix(".in"), readme, platform)
-    write_text(out / "AGENTS.md", render(HERE / "AGENTS.md.in", platform, version), platform)
+    write_text(out / "AGENTS.md", render(HERE / "AGENTS.md.in", platform, version, arch), platform)
     if platform == "macos":
         stage_macos(version, out, binaries)
         return
@@ -155,16 +159,20 @@ def pack_zip(out, archive, epoch):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--platform", choices=sorted(PLATFORMS), required=True)
+    parser.add_argument("--arch", choices=ARCHES,
+                        help=f"archive architecture (default: {', '.join(f'{p}={a}' for p, a in DEFAULT_ARCH.items())})")
     parser.add_argument("--version", required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--bin", nargs="+", required=True)
     parser.add_argument("--zip", type=Path)
     parser.add_argument("--epoch", type=int, default=0, help="timestamp of the zip entries (SOURCE_DATE_EPOCH)")
     args = parser.parse_args()
+    if args.arch and args.arch not in PLATFORMS[args.platform][1]:
+        parser.error(f"--arch {args.arch} does not apply to --platform {args.platform}")
     missing = [b for b in args.bin if not Path(b).is_file()]
     if missing:
         sys.exit(f"error: missing binaries: {' '.join(missing)}")
-    stage(args.platform, args.version, args.out, args.bin)
+    stage(args.platform, args.version, args.out, args.bin, args.arch)
     if args.zip:
         pack_zip(args.out, args.zip, args.epoch)
     print(f"staged {args.out}")

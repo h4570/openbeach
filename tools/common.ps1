@@ -16,6 +16,8 @@ function Get-RunGame([string]$Repo, [string]$GameDir = '') {
     $hosts = @(
         (Join-Path $Repo 'build/x64/bin/Debug/OpenBeach.exe'),
         (Join-Path $Repo 'build/x64/bin/RelWithDebInfo/OpenBeach.exe'),
+        (Join-Path $Repo 'build/arm64/bin/Debug/OpenBeach.exe'),
+        (Join-Path $Repo 'build/arm64/bin/RelWithDebInfo/OpenBeach.exe'),
         (Join-Path $GameDir 'OpenBeach.exe')
     ) | ForEach-Object { [IO.Path]::GetFullPath($_) }
     Get-CimInstance Win32_Process -Filter "Name = 'OpenBeach.exe'" | Where-Object {

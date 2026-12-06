@@ -3,8 +3,9 @@
 # the glibc floor, runs the L0 references on the same build, strips the binaries, lays out the release with
 # tools/ci/release/stage.py and packs it.
 #   tools/ci/linux_release.sh [extra cmake -D options...]
-# Writes build/dist/openbeach-<version>-linux-x86_64.tar.gz. OBL_RELEASE_VERSION overrides version.txt; OBL_SIM_BUILD
-# the build tree (build/linux-release).
+# Writes build/dist/openbeach-<version>-linux-x86_64.tar.gz on an x86-64 host and -linux-arm64.tar.gz on an arm64 one.
+# OBL_ARCH (x86_64|arm64, also aarch64) overrides the host architecture; the built binaries must match it. OBL_RELEASE_VERSION
+# overrides version.txt; OBL_SIM_BUILD the build tree (build/linux-release).
 # OBL_GLIBC_MAX is the newest glibc symbol version allowed (2.35: Ubuntu 22.04; Debian 12 has 2.36).
 set -euo pipefail
 
@@ -14,7 +15,12 @@ version="${version#v}"
 build="${OBL_SIM_BUILD:-$root/build/linux-release}"
 dist="${OBL_DIST_DIR:-$root/build/dist}"
 glibc_max="${OBL_GLIBC_MAX:-2.35}"
-name="openbeach-$version-linux-x86_64"
+case "${OBL_ARCH:-$(uname -m)}" in
+    x86_64|amd64|x64) arch=x86_64; elf_machine='X86-64' ;;
+    aarch64|arm64) arch=arm64; elf_machine='AArch64' ;;
+    *) echo "error: unsupported architecture '${OBL_ARCH:-$(uname -m)}' (use x86_64 or arm64)" >&2; exit 1 ;;
+esac
+name="openbeach-$version-linux-$arch"
 
 # RelWithDebInfo is -O2 like the Windows release build; the shipped binaries are stripped. libstdc++ and libgcc
 # link statically, so the newest GLIBCXX of the build machine is not a run-time requirement.
@@ -43,6 +49,12 @@ stripped="$dist/$name-bin"
 rm -rf "$stage" "$stripped" "$dist/$name.tar.gz"
 mkdir -p "$stripped"
 for bin in OpenBeach obl-convert obl_catalog_sign; do
+    # A mislabelled archive is worse than a failed job: the ELF machine must be the architecture in the name.
+    machine=$(readelf -h "$build/bin/$bin" | sed -n 's/^ *Machine: *//p')
+    if [[ "$machine" != *"$elf_machine"* ]]; then
+        echo "error: $bin is $machine, not $elf_machine ($arch)" >&2
+        exit 1
+    fi
     # Every needed glibc symbol must exist in the oldest supported glibc.
     newest=$(objdump -T "$build/bin/$bin" | grep -oE 'GLIBC_[0-9]+(\.[0-9]+)+' | sed 's/GLIBC_//' | sort -Vu | tail -1)
     if [[ "$(printf '%s\n%s\n' "$newest" "$glibc_max" | sort -V | tail -1)" != "$glibc_max" ]]; then
@@ -57,7 +69,7 @@ for bin in OpenBeach obl-convert obl_catalog_sign; do
     # --strip-all keeps .dynsym: the crash report still names the exported functions (-rdynamic).
     strip --strip-all -o "$stripped/$bin" "$build/bin/$bin"
 done
-python3 "$root/tools/ci/release/stage.py" --platform linux --version "$version" --out "$stage" \
+python3 "$root/tools/ci/release/stage.py" --platform linux --arch "$arch" --version "$version" --out "$stage" \
     --bin "$stripped/OpenBeach" "$stripped/obl-convert" "$stripped/obl_catalog_sign"
 rm -rf "$stripped"
 tar_opts=(--sort=name --owner=0 --group=0 --numeric-owner --mtime="@${SOURCE_DATE_EPOCH:-$(git -C "$root" log -1 --format=%ct)}")

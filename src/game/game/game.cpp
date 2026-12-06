@@ -71,6 +71,7 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -92,6 +93,16 @@ namespace {
 using Game = game::Game;
 // Calls of the Game's operations (`call-report GameCoreCalls`).
 test::CallCounter g_calls("GameCoreCalls");
+
+// ARM64 has no __rdtsc: the profile timers only need a monotonic tick, as on wasm and Linux arm64.
+uint64_t ReadCycleCounter()
+{
+#if defined(_M_ARM64) || defined(_M_ARM64EC)
+    return static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count());
+#else
+    return __rdtsc();
+#endif
+}
 
 // The file and campaign side of the progress rules (game_logic.h).
 struct ProgressEnv {
@@ -907,11 +918,11 @@ int QuarterMinutes(void*, float hour)
 // The profile timer: the cycle counter around a measured block, minus the overhead Construct measured.
 void TimerStart(game::ProfileTimer* timer)
 {
-    timer->m_start = __rdtsc();
+    timer->m_start = ReadCycleCounter();
 }
 void TimerStop(game::ProfileTimer* timer)
 {
-    const uint64_t now = __rdtsc();
+    const uint64_t now = ReadCycleCounter();
     timer->m_elapsed = static_cast<int64_t>(now - timer->m_start) - static_cast<int64_t>(timer->m_overhead);
 }
 void TimerStartStop(game::ProfileTimer* timer)

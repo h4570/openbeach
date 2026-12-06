@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the smoke test (tools/ci/linux_smoke.sh) of an unpacked Linux release inside clean distribution containers, with
-# only the run-time packages its README.en.txt names plus Xvfb: proves the glibc floor and the package list.
+# only the run-time packages its README.en.txt names plus Xvfb and binutils (the ELF-machine check): proves the glibc
+# floor and the package list.
 #   tools/ci/linux_smoke_distros.sh <unpacked release directory> [image...]   (default: debian:12 ubuntu:24.04)
 set -euo pipefail
 
@@ -22,7 +23,7 @@ for image in "${images[@]}"; do
         packages='$packages'
         # Ubuntu 24.04 renamed the ALSA library package (the 64-bit time_t transition), as the README says.
         if apt-cache show libasound2t64 >/dev/null 2>&1; then packages=\${packages/libasound2 /libasound2t64 }; fi
-        apt-get install -y -q --no-install-recommends xvfb \$packages >/dev/null
+        apt-get install -y -q --no-install-recommends xvfb binutils \$packages >/dev/null
         echo \"glibc \$(ldd --version | head -1 | grep -oE '[0-9.]+\$')\"
         bash /ci/linux_smoke.sh /release"
 done

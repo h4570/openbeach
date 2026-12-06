@@ -3,11 +3,22 @@
 # Starts the game on the L0 pack under Xvfb with SDL's X11 driver, waits until the main loop presents frames, asks it
 # to quit with SIGTERM (SDL turns it into its quit event) and expects a clean exit with code 0.
 #   tools/ci/linux_smoke.sh <unpacked release directory> [screenshot.png]
+# OBL_ARCH (x86_64|arm64, also aarch64) states which architecture the archive must contain; it defaults to the host's.
 # Needs Xvfb; the screenshot also needs xwd and ImageMagick's convert, and is skipped without them.
 set -euo pipefail
 
 dir="$(cd "$1" && pwd)"
 shot="${2:-}"
+case "${OBL_ARCH:-$(uname -m)}" in
+    x86_64|amd64|x64) arch=x86_64; elf_machine='X86-64' ;;
+    aarch64|arm64) arch=arm64; elf_machine='AArch64' ;;
+    *) echo "error: unsupported architecture '${OBL_ARCH:-$(uname -m)}' (use x86_64 or arm64)" >&2; exit 1 ;;
+esac
+machine=$(readelf -h "$dir/game/OpenBeach" | sed -n 's/^ *Machine: *//p')
+if [[ "$machine" != *"$elf_machine"* ]]; then
+    echo "error: game/OpenBeach is $machine, not $elf_machine ($arch)" >&2
+    exit 1
+fi
 work="$(mktemp -d)"
 xvfb=""
 game=""

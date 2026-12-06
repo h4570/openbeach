@@ -15,7 +15,7 @@ CO JEST POTRZEBNE
   angielska oraz zainstalowane foldery tych wydań. Kopia nieznana importerowi zostaje odrzucona z komunikatem i nic nie
   zostaje zmienione.
 [win]- Windows 10 lub 11, 64-bitowy.
-[linux]- Linux x86-64 z glibc 2.35 lub nowszym (Debian 12, Ubuntu 22.04 i nowsze) oraz pulpit X11 albo Wayland.
+[linux]- Linux x86-64 lub arm64 z glibc 2.35 lub nowszym (Debian 12, Ubuntu 22.04 i nowsze) oraz pulpit X11 albo Wayland.
 [mac]- Mac z procesorem Apple (M1 lub nowszy) i macOS 13.3 Ventura lub nowszy;
 [mac]  Maki z procesorem Intel nie są obsługiwane.
 

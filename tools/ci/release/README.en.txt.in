@@ -13,7 +13,7 @@ WHAT YOU NEED
   These work: the European and the French/German CD, the UK/US CD (Virtual Resort: Spring Break), the later English CD,
   and the installed folders of these. A copy the importer does not know is refused with a message and nothing is changed.
 [win]- Windows 10 or 11, 64-bit.
-[linux]- x86-64 Linux with glibc 2.35 or newer (Debian 12, Ubuntu 22.04 and later) and an X11 or Wayland desktop.
+[linux]- x86-64 or arm64 Linux with glibc 2.35 or newer (Debian 12, Ubuntu 22.04 and later) and an X11 or Wayland desktop.
 [mac]- A Mac with Apple silicon (M1 or newer) and macOS 13.3 Ventura or newer;
 [mac]  Macs with an Intel processor are not supported.
 

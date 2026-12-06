@@ -325,8 +325,13 @@ endif()
 # MSVC spellings of the calling conventions that appear in game-facing declarations (tests).
 target_compile_options(obl_unit_tests PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/compat.h)
 
-# The game does scalar AVX2 float math (/arch:AVX2 /fp:precise) and the tests pin values that depend on it; no fused
-# multiply-add or fast-math rewrites.
+# The game does scalar x64 float math (/arch:AVX2 /fp:precise) and the tests pin values that depend on it; no fused
+# multiply-add or fast-math rewrites. The x86 flags apply only to an x86-64 build: arm64 is scalar IEEE without them.
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+    set(OBL_UNIT_X86_64 ON)
+else()
+    set(OBL_UNIT_X86_64 OFF)
+endif()
 target_compile_options(obl_unit_tests PRIVATE -ffp-contract=off -fno-fast-math
     -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Wno-invalid-offsetof)
 if(EMSCRIPTEN)
@@ -335,12 +340,13 @@ if(EMSCRIPTEN)
     # Emscripten turns a C++ throw into an abort unless exceptions are enabled; nlohmann::json and tests catch them.
     target_compile_options(obl_unit_tests PRIVATE -fwasm-exceptions)
     target_link_options(obl_unit_tests PRIVATE -fwasm-exceptions -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=8MB)
-else()
+elseif(OBL_UNIT_X86_64)
     target_compile_options(obl_unit_tests PRIVATE -march=haswell -mfpmath=sse)
 endif()
 
-if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT EMSCRIPTEN)
-    # MSVC's long double is a double; no test uses one, and obl-sim builds the same way.
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT EMSCRIPTEN AND OBL_UNIT_X86_64)
+    # MSVC's long double is a double; no test uses one, and obl-sim builds the same way. An 8-byte long double is
+    # x86-only here: arm64 keeps its native long double.
     target_compile_options(obl_unit_tests PRIVATE -mlong-double-64)
 endif()
 

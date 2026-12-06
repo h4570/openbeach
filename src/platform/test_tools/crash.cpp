@@ -11,12 +11,46 @@
 #include <atomic>
 #include <cstdint>
 
-// The CONTEXT registers are Eax.. on x86 and Rax.. on x64; both print as size_t.
+// The CONTEXT registers are Eax.. on x86, Rax.. on x64 and X0.. on ARM64; all print as size_t.
+namespace {
+#if defined(_M_ARM64) || defined(_M_ARM64EC)
+size_t RegIp(const CONTEXT& ctx)
+{
+    return static_cast<size_t>(ctx.Pc);
+}
+size_t RegSp(const CONTEXT& ctx)
+{
+    return static_cast<size_t>(ctx.Sp);
+}
+void LogRegisters(const char* tag, const CONTEXT& ctx)
+{
+    obl::log::EmergencyWrite("autotest: CRASH %spc=%08zx sp=%08zx x0=%08zx x1=%08zx x2=%08zx x3=%08zx x4=%08zx x5=%08zx x6=%08zx x7=%08zx",
+            tag, RegIp(ctx), RegSp(ctx), static_cast<size_t>(ctx.X0), static_cast<size_t>(ctx.X1), static_cast<size_t>(ctx.X2),
+            static_cast<size_t>(ctx.X3), static_cast<size_t>(ctx.X4), static_cast<size_t>(ctx.X5), static_cast<size_t>(ctx.X6),
+            static_cast<size_t>(ctx.X7));
+}
+#else
 #if defined(_M_X64)
 #define OBL_REG(ctx, r) static_cast<size_t>((ctx).R##r)
 #else
 #define OBL_REG(ctx, r) static_cast<size_t>((ctx).E##r)
 #endif
+size_t RegIp(const CONTEXT& ctx)
+{
+    return OBL_REG(ctx, ip);
+}
+size_t RegSp(const CONTEXT& ctx)
+{
+    return OBL_REG(ctx, sp);
+}
+void LogRegisters(const char* tag, const CONTEXT& ctx)
+{
+    obl::log::EmergencyWrite("autotest: CRASH %seax=%08zx ebx=%08zx ecx=%08zx edx=%08zx esi=%08zx edi=%08zx ebp=%08zx esp=%08zx", tag,
+            OBL_REG(ctx, ax), OBL_REG(ctx, bx), OBL_REG(ctx, cx), OBL_REG(ctx, dx), OBL_REG(ctx, si), OBL_REG(ctx, di), OBL_REG(ctx, bp),
+            OBL_REG(ctx, sp));
+}
+#endif
+} // namespace
 
 namespace obl::test {
 
@@ -81,11 +115,9 @@ LONG WINAPI Filter(EXCEPTION_POINTERS* ep)
         log::EmergencyWrite("autotest: CRASH %s of %08x",
                 rec->ExceptionInformation[0] == 1 ? "write" : (rec->ExceptionInformation[0] == 8 ? "execute" : "read"),
                 static_cast<unsigned>(rec->ExceptionInformation[1]));
-    log::EmergencyWrite("autotest: CRASH eax=%08zx ebx=%08zx ecx=%08zx edx=%08zx esi=%08zx edi=%08zx ebp=%08zx esp=%08zx",
-            OBL_REG(*ctx, ax), OBL_REG(*ctx, bx), OBL_REG(*ctx, cx), OBL_REG(*ctx, dx), OBL_REG(*ctx, si), OBL_REG(*ctx, di),
-            OBL_REG(*ctx, bp), OBL_REG(*ctx, sp));
+    LogRegisters("", *ctx);
 
-    ScanStack("", OBL_REG(*ctx, sp), 24);
+    ScanStack("", RegSp(*ctx), 24);
     TerminateProcess(GetCurrentProcess(), 0xC0DEDEAD);
     return EXCEPTION_EXECUTE_HANDLER;
 }
@@ -127,14 +159,12 @@ DWORD WINAPI Watchdog(void*)
                 ctx.ContextFlags = CONTEXT_CONTROL | CONTEXT_INTEGER;
                 if (GetThreadContext(thread, &ctx)) {
                     char where[MAX_PATH + 64];
-                    Describe(OBL_REG(ctx, ip), where, sizeof(where));
+                    Describe(RegIp(ctx), where, sizeof(where));
                     char tag[16];
                     snprintf(tag, sizeof(tag), "s%d ", sample);
                     log::EmergencyWrite("autotest: CRASH %sat %s", tag, where);
-                    log::EmergencyWrite("autotest: CRASH %seax=%08zx ebx=%08zx ecx=%08zx edx=%08zx esi=%08zx edi=%08zx ebp=%08zx esp=%08zx",
-                            tag, OBL_REG(ctx, ax), OBL_REG(ctx, bx), OBL_REG(ctx, cx), OBL_REG(ctx, dx), OBL_REG(ctx, si), OBL_REG(ctx, di),
-                            OBL_REG(ctx, bp), OBL_REG(ctx, sp));
-                    if (sample == 0 || sample == 7) ScanStack(tag, OBL_REG(ctx, sp), 16);
+                    LogRegisters(tag, ctx);
+                    if (sample == 0 || sample == 7) ScanStack(tag, RegSp(ctx), 16);
                 }
                 ResumeThread(thread);
             }
@@ -156,9 +186,9 @@ DWORD WINAPI Watchdog(void*)
                     char where[MAX_PATH + 64];
                     char tag[32];
                     snprintf(tag, sizeof(tag), "t%lu ", entry.th32ThreadID);
-                    Describe(OBL_REG(ctx, ip), where, sizeof(where));
+                    Describe(RegIp(ctx), where, sizeof(where));
                     log::EmergencyWrite("autotest: CRASH %sat %s", tag, where);
-                    ScanStack(tag, OBL_REG(ctx, sp), 14, 0x10000);
+                    ScanStack(tag, RegSp(ctx), 14, 0x10000);
                 }
                 ResumeThread(other);
             }

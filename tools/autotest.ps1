@@ -29,6 +29,8 @@ param(
     [int]$TimeoutSec = 120,
     [int]$MaxFps = -1,
     [ValidateSet('Debug', 'RelWithDebInfo')][string]$Config = 'Debug',
+    # The build tree; runtests.ps1 -Arch exports OBL_BUILD_ARCH, which child runs inherit.
+    [ValidateSet('x64', 'arm64')][string]$Arch = $(if ($env:OBL_BUILD_ARCH -eq 'arm64') { 'arm64' } else { 'x64' }),
     [switch]$Visible,
     [switch]$UpdateGolden,
     [switch]$Audible,  # real audio device for every script (default: the dummy SDL driver unless the script asks for `# @audio device`)
@@ -40,7 +42,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Resolve-Path (Join-Path $PSScriptRoot '..')
 . (Join-Path $PSScriptRoot 'common.ps1')
 # The standalone host: the game built only from our own code.
-$launcher = Join-Path $repo "build\x64\bin\$Config\OpenBeach.exe"
+$launcher = Join-Path $repo "build\$Arch\bin\$Config\OpenBeach.exe"
 if (-not $GameDir) { $GameDir = Join-Path $repo 'run' }
 $GameDir = [IO.Path]::GetFullPath($GameDir)
 $log = Join-Path $GameDir 'openbeach.log'
