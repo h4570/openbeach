@@ -198,6 +198,8 @@ int obl::InitGame(const Text16& gameDir)
     }
     mods::dev::Start(gameDir);
     mods::ConfigureKeyBindings(WidePath(gameDir) / game::start_settings::kFileName);
+    // The input backend reads the game directory's gamecontrollerdb.txt and pad.ini when RegisterInput installs it.
+    platform::ConfigureInputDevices(gameDir);
     // Converted GUI tables and layouts (packs/base/gui/); missing files stop the game only when the GUI first needs them.
     gui::mods_screen::SetGameDirectory(WidePath(gameDir));
     gui::gui_content::Load(gameDir);

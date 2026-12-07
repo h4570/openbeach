@@ -13,6 +13,7 @@
 #include <windows.h>
 
 #include <cstdint>
+#include <string_view>
 
 namespace obl::platform {
 
@@ -59,6 +60,15 @@ bool PresentBackBuffer(const uint16_t*, int, int, int, bool)
 void InjectMouseButton(int, bool) {}
 void SetSyntheticCursor(int, int) {}
 void InjectFinger(int64_t, int, int, int) {}
+void ConfigureInputDevices(const Text16&) {}
+bool InjectPadButton(std::string_view, bool)
+{
+    return false;
+}
+bool InjectPadAxis(std::string_view, double)
+{
+    return false;
+}
 void GameWindowClientSize(void*, int& width, int& height)
 {
     width = height = 0;

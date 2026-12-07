@@ -151,21 +151,22 @@ OBL_TEST_CASE("mod_list.take_over_conflicts_name_the_winner_and_follow_order")
     auto first = Mod("touch_a");
     first.manifest.scope = mod_pack::Scope::Presentation;
     first.manifest.api = 1;
-    first.manifest.takesOver = {"input.touch", "action.game.speed_up"};
+    first.manifest.takesOver = {"input.touch", "input.pad", "action.game.speed_up"};
     auto second = Mod("touch_b");
     second.manifest.scope = mod_pack::Scope::Presentation;
     second.manifest.api = 1;
-    second.manifest.takesOver = {"input.touch", "camera.edge_scroll", "action.game.speed_up"};
+    second.manifest.takesOver = {"input.touch", "input.pad", "camera.edge_scroll", "action.game.speed_up"};
     const std::vector<std::string> active = {"touch_a", "touch_b"};
     mods::ModList list({first, second}, "l0", active, 1);
     list.AddConflictSource([&](std::span<const std::string> ids) { return mods::FindTakeOverConflicts(list, ids); });
-    OBL_REQUIRE(list.Conflicts().size() == 2);
+    OBL_REQUIRE(list.Conflicts().size() == 3);
     OBL_CHECK(list.Conflicts()[0].kind == mods::ConflictKind::TakeOver);
     OBL_CHECK(list.Conflicts()[0].winner == "touch_b" && list.Conflicts()[0].loser == "touch_a");
     OBL_CHECK(list.Conflicts()[0].what == "input.touch");
-    OBL_CHECK(list.Conflicts()[1].what == "action.game.speed_up");
+    OBL_CHECK(list.Conflicts()[1].what == "input.pad");
+    OBL_CHECK(list.Conflicts()[2].what == "action.game.speed_up");
     OBL_CHECK(list.Move("touch_b", -1));
-    OBL_REQUIRE(list.Conflicts().size() == 2);
+    OBL_REQUIRE(list.Conflicts().size() == 3);
     OBL_CHECK(list.Conflicts()[0].winner == "touch_a" && list.Conflicts()[0].loser == "touch_b");
 }
 

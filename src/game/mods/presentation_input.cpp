@@ -37,6 +37,22 @@ bool RouteTouchToScripts(const TouchEvent& touch)
     return !consumer.empty();
 }
 
+bool RoutePadAxisToScripts(const PadAxisEvent& pad)
+{
+    if (!g_runtime) return false;
+    // An axis has no pointer to take back, so consuming it only tells the other mods: false here, like a touch's move.
+    InputEvent event;
+    event.kind = "pad";
+    event.phase = "move";
+    event.axis = std::string(pad.axis);
+    event.value = pad.value;
+    const std::string consumer = g_runtime->Input(event);
+    if (dev::Enabled() && !consumer.empty())
+        OBL_LOG("mod dev: %s consumed %s %s", consumer.c_str(), event.kind.c_str(), event.axis.c_str());
+    SyncAreas();
+    return !consumer.empty();
+}
+
 void Start()
 {
     g_started = true;
@@ -59,6 +75,7 @@ void Start()
     g_runtime->Start(mods);
     RebuildKeys(false); // a mod that failed to load gives its keys back
     SetTouchHandler(&RouteTouchToScripts);
+    SetPadAxisHandler(&RoutePadAxisToScripts);
     gui_patch_runtime::SetModActionHandler([](std::string_view modId, std::string_view event) {
         if (!g_runtime) return;
         g_runtime->Action(modId, event);

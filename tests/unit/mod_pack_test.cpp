@@ -527,13 +527,13 @@ OBL_TEST_CASE("mod_pack.a_mod_takes_over_known_defaults_with_its_scripts")
 {
     test::TempPath game("mod-takes-over");
     const std::string fields = "\"pack\":\"l0\",\"scope\":\"presentation\",\"api\":1,";
-    WriteManifest(game.path, "touch", fields + "\"takes_over\":[\"input.touch\",\"camera.edge_scroll\",\"input.touch\"]");
+    WriteManifest(game.path, "touch", fields + "\"takes_over\":[\"input.touch\",\"input.pad\",\"camera.edge_scroll\",\"input.touch\"]");
     Write(game.path / "mods/touch/scripts/presentation/main.lua", "");
     std::vector<mod_pack::ActiveMod> mods;
     std::string error;
     std::vector<std::string> list = {"touch"};
     OBL_REQUIRE(mod_pack::CheckActive(game.path, "l0", list, mods, error));
-    OBL_CHECK(mods[0].manifest.takesOver == (std::vector<std::string>{"input.touch", "camera.edge_scroll"}));
+    OBL_CHECK(mods[0].manifest.takesOver == (std::vector<std::string>{"input.touch", "input.pad", "camera.edge_scroll"}));
 
     WriteManifest(game.path, "unknown", fields + "\"takes_over\":[\"input.everything\"]");
     Write(game.path / "mods/unknown/scripts/presentation/main.lua", "");

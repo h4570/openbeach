@@ -1,0 +1,48 @@
+# Pads (docs/architecture/input.md): a pad's buttons are keys (PadA, PadStart, PadLeft ...) and the defaults are the handheld
+# build's: the left stick moves the cursor, A or L1 clicks, B or R1 right-clicks, the D-pad is the arrow keys that scroll the map.
+# No physical pad is needed: `pad-button` and `pad-axis` inject what a gamepad would send. The test mod tests/mods/l0_touch gives
+# the main menu a button whose action proves the pad's A clicked it, and `bind-key` moves game.pause to PadStart.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_touch
+# @env OBL_WINDOWED=1
+# @timeout 120
+seed 1
+fixed-dt 0.02
+await state == 1
+await frames 20
+await gui-animating == 0
+expect gui-mod-action-count 0
+# The pad's A clicks where the cursor is: the same button a mouse click reaches.
+gui-move MainMenu id touch_ping_btn
+await frames 5
+pad-button A 1
+await frames 3
+pad-button A 0
+await frames 15
+expect gui-mod-action-count 1
+# A pad key in [Keys]: PadStart pauses the game and P still pauses it too (defaults unchanged).
+bind-key game.pause PadStart
+boot-gameplay scenario 1
+await gameplay
+step 5
+expect paused 0
+pad-button Start 1
+step 3
+pad-button Start 0
+step 3
+expect paused 1
+pad-button Start 1
+step 3
+pad-button Start 0
+step 3
+expect paused 0
+# The D-pad is the arrow keys: the right edge of the D-pad scrolls the map right.
+camera 300 200
+step 5
+pad-button Right 1
+step 15
+pad-button Right 0
+step 5
+expect-range camera-x 301 10000
+bind-key game.pause default
+quit

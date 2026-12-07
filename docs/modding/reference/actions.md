@@ -2,8 +2,9 @@
 
 The game's hotkeys are named **actions**. Each action has default keys; a mod can declare actions of its own, move any action to
 other keys, or take an engine action over; the player's `openbeach.ini` has the last word. Keys are named like in script input
-events (`F5`, `LeftShift`, `Escape`, `Digit4`; the names are those of `src/core/key_code.h`, compared ignoring case). Bindings never
-reach the simulation: they are presentation data, kept out of saves and replays.
+events (`F5`, `LeftShift`, `Escape`, `Digit4`, and a pad's buttons as `PadA`, `PadStart`, `PadLeft`, `PadL2` or `PadLT`; the
+names are those of `src/core/key_code.h`, compared ignoring case). Bindings never reach the simulation: they are presentation
+data, kept out of saves and replays.
 
 ## Engine actions
 The default table reproduces the keys the game always had. A held action acts while its key is down, the others once per press.
@@ -83,8 +84,9 @@ the start-up log (`key bindings: key "F9" is bound to "a.x", "b.y"; "b.y" wins (
 screen lists as key conflicts (`mod_pack::KeyConflicts`).
 
 ## Tests
-`key_actions_test` (unit): the default table, the ini, a mod's action and binding, conflicts and their winner, the takeover, and
-that this page's table agrees with the code; `mod_pack_test`: the manifest fields. Game tests on L0: `tests/l0_mod_actions.txt`
-(`l0_actions`: the action fires on F9, `game.pause` moves to F10), `tests/l0_mod_action_takeover.txt` (`l0_takeover`) and
-`tests/l0_key_binding.txt` (`bind-key`), `tests/l0_mod_keys.txt` (`l0_keys`: list, rebind, a refused key, reset, the binding after
-`reload-keys`, which builds the table again as a restart does); the bind rules are `key_actions.a_rebinding_*` (unit).
+`key_actions_test` (unit): the default table, the ini, a mod's action and binding, conflicts and their winner, the takeover, pad
+buttons as keys, and that this page's table agrees with the code; `mod_pack_test`: the manifest fields. Game tests on L0:
+`tests/l0_mod_actions.txt` (`l0_actions`: the action fires on F9, `game.pause` moves to F10),
+`tests/l0_mod_action_takeover.txt` (`l0_takeover`), `tests/l0_key_binding.txt` (`bind-key`), `tests/l0_mod_pad.txt` (a pad key
+in `[Keys]`), `tests/l0_mod_keys.txt` (`l0_keys`: list, rebind, a refused key, reset, the binding after `reload-keys`, which
+builds the table again as a restart does); the bind rules are `key_actions.a_rebinding_*` (unit).

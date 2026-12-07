@@ -156,9 +156,11 @@ GUI, overlay and game-state calls, each with a do-nothing default), so its unit 
   the game reads "pressed in this update" as it does for the mouse.
 - Fingers do not pass through the input object: the platform hands each finger event to `mods::RouteTouch`
   (`input_routing.h`) before its touch gestures. A consumed down hides that finger from the gestures; while a mod owns
-  `input.touch` they see no finger at all.
+  `input.touch` they see no finger at all. A pad's axes take the same path (`mods::RoutePadAxis`), and its buttons are keys
+  (`PadA` ...), so `on_input` hears both like any other event.
 - Taking over: `input_routing` holds which default areas a running mod owns. `world_view.cpp` skips the edge scroll
-  (`camera.edge_scroll`) and the right-button camera drag (`input.mouse_drag`) while they are owned. The owner follows the
+  (`camera.edge_scroll`) and the right-button camera drag (`input.mouse_drag`) while they are owned, and the platform skips the
+  pad's cursor, click and scroll defaults (`input.pad`). The owner follows the
   running mods after every call into the scripts, so a failing owner gives its area back in the same update. With no active
   mod nothing is owned and no event is built.
 - The overlay is a list of drawing calls made in `on_frame`, drawn after the GUI and the cursor; test runs hide it unless a test

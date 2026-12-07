@@ -10,5 +10,7 @@ namespace obl::input {
 std::string_view KeyName(uint8_t code);
 // The code of the key with that name, ignoring case; 0 (None) when no key has it.
 uint8_t FindKey(std::string_view name);
+// True for a gamepad button's key (PadA .. PadRight): its events belong first to a mod that took over "input.pad".
+bool IsPadKey(uint8_t code);
 
 } // namespace obl::input

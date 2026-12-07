@@ -140,6 +140,25 @@ enum KeyCode : uint8_t {
     BrowserForward = 0xe9,
     BrowserBack = 0xea,
     MediaSelect = 0xed,
+    // Pad buttons share the key-state map (docs/architecture/input.md): a gamepad's buttons are keys like the keyboard's, so
+    // [Keys], a mod's actions and bindings, on_input and press-to-bind work with them unchanged. A mod that takes over
+    // "input.pad" still gets them, and consumes the ones it handles.
+    PadA = 0xee,
+    PadB = 0xef,
+    PadX = 0xf0,
+    PadY = 0xf1,
+    PadStart = 0xf2,
+    PadBack = 0xf3,
+    PadL1 = 0xf4,
+    PadR1 = 0xf5,
+    PadL2 = 0xf6,
+    PadR2 = 0xf7,
+    PadL3 = 0xf8,
+    PadR3 = 0xf9,
+    PadUp = 0xfa,
+    PadDown = 0xfb,
+    PadLeft = 0xfc,
+    PadRight = 0xfd,
 };
 
 } // namespace obl::input

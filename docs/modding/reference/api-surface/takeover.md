@@ -25,6 +25,7 @@ This list is generated from [api-surface.json](../api-surface.json). The stabili
 | `takeover.area` | `action.tool.cancel` | **Stability:** `stable` | 1.14.0 | — |
 | `takeover.area` | `camera.edge_scroll` | **Stability:** `stable` | 1.14.0 | — |
 | `takeover.area` | `input.mouse_drag` | **Stability:** `stable` | 1.14.0 | — |
+| `takeover.area` | `input.pad` | **Stability:** `stable` | 1.20.0 | — |
 | `takeover.area` | `input.touch` | **Stability:** `stable` | 1.14.0 | — |
 
 See also: [Mod API and format versions](../api-versions.md).

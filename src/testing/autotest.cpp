@@ -174,6 +174,8 @@
 //                        sdl-wrapped sdl-keyboard-events sdl-mouse-motion-events sdl-mouse-button-events sdl-other-events
 //                        sdl-window-width/-height show SDL's side
 //   sdl-key <scancode> <0|1>    an SDL key event for the game window (225 = left Shift): posted-key cannot press a modifier
+//   pad-button <name> <0|1>     a pad button as the engine names it (PadA, PadStart, PadLB): the same path a gamepad's press
+//                        takes, without a device; pad-axis <name> <value> moves a stick (-1..1) or trigger (0..1)
 //   input-object-contract   Input lifecycle, size, signed getters and all key states;
 //   keyboard-contract       SDL scancode/state/repeat/tap/modifier/focus contract through Input_* entry points;
 //                        probes sdl-keyboard keyboard-device key-<code> camera-vx camera-vy
@@ -496,6 +498,15 @@ bool Execute(const Command& raw, uint32_t now)
         platform::SetSyntheticCursor(Arg(c, 0), Arg(c, 1));
     } else if (c.name == "down" || c.name == "up") {
         platform::InjectMouseButton(Arg(c, 0), c.name == "down");
+    } else if (c.name == "pad-button") {
+        const bool down = c.args.size() == 2 && c.args[1] == "1";
+        if (c.args.size() != 2 || (!down && c.args[1] != "0") || !platform::InjectPadButton(c.args[0], down))
+            OBL_LOG("autotest: FAILED pad-button needs a pad button name (PadA, ...) and 0|1");
+    } else if (c.name == "pad-axis") {
+        char* end = nullptr;
+        const double value = c.args.size() == 2 ? std::strtod(c.args[1].c_str(), &end) : 0.0;
+        if (c.args.size() != 2 || !end || *end || !platform::InjectPadAxis(c.args[0], value))
+            OBL_LOG("autotest: FAILED pad-axis needs a pad axis name (PadLeftX, PadL2, ...) and a value -1..1");
     } else if (c.name == "touch") {
         static const std::vector<std::string> kPhases = {"down", "move", "up", "cancel"};
         const auto phase = std::find(kPhases.begin(), kPhases.end(), c.args.empty() ? std::string() : c.args[0]);

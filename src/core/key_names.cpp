@@ -143,6 +143,22 @@ std::string_view KeyName(uint8_t code)
             {input::BrowserForward, "BrowserForward"},
             {input::BrowserBack, "BrowserBack"},
             {input::MediaSelect, "MediaSelect"},
+            {input::PadA, "PadA"},
+            {input::PadB, "PadB"},
+            {input::PadX, "PadX"},
+            {input::PadY, "PadY"},
+            {input::PadStart, "PadStart"},
+            {input::PadBack, "PadBack"},
+            {input::PadL1, "PadL1"},
+            {input::PadR1, "PadR1"},
+            {input::PadL2, "PadL2"},
+            {input::PadR2, "PadR2"},
+            {input::PadL3, "PadL3"},
+            {input::PadR3, "PadR3"},
+            {input::PadUp, "PadUp"},
+            {input::PadDown, "PadDown"},
+            {input::PadLeft, "PadLeft"},
+            {input::PadRight, "PadRight"},
     };
     static const std::array<std::string_view, 256> table = [] {
         std::array<std::string_view, 256> names{};
@@ -155,14 +171,27 @@ std::string_view KeyName(uint8_t code)
 uint8_t FindKey(std::string_view name)
 {
     const auto lower = [](char c) { return static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c); };
+    const auto equals = [&](std::string_view known) {
+        if (known.size() != name.size() || known.empty()) return false;
+        for (size_t i = 0; i < known.size(); ++i)
+            if (lower(known[i]) != lower(name[i])) return false;
+        return true;
+    };
     for (int code = 1; code < 256; ++code) {
         const std::string_view known = KeyName(static_cast<uint8_t>(code));
-        if (known.size() != name.size() || known.empty()) continue;
-        bool same = true;
-        for (size_t i = 0; i < known.size() && same; ++i) same = lower(known[i]) == lower(name[i]);
-        if (same) return static_cast<uint8_t>(code);
+        if (equals(known)) return static_cast<uint8_t>(code);
     }
+    // A pad's shoulder and trigger buttons answer to the names both a gamepad's and a controller db's player use.
+    static constexpr std::pair<std::string_view, uint8_t> kAliases[] = {
+            {"PadLB", input::PadL1}, {"PadRB", input::PadR1}, {"PadLT", input::PadL2}, {"PadRT", input::PadR2}};
+    for (const auto& [alias, code] : kAliases)
+        if (equals(alias)) return code;
     return 0;
+}
+
+bool IsPadKey(uint8_t code)
+{
+    return code >= input::PadA && code <= input::PadRight;
 }
 
 } // namespace obl::input

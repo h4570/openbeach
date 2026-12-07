@@ -238,3 +238,32 @@ OBL_TEST_CASE("key_actions.resetting_to_default_is_refused_while_another_action_
     OBL_CHECK(ka::CheckBind(now, defaults, "panel.music", "default", error)); // M is free
     OBL_CHECK(ka::CheckBind(Res({}), defaults, "game.pause", "default", error));
 }
+
+OBL_TEST_CASE("key_actions.pad_buttons_bind_like_keys")
+{
+    // A mod's action on a pad button, and a pad button moved to an engine action: the last layer wins the same way.
+    ka::ModKeys mod;
+    mod.mod = "pad";
+    mod.actions = {{"boost", "Boost", {static_cast<uint8_t>(input::PadA)}}};
+    mod.bindings = {{"game.pause", {static_cast<uint8_t>(input::PadStart)}}};
+    const ka::Table table = Res({mod}, Ini({{"game.pause", "PadA"}}));
+    OBL_CHECK(table.problems.empty());
+    OBL_REQUIRE(Find(table, "game.pause") != nullptr);
+    OBL_CHECK(Find(table, "game.pause")->keys == K({static_cast<uint8_t>(input::PadA)})); // the player's line wins the button
+    OBL_REQUIRE(Find(table, "pad.boost") != nullptr);
+    OBL_CHECK(Find(table, "pad.boost")->keys.empty());
+    OBL_CHECK(table.conflicts.size() == 1);
+
+    ka::KeyList keys;
+    std::string error;
+    OBL_CHECK(ka::ParseKeys("PadLB, PadRT", keys, error));
+    OBL_CHECK(keys == K({static_cast<uint8_t>(input::PadL1), static_cast<uint8_t>(input::PadR2)}));
+    OBL_CHECK(!ka::ParseKeys("PadNoSuch", keys, error));
+    OBL_CHECK_EQ(error, std::string("no key is named \"PadNoSuch\""));
+
+    // A rebinding screen sees the pad key held by an action like any other.
+    const ka::Table defaults = Res({});
+    const ka::Table now = Res({}, Ini({{"game.pause", "PadStart"}}));
+    OBL_CHECK(!ka::CheckBind(now, defaults, "game.speed_up", "PadStart", error));
+    OBL_CHECK_EQ(error, std::string("key \"PadStart\" is bound to \"game.pause\""));
+}
