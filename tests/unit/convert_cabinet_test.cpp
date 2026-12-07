@@ -606,7 +606,7 @@ OBL_TEST_CASE("convert.cd_source_presents_the_installed_tree")
 OBL_TEST_CASE("convert.cd_source_us_edition")
 {
     // The US edition (Virtual Resort: Spring Break) keeps its executable loose on the CD as SpringBreak.exe, or as
-    // SPRINGBR.EXE when the disc only has ISO 9660 names; the installed tree presents it under that name.
+    // SPRINGBR.exe when the disc only has ISO 9660 8.3 names; the installed tree presents it under that name.
     std::vector<Entry> entries = SyntheticCabinet::DefaultEntries();
     for (Entry& entry : entries)
         if (entry.name == "BeachLife.exe") entry.name = "SpringBreak.exe";

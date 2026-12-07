@@ -30,7 +30,7 @@ the tree it would install, so every converter and `ImportPack` read a CD like an
 source in it.
 - The tree is the stored files of the group holding `Data/Sprites/BLSprite.hdr` (`EURO Comp`, `UK Comp`, `US Comp`; no
   group names are hard-coded) plus the loose executable of the CD root (`BeachLife.exe`, or `SpringBreak.exe` /
-  `SPRINGBR.EXE` on the US CD). `BeachLife.ini` is not presented (one variant per
+  `SPRINGBR.exe` on the US CD). `BeachLife.ini` is not presented (one variant per
   `Ess_*` group), so a CD import names its language (`--language`, the request's `language`).
 - Reads extract the whole file once: up to `CdSourceLimits::memory` (64 MB) into an in-memory cache with that byte
   budget (most recently read first), larger files (only `BLSprite.dat`) into a `Spool` (`openbeach/importer/spool.h`)
