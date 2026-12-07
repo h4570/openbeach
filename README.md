@@ -6,7 +6,7 @@
 
 <h1 align="center">OpenBeach — Beach Life (2002) &amp; Virtual Resort: Spring Break</h1>
 
-<h3 align="center">Play <em>Beach Life</em> (2002) on modern Windows, Linux (Steam Deck included), macOS, Android, Linux handhelds, or in your browser.</h3>
+<h3 align="center">Play <em>Beach Life</em> (2002) on Windows, macOS, Linux, Steam Deck, Android, handhelds, or in your browser.</h3>
 
 <p align="center">
   <a href="https://openbeach.app"><img src="https://img.shields.io/badge/Play_in_Browser-openbeach.app-0078D4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Play in Browser: openbeach.app"></a>
