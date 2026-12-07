@@ -2393,6 +2393,13 @@
     },
     {
       "group": "manifest.field",
+      "name": "description_key",
+      "stability": "stable",
+      "added_in": "1.20.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
       "name": "engine_min",
       "stability": "stable",
       "added_in": "1.14.0",
@@ -2473,6 +2480,13 @@
       "name": "title",
       "stability": "stable",
       "added_in": "1.14.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
+      "name": "title_key",
+      "stability": "stable",
+      "added_in": "1.20.0",
       "doc": "mods.md"
     },
     {

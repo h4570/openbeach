@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <map>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -77,6 +78,8 @@ struct Manifest {
     std::string id;
     std::string title;
     std::string description; // optional, what the mod does in the player's words; empty when the manifest names none
+    std::string titleKey; // optional `title_key`: the text table key that translates `title` in the player's language
+    std::string descriptionKey; // optional `description_key`: as `titleKey`, for `description`
     std::string modVersion;
     std::vector<std::string> packs; // the pack ids the mod starts on (`pack` or `packs`)
     std::vector<std::string> requiredMods; // mod ids that must be active and earlier in the load order
@@ -115,6 +118,13 @@ bool AreIncompatible(const Manifest& a, const Manifest& b);
 // False with `error` when `text` is not a valid mod.json.
 bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error);
 std::span<const std::string_view> ManifestFields();
+
+// The text keys the mod's own `text/<language>.patch.json` files define, lowercased. A malformed patch (reported by the document
+// check) adds nothing. Used by `--check-mods`.
+std::set<std::string> OwnTextKeys(const std::filesystem::path& modDirectory);
+// One message per `title_key`/`description_key` that none of the mod's own text patches define; empty when every key is covered or
+// the manifest names none.
+std::vector<std::string> ManifestTextKeyProblems(const Manifest& manifest, const std::filesystem::path& modDirectory);
 
 // Shared by start-up and the archive reader, which checks bytes before writing any files.
 inline bool IsRecipePath(std::string_view relative)

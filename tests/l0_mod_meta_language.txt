@@ -1,0 +1,26 @@
+# A mod's title and description follow the player's language through `title_key`/`description_key` in mod.json
+# (docs/modding/reference/mods.md#modjson): l0_meta_language ships English and Polish patches, and the Mods screen shows the
+# English one under the English language while the manifest's own title and description stay the fallback.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_meta_language
+# @env OBL_WINDOWED=1
+# @gameini Language.Language=0
+# @gameini Sound.PlayListCount=0
+# @timeout 120
+# @expect-log mods screen: selected l0_meta_language title=Translated title description=Translated description
+seed 1
+fixed-dt 0.02
+await state == 1
+await frames 20
+await gui-animating == 0
+gui-state MainMenu
+expect-last visible 1
+# Open the Mods screen and select the active mod: its card shows the translated title and description.
+gui-click MainMenu id mods_button
+await frames 15
+await gui-animating == 0
+gui-state ModsScreen
+expect-last visible 1
+gui-click ModsScreen target select.l0_meta_language
+await frames 10
+quit

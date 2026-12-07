@@ -393,6 +393,9 @@ int CheckMods(const fs::path& gameDir, const fs::path& source)
                 json_schema::Registry schemas;
                 if (!formats::LoadEmbeddedSchemas(schemas, error)) errors.push_back(error);
                 auto files = CheckDocuments(schemas, errors);
+                for (const auto& mod : mod_pack::Active())
+                    for (const std::string& problem : mod_pack::ManifestTextKeyProblems(mod.manifest, mod.directory))
+                        errors.push_back("mod " + mod.manifest.id + ": " + problem);
                 const auto text = CheckText(pack, files, errors);
                 CheckGui(pack, files, errors);
                 const auto recipeSprites = CheckRecipes(pack, schemas, errors);

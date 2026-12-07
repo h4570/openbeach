@@ -281,6 +281,42 @@ OBL_TEST_CASE("mod_pack.description_is_optional_and_bounded")
     }
 }
 
+OBL_TEST_CASE("mod_pack.title_and_description_keys_are_optional_and_checked_against_the_mods_patches")
+{
+    const std::string head = R"({"format":"obl.mod","version":1,"id":"m","title":"T","mod_version":"1","pack":"l0")";
+    mod_pack::Manifest manifest;
+    std::string error;
+    // Absent: the manifest keeps the behaviour of an older game.
+    OBL_CHECK(mod_pack::ParseManifest(head + "}", manifest, error) && manifest.titleKey.empty() && manifest.descriptionKey.empty());
+    OBL_CHECK(mod_pack::ParseManifest(head + R"(,"title_key":"META_TITLE","description_key":"META_DESCRIPTION"})", manifest, error));
+    OBL_CHECK_EQ(manifest.titleKey, std::string("META_TITLE"));
+    OBL_CHECK_EQ(manifest.descriptionKey, std::string("META_DESCRIPTION"));
+    // Present but not a non-empty ASCII string: refused like the other manifest strings.
+    for (const std::string bad : {std::string(R"("")"), std::string("7"), std::string(R"("META\u00e9")")}) {
+        OBL_CHECK(!mod_pack::ParseManifest(head + R"(,"title_key":)" + bad + "}", manifest, error));
+        OBL_CHECK(error.find("title_key") != std::string::npos);
+    }
+
+    // `--check-mods` reads the mod's own patches, ignoring case; a key no patch defines is reported.
+    test::TempPath game("mod-meta-keys");
+    WriteManifest(game.path, "meta", "\"pack\":\"l0\",\"title_key\":\"META_TITLE\",\"description_key\":\"META_DESCRIPTION\"");
+    const auto directory = game.path / "mods" / "meta";
+    Write(directory / "text/en.patch.json", R"({"format":"obl.text_patch","version":1,"entries":{"meta_title":"English"}})");
+    OBL_CHECK(mod_pack::OwnTextKeys(directory).contains("meta_title"));
+    // The key matches ignoring case, so only the description is missing.
+    auto problems = mod_pack::ManifestTextKeyProblems(manifest, directory);
+    OBL_REQUIRE(problems.size() == 1);
+    OBL_CHECK(problems[0].find("description_key") != std::string::npos && problems[0].find("META_DESCRIPTION") != std::string::npos);
+
+    Write(directory / "text/pl.patch.json", R"({"format":"obl.text_patch","version":1,"entries":{"META_DESCRIPTION":"Opis"}})");
+    OBL_CHECK(mod_pack::ManifestTextKeyProblems(manifest, directory).empty());
+    // A malformed patch adds nothing; the document check reports it separately.
+    Write(directory / "text/en.patch.json", "{");
+    problems = mod_pack::ManifestTextKeyProblems(manifest, directory);
+    OBL_REQUIRE(problems.size() == 1);
+    OBL_CHECK(problems[0].find("title_key") != std::string::npos);
+}
+
 OBL_TEST_CASE("mod_pack.engine_min_parses_and_is_compared_with_the_game")
 {
     const std::string head = R"({"format":"obl.mod","version":1,"id":"m","title":"T","mod_version":"1","pack":"l0")";

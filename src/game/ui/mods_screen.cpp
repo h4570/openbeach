@@ -1,5 +1,6 @@
 #include "game/ui/mods_screen.h"
 
+#include "core/code_pages.h"
 #include "core/ini_file.h"
 #include "core/key_names.h"
 #include "core/log.h"
@@ -170,6 +171,16 @@ std::u16string Lookup(const char* key)
 {
     const Char16* text = ui::text_table::Lookup(key);
     return text ? std::u16string(text) : std::u16string();
+}
+
+// A text table key as UTF-8, empty when the loaded table has no such key. The mods screen resolves a manifest's text keys through
+// the table, which already holds the mods' patches for the player's language (text_load.h).
+std::string LookupUtf8(std::string_view key)
+{
+    const std::string name(key);
+    const Char16* text = ui::text_table::Lookup(name.c_str());
+    if (!text || !*text) return {};
+    return code_pages::DecodeToUtf8(ui::text_table::Language() == "pl", text);
 }
 
 // Replaces each `%s` in `pattern` with the next argument in `args`.
@@ -1548,13 +1559,28 @@ struct GuiModsPanel final : ui::GuiLeaf<ui::GuiWidget> {
 
     std::string TitleOf(const mods::Entry& entry) const
     {
-        return entry.mod.valid && !entry.mod.manifest.title.empty() ? entry.mod.manifest.title : entry.mod.id;
+        if (!entry.mod.valid) return entry.mod.id;
+        const std::string title = mods::ResolveText(entry.mod.manifest.titleKey, entry.mod.manifest.title, LookupUtf8);
+        return title.empty() ? entry.mod.id : title;
     }
 
     std::string TitleOf(const std::string& id) const
     {
         const mods::Entry* entry = m_list ? m_list->Find(id) : nullptr;
         return entry ? TitleOf(*entry) : id;
+    }
+
+    std::string TitleOf(const mods::CatalogEntry& entry) const { return mods::ResolveText(entry.titleKey, entry.title, LookupUtf8); }
+
+    std::string DescriptionOf(const mods::Entry& entry) const
+    {
+        return entry.mod.valid ? mods::ResolveText(entry.mod.manifest.descriptionKey, entry.mod.manifest.description, LookupUtf8)
+                               : std::string();
+    }
+
+    std::string DescriptionOf(const mods::CatalogEntry& entry) const
+    {
+        return mods::ResolveText(entry.descriptionKey, entry.description, LookupUtf8);
     }
 
     // Why the entry cannot start, naming other mods by their titles.
@@ -1605,6 +1631,8 @@ struct GuiModsPanel final : ui::GuiLeaf<ui::GuiWidget> {
         g_selectedId = id;
         RebuildTargets();
         MarkDirty();
+        if (const mods::Entry* entry = m_list ? m_list->Find(id) : nullptr; entry && entry->mod.valid)
+            OBL_LOG("mods screen: selected %s title=%s description=%s", id.c_str(), TitleOf(*entry).c_str(), DescriptionOf(*entry).c_str());
     }
 
     void SelectFirstOverlap()
@@ -1734,8 +1762,8 @@ struct GuiModsPanel final : ui::GuiLeaf<ui::GuiWidget> {
         if (sel.mod.valid) {
             Label(0, ix, y, iw, Meta(sel.mod.manifest.modVersion, sel.mod.manifest.scope), m_pal.grey);
             y += lh0 + 8;
-            if (!sel.mod.manifest.description.empty())
-                y += Paragraph(ix, y, iw, Utf8ToEngine(sel.mod.manifest.description), 4, limit, m_pal.ink);
+            const std::string description = DescriptionOf(sel);
+            if (!description.empty()) y += Paragraph(ix, y, iw, Utf8ToEngine(description), 4, limit, m_pal.ink);
         }
 
         if (sel.problem != mods::Problem::None) {
@@ -1880,7 +1908,7 @@ struct GuiModsPanel final : ui::GuiLeaf<ui::GuiWidget> {
             right = Badge(x1 - 8, y + 11, Lookup("OBL_MODS_CAT_UP_TO_DATE"), m_pal.green) - 8;
         else if (offer == mods::CatalogOffer::Update)
             right = Badge(x1 - 8, y + 11, Lookup("OBL_MODS_CAT_UPDATE_BADGE"), m_amber) - 8;
-        Label(1, x0 + 12, y + 4, right - x0 - 12, Utf8ToEngine(row.entry.title), m_pal.ink);
+        Label(1, x0 + 12, y + 4, right - x0 - 12, Utf8ToEngine(TitleOf(row.entry)), m_pal.ink);
         std::u16string sub = Meta(row.entry.modVersion, row.entry.scope);
         sub += kDot;
         sub += Utf8ToEngine(row.catalogTitle);
@@ -1906,7 +1934,7 @@ struct GuiModsPanel final : ui::GuiLeaf<ui::GuiWidget> {
         const int lh0 = own::LineHeight(0);
 
         int y = top + 10;
-        Label(2, ix, y, iw, Utf8ToEngine(e.title), m_pal.ink);
+        Label(2, ix, y, iw, Utf8ToEngine(TitleOf(e)), m_pal.ink);
         y += own::LineHeight(2) + 6;
         std::u16string meta = Meta(e.modVersion, e.scope);
         meta += kDot;
@@ -1918,14 +1946,15 @@ struct GuiModsPanel final : ui::GuiLeaf<ui::GuiWidget> {
         if (!catalog || !catalog->official) source += u" (" + Lookup("OBL_MODS_CAT_THIRD_PARTY") + u")";
         Label(0, ix, y, iw, source, m_pal.grey);
         y += lh0 + 8;
-        if (!e.description.empty()) y += Paragraph(ix, y, iw, Utf8ToEngine(e.description), 8, limit, m_pal.ink);
+        const std::string description = DescriptionOf(e);
+        if (!description.empty()) y += Paragraph(ix, y, iw, Utf8ToEngine(description), 8, limit, m_pal.ink);
         if (!e.requiresMods.empty()) {
             // Name the mods by their catalog titles; the ones not installed yet come along with this one.
             std::vector<std::string> missing, all;
             for (const std::string& need : e.requiresMods) {
                 const auto found =
                         std::find_if(m_catalogRows.begin(), m_catalogRows.end(), [&](const CatalogRow& r) { return r.entry.id == need; });
-                const std::string title = found != m_catalogRows.end() ? found->entry.title : need;
+                const std::string title = found != m_catalogRows.end() ? TitleOf(found->entry) : need;
                 all.push_back(title);
                 if (!m_list || !m_list->Find(need)) missing.push_back(title);
             }

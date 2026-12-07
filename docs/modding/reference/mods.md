@@ -29,7 +29,9 @@ In a qualified name such as `ModValue:my_mod.Status-2` or `ModVar.my_mod.Status-
   "version": 1,
   "id": "my_mod",
   "title": "My mod",
+  "title_key": "MY_MOD_TITLE",
   "description": "Busier summers: more guests arrive in July and August.",
+  "description_key": "MY_MOD_DESCRIPTION",
   "mod_version": "1.0.0",
   "pack": "base",
   "requires": ["other_mod"],
@@ -41,6 +43,11 @@ In a qualified name such as `ModValue:my_mod.Status-2` or `ModVar.my_mod.Status-
 - `id`: the directory name; a mod [ID](#names).
 - `description` (optional): 1 to 500 bytes of UTF-8 saying what the mod does, in the mod's own language; the Mods screen
   shows it under the title, and `tools/build_catalog.py` copies it into the catalog entry. An older game ignores it.
+- `title_key`, `description_key` (optional): text table keys that translate `title` and `description` into the player's
+  language. The Mods screen and catalogs show the key's text from the mod's own text patches for the selected language,
+  and fall back to `title`/`description` when the key has no text there. Ship the key in `text/en.patch.json` so the
+  fallback is not the manifest's own language, and in the other patches you translate; `--check-mods` reports a declared
+  key that none of the mod's patches define. A mod without the keys behaves as before.
 - `pack`: the id of the pack the mod was made for (`base`, `l0`); the mod only starts on that pack. A mod that does not depend
   on content lists several instead, `"packs": ["base", "l0"]`, and starts on any of them; a manifest names `pack` or `packs`,
   not both.
@@ -135,6 +142,8 @@ A mod may ship `text/<lang>.patch.json` instead of a whole table:
   select a language the pack lacks.
 - In any language, a key that neither the table nor that language's patches have comes from the mods' `en.patch.json`.
   Ship one, so your content has texts everywhere.
+- A manifest's `title_key` and `description_key` are read from these patches too: the selected language first, then
+  `en.patch.json`, then the manifest's `title`/`description`.
 - A malformed patch stops the loading with an error naming the mod, the file and the key: invalid JSON, an unknown format
   or version, an `entries` that is not an object, a value that is not a string, a key that is not ASCII.
 
@@ -166,7 +175,9 @@ one is active; presentation mods are left out. The [world options](world-options
 its settings and hears each change (`mod-setting <mod> <id> <value>` does what the mods screen will do).
 `pack_path_test` and `mod_pack_test` (unit); `tests/l0_mod.txt` runs the L0 pack with the test mod `tests/mods/l0_test`, which
 `tools/runtests.ps1` copies to `run/mods/`. `text_load_test` covers the text patches; `tests/l0_mod_text_patch.txt` runs the mod
-`tests/mods/l0_patch`. `catalog_patch_test` covers the catalog patches; `tests/l0_mod_catalog_patch.txt` builds the
+`tests/mods/l0_patch`. `tests/l0_mod_meta_language.txt` runs `tests/mods/l0_meta_language`, whose two language patches translate
+the title and description the Mods screen shows; `mod_pack_test` and `mod_list_test` cover the keys, their fallback and the
+`--check-mods` check. `catalog_patch_test` covers the catalog patches; `tests/l0_mod_catalog_patch.txt` builds the
 building that the mod `tests/mods/l0_catalog` adds, and `tests/l0_mod_building.txt` exercises the complete worked example
 `tests/mods/l0_ice_stand` (build panel icon, placement, construction, day/night goldens, guest purchases, sound, save/reload). `convert_save_checks_test` and `command_recorder_test` cover the mod lists of
 saves and replays; `tests/l0_mod_save.txt` saves with the test mod, reloads with it, and is refused with another mod list (`claim-mods`,

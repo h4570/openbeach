@@ -42,6 +42,8 @@ struct CatalogEntry {
     std::string id;
     std::string title;
     std::string description; // optional, as in mod.json
+    std::string titleKey; // optional `title_key` copied from mod.json
+    std::string descriptionKey; // optional `description_key` copied from mod.json
     std::string modVersion;
     std::vector<std::string> packs;
     mod_pack::Scope scope = mod_pack::Scope::World;
