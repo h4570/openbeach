@@ -118,19 +118,26 @@ void UpdateFrameLimiterDisplay(SDL_Window* window)
     if (frameNs == g_frameNs) return;
     g_frameNs = frameNs;
     g_nextFrame = 0;
+#ifndef __EMSCRIPTEN__
+    // Only the desktop reports the rate: in the browser Match display leaves the animation frame alone.
     if (maxFps == config::kMatchDisplayFps) OBL_LOG("frame limiter: match display, %.3f FPS (reported %.3f Hz)", limit, g_displayHz);
+#endif
 }
 
 bool ConfigureFrameLimiter(SDL_Window* window)
 {
     UpdateFrameLimiterDisplay(window);
+    const int maxFps = config::Get().maxFps;
     if (g_frameNs == 0) {
-        OBL_LOG("frame limiter: no software frame cap");
+        // -1 is the browser build's default and 0 turns the cap off: requestAnimationFrame is the clock in either case.
+        if (maxFps == config::kMatchDisplayFps)
+            OBL_LOG("frame limiter: match display (animation frame)");
+        else
+            OBL_LOG("frame limiter: no software frame cap");
         return true;
     }
 
     if (os::HasEnv("OBL_SCRIPT")) g_statsIntervalSec = kScriptStatsIntervalSec;
-    const int maxFps = config::Get().maxFps;
     if (maxFps > 0) OBL_LOG("frame limiter: %d FPS (SDL time)", maxFps);
     return game::WrapGameRender(&RenderLimited, &g_renderFrame);
 }

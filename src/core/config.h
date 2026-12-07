@@ -6,7 +6,24 @@
 namespace obl::config {
 
 inline constexpr int kMatchDisplayFps = -1;
-inline constexpr int kDefaultMaxFps = 60;
+inline constexpr int kDesktopDefaultMaxFps = 60;
+
+// The browser build has no launcher to change [Display] MaxFps, and its main loop already runs on the animation frame at the
+// display's rate, so it follows the refresh rate instead of holding the desktop's 60.
+#ifdef __EMSCRIPTEN__
+inline constexpr bool kBrowserBuild = true;
+#else
+inline constexpr bool kBrowserBuild = false;
+#endif
+
+// The cap a build uses when openbeach.ini has no [Display] MaxFps. A parameter rather than the constant alone, so a test on
+// either host checks both sides of the choice.
+constexpr int DefaultMaxFps(bool browserBuild)
+{
+    return browserBuild ? kMatchDisplayFps : kDesktopDefaultMaxFps;
+}
+
+inline constexpr int kDefaultMaxFps = DefaultMaxFps(kBrowserBuild);
 
 struct Settings {
     bool windowed = true; // [Display] Windowed

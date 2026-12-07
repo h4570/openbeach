@@ -4,6 +4,7 @@
 
 #include "unit_test.h"
 
+#include "launcher/settings_text.h"
 #include "launcher/settings_view.h"
 
 #include <SDL3/SDL.h>
@@ -15,6 +16,7 @@
 using namespace obl;
 namespace view = obl::launcher::settings_view;
 namespace settings = obl::game::start_settings;
+namespace settings_text = obl::launcher::settings_text;
 
 namespace {
 
@@ -50,12 +52,19 @@ OBL_TEST_CASE("settings view: the window speaks the language selected in it")
     OBL_CHECK_EQ(model.Text(view::Display).value, std::string("Okno"));
     model.Change(view::Language, -1);
     OBL_CHECK_EQ(std::string(model.Text(view::Display).label), std::string("Pantalla"));
-    OBL_CHECK_EQ(model.Text(view::FrameCap).value, std::string("60 fps"));
+    // The cap row names the build's default: 60 on the desktop, match display in the browser build (docs/build/settings.md).
+    const std::string cap = config::kDefaultMaxFps == config::kMatchDisplayFps
+            ? std::string(settings_text::ForLanguage(model.TextLanguage()).matchDisplay)
+            : std::string("60 fps");
+    OBL_CHECK_EQ(model.Text(view::FrameCap).value, cap);
 }
 
 OBL_TEST_CASE("settings view: display pacing can be selected")
 {
-    view::Model model(SixLanguages(0));
+    // From the 60 FPS option in either build: match display sits two steps before it, unlimited one after that.
+    settings::Values values = SixLanguages(0);
+    values.maxFps = 60;
+    view::Model model(values);
     model.Change(view::FrameCap, -2);
     OBL_CHECK_EQ(model.Values().maxFps, config::kMatchDisplayFps);
     OBL_CHECK_EQ(model.Text(view::FrameCap).value, std::string("Match display"));

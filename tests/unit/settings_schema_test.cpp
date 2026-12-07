@@ -83,6 +83,7 @@ OBL_TEST_CASE("settings_schema.the_engine_settings_agree_with_their_description"
 {
     namespace s = game::start_settings;
     const s::Values defaults;
+    const std::string& defaultFile = s::DefaultFile();
     for (int i = 0; i < s::kSettingCount; ++i) {
         const auto setting = static_cast<s::Setting>(i);
         const schema::Field& field = s::EngineField(setting);
@@ -90,8 +91,8 @@ OBL_TEST_CASE("settings_schema.the_engine_settings_agree_with_their_description"
         OBL_CHECK_EQ(s::Get(defaults, setting), field.defaultValue);
         // The default file names the key in its section at the default value.
         const std::string line = field.id + "=" + field.defaultValue + "\r\n";
-        OBL_CHECK(std::string(s::kDefaultFile).find(line) != std::string::npos);
-        OBL_CHECK(std::string(s::kDefaultFile).find(std::string("[") + s::EngineSection(setting) + "]") != std::string::npos);
+        OBL_CHECK(defaultFile.find(line) != std::string::npos);
+        OBL_CHECK(defaultFile.find(std::string("[") + s::EngineSection(setting) + "]") != std::string::npos);
         // Stepping from the default reaches a different value.
         OBL_CHECK(schema::Step(field, field.defaultValue, 1) != field.defaultValue);
     }

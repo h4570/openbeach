@@ -16,10 +16,10 @@ namespace obl::game::start_settings {
 inline constexpr const char* kFileName = "openbeach.ini";
 
 // The commented default openbeach.ini. The game and the settings window both create it from this text, so the player always
-// gets the comments, whoever writes the file first.
-extern const char kDefaultFile[];
+// gets the comments, whoever writes the file first. Its MaxFps carries the build's default cap (config::kDefaultMaxFps).
+const std::string& DefaultFile();
 
-// Writes kDefaultFile to `path` when no file is there. False when it was missing and could not be written.
+// Writes DefaultFile() to `path` when no file is there. False when it was missing and could not be written.
 bool CreateDefaultFile(const std::filesystem::path& path);
 
 // The engine's own settings of openbeach.ini, described the way a mod's are (core/settings_schema.h), so the settings window and
@@ -56,7 +56,7 @@ void Set(Values& values, Setting setting, std::string_view canonical);
 Values Load(const std::filesystem::path& gameDir, const std::filesystem::path& pack);
 
 // Writes the values of `after` that differ from `before` (the result of Load) and leaves every other key alone. openbeach.ini
-// is created from kDefaultFile first; BeachLife.ini gets its Version key when it has none, or the game would not read the
+// is created from DefaultFile() first; BeachLife.ini gets its Version key when it has none, or the game would not read the
 // language. False when a file could not be written.
 bool Save(const std::filesystem::path& gameDir, const Values& before, const Values& after);
 

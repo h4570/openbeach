@@ -9,7 +9,7 @@ with defaults and comments when it is missing; the [settings window](settings-wi
 | `[Display] Windowed` | 1 | `OBL_WINDOWED` | 1 = window, 0 = borderless fullscreen on the monitor; Alt+Enter switches and stores it (not in scripted runs) |
 | `[Display] ConfineMouse` | 1 | `OBL_CONFINEMOUSE` | 1 = in gameplay the pointer stays in the game window while it is active, so the screen edge scrolls the map (the menus, the in-game options, a pause with P and Alt+Tab let it go; never in hidden runs) |
 | `[Display] Scale` | 1 | `OBL_SCALE` | window size multiplier 1-4 (decimals allowed), capped at the monitor size; at a fractional scale the buffer is enlarged with nearest sampling to the next whole multiple and scaled to the window with linear filtering (`SharpMultiple`, `sdl_present.cpp`), so pixel-font strokes stay even; whole scales are drawn directly, pixel for pixel. SDL's software renderer keeps the direct nearest path (its linear pass costs several times the frame); `OBL_SHARP_SCALE=1` forces the sharp path there, `0` turns it off |
-| `[Display] MaxFps` | 60 | `OBL_MAXFPS` | frame cap, `-1` = match the window's display refresh rate, `0` = no software cap (scripted runs: 0) |
+| `[Display] MaxFps` | 60 (browser: -1) | `OBL_MAXFPS` | frame cap, `-1` = match the window's display refresh rate, `0` = no software cap (scripted runs: 0) |
 | - | - | `OBL_SPRITE_PREFETCH` | `0` turns off the background decode of sprite animations (`sprites.md`); on by default. The tests use it to compare a run with and without |
 | `[Display] VSync` | 0 | `OBL_VSYNC` | `1` = synchronize presentation with the display refresh (scripted runs: 0) |
 | `[Debug] Profile` | 0 | `OBL_PROFILE` | enable the [frame profiler](../testing/performance.md) |
@@ -25,7 +25,8 @@ with defaults and comments when it is missing; the [settings window](settings-wi
 For refresh-paced presentation on desktop, enable VSync and choose **Match display**. The cap follows the window
 when it moves between displays and falls back to 60 FPS if the refresh rate is unavailable. A fixed cap below the refresh
 rate still applies with VSync enabled. Without VSync, Match display uses the reported rate as a timer cap.
-The browser uses its animation-frame clock for Match display and ignores VSync.
+The browser uses its animation-frame clock for Match display and ignores VSync. It also defaults to Match
+display, because there is no launcher there to change the cap; the desktop builds keep 60.
 
 ## Rule
 **No setting in `openbeach.ini` changes the simulation.** Display, frame rate, input, intro and launcher settings, and the settings
