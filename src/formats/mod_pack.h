@@ -50,7 +50,7 @@ enum class Scope { World, Presentation };
 
 // The default behaviors a mod's scripts may take over (`takes_over` in mod.json, docs/modding/reference/scripting.md): while the
 // mod runs, the engine skips that default and the mod handles it. The order is game/mods/input_routing.h's `Area`.
-inline constexpr std::string_view kTakeOverAreas[] = {"input.touch", "input.mouse_drag", "camera.edge_scroll"};
+inline constexpr std::string_view kTakeOverAreas[] = {"input.touch", "input.mouse_drag", "camera.edge_scroll", "input.pad"};
 
 // A player action of a world mod (`world_actions`): the `mod-action` command names it and carries a value in min..max.
 struct WorldAction {

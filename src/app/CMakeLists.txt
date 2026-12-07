@@ -468,6 +468,8 @@ target_sources(openbeach PRIVATE
     ${PROJECT_SOURCE_DIR}/src/platform/platform_main.cpp
     ${PROJECT_SOURCE_DIR}/src/platform/platform_main.h
     ${PROJECT_SOURCE_DIR}/src/platform/input_mapping.cpp
+    ${PROJECT_SOURCE_DIR}/src/platform/pad_input.cpp
+    ${PROJECT_SOURCE_DIR}/src/platform/pad_config.cpp
     ${PROJECT_SOURCE_DIR}/src/platform/cursor.cpp
     ${PROJECT_SOURCE_DIR}/src/platform/cursor.h
     ${PROJECT_SOURCE_DIR}/src/platform/input.cpp

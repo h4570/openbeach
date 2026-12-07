@@ -8,6 +8,7 @@ namespace {
 
 std::array<bool, kAreaCount> g_taken{};
 TouchHandler g_touchHandler = nullptr;
+PadAxisHandler g_padAxisHandler = nullptr;
 
 } // namespace
 
@@ -29,6 +30,16 @@ void SetTouchHandler(TouchHandler handler)
 bool RouteTouch(const TouchEvent& event)
 {
     return g_touchHandler && g_touchHandler(event);
+}
+
+void SetPadAxisHandler(PadAxisHandler handler)
+{
+    g_padAxisHandler = handler;
+}
+
+bool RoutePadAxis(const PadAxisEvent& event)
+{
+    return g_padAxisHandler && g_padAxisHandler(event);
 }
 
 } // namespace obl::mods

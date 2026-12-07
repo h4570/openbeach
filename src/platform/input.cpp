@@ -11,10 +11,14 @@
 #include "game/ui/gui_manager_types.h"
 #include "game/world/world_state.h"
 #include "core/config.h"
+#include "core/ascii_case.h"
+#include "core/wide_path.h"
 #include "platform/cursor.h"
 #include "platform/display_window.h"
 #include "input_mapping.h"
 #include "core/log.h"
+#include "platform/pad_config.h"
+#include "platform/pad_input.h"
 #include "platform/sdl_present.h"
 #include "platform/pad_pointer.h"
 #include "game/game/settings_store.h"
@@ -38,6 +42,10 @@
 #include <cerrno>
 #include <cmath>
 #include <deque>
+#include <filesystem>
+#include <fstream>
+#include <optional>
+#include <string_view>
 #include <vector>
 #include <cstdlib>
 #include <cstring>
@@ -207,37 +215,81 @@ void UpdateMouseConfinement()
 #endif
 }
 
-#ifdef OBL_HANDHELD
 // ---------------------------------------------------------------------------------------------
-// The handheld build has no mouse (docs/build/handheld.md): the left stick moves the cursor, L1 or A is the left button and R1 or B
-// the right one (which starts the camera drag; the stick then drags). The pad is read from the kernel's joystick device (/dev/input/js0, or
-// $OBL_PAD_DEVICE): SDL3 does not classify this firmware's input devices as joysticks, and the kernel numbers axes and buttons by
-// their evdev codes, as SDL does. Axes arrive scaled to -32767..32767. $OBL_PAD_L1, $OBL_PAD_R1 and $OBL_PAD_AXIS_X/Y set the numbers.
-int g_padFd = -1;
-// The RG40XXV's numbers (the firmware's gamecontrollerdb): A 0, B 1, L1 4, R1 5, the stick on axes 0 and 1, the D-pad on the hat axes 4 and 5.
-constexpr int kPadButtonA = 0, kPadButtonB = 1, kPadButtonX = 3, kPadButtonSelect = 6, kPadHatX = 4, kPadHatY = 5;
-// Buttons that are a key: SELECT opens the game's menu (Esc), X turns the building being placed (Space).
-struct PadKey {
-    int button;
-    int scancode;
-    bool down;
+// Pads (docs/architecture/input.md). The windowed builds read gamepads through SDL, whose gamecontrollerdb.txt (beside the game
+// or in userdata/) supplies the mappings a stock database lacks; the handheld build reads the kernel's joystick device
+// (/dev/input/js0, or $OBL_PAD_DEVICE), because SDL3 does not classify that firmware's input devices as joysticks
+// (docs/build/handheld.md), and pad.ini says how its numbers map. Both feed one PadState, so the defaults and the mods' events are
+// the same everywhere:
+// - every button is a Pad* key (core/key_code.h), so [Keys], a mod's actions and bindings, on_input and press-to-bind work;
+// - the left stick moves the cursor, A or L1 is the left button, B or R1 the right one (which starts the camera drag);
+// - the D-pad is the arrow keys, which scroll the map;
+// - the axes reach a presentation mod's on_input as "pad" events.
+// A mod that takes over "input.pad" replaces the pointer, click and scroll defaults and handles the pad itself. $OBL_GAMEPAD=0
+// turns the engine's pad reading off, for a port whose gptokeyb or Steam Input already sends keys and mouse events.
+struct PadLatch {
+    std::array<bool, kPadButtonCount> buttons{};
+    std::array<double, kPadAxisCount> axes{};
 };
-PadKey g_padKeys[] = {{kPadButtonSelect, SDL_SCANCODE_ESCAPE, false}, {kPadButtonX, SDL_SCANCODE_SPACE, false}};
-int g_padL1 = 4, g_padR1 = 5, g_padAxisX = 0, g_padAxisY = 1;
-bool g_padDpad[4]; // left, right, up, down: held as the arrow keys that scroll the map
-std::array<int, 16> g_padAxes{};
-std::array<bool, 32> g_padButtons{};
-Uint64 g_padNs;
+bool g_gamepadDisabled;
 bool g_padLeftDown, g_padRightDown;
+bool g_padChordBack, g_padChordX; // SELECT is Esc and X is Space, as the handheld build always had
+bool g_padDpad[4]; // left, right, up, down: held as the arrow keys that scroll the map
+Uint64 g_padNs;
 PadPointer g_padPointer;
 PadAccumulator g_padX, g_padY;
+PadLatch g_padLatch; // what the last update made of the pad, to send a change only
+PadState g_padNow; // the device's pad merged with the test injection
+PadState g_injectedPad; // test injection (InjectPadButton/InjectPadAxis), merged with the device's
+std::array<bool, kPadAxisCount> g_injectedAxes;
+std::filesystem::path g_gameDirectory; // where gamecontrollerdb.txt and pad.ini are looked for
 
-// A button or axis number from the environment; one the arrays cannot hold keeps the default.
+bool EnvTurnsOff(const char* text)
+{
+    if (!text || !*text) return false;
+    const std::string_view value(text);
+    return value == "0" || ascii::EqualsNoCase(value, "off") || ascii::EqualsNoCase(value, "false") || ascii::EqualsNoCase(value, "no");
+}
+
+#ifdef OBL_HANDHELD
+int g_padFd = -1;
+PadMapping g_jsMapping;
+bool g_jsMappingLoaded;
+std::array<int, 16> g_jsAxes{};
+std::array<bool, 32> g_jsButtons{};
+
+// A button or axis number from the environment; one the arrays cannot hold keeps the file's or the default's value.
 int PadSetting(const char* name, int fallback, size_t count)
 {
     const char* text = std::getenv(name);
     const int value = text && *text ? std::atoi(text) : fallback;
-    return value >= 0 && static_cast<size_t>(value) < count ? value : fallback;
+    return value >= -1 && static_cast<size_t>(value) < count ? value : fallback;
+}
+
+void LoadPadMapping()
+{
+    if (g_jsMappingLoaded) return;
+    g_jsMappingLoaded = true;
+    g_jsMapping = PadMapping();
+    if (!g_gameDirectory.empty()) {
+        const std::filesystem::path file = g_gameDirectory / "pad.ini";
+        std::ifstream in(file, std::ios::binary);
+        if (in.good()) {
+            const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            std::vector<std::string> problems;
+            if (ParsePadMapping(text, g_jsMapping, problems)) OBL_LOG("input: pad.ini read");
+            for (const std::string& problem : problems) OBL_LOG("input: pad.ini: %s", problem.c_str());
+        }
+    }
+    // The first four settings the handheld build always had; they beat the file.
+    g_jsMapping.buttons[static_cast<size_t>(PadButton::L1)] =
+            PadSetting("OBL_PAD_L1", g_jsMapping.buttons[static_cast<size_t>(PadButton::L1)], 32);
+    g_jsMapping.buttons[static_cast<size_t>(PadButton::R1)] =
+            PadSetting("OBL_PAD_R1", g_jsMapping.buttons[static_cast<size_t>(PadButton::R1)], 32);
+    g_jsMapping.axes[static_cast<size_t>(PadAxis::LeftX)] =
+            PadSetting("OBL_PAD_AXIS_X", g_jsMapping.axes[static_cast<size_t>(PadAxis::LeftX)], 16);
+    g_jsMapping.axes[static_cast<size_t>(PadAxis::LeftY)] =
+            PadSetting("OBL_PAD_AXIS_Y", g_jsMapping.axes[static_cast<size_t>(PadAxis::LeftY)], 16);
 }
 
 void OpenHandheldPad()
@@ -260,8 +312,8 @@ void ReadPadEvents()
         const ssize_t got = ::read(g_padFd, &event, sizeof(event));
         if (got == static_cast<ssize_t>(sizeof(event))) {
             const unsigned type = event.type & ~JS_EVENT_INIT;
-            if (type == JS_EVENT_AXIS && event.number < g_padAxes.size()) g_padAxes[event.number] = event.value;
-            if (type == JS_EVENT_BUTTON && event.number < g_padButtons.size()) g_padButtons[event.number] = event.value != 0;
+            if (type == JS_EVENT_AXIS && event.number < g_jsAxes.size()) g_jsAxes[event.number] = event.value;
+            if (type == JS_EVENT_BUTTON && event.number < g_jsButtons.size()) g_jsButtons[event.number] = event.value != 0;
         } else if (got < 0 && errno == EINTR) {
             continue;
         } else {
@@ -274,50 +326,225 @@ void ReadPadEvents()
     }
 }
 
-void ReadHandheldPad()
+void ReadKernelPad(PadState& out)
 {
+    LoadPadMapping();
     OpenHandheldPad();
     if (g_padFd < 0) return;
     ReadPadEvents();
     if (g_padFd < 0) return;
-    const Uint64 now = SDL_GetTicksNS();
-    const double seconds = g_padNs ? std::min(0.1, static_cast<double>(now - g_padNs) / 1e9) : 0.0;
-    g_padNs = now;
+    for (size_t i = 0; i < kPadAxisCount; ++i) {
+        const int index = g_jsMapping.axes[i];
+        if (index < 0) continue;
+        const double value = std::clamp(g_jsAxes[static_cast<size_t>(index)] / kPadAxisRange, -1.0, 1.0);
+        out.axes[i] = i == static_cast<size_t>(PadAxis::L2) || i == static_cast<size_t>(PadAxis::R2) ? std::max(0.0, value) : value;
+    }
+    for (size_t i = 0; i < kPadButtonCount; ++i) {
+        const int index = g_jsMapping.buttons[i];
+        if (index >= 0) out.buttons[i] = g_jsButtons[static_cast<size_t>(index)];
+    }
+    // The D-pad on the hat axes, unless pad.ini gives it buttons of its own.
+    const int hatX = g_jsMapping.hatX >= 0 ? g_jsAxes[static_cast<size_t>(g_jsMapping.hatX)] : 0;
+    const int hatY = g_jsMapping.hatY >= 0 ? g_jsAxes[static_cast<size_t>(g_jsMapping.hatY)] : 0;
+    if (g_jsMapping.buttons[static_cast<size_t>(PadButton::Left)] < 0) out.buttons[static_cast<size_t>(PadButton::Left)] = hatX < -16384;
+    if (g_jsMapping.buttons[static_cast<size_t>(PadButton::Right)] < 0) out.buttons[static_cast<size_t>(PadButton::Right)] = hatX > 16384;
+    if (g_jsMapping.buttons[static_cast<size_t>(PadButton::Up)] < 0) out.buttons[static_cast<size_t>(PadButton::Up)] = hatY < -16384;
+    if (g_jsMapping.buttons[static_cast<size_t>(PadButton::Down)] < 0) out.buttons[static_cast<size_t>(PadButton::Down)] = hatY > 16384;
+}
+#else
+SDL_Gamepad* g_gamepad;
+bool g_gamepadMappingsLoaded;
+
+void LoadGamepadMappings()
+{
+    if (g_gamepadMappingsLoaded || g_gameDirectory.empty()) return;
+    g_gamepadMappingsLoaded = true;
+    for (const char* relative : {"gamecontrollerdb.txt", "userdata/gamecontrollerdb.txt"}) {
+        const std::filesystem::path file = g_gameDirectory / relative;
+        std::error_code error;
+        if (!std::filesystem::exists(file, error)) continue;
+        const std::string path = PathUtf8(file);
+        const int count = SDL_AddGamepadMappingsFromFile(path.c_str());
+        if (count < 0)
+            OBL_LOG("input: gamepad mappings from %s not read (%s)", path.c_str(), SDL_GetError());
+        else
+            OBL_LOG("input: %d gamepad mapping(s) from %s", count, path.c_str());
+    }
+}
+
+void OpenSdlGamepad()
+{
+    if (g_gamepad || g_hidden) return;
+    static Uint64 lastTry; // a pad plugged in later is looked for once a second
+    const Uint64 now = SDL_GetTicks();
+    if (lastTry && now - lastTry < 1000) return;
+    lastTry = now ? now : 1;
+    if (!SDL_WasInit(SDL_INIT_GAMEPAD) && !SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
+        OBL_LOG("input: SDL gamepad support not started (%s)", SDL_GetError());
+        return;
+    }
+    LoadGamepadMappings();
+    int count = 0;
+    SDL_JoystickID* ids = SDL_GetGamepads(&count);
+    if (!ids) return;
+    if (count > 0) {
+        g_gamepad = SDL_OpenGamepad(ids[0]);
+        if (g_gamepad)
+            OBL_LOG("input: gamepad \"%s\" opened", SDL_GetGamepadName(g_gamepad));
+        else
+            OBL_LOG("input: gamepad %u not opened (%s)", static_cast<unsigned>(ids[0]), SDL_GetError());
+    }
+    SDL_free(ids);
+}
+
+void ReadSdlGamepad(PadState& out)
+{
+    if (!SDL_GamepadConnected(g_gamepad)) {
+        SDL_CloseGamepad(g_gamepad);
+        g_gamepad = nullptr;
+        return;
+    }
+    static constexpr struct {
+        SDL_GamepadButton sdl;
+        PadButton button;
+    } kButtons[] = {
+            {SDL_GAMEPAD_BUTTON_SOUTH, PadButton::A},
+            {SDL_GAMEPAD_BUTTON_EAST, PadButton::B},
+            {SDL_GAMEPAD_BUTTON_WEST, PadButton::X},
+            {SDL_GAMEPAD_BUTTON_NORTH, PadButton::Y},
+            {SDL_GAMEPAD_BUTTON_START, PadButton::Start},
+            {SDL_GAMEPAD_BUTTON_BACK, PadButton::Back},
+            {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, PadButton::L1},
+            {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, PadButton::R1},
+            {SDL_GAMEPAD_BUTTON_LEFT_STICK, PadButton::L3},
+            {SDL_GAMEPAD_BUTTON_RIGHT_STICK, PadButton::R3},
+            {SDL_GAMEPAD_BUTTON_DPAD_UP, PadButton::Up},
+            {SDL_GAMEPAD_BUTTON_DPAD_DOWN, PadButton::Down},
+            {SDL_GAMEPAD_BUTTON_DPAD_LEFT, PadButton::Left},
+            {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, PadButton::Right},
+    };
+    for (const auto& entry : kButtons) out.buttons[static_cast<size_t>(entry.button)] = SDL_GetGamepadButton(g_gamepad, entry.sdl);
+    const auto axis = [&](SDL_GamepadAxis sdl) {
+        return std::clamp(static_cast<double>(SDL_GetGamepadAxis(g_gamepad, sdl)) / kPadAxisRange, -1.0, 1.0);
+    };
+    out.axes[static_cast<size_t>(PadAxis::LeftX)] = axis(SDL_GAMEPAD_AXIS_LEFTX);
+    out.axes[static_cast<size_t>(PadAxis::LeftY)] = axis(SDL_GAMEPAD_AXIS_LEFTY);
+    out.axes[static_cast<size_t>(PadAxis::RightX)] = axis(SDL_GAMEPAD_AXIS_RIGHTX);
+    out.axes[static_cast<size_t>(PadAxis::RightY)] = axis(SDL_GAMEPAD_AXIS_RIGHTY);
+    out.axes[static_cast<size_t>(PadAxis::L2)] = std::max(0.0, axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER));
+    out.axes[static_cast<size_t>(PadAxis::R2)] = std::max(0.0, axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
+}
+#endif
+
+void ReadPhysicalPad(PadState& out)
+{
+#ifdef OBL_HANDHELD
+    ReadKernelPad(out);
+#else
+    OpenSdlGamepad();
+    if (g_gamepad) ReadSdlGamepad(out);
+#endif
+}
+
+// The default pad behavior a mod's "input.pad" takeover replaces: the stick is the cursor, A/L1 and B/R1 are the mouse buttons,
+// the D-pad is the arrow keys.
+void ApplyPadDefaults(double seconds)
+{
     int width = 0, height = 0;
     GameWindowClientSize(game::GetGameWindow(), width, height);
-    if (width <= 0 || height <= 0) return;
-    if (g_sdlMouseClient.x < 0) g_sdlMouseClient = {width / 2, height / 2}; // first use, or after a reset
-    const PadPointer::Delta move = g_padPointer.Step(g_padAxes[static_cast<size_t>(g_padAxisX)], g_padAxes[static_cast<size_t>(g_padAxisY)],
-            seconds, game::settings_store::Current().m_cursorSpeed);
-    const int dx = g_padX.Add(move.x), dy = g_padY.Add(move.y);
-    if (Dragging()) {
-        platform::InjectRelativeMotion(dx, dy);
-    } else {
-        g_sdlMouseClient = {
-                std::clamp<LONG>(g_sdlMouseClient.x + dx, 0, width - 1), std::clamp<LONG>(g_sdlMouseClient.y + dy, 0, height - 1)};
+    if (width > 0 && height > 0) {
+        if (g_sdlMouseClient.x < 0) g_sdlMouseClient = {width / 2, height / 2}; // first use, or after a reset
+        const auto axis = [](PadAxis index) {
+            return static_cast<int>(std::lround(g_padNow.axes[static_cast<size_t>(index)] * kPadAxisRange));
+        };
+        const PadPointer::Delta move =
+                g_padPointer.Step(axis(PadAxis::LeftX), axis(PadAxis::LeftY), seconds, game::settings_store::Current().m_cursorSpeed);
+        const int dx = g_padX.Add(move.x), dy = g_padY.Add(move.y);
+        if (Dragging()) {
+            platform::InjectRelativeMotion(dx, dy);
+        } else {
+            g_sdlMouseClient = {
+                    std::clamp<LONG>(g_sdlMouseClient.x + dx, 0, width - 1), std::clamp<LONG>(g_sdlMouseClient.y + dy, 0, height - 1)};
+        }
     }
     // L1 and A are the left button, R1 and B the right one.
-    const bool left = g_padButtons[static_cast<size_t>(g_padL1)] || g_padButtons[kPadButtonA];
-    const bool right = g_padButtons[static_cast<size_t>(g_padR1)] || g_padButtons[kPadButtonB];
+    const bool left = g_padNow.buttons[static_cast<size_t>(PadButton::A)] || g_padNow.buttons[static_cast<size_t>(PadButton::L1)];
+    const bool right = g_padNow.buttons[static_cast<size_t>(PadButton::B)] || g_padNow.buttons[static_cast<size_t>(PadButton::R1)];
     if (left != g_padLeftDown) PushEvent(input_state::kRecordLeft, left ? 0x80 : 0);
     if (right != g_padRightDown) PushEvent(input_state::kRecordRight, right ? 0x80 : 0);
     g_padLeftDown = left;
     g_padRightDown = right;
-    for (PadKey& key : g_padKeys) {
-        const bool pressed = g_padButtons[static_cast<size_t>(key.button)];
-        if (pressed != key.down) g_keys.OnKey(SdlScancodeToKeyCode(key.scancode), pressed, false);
-        key.down = pressed;
-    }
     // The D-pad is the arrow keys, which scroll the map.
-    const int hatX = g_padAxes[kPadHatX], hatY = g_padAxes[kPadHatY];
-    const bool held[4] = {hatX < -16384, hatX > 16384, hatY < -16384, hatY > 16384};
+    const bool held[4] = {g_padNow.buttons[static_cast<size_t>(PadButton::Left)], g_padNow.buttons[static_cast<size_t>(PadButton::Right)],
+            g_padNow.buttons[static_cast<size_t>(PadButton::Up)], g_padNow.buttons[static_cast<size_t>(PadButton::Down)]};
     const int scancodes[4] = {SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_UP, SDL_SCANCODE_DOWN};
     for (int i = 0; i < 4; ++i) {
         if (held[i] != g_padDpad[i]) g_keys.OnKey(SdlScancodeToKeyCode(scancodes[i]), held[i], false);
         g_padDpad[i] = held[i];
     }
 }
-#endif
+
+// A takeover that starts while a pad button is held gives the mouse buttons and arrow keys back.
+void ReleasePadDefaults()
+{
+    if (g_padLeftDown) PushEvent(input_state::kRecordLeft, 0);
+    if (g_padRightDown) PushEvent(input_state::kRecordRight, 0);
+    g_padLeftDown = g_padRightDown = false;
+    if (g_padChordBack) g_keys.OnKey(input::KeyCode::Escape, false, false);
+    if (g_padChordX) g_keys.OnKey(input::KeyCode::Space, false, false);
+    g_padChordBack = g_padChordX = false;
+    const int scancodes[4] = {SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_UP, SDL_SCANCODE_DOWN};
+    for (int i = 0; i < 4; ++i) {
+        if (g_padDpad[i]) g_keys.OnKey(SdlScancodeToKeyCode(scancodes[i]), false, false);
+        g_padDpad[i] = false;
+    }
+}
+
+void UpdatePadInput()
+{
+    if (!g_inputFocused) return; // like the keyboard, a lost focus stops the pad
+    const Uint64 now = SDL_GetTicksNS();
+    const double seconds = g_padNs ? std::min(0.1, static_cast<double>(now - g_padNs) / 1e9) : 0.0;
+    g_padNs = now;
+    PadState state;
+    if (!g_gamepadDisabled && !g_hidden) ReadPhysicalPad(state);
+    for (size_t i = 0; i < kPadButtonCount; ++i)
+        if (g_injectedPad.buttons[i]) state.buttons[i] = true;
+    for (size_t i = 0; i < kPadAxisCount; ++i)
+        if (g_injectedAxes[i]) state.axes[i] = g_injectedPad.axes[i];
+    // A trigger with no button of its own is its Pad* key at half travel.
+    state.buttons[static_cast<size_t>(PadButton::L2)] =
+            state.buttons[static_cast<size_t>(PadButton::L2)] || state.axes[static_cast<size_t>(PadAxis::L2)] > 0.5;
+    state.buttons[static_cast<size_t>(PadButton::R2)] =
+            state.buttons[static_cast<size_t>(PadButton::R2)] || state.axes[static_cast<size_t>(PadAxis::R2)] > 0.5;
+    g_padNow = state;
+    const bool takenOver = mods::IsTakenOver(mods::Area::InputPad);
+    for (size_t i = 0; i < kPadButtonCount; ++i) {
+        if (g_padNow.buttons[i] == g_padLatch.buttons[i]) continue;
+        g_padLatch.buttons[i] = g_padNow.buttons[i];
+        const auto button = static_cast<PadButton>(i);
+        g_keys.OnKey(PadKeyCode(button), g_padLatch.buttons[i], false);
+        // The handheld build's two chords; a mod that owns the pad gives them up with the other defaults.
+        if (takenOver) continue;
+        if (button == PadButton::Back) {
+            g_padChordBack = g_padLatch.buttons[i];
+            g_keys.OnKey(input::KeyCode::Escape, g_padChordBack, false);
+        } else if (button == PadButton::X) {
+            g_padChordX = g_padLatch.buttons[i];
+            g_keys.OnKey(input::KeyCode::Space, g_padChordX, false);
+        }
+    }
+    for (size_t i = 0; i < kPadAxisCount; ++i) {
+        const double value = g_padNow.axes[i];
+        if (std::fabs(value - g_padLatch.axes[i]) < 0.01) continue;
+        g_padLatch.axes[i] = value;
+        mods::RoutePadAxis({PadAxisName(static_cast<PadAxis>(i)), value});
+    }
+    if (takenOver)
+        ReleasePadDefaults();
+    else
+        ApplyPadDefaults(seconds);
+}
 
 void ReadSdlInputEvents(ui::Input* input)
 {
@@ -375,9 +602,7 @@ void ReadSdlInputEvents(ui::Input* input)
             if (whole) PushEvent(input_state::kRecordWheel, static_cast<uint32_t>(whole));
         }
     }
-#ifdef OBL_HANDHELD
-    ReadHandheldPad();
-#endif
+    UpdatePadInput();
     ReadSdlTouchEvents();
     ApplyFullscreenToggle();
     UpdateMouseConfinement();
@@ -660,6 +885,8 @@ public:
     {
         if (!InitLocalCursor()) return false;
         g_hidden = std::getenv("OBL_HIDDEN") != nullptr;
+        g_gamepadDisabled = EnvTurnsOff(std::getenv("OBL_GAMEPAD"));
+        if (g_gamepadDisabled) OBL_LOG("input: $OBL_GAMEPAD turns the pad off");
         // Pin unscaled device units, hidden cursor and warps that only move SDL's relative position.
         SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "0");
         SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_CURSOR_VISIBLE, "0");
@@ -671,10 +898,6 @@ public:
         SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
 #endif
 #ifdef OBL_HANDHELD
-        g_padL1 = PadSetting("OBL_PAD_L1", g_padL1, g_padButtons.size());
-        g_padR1 = PadSetting("OBL_PAD_R1", g_padR1, g_padButtons.size());
-        g_padAxisX = PadSetting("OBL_PAD_AXIS_X", g_padAxisX, g_padAxes.size());
-        g_padAxisY = PadSetting("OBL_PAD_AXIS_Y", g_padAxisY, g_padAxes.size());
         own_controls::SetPadPointer(true); // the Video options get the cursor speed slider
 #endif
         return true;
@@ -752,6 +975,12 @@ public:
         g_touch.Take();
         g_touchCursor = false;
         g_touchPendingX = g_touchPendingY = 0;
+        // The pad's latches: a button held across the reset is pressed again by the next update.
+        g_padLatch = {};
+        g_padNow = {};
+        g_padLeftDown = g_padRightDown = false;
+        for (bool& held : g_padDpad) held = false;
+        g_padNs = 0;
     }
 
     bool Focused() override { return g_inputFocused; }
@@ -855,6 +1084,28 @@ void InjectFinger(int64_t finger, int phase, int x, int y)
 bool MouseConfineWanted()
 {
     return WantMouseConfined(config::Get().confineMouse, false, InGameplay(), InGameOptionsOpen(), PlayerPaused());
+}
+
+void ConfigureInputDevices(const Text16& gameDirectory)
+{
+    g_gameDirectory = WidePath(gameDirectory);
+}
+
+bool InjectPadButton(std::string_view name, bool down)
+{
+    const int index = FindPadButton(name);
+    if (index < 0) return false;
+    g_injectedPad.buttons[static_cast<size_t>(index)] = down;
+    return true;
+}
+
+bool InjectPadAxis(std::string_view name, double value)
+{
+    const int index = FindPadAxis(name);
+    if (index < 0 || !(value >= -1.0 && value <= 1.0)) return false;
+    g_injectedPad.axes[static_cast<size_t>(index)] = value;
+    g_injectedAxes[static_cast<size_t>(index)] = true;
+    return true;
 }
 
 ui::InputBackend* PlatformInputBackend()

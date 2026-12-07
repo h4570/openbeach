@@ -2960,6 +2960,13 @@
     },
     {
       "group": "takeover.area",
+      "name": "input.pad",
+      "stability": "stable",
+      "added_in": "1.20.0",
+      "doc": "scripting.md"
+    },
+    {
+      "group": "takeover.area",
       "name": "input.touch",
       "stability": "stable",
       "added_in": "1.14.0",

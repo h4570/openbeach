@@ -287,6 +287,8 @@ file(GLOB TEST_SOURCES CONFIGURE_DEPENDS ${REPO}/tests/unit/*_test.cpp)
 # Windows-only by nature: DirectInput scancodes against SDL's Windows table (docs/testing/unit-tests.md lists the exclusions).
 set(EXCLUDED_TESTS ${REPO}/tests/unit/input_mapping_test.cpp)
 set(HOST_SOURCES
+    ${REPO}/src/platform/pad_input.cpp
+    ${REPO}/src/platform/pad_config.cpp
     ${REPO}/src/testing/png.cpp
     ${REPO}/src/launcher/settings_text.cpp)
 if(OBL_UNIT_SDL)

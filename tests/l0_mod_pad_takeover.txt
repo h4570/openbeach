@@ -1,0 +1,51 @@
+# A presentation mod takes over input.pad (docs/modding/reference/scripting.md): the default stick-as-cursor, button-as-click and
+# D-pad-as-scroll behavior stops, the mod gets the Pad* keys and the pad axes as events and handles them itself. tests/mods/l0_pad
+# logs the PadA press and the PadB press-to-bind, and pans the camera when the left stick moves.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_pad,l0_touch
+# @env OBL_WINDOWED=1
+# @timeout 120
+# @expect-log presentation scripts: mod "l0_pad" takes over "input.pad"
+# @expect-log mod l0_pad: action pad_ping
+# @expect-log mod l0_pad: pad A down
+# @expect-log mod l0_pad: bind pause to PadB: ok=true
+# @expect-log mod l0_pad: axis PadLeftX value 1\.00
+# @hidden
+seed 1
+fixed-dt 0.02
+await state == 1
+await frames 20
+await gui-animating == 0
+expect gui-mod-action-count 0
+# PadA is a key and an action while the mod owns the pad, but it no longer clicks the menu button.
+gui-move MainMenu id touch_ping_btn
+await frames 5
+pad-button A 1
+await frames 3
+pad-button A 0
+await frames 15
+expect gui-mod-action-count 0
+# A script binds an action to the next pad key it sees (press-to-bind).
+pad-button B 1
+await frames 3
+pad-button B 0
+await frames 5
+boot-gameplay scenario 1
+await gameplay
+step 5
+# The D-pad no longer scrolls the map.
+camera 300 200
+step 5
+pad-button Right 1
+step 15
+pad-button Right 0
+step 5
+expect camera-x 300
+# The left stick reaches on_input with its normalised value while the mod pans the camera with it.
+pad-axis LeftX 1
+step 5
+expect-range camera-x 301 10000
+# Back to the centre: the next event carries 0.
+pad-axis LeftX 0
+step 5
+quit

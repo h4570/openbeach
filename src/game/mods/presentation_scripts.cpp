@@ -226,6 +226,7 @@ void StopPresentationScripts()
 {
     if (g_runtime) g_runtime->Stop();
     SetTouchHandler(nullptr);
+    SetPadAxisHandler(nullptr);
     gui_patch_runtime::SetModActionHandler(nullptr);
     const bool hadWidth = bar_layout::Current().width != 0;
     bar_layout::Reset();

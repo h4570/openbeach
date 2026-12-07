@@ -13,7 +13,7 @@ A separate frozen list at `tests/unit/mod_api_surface_frozen.txt` protects stabl
 | [Object scripts](object-scripts.md) | 44 |
 | [Manifest](manifest.md) | 22 |
 | [GUI patches](gui.md) | 36 |
-| [Take-over areas](takeover.md) | 21 |
+| [Take-over areas](takeover.md) | 22 |
 | [Data formats](formats.md) | 45 |
 
 The runtime and reference pages are regenerated with `python tools/generate_api_surface.py`.

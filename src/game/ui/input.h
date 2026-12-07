@@ -2,8 +2,10 @@
 
 #include "formats/key_actions.h"
 #include "game/ui/input_types.h"
+#include "core/char16.h"
 
 #include <cstdint>
+#include <string_view>
 
 // The game side of input: the Input object operations (src/game/ui/input_ops.cpp) and the test injection the platform backend
 // implements (src/platform/input.cpp). The Win32 window procedure and message pump stay in platform/input.h.
@@ -79,6 +81,14 @@ void ClearSyntheticCursor();
 // A finger event at (x, y) in game coordinates (test automation): `phase` 0 down, 1 move, 2 up, 3 cancel (mods::TouchPhase). It
 // takes the path of the browser's and Android's fingers, the mods' scripts and then the touch gestures, on every host.
 void InjectFinger(int64_t finger, int phase, int x, int y);
+
+// The game directory whose gamecontrollerdb.txt and pad.ini the input backend reads; call it before RegisterInput.
+void ConfigureInputDevices(const Text16& gameDirectory);
+
+// A pad button or axis as the pad events name it ("PadA", "PadLeftX"), injected for a test without a physical device. False
+// for a name no button or axis has (or a trigger value outside 0..1, a stick outside -1..1).
+bool InjectPadButton(std::string_view name, bool down);
+bool InjectPadAxis(std::string_view name, double value);
 
 // Whether [Display] ConfineMouse holds the pointer now, leaving out the hidden run (which never takes the mouse).
 bool MouseConfineWanted();

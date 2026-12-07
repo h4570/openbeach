@@ -64,17 +64,20 @@ The runtime starts with the first game frame after the start-up check. Every fun
 
 | `kind` | `phase` | Other fields |
 |---|---|---|
-| `"key"` | `"down"`, `"up"` | `key`: the key's name (`"F5"`, `"LeftShift"`, `"Keypad7"`: the names of `src/core/key_code.h`) |
+| `"key"` | `"down"`, `"up"` | `key`: the key's name (`"F5"`, `"LeftShift"`, `"Keypad7"`, and a pad's buttons as `"PadA"`, `"PadStart"`, `"PadLeft"`: the names of `src/core/key_code.h`) |
 | `"mouse"` | `"down"`, `"up"` | `button` (`"left"`, `"right"`), `x`, `y` |
 | `"pointer"` | `"move"` | `x`, `y`: the mouse moved the game's pointer (once per frame) |
 | `"wheel"` | `"move"` | `delta` in notches (positive away from the player), `x`, `y` |
+| `"pad"` | `"move"` | `axis` (`"PadLeftX"`, `"PadLeftY"`, `"PadRightX"`, `"PadRightY"`, `"PadL2"`, `"PadR2"`), `value`: sticks run -1..1, triggers 0..1 (released to fully pressed); one event per change |
 | `"touch"` | `"down"`, `"move"`, `"up"`, `"cancel"` | `finger` tells the fingers apart, `x`, `y`; `cancel` (focus lost) ends every finger |
 | `"text"` | `"confirm"` | `name`: the TextField's value name, `text`: the entered UTF-8 text ([gui-patches.md](gui-patches.md#text-field)); only the owning mod's `on_input` gets it |
 
 Positions are game pixels; `-300, -300` is off the game's image. Touch events come where the game reads fingers itself: the
 browser and Android. On a desktop the system turns a touch screen into mouse events. A `"text"` event comes from the mod's own
 Text field after the player confirms it with Enter. Only the owning mod's `on_input` gets it, but it is an input event like the
-others: `consume` works and `on_input_observe` sees it.
+others: `consume` works and `on_input_observe` sees it. Pad buttons and axes are presentation data like every other event: they
+never reach the simulation, a save or a replay (`OBL_GAMEPAD=0` turns the engine's pad reading off, see
+[input.md](../../architecture/input.md)).
 
 - **Consume:** `event:consume()` in `on_input` stops the event: earlier mods' `on_input` and the game do not see it. A consumed
   key or button press stays hidden from the game until it goes up; a consumed wheel event's notches are taken back; a consumed
@@ -95,6 +98,7 @@ does its work with the calls below.
 | `input.touch` | the touch gestures: a tap is a left click, a held finger a held button, a drag moves the camera, two fingers scroll or right-click. The mod gets every touch event first and turns fingers into `obl.input` clicks and `obl.camera` moves |
 | `input.mouse_drag` | the camera drag with the right button held (the right click itself still reaches the game); the mod gets mouse and pointer events first |
 | `camera.edge_scroll` | the camera scrolling while the cursor touches the screen edge |
+| `input.pad` | the pad's defaults: the left stick moves the cursor, A or L1 is the left button, B or R1 the right one, the D-pad is the arrow keys that scroll the map. The mod gets the pad's keys and axis events first and replaces them with `obl.input` clicks and `obl.camera` moves (the `Pad*` keys still reach it; it consumes the ones it handles) |
 | `action.<name>` | an engine action such as `action.game.pause`: the engine ignores its keys ([actions.md](actions.md)) |
 
 - **Safety net:** when the mod fails, runs out of its budget or stops, the default comes back at once, so a broken mod cannot
@@ -413,6 +417,9 @@ scope check, `packs`, the API version, `takes_over`. Game tests on L0 with the t
 - `tests/l0_mod_settings.txt` (`l0_settings`): settings and `on_setting`;
 - `tests/l0_mod_script_touch.txt` (`l0_touch`): taking over `input.touch` turns a tap into a right click; the mod fails on purpose
   and a tap is a left click again;
+- `tests/l0_mod_pad.txt` (no mod): the injected pad's A clicks a menu button, PadStart pauses after `bind-key`, and the D-pad
+  scrolls the map; `tests/l0_mod_pad_takeover.txt` (`l0_pad`): taking over `input.pad` stops those defaults, the mod hears the
+  PadA key, the PadLeftX axis and binds game.pause from a PadB press;
 - `tests/l0_mod_script_consume.txt` (`l0_consume`): consumed clicks place nothing;
 - `tests/l0_mod_script_camera.txt` (`l0_camera`): a script pans and zooms the camera;
 - `tests/l0_mod_script_overlay.txt` (`l0_overlay`): the overlay's pixels, and an `expect-shot`;

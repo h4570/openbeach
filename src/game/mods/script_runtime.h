@@ -477,14 +477,16 @@ struct ScriptMod {
 
 // An input event for on_input and on_input_observe (docs/modding/reference/scripting.md, "Input events").
 struct InputEvent {
-    std::string kind; // "key", "mouse", "wheel", "touch", or "text" for a confirmed TextField
-    std::string phase; // "down", "up"; "move" (mouse, touch); "cancel" (touch); "confirm" (text)
-    std::string key; // key: a key_names.h name
+    std::string kind; // "key", "mouse", "wheel", "touch", "pad", or "text" for a confirmed TextField
+    std::string phase; // "down", "up"; "move" (mouse, touch, pad); "cancel" (touch); "confirm" (text)
+    std::string key; // key: a key_names.h name; a pad key is "PadA" .. "PadRight"
     std::string button; // mouse down and up: "left" or "right"
     int x = 0; // mouse, wheel and touch: game pixels
     int y = 0;
     int64_t finger = 0; // touch: tells the fingers apart
     double delta = 0; // wheel: notches, positive away from the player
+    std::string axis; // pad: the axis's name, platform/pad_input.h ("PadLeftX", "PadL2")
+    double value = 0; // pad: sticks -1..1, triggers 0..1
     std::string name; // text: the field's value name
     std::string text; // text: the entered UTF-8 text
 };
@@ -503,8 +505,9 @@ public:
     // on_frame(dt) of every running mod in load order.
     void Frame(float dt);
     // on_input(event) of the running mods, the last in load order first, until one consumes the event; the mod that took over the
-    // event's area (input.touch for touch, input.mouse_drag for mouse) gets it before the others. Then on_input_observe(event) of
-    // every running mod, the last first, with consumed_by. Returns the id of the mod that consumed it, or empty.
+    // event's area (input.touch for touch, input.mouse_drag for mouse, input.pad for the pad's keys and axes) gets it before the
+    // others. Then on_input_observe(event) of every running mod, the last first, with consumed_by. Returns the id of the mod that
+    // consumed it, or empty.
     std::string Input(const InputEvent& event);
     // on_action(event) of the mod `modId`: a GUI patch button with the action `Mod:<id>.<event>`.
     void Action(std::string_view modId, std::string_view event);

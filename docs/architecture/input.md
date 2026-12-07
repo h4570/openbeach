@@ -9,7 +9,8 @@ The game reads keys, mouse buttons, the cursor position and the camera drag thro
 | Pure state: construct, mouse init, reset, key states, the buffered-mouse state machine (`ApplyMouse`) | `src/game/ui/input_state.h` | everything; unit-tested (`tests/unit/input_state_test.cpp`, also on Linux) |
 | The object: every `Input_*` function, `Input_Show/HideSystemCursor`, `Input_SetCursorShape`, the camera drag state, `RegisterInput` | `src/game/ui/input_ops.cpp` | Windows host and Linux `obl-sim` |
 | Device interface `InputBackend`, `CurrentRelativeDrag`, `ResetInput` | `src/game/ui/input_backend.h` | both |
-| SDL backend: SDL events into the mouse records, focus (SDL event watch), SDL relative drag, SDL cursors, test injection | `src/platform/input.cpp`, `cursor.cpp` (system cursor) | Windows only |
+| SDL backend: SDL events into the mouse records, focus (SDL event watch), SDL relative drag, SDL cursors, the gamepad, test injection | `src/platform/input.cpp`, `cursor.cpp` (system cursor) |
+| Pad names and the handheld's `pad.ini` numbers | `src/platform/pad_input.h`, `pad_config.h` | both (unit-tested in `pad_input_test`, `pad_config_test`) | Windows only |
 | No backend: `PlatformInputBackend()` returns null | `src/host_linux/headless_input.cpp` | Linux only |
 
 `RegisterInput` picks the host's backend, or the built-in null backend when the run is headless (`config::Get().headless`) or
@@ -50,6 +51,23 @@ request resets the object, as the SDL backend does when it cannot start a drag. 
   of the object, or add a made-up click ([mods/index.md](mods/index.md#the-input-path)). Finger events go to the scripts
   (`mods::RouteTouch`) before `TouchGestures`; a finger whose down a script consumed, or every finger while a mod owns
   `input.touch`, never reaches the gestures.
+- **Pad:** the windowed builds read gamepads through SDL (`SDL_INIT_GAMEPAD`; `SDL_JOYSTICK` is on in the Windows and Linux
+  windowed builds) and load `gamecontrollerdb.txt` from the game directory or its `userdata/` first, so a pad the stock database
+  lacks works. The handheld build keeps its kernel reader (`/dev/input/js0`, `OBL_PAD_DEVICE`) and takes the numbers from
+  `pad.ini` beside `openbeach.ini` ([handheld.md](../build/handheld.md)). Both feed one `platform::PadState`:
+  - a button is a `Pad*` key of `core/key_code.h` (`PadA`, `PadB`, `PadX`, `PadY`, `PadStart`, `PadBack`, `PadL1`/`PadLB`,
+    `PadR1`/`PadRB`, `PadL2`/`PadLT`, `PadR2`/`PadRT`, `PadL3`, `PadR3`, `PadUp`, `PadDown`, `PadLeft`, `PadRight`), so `[Keys]`,
+    a mod's `actions`/`bindings`, `on_input` and press-to-bind treat them like any key; a trigger is its `PadL2`/`PadR2` key at
+    half travel and an axis too;
+  - the defaults are the handheld build's: the left stick moves the cursor with the `[Video] CursorSpeed` curve, A or L1 is the
+    left button, B or R1 the right one (which starts the camera drag), the D-pad is the arrow keys that scroll the map;
+  - the axes also go to the scripts as `on_input` events (`kind = "pad"`, `axis`, `value`, sticks -1..1 and triggers 0..1), one
+    event per change;
+  - a mod that takes over `input.pad` replaces the pointer, click and scroll defaults and handles the pad itself.
+  A hidden run reads no pad, so a connected controller never disturbs a test; `pad-button` and `pad-axis` inject buttons and axes
+  instead. `OBL_GAMEPAD=0` (or `off`/`false`/`no`) turns the engine's pad reading off for a port whose gptokeyb or Steam Input
+  already sends keys and mouse events. Pad input is presentation data: it never reaches the simulation, a world hash or a
+  replay.
 - **Test injection** (`SetSyntheticCursor`, `InjectMouseButton`, `InjectRelativeMotion`, `InjectFinger`; `input.h`) feeds the
   SDL backend; `InjectFinger` takes the finger path of the browser build, gestures included, on any host. The Linux obl-sim
   stubs them (`headless_modules.cpp`), headless scripts refuse the directives that use them.

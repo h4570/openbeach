@@ -160,6 +160,7 @@ takeover.area:action.place.rotate
 takeover.area:action.tool.cancel
 takeover.area:camera.edge_scroll
 takeover.area:input.mouse_drag
+takeover.area:input.pad
 takeover.area:input.touch
 world.function:AllowBreakDowns
 world.function:Debug

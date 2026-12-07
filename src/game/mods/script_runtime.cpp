@@ -4,6 +4,7 @@
 #include "game/mods/script_runtime_internal.h"
 
 #include "formats/mod_pack.h"
+#include "core/key_names.h"
 
 #include <nlohmann/json.hpp>
 
@@ -235,6 +236,10 @@ void PushEvent(lua_State* L, const DispatchRequest& request)
     }
     if (e.kind == "touch") SetInteger(L, "finger", e.finger);
     if (e.kind == "wheel") SetNumber(L, "delta", e.delta);
+    if (e.kind == "pad") {
+        SetText(L, "axis", e.axis);
+        SetNumber(L, "value", e.value);
+    }
     if (request.consumedBy) {
         if (!request.consumedBy->empty()) SetText(L, "consumed_by", *request.consumedBy);
         lua_pushcfunction(L, ObservedConsume);
@@ -507,9 +512,11 @@ void ScriptRuntime::Frame(float dt)
 std::string ScriptRuntime::Input(const InputEvent& event)
 {
     // The owner of the event's area gets every event of it, before the cooperative order.
-    const std::string_view area = event.kind == "touch"        ? "input.touch"
-            : event.kind == "mouse" || event.kind == "pointer" ? "input.mouse_drag"
-                                                               : "";
+    const std::string_view area = event.kind == "touch"                         ? "input.touch"
+            : event.kind == "pad"                                               ? "input.pad"
+            : event.kind == "key" && input::IsPadKey(input::FindKey(event.key)) ? "input.pad"
+            : event.kind == "mouse" || event.kind == "pointer"                  ? "input.mouse_drag"
+                                                                                : "";
     const std::string owner = area.empty() ? std::string() : AreaOwner(area);
     std::vector<Mod*> order;
     for (auto it = m_mods.rbegin(); it != m_mods.rend(); ++it)

@@ -160,6 +160,8 @@ add_executable(obl_unit_tests
     input_state_test.cpp
     touch_gestures_test.cpp
     pad_pointer_test.cpp
+    pad_input_test.cpp
+    pad_config_test.cpp
     frame_bands_test.cpp
     sprite_slice_test.cpp
     state_helpers_test.cpp
@@ -338,6 +340,8 @@ add_executable(obl_unit_tests
     gui_populate_select_test.cpp
     pis_edges_test.cpp
     ${CMAKE_SOURCE_DIR}/src/platform/input_mapping.cpp
+    ${CMAKE_SOURCE_DIR}/src/platform/pad_input.cpp
+    ${CMAKE_SOURCE_DIR}/src/platform/pad_config.cpp
     ${CMAKE_SOURCE_DIR}/src/testing/png.cpp
     ${CMAKE_SOURCE_DIR}/src/launcher/settings_text.cpp
     ${CMAKE_SOURCE_DIR}/src/launcher/settings_view.cpp
