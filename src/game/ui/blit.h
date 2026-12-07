@@ -44,6 +44,9 @@ void RleClearScaled(uint8_t* dst, const uint8_t* runs, RleRect rect, double scal
 void MaxBytes(uint8_t* dst, const uint8_t* src, RleRect rect);
 void Translucent(uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks, surface_clip::Extent surface);
 void Translucent(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks);
+// Translucent at zoom level 2: the destination is the half-size scene (even rows and columns only, origin halved), so a sprite
+// placed in zoomed-out coordinates stays inside it. scale 1 for unscaled sprites.
+void TranslucentZoomOut(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks, double scale);
 void TranslucentScaled(
         uint16_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks, double scale, surface_clip::Extent surface);
 void TranslucentScaled(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect rect, Masks masks, double scale);

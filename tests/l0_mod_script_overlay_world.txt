@@ -1,6 +1,7 @@
 # A presentation mod draws in the world (docs/modding/reference/scripting.md): the test mod tests/mods/l0_overlay_world centres the
 # camera on the kiosk (at every zoom level, so the building is in view when zoomed out: it once crashed the zoom-out sprite draw),
-# fills that tile and labels the kiosk in the world layer, and logs what obl.camera answers. The camera calls and the layer are checked at the three zoom levels and on a wide screen.
+# fills that tile, labels the kiosk and places its own image (also at both clipped edges) in the world layer, and logs what
+# obl.camera answers. The camera calls and the layer are checked at the three zoom levels and on a wide screen.
 # Hidden-only: it reads the presented frame.
 # @env OBL_PACK=l0
 # @env OBL_MODS=l0_overlay_world
@@ -29,6 +30,19 @@ screen-pixel 400 300
 expect-last r 255
 expect-last g 0
 expect-last b 255
+# The world layer's image is screen space at every zoom: its centre, and both edges where it is clipped by the frame.
+screen-pixel 28 208
+expect-last r 0
+expect-last g 255
+expect-last b 255
+screen-pixel 4 208
+expect-last r 0
+expect-last g 255
+expect-last b 255
+screen-pixel 796 208
+expect-last r 0
+expect-last g 255
+expect-last b 255
 expect-shot l0_mod_script_overlay_world_out
 step 3
 zoom 1
@@ -36,6 +50,18 @@ step 5
 screen-pixel 400 300
 expect-last r 255
 expect-last g 0
+expect-last b 255
+screen-pixel 28 208
+expect-last r 0
+expect-last g 255
+expect-last b 255
+screen-pixel 4 208
+expect-last r 0
+expect-last g 255
+expect-last b 255
+screen-pixel 796 208
+expect-last r 0
+expect-last g 255
 expect-last b 255
 screen-pixel 400 495
 expect-last r 0
@@ -55,6 +81,18 @@ step 5
 screen-pixel 400 300
 expect-last r 255
 expect-last g 0
+expect-last b 255
+screen-pixel 28 208
+expect-last r 0
+expect-last g 255
+expect-last b 255
+screen-pixel 4 208
+expect-last r 0
+expect-last g 255
+expect-last b 255
+screen-pixel 796 208
+expect-last r 0
+expect-last g 255
 expect-last b 255
 expect-shot l0_mod_script_overlay_world_in
 step 3

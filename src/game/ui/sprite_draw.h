@@ -14,6 +14,7 @@ enum class Blitter : uint8_t {
     Shadow,
     ShadowZoomOut,
     Translucent,
+    TranslucentZoomOut,
     Type12,
     Type12ZoomOut,
 };
@@ -41,7 +42,9 @@ bool IsLightmapName(const char* name);
 Blitter Choose(const Inputs& in);
 
 // True when the chosen blitter works at half resolution (destination coordinates are halved) for `zoomLevel`:
-// ShadowZoomOut/Type12ZoomOut, and Actor sprites, whose DrawActorSpriteRgb16Depth16 picks a ZoomOut variant at zoom level 2.
+// ShadowZoomOut/Type2ZoomOut/Type12ZoomOut/TranslucentZoomOut, and Actor sprites, whose DrawActorSpriteRgb16Depth16 picks a
+// ZoomOut variant at zoom level 2. Every blitter that can draw into the scene must halve there: the clip admits destinations up
+// to twice the scene's size.
 bool HalvesDestination(Blitter blitter, int zoomLevel);
 
 } // namespace obl::sprite_draw

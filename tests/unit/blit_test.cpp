@@ -45,6 +45,27 @@ OBL_TEST_CASE("blit.type2_zoom_out_writes_the_half_size_scene")
     for (uint32_t v : dst) OBL_CHECK_EQ(v, 0x1234abcdu);
 }
 
+OBL_TEST_CASE("blit.translucent_zoom_out_writes_the_half_size_scene")
+{
+    // A type-6 (translucent) sprite at zoomed-out destination (10, 8): an unhalved draw would land at row 8 of a 6-row scene,
+    // past its end. The halved draw samples even destination rows and columns into (5, 4) and blends there only.
+    const uint8_t rle[]{4, 1, 2, 3, 4};
+    std::array<uint16_t, 256> palette{};
+    palette[1] = 0x0011;
+    palette[3] = 0x0033;
+    const Masks masks{0x7bde, 0x739c};
+    std::array<uint32_t, 48> dst; // 8 x 6
+    dst.fill(0x1234abcd);
+    TranslucentZoomOut(dst.data(), rle, palette.data(), {8, 10, 8, 4, 1, 0, 0, 4, 1}, masks, 1.0);
+    OBL_CHECK_EQ(dst[4 * 8 + 5], 0xffff0011u);
+    OBL_CHECK_EQ(dst[4 * 8 + 6], 0xffff0033u);
+    OBL_CHECK_EQ(dst[4 * 8 + 7], 0x1234abcdu);
+    // An odd destination row is skipped entirely.
+    dst.fill(0x1234abcd);
+    TranslucentZoomOut(dst.data(), rle, palette.data(), {8, 10, 9, 4, 1, 0, 0, 4, 1}, masks, 1.0);
+    for (uint32_t v : dst) OBL_CHECK_EQ(v, 0x1234abcdu);
+}
+
 OBL_TEST_CASE("blit.byte_rle_signed_bias_and_destination_parity")
 {
     const uint8_t rle[]{4, 0, 24, 255, 100, 4, 255, 255, 255, 255};

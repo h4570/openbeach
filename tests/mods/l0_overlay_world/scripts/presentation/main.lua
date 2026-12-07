@@ -1,6 +1,6 @@
 -- The test mod of tests/l0_mod_script_overlay_world.txt (docs/modding/reference/scripting.md): it centres the camera on the kiosk
--- (at every zoom level, so the building is in view when zoomed out), fills that tile and labels the kiosk in the world layer, and
--- logs what the camera calls answer.
+-- (at every zoom level, so the building is in view when zoomed out), fills that tile, labels the kiosk and places its own overlay
+-- image (also at both clipped edges) in the world layer, and logs what the camera calls answer.
 local centred_at = nil -- the zoom and width the camera was centred for
 local last = ""
 
@@ -36,6 +36,12 @@ function on_frame(dt)
   -- Under the GUI: the tile, the label above the kiosk, and a bar over the whole bottom edge (the HUD bar is drawn over it).
   obl.overlay.set_layer("world")
   obl.overlay.tile(tile_x, tile_y, 0xFFFF00FF)
+  -- The mod's own image, at a fixed point and clipped at both edges (and once wholly off the frame), at every zoom level: the
+  -- world layer is screen space, so a zoom change must not move or grow it.
+  obl.overlay.image(20, 200, "marker.png", 16, 16)
+  obl.overlay.image(-8, 200, "marker.png", 16, 16)
+  obl.overlay.image(sw - 8, 200, "marker.png", 16, 16)
+  obl.overlay.image(sw + 100, 200, "marker.png", 16, 16)
   local ox, oy = obl.camera.object_to_screen(b.id)
   if ox then
     local w, h = obl.overlay.measure(b.key, "guifont8b")
