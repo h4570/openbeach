@@ -60,7 +60,7 @@ OBL_TEST_CASE("start settings: a fresh game directory gives the defaults and the
     OBL_CHECK(values.playMovie);
     OBL_CHECK(!values.vsync);
     OBL_CHECK(values.showAtStart);
-    OBL_CHECK_EQ(values.maxFps, 60);
+    OBL_CHECK_EQ(values.maxFps, config::kDefaultMaxFps); // 60 on the desktop, match display in the browser build
     OBL_CHECK(values.scale == 1.0);
     // Reading writes nothing.
     OBL_CHECK(!fs::exists(dir.path / settings::kFileName));
@@ -149,7 +149,7 @@ OBL_TEST_CASE("start settings: the default file is created once, never replaced"
     fs::create_directories(dir.path);
     OBL_REQUIRE(settings::CreateDefaultFile(dir.path / settings::kFileName));
     const std::string text = ReadFile(dir.path / settings::kFileName);
-    OBL_CHECK_EQ(text, std::string(settings::kDefaultFile));
+    OBL_CHECK_EQ(text, settings::DefaultFile());
     OBL_CHECK_EQ(ini::ReadInt(dir.path / settings::kFileName, "Launcher", "ShowSettings", -1), 1);
     // An existing file is never replaced.
     WriteFile(dir.path / settings::kFileName, "[Display]\r\nWindowed=0\r\n");

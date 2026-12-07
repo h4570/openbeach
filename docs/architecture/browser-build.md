@@ -111,7 +111,9 @@ How each piece of the windowed host runs in a tab.
 ## Details
 1. **Compile and the main loop.** The browser target builds in the `wasm` CI job; the windowed loop body is one
    function (`RunFrame`) driven by `emscripten_set_main_loop` in the browser and by a `while` loop elsewhere; the frame
-   limiter never waits in the browser. Native behavior is unchanged.
+   limiter never waits in the browser. The build's default `MaxFps` is Match display (`-1`, `src/core/config.h`), because
+   there is no launcher there to set a cap; the desktop builds keep 60 ([settings](../build/settings.md)). Native behavior
+   is otherwise unchanged.
 2. **Files from browser storage.** A `--pre-js` that, before `main`, copies the OPFS tree the importer wrote
    (`packs/base/...`) and the player's `BeachLife.ini`/`SaveGames` into MEMFS `/game`, then calls `main` with
    `--game-dir /game`. The browser `main` skips the old-save conversion and the launcher's process logic. Check:

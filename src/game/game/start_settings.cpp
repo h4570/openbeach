@@ -16,41 +16,49 @@
 
 namespace obl::game::start_settings {
 
-const char kDefaultFile[] = "; OpenBeach settings (read at start-up)\r\n"
-                            "\r\n"
-                            "[Display]\r\n"
-                            "; 1 = window 800x600 (movable, alt-tab friendly), 0 = borderless fullscreen on the monitor\r\n"
-                            "; Alt+Enter switches between the two and stores the choice here\r\n"
-                            "Windowed=1\r\n"
-                            "; 1 = in gameplay keep the mouse in the active game window, so the screen edge scrolls the map;\r\n"
-                            "; Alt+Tab or the options (Esc) let it go, 0 = the mouse leaves the window freely\r\n"
-                            "ConfineMouse=1\r\n"
-                            "; window size multiplier (1..4, decimals allowed), capped at the monitor size\r\n"
-                            "Scale=1\r\n"
-                            "; frame rate cap, -1 = match the display refresh rate, 0 = no frame cap\r\n"
-                            "MaxFps=60\r\n"
-                            "; 1 = synchronize presentation with the display refresh, 0 = off\r\n"
-                            "VSync=0\r\n"
-                            "\r\n"
-                            "[Intro]\r\n"
-                            "; 1 = play the Eidos intro movie (in the game window when Windowed=1), 0 = skip it\r\n"
-                            "PlayMovie=1\r\n"
-                            "\r\n"
-                            "[Debug]\r\n"
-                            "; Enable the frame profiler. A positive trace length saves the first frames as JSON.\r\n"
-                            "Profile=0\r\n"
-                            "ProfileHitchMs=0\r\n"
-                            "ProfileSummarySec=10\r\n"
-                            "ProfileTraceFrames=0\r\n"
-                            "\r\n"
-                            "[Launcher]\r\n"
-                            "; 1 = show the settings window before the game starts, 0 = start the game at once\r\n"
-                            "; (OpenBeach --settings shows the window once more)\r\n"
-                            "ShowSettings=1\r\n";
-
 namespace {
 
 namespace fs = std::filesystem;
+
+// The commented default openbeach.ini, with MaxFps at the build's own default (config::kDefaultMaxFps): 60 on the desktop,
+// match display in the browser build.
+std::string MakeDefaultFile()
+{
+    std::string text = "; OpenBeach settings (read at start-up)\r\n"
+                       "\r\n"
+                       "[Display]\r\n"
+                       "; 1 = window 800x600 (movable, alt-tab friendly), 0 = borderless fullscreen on the monitor\r\n"
+                       "; Alt+Enter switches between the two and stores the choice here\r\n"
+                       "Windowed=1\r\n"
+                       "; 1 = in gameplay keep the mouse in the active game window, so the screen edge scrolls the map;\r\n"
+                       "; Alt+Tab or the options (Esc) let it go, 0 = the mouse leaves the window freely\r\n"
+                       "ConfineMouse=1\r\n"
+                       "; window size multiplier (1..4, decimals allowed), capped at the monitor size\r\n"
+                       "Scale=1\r\n"
+                       "; frame rate cap, -1 = match the display refresh rate, 0 = no frame cap\r\n"
+                       "MaxFps=";
+    text += std::to_string(config::kDefaultMaxFps);
+    text += "\r\n"
+            "; 1 = synchronize presentation with the display refresh, 0 = off\r\n"
+            "VSync=0\r\n"
+            "\r\n"
+            "[Intro]\r\n"
+            "; 1 = play the Eidos intro movie (in the game window when Windowed=1), 0 = skip it\r\n"
+            "PlayMovie=1\r\n"
+            "\r\n"
+            "[Debug]\r\n"
+            "; Enable the frame profiler. A positive trace length saves the first frames as JSON.\r\n"
+            "Profile=0\r\n"
+            "ProfileHitchMs=0\r\n"
+            "ProfileSummarySec=10\r\n"
+            "ProfileTraceFrames=0\r\n"
+            "\r\n"
+            "[Launcher]\r\n"
+            "; 1 = show the settings window before the game starts, 0 = start the game at once\r\n"
+            "; (OpenBeach --settings shows the window once more)\r\n"
+            "ShowSettings=1\r\n";
+    return text;
+}
 
 constexpr const char* kLanguageNames[] = {"English", "French", "Italian", "German", "Spanish", "Polish"};
 static_assert(std::size(kLanguageNames) == text_load::kLanguageCount);
@@ -96,7 +104,7 @@ Field Toggle(const char* key, bool on)
     return field;
 }
 
-Field Choice(const char* key, std::vector<settings_schema::Option> options, const char* defaultValue, bool zeroLast = false)
+Field Choice(const char* key, std::vector<settings_schema::Option> options, std::string defaultValue, bool zeroLast = false)
 {
     Field field;
     field.id = key;
@@ -123,7 +131,7 @@ const std::vector<EngineSetting>& EngineSettings()
             {Choice("MaxFps",
                      {{std::to_string(config::kMatchDisplayFps), "match display"}, {"30", "30 fps"}, {"60", "60 fps"}, {"75", "75 fps"},
                              {"120", "120 fps"}, {"144", "144 fps"}, {"240", "240 fps"}, {"0", "unlimited"}},
-                     "60", true),
+                     std::to_string(config::kDefaultMaxFps), true),
                     "Display"},
             {Toggle("VSync", false), "Display"},
             {Toggle("PlayMovie", true), "Intro"},
@@ -133,6 +141,12 @@ const std::vector<EngineSetting>& EngineSettings()
 }
 
 } // namespace
+
+const std::string& DefaultFile()
+{
+    static const std::string text = MakeDefaultFile();
+    return text;
+}
 
 const settings_schema::Field& EngineField(Setting setting)
 {
@@ -179,7 +193,8 @@ bool CreateDefaultFile(const fs::path& path)
     std::error_code error;
     if (fs::exists(path, error) || error) return !error;
     std::ofstream out(path, std::ios::binary);
-    return static_cast<bool>(out.write(kDefaultFile, sizeof(kDefaultFile) - 1));
+    const std::string& text = DefaultFile();
+    return static_cast<bool>(out.write(text.data(), static_cast<std::streamsize>(text.size())));
 }
 
 Values Load(const fs::path& gameDir, const fs::path& pack)
