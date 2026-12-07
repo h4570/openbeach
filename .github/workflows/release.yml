@@ -58,7 +58,11 @@ jobs:
         run: |
           mkdir -p build/smoke && tar -xzf build/dist/openbeach-*-linux-x86_64.tar.gz -C build/smoke --strip-components=1
           bash tools/ci/linux_smoke.sh build/smoke build/dist/linux-smoke.png
-          bash tools/ci/linux_smoke_distros.sh build/smoke debian:12 ubuntu:24.04
+          # The Steam Deck's 1280x800 (16:10) panel in borderless fullscreen: the 4:3 game is letterboxed into it.
+          OBL_SMOKE_SCREEN=1280x800x24 OBL_WINDOWED=0 bash tools/ci/linux_smoke.sh build/smoke build/dist/linux-smoke-deck.png
+          # Debian 12 and Ubuntu 24.04 with Xvfb only (the archive carries the desktop libraries), and archlinux, the
+          # SteamOS base, with nothing installed at all (docs/build/steam-deck.md).
+          bash tools/ci/linux_smoke_distros.sh build/smoke debian:12 ubuntu:24.04 archlinux:latest
       - name: Workflow artifact
         uses: actions/upload-artifact@v6
         with:
@@ -66,6 +70,7 @@ jobs:
           path: |
             build/dist/*.tar.gz
             build/dist/linux-smoke.png
+            build/dist/linux-smoke-deck.png
           if-no-files-found: error
           retention-days: 14
       - name: Attach to the release

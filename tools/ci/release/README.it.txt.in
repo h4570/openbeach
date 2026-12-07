@@ -51,6 +51,9 @@ PASSO 2: IMPORTA LA TUA COPIA (una volta sola, circa 15 minuti)
 PASSO 3: GIOCA
 [win]  Fai doppio clic su Play.cmd nella cartella "game".
 [linux]  ./play.sh   (nella cartella "game")
+[linux]  Steam Deck (SteamOS): estrai in modalità Desktop e aggiungi game/play.sh come gioco non-Steam. L'archivio non
+[linux]  richiede pacchetti sul sistema in sola lettura, e Steam Input trasforma il trackpad e i grilletti del Deck in
+[linux]  mouse e clic.
 [linux]  Non avviare il gioco come root/sudo: l'audio non funzionerà.
 [linux]  L'importazione aggiunge anche OpenBeach, con la sua icona, al menu delle applicazioni.
 [mac]  Avvia OpenBeach da Applicazioni o dal Launchpad.
@@ -106,7 +109,10 @@ DOVE TROVO UN FILE .ISO?
   puoi cercare su internet un'immagine della tua edizione del gioco.
 [linux]
 [linux]LIBRERIE
-[linux]  SDL è integrato e carica le librerie di sistema. Un desktop le ha già; altrimenti:
+[linux]  L'archivio include le librerie X11 che il gioco carica a runtime (in game/lib): parte quindi su un Linux
+[linux]  semplice, su SteamOS e sullo Steam Deck senza installare nulla. Wayland, OpenGL e l'audio vengono dal sistema
+[linux]  (ogni sessione Wayland e SteamOS li hanno): senza OpenGL il gioco disegna con il renderer software di SDL, senza
+[linux]  un server audio resta muto. Se la finestra non si apre su un sistema insolito, i pacchetti Debian/Ubuntu sono:
 [linux]    sudo apt install libx11-6 libxext6 libxcursor1 libxi6 libxfixes3 libxrandr2 libxss1 \
 [linux]                     libwayland-client0 libwayland-cursor0 libwayland-egl1 libxkbcommon0 libdecor-0-0 \
 [linux]                     libgl1 libegl1 libasound2 libpulse0

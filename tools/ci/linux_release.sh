@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The Linux release tarball (docs/build/releases.md): builds the windowed OpenBeach and obl-convert optimized, checks
 # the glibc floor, runs the L0 references on the same build, strips the binaries, lays out the release with
-# tools/ci/release/stage.py and packs it.
+# tools/ci/release/stage.py, bundles the desktop libraries SDL loads at run time into game/lib (steam-deck.md) and packs it.
 #   tools/ci/linux_release.sh [extra cmake -D options...]
 # Writes build/dist/openbeach-<version>-linux-x86_64.tar.gz on an x86-64 host and -linux-arm64.tar.gz on an arm64 one.
 # OBL_ARCH (x86_64|arm64, also aarch64) overrides the host architecture; the built binaries must match it. OBL_RELEASE_VERSION
@@ -23,10 +23,12 @@ esac
 name="openbeach-$version-linux-$arch"
 
 # RelWithDebInfo is -O2 like the Windows release build; the shipped binaries are stripped. libstdc++ and libgcc
-# link statically, so the newest GLIBCXX of the build machine is not a run-time requirement.
+# link statically, so the newest GLIBCXX of the build machine is not a run-time requirement. The binaries find the
+# bundled libraries through $ORIGIN/lib (the RUNPATH below): SDL loads its drivers with dlopen, so the executable's
+# RUNPATH has to name the bundle too.
 OBL_SIM_BUILD_TYPE=RelWithDebInfo OBL_SIM_SKIP_CONVERSION=1 OBL_SIM_BUILD="$build" \
     bash "$root/tools/obl_sim_linux.sh" -DOBL_LINUX_WINDOWED=ON \
-    "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc" "$@"
+    "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc -Wl,-rpath,\$ORIGIN/lib -Wl,--enable-new-dtags" "$@"
 
 # The world hashes are the behaviour contract: the optimized build must reproduce the L0 references.
 l0="$build/l0-run"
@@ -72,6 +74,21 @@ done
 python3 "$root/tools/ci/release/stage.py" --platform linux --arch "$arch" --version "$version" --out "$stage" \
     --bin "$stripped/OpenBeach" "$stripped/obl-convert" "$stripped/obl_catalog_sign"
 rm -rf "$stripped"
+# The X11 libraries SDL loads at run time go into game/lib: SteamOS has an immutable root file system, so a package
+# install is not an option there (docs/build/steam-deck.md). A RUNPATH comes before the loader's cache, so the bundled
+# copies are the ones used, and the bundle stays consistent with itself. The Wayland libraries, OpenGL/EGL and the audio
+# ones stay the system's: libdecor and libEGL exchange Wayland handles with them, and the GL and audio libraries have to
+# match the GPU driver and the sound server. Every Wayland session and SteamOS has them, and without OpenGL SDL draws in
+# software, without a sound server the game is silent.
+python3 "$root/tools/ci/release/bundle_libs.py" --lib-dir "$stage/game/lib" --arch "$arch" \
+    libX11.so.6 libXext.so.6 libXcursor.so.1 libXi.so.6 libXfixes.so.3 libXrandr.so.2 libXss.so.1
+for bin in OpenBeach obl-convert obl_catalog_sign; do
+    # A binary without the RUNPATH starts only on a desktop that has every library: fail before the archive exists.
+    if ! readelf -d "$stage/game/$bin" | grep -E 'Library (runpath|rpath): \[[^]]*\$ORIGIN/lib' >/dev/null; then
+        echo "error: game/$bin has no \$ORIGIN/lib runpath" >&2
+        exit 1
+    fi
+done
 tar_opts=(--sort=name --owner=0 --group=0 --numeric-owner --mtime="@${SOURCE_DATE_EPOCH:-$(git -C "$root" log -1 --format=%ct)}")
 tar "${tar_opts[@]}" -C "$dist" -czf "$dist/$name.tar.gz" "$name"
 ls -l "$dist/$name.tar.gz"

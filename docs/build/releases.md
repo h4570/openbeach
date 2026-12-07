@@ -32,6 +32,7 @@ The archive puts the guides at the top, so a player sees where to start:
 | `game/l0/packs/l0/` | the demo's game directory with the L0 pack (`OBL_PACK=l0`) |
 | `game/LICENSE`, `game/THIRD_PARTY_NOTICES.md` | the licences |
 | `game/openbeach.png` (Linux) | the icon of the applications menu entry `import.sh` adds |
+| `game/lib/*.so*` (Linux) | the X11 libraries SDL loads at run time (`libX11` and what it needs), found through the binaries' `$ORIGIN/lib` RUNPATH ([Steam Deck](steam-deck.md)) |
 
 `tools/ci/release/stage.py` lays this out for every system: a template line starting with `[win]`, `[linux]` or `[mac]`,
 or several of them as `[win|linux]`, is kept only on those systems, and the Windows README gets backslash paths and CRLF
@@ -153,6 +154,9 @@ before anything is packed. Both jobs build the Inno Setup 6 installer from the s
 - `tools/obl_sim_linux.sh` with `OBL_SIM_BUILD_TYPE=RelWithDebInfo` (the script's default stays Debug). The game targets
   get `-O2` and the same floating-point flags in every configuration ([../architecture/linux-host.md](../architecture/linux-host.md#toolchain-and-abi)).
 - libstdc++ and libgcc link statically (`-static-libstdc++ -static-libgcc`), so only glibc is a shared C/C++ runtime.
+- The binaries get the `$ORIGIN/lib` RUNPATH, and `tools/ci/release/bundle_libs.py` copies the X11 libraries SDL loads at
+  run time into `game/lib` (with the `$ORIGIN` RUNPATH themselves, so they find each other): the archive opens a window
+  without package installs, which is what SteamOS needs (its root file system is read-only; [Steam Deck](steam-deck.md)).
 - The optimized `obl-sim` of the same build runs the L0 scripts, the L0 replays and `golden_hash_l0_s1` before
   anything is packed: a moved world hash fails the job.
 - Each binary's newest glibc symbol must be at most 2.35 (`OBL_GLIBC_MAX`), no `GLIBCXX_` symbol may remain, and its ELF
@@ -166,8 +170,13 @@ run it on both architectures. A build on Ubuntu 24.04 would need glibc 2.38 (`__
 SDL3 links statically; the binary itself needs only `libc`, `libm` (and the dynamic loader). SDL loads its drivers at
 run time (`dlopen`): X11 (`libX11`, `libXext`, `libXcursor`, `libXi`, `libXfixes`, `libXrandr`, `libXss`), Wayland
 (`libwayland-client/cursor/egl`, `libxkbcommon`, `libdecor`), OpenGL/EGL (`libGL`, `libEGL`, GLES) and audio (ALSA,
-PulseAudio, PipeWire, JACK, sndio). A missing library only removes that driver: without OpenGL the software renderer
-presents, without audio the game is silent. The README names the Debian/Ubuntu packages in every language section.
+PulseAudio, PipeWire, JACK, sndio). The archive carries the X11 libraries in `game/lib` (the executable's `$ORIGIN/lib`
+RUNPATH reaches `dlopen` too), so a system without them still opens a window. A RUNPATH is searched before the loader's
+cache, so those bundled copies are the ones the game uses; they come from the build machine (Ubuntu 22.04) and X11's ABI
+is stable. The Wayland stack (`libwayland-*`, `libxkbcommon`, `libdecor`), OpenGL/EGL and the audio libraries stay the
+system's: libdecor and libEGL exchange Wayland handles with them, and the GL and audio libraries have to match the GPU
+driver and the sound server. A missing one only removes that driver (without OpenGL the software renderer presents,
+without a sound server the game is silent), and every Wayland session has the Wayland libraries.
 
 ## Smoke tests
 - **Windows:** `tools/ci/windows_smoke.ps1 <unpacked zip> [-Arch x64|arm64]` checks the PE machine of
@@ -179,9 +188,14 @@ presents, without audio the game is silent. The README names the Debian/Ubuntu p
 - **Linux:** `tools/ci/linux_smoke.sh <unpacked tarball>` checks the ELF machine (x86-64 or AArch64, `OBL_ARCH`), then
   starts `game/OpenBeach --no-settings` under Xvfb (never a real display) with SDL's X11 driver, then sends `SIGTERM`;
   SDL turns it into its quit event, and the test expects `WinMain returned 0`, `process exit` and exit code 0.
-  `tools/ci/linux_smoke_distros.sh` runs the x64 test in clean `debian:12` and `ubuntu:24.04` containers with only the
-  README's packages (its English section, the first list) and Xvfb. The jobs keep a screenshot of the Xvfb screen in their
-  artifacts. The same test runs the catalog signer's `pubkey` on the RFC 8032 test seed.
+  `OBL_SMOKE_SCREEN` sets the Xvfb screen and `OBL_WINDOWED=0` starts the game in borderless fullscreen, which it must
+  cover: the release job runs it again at `1280x800` for the Steam Deck's 16:10 panel ([Steam Deck](steam-deck.md)).
+  `tools/ci/linux_smoke_distros.sh` runs the x64 test in clean `debian:12` and `ubuntu:24.04` containers with Xvfb and
+  binutils only (no X11 libraries: the archive carries them), and runs `tools/ci/linux_smoke_selfcontained.sh` in
+  `archlinux:latest`, the SteamOS base, with nothing installed at all: `game/lib` must resolve, SDL's X11 driver must
+  load its libraries from it, and the game must present frames and exit cleanly on SDL's dummy video driver. The jobs
+  keep a screenshot of the Xvfb screen in their artifacts. The same test runs the catalog signer's `pubkey` on the RFC
+  8032 test seed.
 
 - **macOS:** `tools/ci/macos_smoke.sh <OpenBeach.app>` runs on the app in the mounted disk image: `openbeach-launcher
   --demo --no-settings` under a temporary `HOME`, the same log checks in a Cocoa window, `SIGTERM` and a clean exit; the job keeps a
@@ -189,7 +203,8 @@ presents, without audio the game is silent. The README names the Debian/Ubuntu p
 
 Not covered: the import scripts and the installer's import (CI has no copy of the game), the macOS launcher's dialogs,
 the [settings window](settings-window.md) (the smoke tests skip it),
-Gatekeeper on a downloaded copy, real input, a real audio device, Wayland and a GPU driver.
+Gatekeeper on a downloaded copy, real input, a real audio device, Wayland, a GPU driver, and the Steam Deck's gamescope,
+controller and hardware ([Steam Deck](steam-deck.md)).
 
 ## Testing without a release
 Run the workflow by hand (`gh workflow run release.yml --ref <branch>`): the `release` job is skipped, and `linux`,
