@@ -64,7 +64,8 @@ Go to the **[Latest Release](https://github.com/h4570/openbeach/releases/latest)
 |---|---|---|
 | **Windows (Installer)** | `openbeach-*-windows-x64-installer.exe` | **Recommended for Windows x64** (64-bit) |
 | **Windows (Portable)** | `openbeach-*-windows-x64.zip` | x64 (64-bit), no installer needed |
-| **Windows on ARM (Portable)** | `openbeach-*-windows-arm64.zip` | arm64 (Windows 11 on ARM), no installer |
+| **Windows on ARM (Installer)** | `openbeach-*-windows-arm64-installer.exe` | **Recommended for Windows 11 on ARM** (arm64) |
+| **Windows on ARM (Portable)** | `openbeach-*-windows-arm64.zip` | arm64 (Windows 11 on ARM), no installer needed |
 | **Linux** | `openbeach-*-linux-x86_64.tar.gz` | x86-64, glibc 2.35+ (Debian 12, Ubuntu 22.04+) |
 | **Linux on ARM** | `openbeach-*-linux-arm64.tar.gz` | arm64 (aarch64), glibc 2.35+ (Debian 12, Ubuntu 22.04+) |
 | **macOS** *(experimental)* | `openbeach-*-macos-arm64.dmg` | Apple silicon, macOS 13.3+ |
@@ -72,11 +73,9 @@ Go to the **[Latest Release](https://github.com/h4570/openbeach/releases/latest)
 
 #### Windows (Installer — easiest)
 
-1. Download and run `openbeach-*-windows-x64-installer.exe`.
+1. Download and run `openbeach-*-windows-x64-installer.exe` (or `openbeach-*-windows-arm64-installer.exe` on Windows 11 on ARM).
 2. When prompted, select your Beach Life `.iso` file and choose your game language.
 3. Wait for the one-time import to complete, then launch **OpenBeach** from your Desktop or Start menu.
-
-On Windows 11 on ARM, use the portable `openbeach-*-windows-arm64.zip` below instead: the installer is x64-only.
 
 <details>
 <summary><b>Windows (Portable ZIP) instructions</b></summary>

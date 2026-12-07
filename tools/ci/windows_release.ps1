@@ -1,10 +1,9 @@
 # The Windows release (docs/build/releases.md): builds OpenBeach and obl-convert as RelWithDebInfo without the post-build
-# conversion, runs the L0 references on that build, lays out the release with tools/ci/release/stage.py, packs it and, for
-# x64, builds the installer from the same directory (Inno Setup 6, tools/ci/release/installer/openbeach.iss).
+# conversion, runs the L0 references on that build, lays out the release with tools/ci/release/stage.py, packs it and
+# builds the installer from the same directory (Inno Setup 6, tools/ci/release/installer/openbeach.iss).
 # tools/ci/windows_smoke.ps1 then starts the unpacked archive and the silently installed game.
 #   ./tools/ci/windows_release.ps1 [-Version <v>] [-Arch x64|arm64] [-SkipTests]
-# Writes build/dist/openbeach-<version>-windows-<arch>.zip and, for x64, build/dist/openbeach-<version>-windows-x64-installer.exe.
-# Inno Setup has no arm64 compiler: the arm64 release is the zip alone.
+# Writes build/dist/openbeach-<version>-windows-<arch>.zip and build/dist/openbeach-<version>-windows-<arch>-installer.exe.
 param(
     [string]$Version = '',
     [ValidateSet('x64', 'arm64')][string]$Arch = 'x64',
@@ -61,15 +60,13 @@ try {
         --out (Join-Path $dist $name) --zip $zip --epoch $epoch --bin @binaries
     if ($LASTEXITCODE) { throw "staging failed ($LASTEXITCODE)" }
     $artifacts = @(Get-Item $zip)
-    if ($Arch -eq 'x64') {
-        $iscc = Find-Iscc
-        $installer = Join-Path $dist "$name-installer.exe"
-        Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue
-        & $iscc /Q "/DAppVersion=$Version" "/DStageDir=$(Join-Path $dist $name)" "/DRepoDir=$repo" "/O$dist" "/F$name-installer" `
-            (Join-Path $repo 'tools\ci\release\installer\openbeach.iss')
-        if ($LASTEXITCODE) { throw "installer build failed ($LASTEXITCODE)" }
-        $artifacts += Get-Item $installer
-    }
+    $iscc = Find-Iscc
+    $installer = Join-Path $dist "$name-installer.exe"
+    Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue
+    & $iscc /Q "/DAppVersion=$Version" "/DStageDir=$(Join-Path $dist $name)" "/DRepoDir=$repo" "/DArch=$Arch" "/O$dist" "/F$name-installer" `
+        (Join-Path $repo 'tools\ci\release\installer\openbeach.iss')
+    if ($LASTEXITCODE) { throw "installer build failed ($LASTEXITCODE)" }
+    $artifacts += Get-Item $installer
     $artifacts | ForEach-Object { '{0}  {1:N1} MB' -f $_.Name, ($_.Length / 1MB) }
 } finally {
     Pop-Location

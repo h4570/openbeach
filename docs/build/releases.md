@@ -1,7 +1,7 @@
 # Release archives
 
 Every GitHub release carries a player's archive per system and architecture (x64 and arm64 for Windows and Linux), a
-Windows x64 installer, an experimental macOS disk image and an experimental Android APK, built by
+Windows installer per architecture (x64 and arm64), an experimental macOS disk image and an experimental Android APK, built by
 `.github/workflows/release.yml` ([ci.md](ci.md#release-workflow)):
 
 | Asset | Job |
@@ -9,13 +9,11 @@ Windows x64 installer, an experimental macOS disk image and an experimental Andr
 | `openbeach-<version>-windows-x64.zip` | `windows` |
 | `openbeach-<version>-windows-x64-installer.exe` | `windows`, from the same staged directory as the zip ([Installer](#installer)) |
 | `openbeach-<version>-windows-arm64.zip` | `windows-arm64` |
+| `openbeach-<version>-windows-arm64-installer.exe` | `windows-arm64`, from the same staged directory as the zip ([Installer](#installer)) |
 | `openbeach-<version>-linux-x86_64.tar.gz` | `linux` |
 | `openbeach-<version>-linux-arm64.tar.gz` | `linux-arm64` |
 | `openbeach-<version>-macos-arm64.dmg` | `macos`, experimental ([macOS](#macos)) |
 | `openbeach-<version>-android-arm64.apk` | `android`, experimental ([Android](#android)) |
-
-Windows on ARM gets the arm64 zip only: Inno Setup has no arm64 compiler, so the installer stays x64 (it runs on Windows
-on ARM through emulation, but installs the x64 build).
 
 No debug info is published: the PDBs stay in the build tree, and the Linux and macOS binaries are stripped (the exported
 symbols stay, so a crash report still names exported functions).
@@ -147,8 +145,8 @@ Then `strip -x`, `stage.py --platform macos`, the ad-hoc signature and `hdiutil 
 **Windows** (`tools/ci/windows_release.ps1`): the `x64` or `arm64` preset (`-Arch x64|arm64`) with
 `-DOBL_CONVERT_ON_BUILD=OFF`, RelWithDebInfo, the static MSVC runtime of every build, so the zip needs no
 redistributable. `tools/runtests.ps1 -Pack public -Arch <arch> -Config RelWithDebInfo` then runs the same L0 set as Linux
-before anything is packed. The x64 job runs on `windows-2025` and adds the Inno Setup 6 installer; the arm64 job runs on
-`windows-11-vs2026-arm` (Windows 11 on ARM with Visual Studio 2026, the preset's generator).
+before anything is packed. Both jobs build the Inno Setup 6 installer from the staged directory; the x64 job runs on
+`windows-2025` and the arm64 job runs on `windows-11-vs2026-arm` (Windows 11 on ARM with Visual Studio 2026, the preset's generator).
 
 **Linux** (`tools/ci/linux_release.sh`, packages: `tools/ci/linux_release_packages.sh`), on `ubuntu-22.04` for x64 and
 `ubuntu-22.04-arm` for arm64:
@@ -174,8 +172,8 @@ presents, without audio the game is silent. The README names the Debian/Ubuntu p
 ## Smoke tests
 - **Windows:** `tools/ci/windows_smoke.ps1 <unpacked zip> [-Arch x64|arm64]` checks the PE machine of
   `game\OpenBeach.exe`, then starts it `--hidden` on a copy of `game\l0` with `OBL_PACK=l0` and the dummy audio driver,
-  waits for the first presented menu frame and a few seconds in the menu, then stops the host. The x64 job also installs
-  with the installer (`/VERYSILENT`, no `/ISO`) into `build/installed` and runs the same test there. It also checks that
+  waits for the first presented menu frame and a few seconds in the menu, then stops the host. Both jobs also install
+  with the installer (`/VERYSILENT`, no `/ISO`) into `build/installed` and run the same test there. It also checks that
   `game\obl_catalog_sign.exe` and `build_catalog.py` exist and that the signer derives the public key of the RFC 8032 test
   seed.
 - **Linux:** `tools/ci/linux_smoke.sh <unpacked tarball>` checks the ELF machine (x86-64 or AArch64, `OBL_ARCH`), then
