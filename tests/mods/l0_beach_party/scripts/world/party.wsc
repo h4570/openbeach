@@ -1,0 +1,72 @@
+#obl-script 1 world
+// The player books a beach party from the mod's HUD button and dialog. The booking lives in the shared
+// ModVar.l0_beach_party.hour, survives a save, and plays once at the chosen hour with an effect, a notice,
+// money and a RandomInt chance.
+State STATE_WORLD_STARTUP
+	OnEntry
+		ChangeState STATE_PARTY;
+	End
+	OnUpdate
+	End
+	OnExit
+	End
+End
+
+State STATE_PARTY
+	OnEntry
+		Set ModVar.l0_beach_party.hour 0;
+		Set ModVar.events 0;
+	End
+	OnUpdate
+	End
+	OnEvent ModAction open
+		ShowMenu PartyDialog;
+	End
+	OnEvent ModAction book
+		If ( ModVar.l0_beach_party.hour == 0 )
+			Set ModVar.l0_beach_party.hour EventValue;
+			Set Arg1 200;
+			Set Arg2 "PARTY_COST_BOOKING";
+			Function BookCost;
+		End
+	End
+	OnEvent HourStarted
+		If ( ModVar.l0_beach_party.hour > 0 )
+			If ( EventValue == ModVar.l0_beach_party.hour )
+				Set ModVar.l0_beach_party.hour 0;
+				Add ModVar.events 1;
+				Set Arg1 "l0_wind_marker";
+				Set Arg2 62;
+				Set Arg3 62;
+				Set Arg4 120;
+				Function PlayEffectAt;
+				Set Arg1 1500;
+				Set Arg2 "PARTY_INCOME_TICKETS";
+				Function BookIncome;
+				Set Arg1 400;
+				Set Arg2 "PARTY_COST_SETUP";
+				Function BookCost;
+				Set Arg1 2;
+				Function RandomInt;
+				Set ModVar.roll Result;
+				If ( Result == 0 )
+					Set ModVar.outcome 1;
+					Set Arg1 500;
+					Set Arg2 "PARTY_INCOME_BONUS";
+					Function BookIncome;
+					Set Arg1 "PARTY_NOTIFY_HIT";
+					Function NotifyPlayer;
+				Else
+					Set ModVar.outcome 0;
+					Set Arg1 300;
+					Set Arg2 "PARTY_COST_WASHOUT";
+					Function BookCost;
+					Set Arg1 "PARTY_NOTIFY_MISS";
+					Function NotifyPlayer;
+				End
+			End
+		End
+	End
+	OnExit
+	End
+End

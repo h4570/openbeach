@@ -1,0 +1,14 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_beach_party",
+  "title": "L0 beach party",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "world",
+  "api": 1,
+  "world_actions": [
+    { "id": "open", "min": 0, "max": 0 },
+    { "id": "book", "min": 9, "max": 21 }
+  ]
+}

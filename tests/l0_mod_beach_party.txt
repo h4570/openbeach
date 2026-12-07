@@ -1,0 +1,70 @@
+# The beach party mod (tests/mods/l0_beach_party): a HUD button opens a dialog whose ModVar and ModValue controls show
+# the booking and a presentation value; the booking survives a save, and HourStarted plays the event once with an effect,
+# a notice, labelled money and a RandomInt outcome.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_beach_party
+# @env OBL_WINDOWED=1
+# @timeout 240
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+world-script-change STATE_WORLD_AFTERGAME
+command set-game-speed level=2
+step 1
+set-cash 1000
+# The HUD button submits the mod's open action, and the script opens the patched dialog.
+click 58 542
+step 3
+gui-mod-action ModWorld:l0_beach_party.open=0
+gui-state PartyDialog
+expect-last visible 1
+await gui-animating == 0
+expect-gui-text PartyDialog id hour_value 0
+expect-gui-text PartyDialog id status_value Pick an hour
+# Book 12:00: the action keeps the hour in ModVar and books the fee.
+gui-click PartyDialog id book12_btn
+step 3
+await frames 20
+gui-mod-action ModWorld:l0_beach_party.book=12
+expect-gui-text PartyDialog id hour_value 12
+expect-gui-text PartyDialog id status_value Booked
+mod-world-script-report l0_beach_party/party.wsc
+expect-last events 0
+expect-last fin.c.PARTY_COST_BOOKING 20000
+mod-var-report l0_beach_party
+expect-last hour 12
+expect cash 800
+# A save written before the chosen hour keeps the booking.
+save-obl testlogs/l0_mod_beach_party.obl.save
+load-obl-save testlogs/l0_mod_beach_party.obl.save
+await world-loaded
+command set-game-speed level=2
+step 1
+mod-world-script-report l0_beach_party/party.wsc
+expect-last events 0
+mod-var-report l0_beach_party
+expect-last hour 12
+expect cash 800
+# The chosen hour starts: the event plays once with an effect, a notice and the RandomInt outcome.
+set-hour 11.9
+step 100
+mod-world-script-report l0_beach_party/party.wsc
+expect-last events 1
+expect-last-range roll 0 1
+expect-last-range outcome 0 1
+expect-last fin.i.PARTY_INCOME_TICKETS 150000
+expect-last fin.c.PARTY_COST_SETUP 40000
+mod-var-report l0_beach_party
+expect-last hour 0
+effects-report
+expect-last count 1
+expect-last sprites 1
+feedback-report after
+expect-last history 1
+# The next hour does not play it again.
+set-hour 12.9
+step 100
+mod-world-script-report l0_beach_party/party.wsc
+expect-last events 1
+quit
