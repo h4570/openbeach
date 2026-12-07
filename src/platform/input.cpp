@@ -453,18 +453,20 @@ void ApplyPadDefaults(double seconds)
     int width = 0, height = 0;
     GameWindowClientSize(game::GetGameWindow(), width, height);
     if (width > 0 && height > 0) {
-        if (g_sdlMouseClient.x < 0) g_sdlMouseClient = {width / 2, height / 2}; // first use, or after a reset
         const auto axis = [](PadAxis index) {
             return static_cast<int>(std::lround(g_padNow.axes[static_cast<size_t>(index)] * kPadAxisRange));
         };
         const PadPointer::Delta move =
                 g_padPointer.Step(axis(PadAxis::LeftX), axis(PadAxis::LeftY), seconds, game::settings_store::Current().m_cursorSpeed);
         const int dx = g_padX.Add(move.x), dy = g_padY.Add(move.y);
-        if (Dragging()) {
-            platform::InjectRelativeMotion(dx, dy);
-        } else {
-            g_sdlMouseClient = {
-                    std::clamp<LONG>(g_sdlMouseClient.x + dx, 0, width - 1), std::clamp<LONG>(g_sdlMouseClient.y + dy, 0, height - 1)};
+        if (dx != 0 || dy != 0) {
+            if (g_sdlMouseClient.x < 0) g_sdlMouseClient = {width / 2, height / 2}; // first use, or after a reset
+            if (Dragging()) {
+                platform::InjectRelativeMotion(dx, dy);
+            } else {
+                g_sdlMouseClient = {
+                        std::clamp<LONG>(g_sdlMouseClient.x + dx, 0, width - 1), std::clamp<LONG>(g_sdlMouseClient.y + dy, 0, height - 1)};
+            }
         }
     }
     // L1 and A are the left button, R1 and B the right one.
