@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.19.0](https://github.com/h4570/openbeach/compare/v1.18.0...v1.19.0) (2026-12-07)
+
+
+### Features
+
+* **game:** support raised actor surfaces on building footprints ([#474](https://github.com/h4570/openbeach/issues/474)) ([42d9732](https://github.com/h4570/openbeach/commit/42d9732a5af1c9646bb2295184d56b1572e2a70d))
+* **platform:** default browser max fps to match display ([#476](https://github.com/h4570/openbeach/issues/476)) ([02b1f5d](https://github.com/h4570/openbeach/commit/02b1f5d284a3e8b460bb54271528beeb12e08656))
+
+
+### Bug Fixes
+
+* **game:** halve translucent sprites in the zoomed-out scene ([#479](https://github.com/h4570/openbeach/issues/479)) ([bef7602](https://github.com/h4570/openbeach/commit/bef7602db78001d96c6f4d31617e7440f695157f))
+* **game:** keep screen backdrop on mods screen ([#478](https://github.com/h4570/openbeach/issues/478)) ([7f0d565](https://github.com/h4570/openbeach/commit/7f0d56579b7a57d023466e665bb6c20a4c622c93))
+* **game:** keep the screen backdrop while menus change ([#472](https://github.com/h4570/openbeach/issues/472)) ([363d045](https://github.com/h4570/openbeach/commit/363d04568f1a7de698d7b2204039ef623383d43f)), closes [#471](https://github.com/h4570/openbeach/issues/471)
+* **game:** remove kMaxPairs cap from text::MakeTable ([#477](https://github.com/h4570/openbeach/issues/477)) ([189aae0](https://github.com/h4570/openbeach/commit/189aae0f09e7925dc30d646b2e34e5bb5b797857))
+
 ## [1.18.0](https://github.com/h4570/openbeach/compare/v1.17.0...v1.18.0) (2026-12-06)
 
 
