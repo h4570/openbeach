@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.20.0](https://github.com/h4570/openbeach/compare/v1.19.0...v1.20.0) (2026-12-07)
+
+
+### Features
+
+* **game:** detect overlapping asset files in mods screen ([#485](https://github.com/h4570/openbeach/issues/485)) ([1ead380](https://github.com/h4570/openbeach/commit/1ead3807a1100ebed0214e3395f4c9d14e63cdbc))
+* **game:** let mods translate their title and description ([#490](https://github.com/h4570/openbeach/issues/490)) ([f719786](https://github.com/h4570/openbeach/commit/f719786831154dd5ba4e4a7d1c633a47471cbb0a))
+* **importer:** support US edition (Virtual Resort: Spring Break) ([#494](https://github.com/h4570/openbeach/issues/494)) ([9e00fb0](https://github.com/h4570/openbeach/commit/9e00fb0e3b3f769fa71ce4fdc116a6d593dcdf12))
+* **platform:** add PortMaster packaging and launch scripts ([#487](https://github.com/h4570/openbeach/issues/487)) ([e5a1ac0](https://github.com/h4570/openbeach/commit/e5a1ac0625eb6de3ca25f0247bfd1978dea80107))
+* **platform:** add Steam Deck (SteamOS / Game Mode) support ([#491](https://github.com/h4570/openbeach/issues/491)) ([1aea021](https://github.com/h4570/openbeach/commit/1aea0218f28745fe50476b0936410e0b753be2a0))
+* **platform:** read gamepads and let mods bind and handle them ([#492](https://github.com/h4570/openbeach/issues/492)) ([6f1a21f](https://github.com/h4570/openbeach/commit/6f1a21ffeea55c1fd8a72b5e39b5cbd1f6a86218))
+
+
+### Bug Fixes
+
+* **platform:** do not clamp mouse cursor when pad stick is idle ([#496](https://github.com/h4570/openbeach/issues/496)) ([8c3beaa](https://github.com/h4570/openbeach/commit/8c3beaa5331151ac1d86963bc3b1d5ef1efe931e))
+
 ## [1.19.0](https://github.com/h4570/openbeach/compare/v1.18.0...v1.19.0) (2026-12-07)
 
 
