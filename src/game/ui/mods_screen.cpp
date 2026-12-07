@@ -421,6 +421,7 @@ struct GuiModsPanel final : ui::GuiLeaf<ui::GuiWidget> {
         }
         mods::ModList* list = m_list.get();
         m_list->AddConflictSource([list](std::span<const std::string> ids) { return mods::FindTakeOverConflicts(*list, ids); });
+        m_list->AddConflictSource([list](std::span<const std::string> ids) { return mods::FindAssetConflicts(*list, ids); });
         const std::filesystem::path iniPath = gameDir / game::start_settings::kFileName;
         const bool scripted = os::HasEnv("OBL_SCRIPT");
         key_actions::PlayerLookup playerKeys;

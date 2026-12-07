@@ -5,7 +5,10 @@
 
 #include "core/key_code.h"
 #include "game/mods/mod_list.h"
+#include "temp_dir.h"
 
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -26,6 +29,12 @@ mod_pack::InstalledMod Mod(const std::string& id, std::vector<std::string> needs
     mod.manifest.conflictingMods = std::move(conflicts);
     mod.manifest.api = api;
     return mod;
+}
+
+void WriteFile(const std::filesystem::path& path)
+{
+    std::filesystem::create_directories(path.parent_path());
+    std::ofstream(path, std::ios::binary) << "test";
 }
 
 std::string Order(const mods::ModList& list)
@@ -204,4 +213,57 @@ OBL_TEST_CASE("mod_list.key_conflicts_follow_load_order_and_player_overrides")
     });
     OBL_REQUIRE(withPlayer.Conflicts().size() == 1);
     OBL_CHECK(withPlayer.Conflicts()[0].what.find("\"game.pause\" wins (the player's binding)") != std::string::npos);
+}
+
+OBL_TEST_CASE("mod_list.overlapping_asset_files_follow_the_load_order")
+{
+    test::TempPath temp("obl_mod_list_assets");
+    const std::filesystem::path dirA = temp.path / "a", dirB = temp.path / "b", dirC = temp.path / "c";
+    // All three ship the screen picture; a data patch and a script are not assets.
+    WriteFile(dirA / "images/screens/title.png");
+    WriteFile(dirA / "sprites/palms.json");
+    WriteFile(dirA / "scripts/presentation/main.lua");
+    WriteFile(dirB / "images/screens/title.png");
+    WriteFile(dirB / "music/boardwalk.mp3");
+    WriteFile(dirB / "sprites/palms.patch.json");
+    WriteFile(dirB / "scripts/presentation/main.lua");
+    WriteFile(dirC / "images/screens/title.png");
+    WriteFile(dirC / "music/boardwalk.mp3");
+    WriteFile(dirC / "sounds/beep.wav");
+
+    auto a = Mod("assets_a");
+    a.directory = dirA;
+    auto b = Mod("assets_b");
+    b.directory = dirB;
+    auto c = Mod("assets_c");
+    c.directory = dirC;
+    const std::vector<std::string> active = {"assets_a", "assets_b", "assets_c"};
+    mods::ModList list({a, b, c}, "l0", active, 1);
+    list.AddConflictSource([&](std::span<const std::string> ids) { return mods::FindAssetConflicts(list, ids); });
+
+    // The later mod wins each file: c over a and b for the screen picture, c over b for the music track. The patch, the
+    // script, the single-mod sprite and the single-mod sound are not overlaps.
+    OBL_REQUIRE(list.Conflicts().size() == 3);
+    OBL_CHECK(list.Conflicts()[0].kind == mods::ConflictKind::Asset);
+    OBL_CHECK(list.Conflicts()[0].winner == "assets_c" && list.Conflicts()[0].loser == "assets_a");
+    OBL_CHECK(list.Conflicts()[0].what == "images/screens/title.png");
+    OBL_CHECK(list.Conflicts()[1].winner == "assets_c" && list.Conflicts()[1].loser == "assets_b");
+    OBL_CHECK(list.Conflicts()[1].what == "images/screens/title.png");
+    OBL_CHECK(list.Conflicts()[2].winner == "assets_c" && list.Conflicts()[2].loser == "assets_b");
+    OBL_CHECK(list.Conflicts()[2].what == "music/boardwalk.mp3");
+
+    // Moving the winner earlier hands the files to the mod that now comes last.
+    OBL_CHECK(list.Move("assets_c", -1));
+    OBL_REQUIRE(list.Conflicts().size() == 3);
+    OBL_CHECK(list.Conflicts()[0].winner == "assets_b" && list.Conflicts()[0].loser == "assets_a");
+    OBL_CHECK(list.Conflicts()[1].winner == "assets_b" && list.Conflicts()[1].loser == "assets_c");
+    OBL_CHECK(list.Conflicts()[2].winner == "assets_b" && list.Conflicts()[2].loser == "assets_c");
+
+    // Switching the winner off leaves only the earlier pair for the screen picture.
+    mods::Problem why{};
+    std::string detail;
+    OBL_CHECK(list.SetOn("assets_b", false, why, detail));
+    OBL_REQUIRE(list.Conflicts().size() == 1);
+    OBL_CHECK(list.Conflicts()[0].winner == "assets_c" && list.Conflicts()[0].loser == "assets_a");
+    OBL_CHECK(list.Conflicts()[0].what == "images/screens/title.png");
 }

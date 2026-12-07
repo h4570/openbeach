@@ -1,8 +1,35 @@
 #include "game/mods/mod_list.h"
 
 #include <algorithm>
+#include <filesystem>
+#include <map>
+#include <system_error>
 
 namespace obl::mods {
+
+namespace {
+
+// Logical trees a mod ships under a pack's own paths (mod_pack::PresentationMayShip), so a file there replaces the pack's or an
+// earlier mod's. `overlay/` shadows no pack file but two mods still draw the same name.
+constexpr std::string_view kAssetRoots[] = {
+        "images/screens/",
+        "sprites/",
+        "music/",
+        "sounds/",
+        "fonts/",
+        "overlay/",
+};
+
+bool IsAssetFile(std::string_view path)
+{
+    // A patch merges into a file instead of replacing it; data_patch::FindConflicts reports what it changes.
+    if (path.ends_with(".patch.json")) return false;
+    for (std::string_view root : kAssetRoots)
+        if (path.starts_with(root) && path.size() > root.size()) return true;
+    return false;
+}
+
+} // namespace
 
 ModList::ModList(
         std::vector<mod_pack::InstalledMod> installed, std::string packId, std::span<const std::string> active, int api, SemVer engine)
@@ -196,6 +223,31 @@ std::vector<Conflict> FindKeyConflicts(const ModList& list, std::span<const std:
     }
     std::vector<Conflict> found;
     for (std::string& line : mod_pack::KeyConflicts(active, player)) found.push_back({ConflictKind::Key, {}, {}, std::move(line)});
+    return found;
+}
+
+std::vector<Conflict> FindAssetConflicts(const ModList& list, std::span<const std::string> ids)
+{
+    // The files are walked once per active mod; a path claimed more than once names the mods in load order.
+    std::map<std::string, std::vector<std::string>> claims;
+    for (const std::string& id : ids) {
+        const Entry* entry = list.Find(id);
+        if (!entry || !entry->mod.valid) continue;
+        const std::filesystem::path& directory = entry->mod.directory;
+        std::error_code ec;
+        for (std::filesystem::recursive_directory_iterator it(directory, ec), end; !ec && it != end; it.increment(ec)) {
+            if (!it->is_regular_file(ec)) continue;
+            std::string path = it->path().lexically_relative(directory).generic_string();
+            if (!IsAssetFile(path)) continue;
+            claims[std::move(path)].push_back(id);
+        }
+    }
+    std::vector<Conflict> found;
+    for (const auto& [path, takers] : claims) {
+        if (takers.size() < 2) continue;
+        const std::string& winner = takers.back();
+        for (size_t i = 0; i + 1 < takers.size(); ++i) found.push_back({ConflictKind::Asset, winner, takers[i], path});
+    }
     return found;
 }
 
