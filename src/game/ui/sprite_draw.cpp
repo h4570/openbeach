@@ -19,7 +19,7 @@ Blitter Choose(const Inputs& in)
         if (in.animIndex < 2 || IsLightmapName(in.animName)) return Blitter::Ui32;
         if (in.zoomLevel == 0 || in.zoomLevel == 1) return Blitter::Shadow;
         return in.zoomLevel == kZoomOut ? Blitter::ShadowZoomOut : Blitter::None;
-    case kTypeTranslucent: return Blitter::Translucent;
+    case kTypeTranslucent: return in.zoomLevel == kZoomOut ? Blitter::TranslucentZoomOut : Blitter::Translucent;
     case kTypeType12: return in.zoomLevel == kZoomOut ? Blitter::Type12ZoomOut : Blitter::Type12;
     default: return Blitter::None;
     }
@@ -30,7 +30,8 @@ bool HalvesDestination(Blitter blitter, int zoomLevel)
     switch (blitter) {
     case Blitter::ShadowZoomOut:
     case Blitter::Type2ZoomOut:
-    case Blitter::Type12ZoomOut: return true;
+    case Blitter::Type12ZoomOut:
+    case Blitter::TranslucentZoomOut: return true;
     case Blitter::Actor: return zoomLevel == kZoomOut;
     default: return false;
     }

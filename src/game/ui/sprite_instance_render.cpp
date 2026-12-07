@@ -153,6 +153,10 @@ void Draw(Instance* instance, int x, int y, int left, int top, int right, int bo
                     dst, f.rle, f.palette, pitch, x, y, f.width, f.height, left, top, right, bottom);
         }
         break;
+    case Blitter::TranslucentZoomOut:
+        blit::TranslucentZoomOut(
+                dst, f.rle, f.palette, {pitch, x, y, f.width, f.height, left, top, right, bottom, rgba}, masks(), scaled ? scale : 1.0);
+        break;
     case Blitter::Type12:
     case Blitter::Type12ZoomOut:
         if (scaled) {

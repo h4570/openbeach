@@ -276,6 +276,41 @@ void Type2ZoomOut(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, Rl
     }
 }
 
+void TranslucentZoomOut(uint32_t* dst, const uint8_t* rle, const uint16_t* palette, RleRect r, Masks masks, double scale)
+{
+    if (!dst || (!r.rgba.pixels && !rle) || !palette || r.width <= 0 || r.height <= 0 || scale <= 0.0) return;
+    const int logicalW = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.width) / scale)));
+    const int logicalH = std::max(1, static_cast<int>(std::lround(static_cast<double>(r.height) / scale)));
+    const int clipL = std::max(0, r.left);
+    const int clipT = std::max(0, r.top);
+    const int clipR = std::min(logicalW, r.right);
+    const int clipB = std::min(logicalH, r.bottom);
+    if (clipL >= clipR || clipT >= clipB) return;
+
+    const auto tex = r.rgba.pixels ? std::vector<uint16_t>{} : DecodeRle(rle, r.width, r.height);
+    for (int ly = clipT; ly < clipB; ++ly) {
+        const int local = ly - clipT;
+        // The destination is the half-size scene: only the rows and columns of even destination parity are sampled.
+        if (((r.y + local) & 1) != 0) continue;
+        const int sy = std::clamp(static_cast<int>((static_cast<double>(ly) + 0.5) * scale), 0, r.height - 1);
+        const size_t rowOffset = static_cast<size_t>(sy) * static_cast<size_t>(r.width);
+        const uint32_t* rgba = r.rgba.pixels ? r.rgba.pixels + rowOffset : nullptr;
+        const uint16_t* srcRow = rgba ? nullptr : tex.data() + rowOffset;
+        uint32_t* dstRow = dst + (r.y / 2 + local / 2) * r.pitch + r.x / 2;
+        for (int lx = clipL; lx < clipR; ++lx) {
+            if (((r.x + (lx - clipL)) & 1) != 0) continue;
+            const int sx = std::clamp(static_cast<int>((static_cast<double>(lx) + 0.5) * scale), 0, r.width - 1);
+            const uint16_t cell = rgba ? 0 : srcRow[sx];
+            if (rgba ? !(rgba[sx] >> 24) : !cell) continue;
+            uint32_t& out = dstRow[(lx - clipL) / 2];
+            const uint16_t color = rgba ? r.rgba.Blend(rgba[sx], static_cast<uint16_t>(out))
+                                        : Blend(static_cast<uint8_t>(cell & 0xffu), static_cast<uint16_t>(out), palette, masks);
+            // The 1:1 draw of the scene leaves the depth word at 0xffff; the half-size scene keeps that.
+            out = 0xffff0000u | color;
+        }
+    }
+}
+
 void RleToBytes(uint8_t* dst, const uint8_t* rle, RleRect r, bool zoom)
 {
     const bool full = r.left <= 0 && r.top <= 0 && r.width <= r.right && r.height <= r.bottom;
