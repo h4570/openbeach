@@ -156,6 +156,7 @@
       "description": "A default behavior a mod's scripts take over (formats/mod_pack.h kTakeOverAreas and key_actions::EngineActions).",
       "enum": [
         "input.touch",
+        "input.pad",
         "input.mouse_drag",
         "camera.edge_scroll",
         "action.camera.left",
