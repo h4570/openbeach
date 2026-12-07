@@ -17,6 +17,7 @@ enum class ConflictKind {
     Value, // the same value of a data file patched by both (obl.json_patch)
     TakeOver, // the same default behavior taken over (`takes_over` in mod.json)
     Key, // the same key bound to more than one action, or an unusable key binding (mod_pack::KeyConflicts)
+    Asset, // the same asset file shipped by both (an image, sprite, music track, sound or overlay)
 };
 
 struct Conflict {
@@ -95,5 +96,9 @@ std::vector<Conflict> FindTakeOverConflicts(const ModList& list, std::span<const
 // overrides.
 std::vector<Conflict> FindKeyConflicts(
         const ModList& list, std::span<const std::string> ids, const key_actions::PlayerLookup& player = nullptr);
+
+// Finds asset files (`images/screens/`, `sprites/`, `music/`, `sounds/`, `fonts/`, `overlay/`) shipped by more than one of `ids`
+// (load order); the later mod in load order wins over each earlier one. `*.patch.json` files are left to data_patch::FindConflicts.
+std::vector<Conflict> FindAssetConflicts(const ModList& list, std::span<const std::string> ids);
 
 } // namespace obl::mods

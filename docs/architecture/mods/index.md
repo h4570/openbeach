@@ -210,8 +210,9 @@ keep a changed value in memory and leave the player's file alone. The guard of t
 - **List and conflicts** (`src/game/mods/mod_list.h/.cpp`, pure): `ModList` tracks installed mods (`mod_pack::ListInstalled`),
   load order, per-mod problems (`Invalid`, `WrongPack`, `NeedsApi`, `MissingRequirement`, `RequirementLater`, `ConflictsWith`) and
   pluggable `ConflictSource` callbacks. `data_patch::FindConflicts` supplies value-override conflicts without publishing,
-  `mods::FindTakeOverConflicts` supplies `takes_over` (input/camera/`action.*`) conflicts, and `mods::FindKeyConflicts` supplies
-  key-binding conflicts from `mod_pack::KeyConflicts`.
+  `mods::FindTakeOverConflicts` supplies `takes_over` (input/camera/`action.*`) conflicts, `mods::FindAssetConflicts` supplies
+  asset files (`images/screens/`, `sprites/`, `music/`, `sounds/`, `fonts/`, `overlay/`) that more than one mod ships, and
+  `mods::FindKeyConflicts` supplies key-binding conflicts from `mod_pack::KeyConflicts`.
 - **Live apply** (`src/game/ui/mods_screen.cpp`): writes `[Mods] Active` to `openbeach.ini` (skipped during scripted test runs).
   Presentation mod changes apply at once (`mod_pack::ActivateList`, `mods::RestartPresentationScripts`,
   `mods::ConfigureKeyBindings`, `game_api::ReloadFrontEnd`); world mod changes wait for the next start and the footer says so.

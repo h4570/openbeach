@@ -90,10 +90,12 @@ There are two kinds of conflict:
   to switch both on at the same time and names the conflicting mod. The start-up check also refuses such a list from
   `openbeach.ini` or `OBL_MODS`. Switch off one of the two to use the other.
 - **Overlapping changes:** when active mods change the same value (for example the same field in a JSON data patch), take over
-  the same default behavior (`takes_over`, such as `input.touch` or `action.game.speed_up`), or share a hotkey with another mod
-  or the engine, the **On** section shows how many overlaps there are (choose it to select an affected mod), and the card of
-  each affected mod says what overlaps and who wins. The later mod in the load order wins (and `[Keys]` in `openbeach.ini` beats
-  every mod); move a mod with the arrows to change the winner.
+  the same default behavior (`takes_over`, such as `input.touch` or `action.game.speed_up`), share a hotkey with another mod
+  or the engine, or ship the same asset file (a screen picture, sprite, music track, sound or overlay image), the **On**
+  section shows how many overlaps there are (choose it to select an affected mod), and the card of each affected mod says
+  what overlaps and who wins. The later mod in the load order wins (and `[Keys]` in `openbeach.ini` beats every mod); move a
+  mod with the arrows to change the winner. Asset overlaps are only reported, never blocked: the game runs with the later
+  mod's file.
 
 ## Why a mod cannot start
 A mod that cannot start on the current pack or list is marked with the reason:
