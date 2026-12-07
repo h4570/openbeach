@@ -195,7 +195,9 @@ OBL_TEST_CASE("text_table.make_table_handles_no_entries_and_pair_limit")
     std::vector<Entry> many;
     for (size_t i = 0; i < kMaxPairs + 50; ++i) many.push_back({"K" + std::to_string(i), u"v"});
     const std::vector<Entry> extra = {{"OWN_TEXT", u"own"}};
-    OBL_CHECK_EQ(MakeTable("t", kModulus, many, extra).entries.size(), kMaxPairs);
+    const Table big = MakeTable("t", 5003, many, extra);
+    OBL_CHECK_EQ(big.entries.size(), kMaxPairs + 51);
+    OBL_CHECK(std::u16string(big.Lookup("OWN_TEXT", u"")) == u"own");
 }
 
 OBL_TEST_CASE("text_table.own_texts_append_only_missing_keys")

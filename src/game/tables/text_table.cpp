@@ -116,8 +116,8 @@ Parsed FromEntries(std::span<const Entry> entries, uint32_t modulus, size_t maxE
 
 Table MakeTable(std::string path, uint32_t modulus, std::span<const Entry> entries, std::span<const Entry> extra)
 {
-    Parsed parsed = FromEntries(entries, modulus, kMaxPairs);
-    Append(parsed, extra, modulus, kMaxPairs);
+    Parsed parsed = FromEntries(entries, modulus);
+    Append(parsed, extra, modulus);
     Table table;
     table.entries = std::move(parsed.entries);
     table.slots = std::move(parsed.slots);

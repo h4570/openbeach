@@ -45,9 +45,9 @@ Table*& GlobalTable()
     return g_current;
 }
 
-uint32_t SlotModulus()
+uint32_t SlotModulus(size_t count)
 {
-    return hash_prime::NextPrime(static_cast<uint32_t>(text::kMaxPairs));
+    return hash_prime::NextPrime(static_cast<uint32_t>(std::max(text::kMaxPairs, count + 1)));
 }
 
 [[noreturn]] void Fatal(const std::string& message)
@@ -131,7 +131,7 @@ Table* Create(const char* language)
     // The mods screen is on every pack (own_layer.h).
     for (text::Entry& own : own_texts::ModsScreenTexts(language)) extra.push_back(std::move(own));
     CurrentLanguageCode() = language;
-    auto* table = new Table(text::MakeTable(text_load::PackPath(language), SlotModulus(), entries, extra));
+    auto* table = new Table(text::MakeTable(text_load::PackPath(language), SlotModulus(entries.size() + extra.size()), entries, extra));
     table->language = language;
     GlobalTable() = table;
     return table;
