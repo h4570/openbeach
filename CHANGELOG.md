@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.20.1](https://github.com/h4570/openbeach/compare/v1.20.0...v1.20.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **tools:** set linux release runpath with patchelf ([#497](https://github.com/h4570/openbeach/issues/497)) ([21e762d](https://github.com/h4570/openbeach/commit/21e762dba23b9a8d940b6f710d19f98a9a708c45))
+
 ## [1.20.0](https://github.com/h4570/openbeach/compare/v1.19.0...v1.20.0) (2026-12-07)
 
 
