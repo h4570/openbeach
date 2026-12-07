@@ -311,9 +311,13 @@ OBL_TEST_CASE("mod_catalog.description_is_optional_and_kept_in_the_store")
 
     auto doc = SampleCatalogJson();
     doc["mods"][0]["description"] = "Shows the frame rate in a corner.";
+    doc["mods"][0]["title_key"] = "FPS_TITLE";
+    doc["mods"][0]["description_key"] = "FPS_DESCRIPTION";
     mods::Catalog parsed;
     OBL_REQUIRE(mods::ParseCatalog(MakeSignedCatalog(doc), url, false, parsed, error));
     OBL_CHECK_EQ(parsed.mods[0].description, "Shows the frame rate in a corner.");
+    OBL_CHECK_EQ(parsed.mods[0].titleKey, "FPS_TITLE");
+    OBL_CHECK_EQ(parsed.mods[0].descriptionKey, "FPS_DESCRIPTION");
 
     mods::CatalogStore store;
     OBL_REQUIRE(store.AddOrUpdate(url, parsed, false, false, error) == mods::CatalogStore::UpdateStatus::Added);
@@ -322,6 +326,8 @@ OBL_TEST_CASE("mod_catalog.description_is_optional_and_kept_in_the_store")
     OBL_REQUIRE(reloaded.Load(dir.path, error));
     OBL_REQUIRE(reloaded.Find(url) && reloaded.Find(url)->mods.size() == 1);
     OBL_CHECK_EQ(reloaded.Find(url)->mods[0].description, "Shows the frame rate in a corner.");
+    OBL_CHECK_EQ(reloaded.Find(url)->mods[0].titleKey, "FPS_TITLE");
+    OBL_CHECK_EQ(reloaded.Find(url)->mods[0].descriptionKey, "FPS_DESCRIPTION");
 
     for (const nlohmann::json& bad :
             {nlohmann::json(""), nlohmann::json(7), nlohmann::json(std::string(mod_pack::kMaxDescriptionBytes + 1, 'x'))}) {
@@ -330,6 +336,15 @@ OBL_TEST_CASE("mod_catalog.description_is_optional_and_kept_in_the_store")
         mods::Catalog refused;
         OBL_CHECK(!mods::ParseCatalog(MakeSignedCatalog(badDoc), url, false, refused, error));
         OBL_CHECK(error.find("description") != std::string::npos);
+    }
+    for (const char* key : {"title_key", "description_key"}) {
+        for (const nlohmann::json& bad : {nlohmann::json(""), nlohmann::json(7)}) {
+            auto badDoc = SampleCatalogJson();
+            badDoc["mods"][0][key] = bad;
+            mods::Catalog refused;
+            OBL_CHECK(!mods::ParseCatalog(MakeSignedCatalog(badDoc), url, false, refused, error));
+            OBL_CHECK(error.find(key) != std::string::npos);
+        }
     }
 }
 

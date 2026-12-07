@@ -100,7 +100,12 @@ def build_entry(mod_dir: Path, out_dir: Path, default_license: str | None) -> di
     if description is not None and not (isinstance(description, str) and 0 < len(description.encode("utf-8")) <= 500):
         raise ValueError(f"{manifest_path}: description is not a string of 1 to 500 bytes")
 
-    for optional_key in ("description", "scope", "api", "engine_min", "requires"):
+    for key in ("title_key", "description_key"):
+        value = manifest.get(key)
+        if value is not None and not (isinstance(value, str) and value):
+            raise ValueError(f"{manifest_path}: {key} is not a non-empty string")
+
+    for optional_key in ("description", "title_key", "description_key", "scope", "api", "engine_min", "requires"):
         if optional_key in manifest:
             entry[optional_key] = manifest[optional_key]
 

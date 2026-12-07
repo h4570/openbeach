@@ -2,7 +2,10 @@
 
 #include "unit_test.h"
 
+#include "core/ascii_case.h"
+#include "core/code_pages.h"
 #include "core/pack_path.h"
+#include "game/mods/mod_list.h"
 #include "game/tables/text_load.h"
 #include "formats/mod_pack.h"
 #include "core/ini_file.h"
@@ -343,4 +346,38 @@ OBL_TEST_CASE("text_load.presentation_mod_patch_only_adds_keys")
     OBL_CHECK(error.find("look") != std::string::npos);
     OBL_CHECK(error.find("only add keys") != std::string::npos);
     mod_pack::RestoreActive();
+}
+
+OBL_TEST_CASE("text_load.a_mods_title_and_description_keys_follow_the_language")
+{
+    ModsGuard guard;
+    const obl::test::TempPath game("obl_text_meta");
+    const auto pack = game.path / "packs" / "l0";
+    Write(pack / "text/en.json", R"({"format":"obl.text","version":1,"language":"en","entries":[["BASE","base"]]})");
+    Write(game.path / "mods/meta/text/en.patch.json", Patch(R"({"META_TITLE":"English title","META_DESCRIPTION":"English description"})"));
+    Write(game.path / "mods/meta/text/pl.patch.json", Patch(R"({"META_TITLE":"Polski tytuł"})"));
+    pack_path::SetActiveMods({"meta"});
+
+    // The Mods screen's lookup walks the loaded table, which already has the mods' patches in the player's language.
+    const auto lookup = [](const std::vector<text::Entry>& entries, bool polish) {
+        return [&entries, polish](std::string_view key) -> std::string {
+            for (const text::Entry& entry : entries)
+                if (ascii::EqualsNoCase(entry.key, key)) return code_pages::DecodeToUtf8(polish, entry.value);
+            return {};
+        };
+    };
+    std::vector<text::Entry> entries;
+    std::string error;
+    OBL_REQUIRE(text_load::LoadPack(pack, "en", entries, error));
+    auto english = lookup(entries, false);
+    OBL_CHECK_EQ(mods::ResolveText("META_TITLE", "Manifest title", english), std::string("English title"));
+    OBL_CHECK_EQ(mods::ResolveText("META_DESCRIPTION", "Manifest description", english), std::string("English description"));
+    OBL_CHECK_EQ(mods::ResolveText("MISSING", "Manifest title", english), std::string("Manifest title"));
+
+    // Polish has its own title; the description comes from en.patch.json, and a key no patch has falls back to the manifest.
+    OBL_REQUIRE(text_load::LoadPack(pack, "pl", entries, error));
+    auto polish = lookup(entries, true);
+    OBL_CHECK_EQ(mods::ResolveText("META_TITLE", "Manifest title", polish), std::string("Polski tytuł"));
+    OBL_CHECK_EQ(mods::ResolveText("META_DESCRIPTION", "Manifest description", polish), std::string("English description"));
+    OBL_CHECK_EQ(mods::ResolveText("MISSING", "Manifest description", polish), std::string("Manifest description"));
 }

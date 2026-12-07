@@ -267,3 +267,24 @@ OBL_TEST_CASE("mod_list.overlapping_asset_files_follow_the_load_order")
     OBL_CHECK(list.Conflicts()[0].winner == "assets_c" && list.Conflicts()[0].loser == "assets_a");
     OBL_CHECK(list.Conflicts()[0].what == "images/screens/title.png");
 }
+
+OBL_TEST_CASE("mod_list.a_title_or_description_key_uses_the_text_and_falls_back")
+{
+    const mods::TextLookup lookup = [](std::string_view key) -> std::string {
+        std::string lower(key);
+        for (char& c : lower)
+            if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+        if (lower == "meta_title") return "Translated title";
+        if (lower == "empty") return "";
+        return {};
+    };
+    // A key with text wins over the manifest's own words, in either letter case.
+    OBL_CHECK_EQ(mods::ResolveText("META_TITLE", "Manifest title", lookup), std::string("Translated title"));
+    OBL_CHECK_EQ(mods::ResolveText("meta_title", "Manifest title", lookup), std::string("Translated title"));
+    // No key named, a key the table lacks, or a key whose text is empty: the fallback shows.
+    OBL_CHECK_EQ(mods::ResolveText("", "Manifest title", lookup), std::string("Manifest title"));
+    OBL_CHECK_EQ(mods::ResolveText("MISSING", "Manifest title", lookup), std::string("Manifest title"));
+    OBL_CHECK_EQ(mods::ResolveText("EMPTY", "Manifest description", lookup), std::string("Manifest description"));
+    OBL_CHECK(mods::ResolveText("META_TITLE", "", lookup) == "Translated title");
+    OBL_CHECK(mods::ResolveText("", "", nullptr).empty());
+}

@@ -94,6 +94,20 @@ class BuildCatalogTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     build_catalog.build_entry(self.make_mod(root, {"description": bad}), root / "out", "MIT")
 
+    def test_title_and_description_keys_are_copied_and_checked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            entry = build_catalog.build_entry(
+                self.make_mod(root, {"title_key": "SAMPLE_TITLE", "description_key": "SAMPLE_DESCRIPTION"}), root / "out", "MIT")
+            self.assertEqual(entry["title_key"], "SAMPLE_TITLE")
+            self.assertEqual(entry["description_key"], "SAMPLE_DESCRIPTION")
+        for key in ("title_key", "description_key"):
+            for bad in ("", 7):
+                with self.subTest(key=key, value=bad), tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    with self.assertRaises(ValueError):
+                        build_catalog.build_entry(self.make_mod(root, {key: bad}), root / "out", "MIT")
+
     def test_sign_verify_and_determinism_with_engine_signer(self):
         signer = locate_signer()
         if signer is None:

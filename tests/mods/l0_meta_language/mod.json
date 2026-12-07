@@ -1,0 +1,11 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_meta_language",
+  "title": "Manifest title",
+  "description": "Manifest description",
+  "title_key": "L0_META_TITLE",
+  "description_key": "L0_META_DESCRIPTION",
+  "mod_version": "1.0.0",
+  "pack": "l0"
+}

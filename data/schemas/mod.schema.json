@@ -195,6 +195,18 @@
       "minLength": 1,
       "maxLength": 500
     },
+    "title_key": {
+      "description": "Optional: the text table key that translates `title` in the player's language (docs/modding/reference/mods.md). `title` is the fallback.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[\\x00-\\x7F]+$"
+    },
+    "description_key": {
+      "description": "Optional: the text table key that translates `description` in the player's language; `description` is the fallback.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[\\x00-\\x7F]+$"
+    },
     "mod_version": { "type": "string", "minLength": 1 },
     "pack": { "$ref": "#/$defs/mod_id" },
     "packs": {

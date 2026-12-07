@@ -17,9 +17,11 @@ boxes and pills in that colour, and any other pack gets a plain flat style. Noth
 ## Installed
 - The list has two sections: **On, in load order** (numbered) and **Off**. The switch on each row turns a mod on or off; a mod
   switched on joins the end of the order.
-- Select a row to see the mod in the card: its version, kind (**World** or **Presentation**), its `description`, what needs
+- Select a row to see the mod in the card: its version, kind (**World** or **Presentation**), its description, what needs
   attention, its settings and, under **Technical details**, its packs, taken-over defaults (`takes_over`, including `action.*`),
-  declared `actions` and key `bindings`, requirements and incompatible mods.
+  declared `actions` and key `bindings`, requirements and incompatible mods. The title and description follow the player's
+  language when the mod's `title_key`/`description_key` has text in its text patches; otherwise the manifest's own words
+  show ([mods.md](../reference/mods.md#modjson)).
 - The selected active mod shows up and down arrows on its row to move it earlier or later in the load order.
 - The card's **Switch on** / **Switch off** button does what the row's switch does; **Remove...** deletes the mod.
 - A mark on a row means the mod needs attention: red when it cannot start at all, amber when it overlaps with another mod or
@@ -49,7 +51,8 @@ An unavailable source disables that recipe and leaves a message in the log.
 ## Installing from online sources
 **Browse** lists the compatible mods of every enabled source. A row shows **Installed** when that version is installed and
 **Update** when the source has a newer one. The card shows the mod's version, kind, license, source (third-party sources are
-marked), description and the mods it needs.
+marked), description and the mods it needs. A catalog entry carries the mod's `title_key`/`description_key`, so once the mod
+is installed its title and description follow the player's language like an installed mod's.
 
 - Choose **Install and switch on**, or **Update to <version>** when an older version is installed. Any required mods from
   your enabled online sources are installed first in dependency order, and the new mods are switched on together once the

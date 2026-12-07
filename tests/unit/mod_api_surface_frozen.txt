@@ -125,6 +125,7 @@ manifest.field:api
 manifest.field:bindings
 manifest.field:conflicts
 manifest.field:description
+manifest.field:description_key
 manifest.field:engine_min
 manifest.field:format
 manifest.field:id
@@ -136,6 +137,7 @@ manifest.field:scope
 manifest.field:settings
 manifest.field:takes_over
 manifest.field:title
+manifest.field:title_key
 manifest.field:version
 manifest.field:world_options
 takeover.area:action.camera.down

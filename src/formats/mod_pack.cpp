@@ -1,6 +1,7 @@
 #include "formats/mod_pack.h"
 
 #include "formats/key_actions.h"
+#include "core/ascii_case.h"
 #include "core/log.h"
 #include "core/mod_names.h"
 #include "core/os.h"
@@ -26,9 +27,9 @@ std::optional<std::vector<ActiveMod>> g_override; // test support: what saves an
 OptionValues g_chosenOptions; // the next new game's choice
 std::optional<OptionValues> g_loadOptions; // while a save loads: what it recorded
 
-constexpr std::string_view kManifestFields[] = {"format", "version", "id", "title", "mod_version", "pack", "packs", "description",
-        "requires", "conflicts", "scope", "api", "engine_min", "settings", "world_options", "actions", "bindings", "world_actions",
-        "object_params", "takes_over"};
+constexpr std::string_view kManifestFields[] = {"format", "version", "id", "title", "title_key", "description", "description_key",
+        "mod_version", "pack", "packs", "requires", "conflicts", "scope", "api", "engine_min", "settings", "world_options", "actions",
+        "bindings", "world_actions", "object_params", "takes_over"};
 
 auto FindManifestField(const nlohmann::json& doc, std::string_view key)
 {
@@ -575,6 +576,23 @@ bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error
         }
         m.description = it->get<std::string>();
     }
+    const auto readTextKey = [&](const char* field, std::string& out) {
+        const auto it = FindManifestField(doc, field);
+        if (it == doc.end()) return true;
+        if (!it->is_string() || it->get_ref<const std::string&>().empty()) {
+            error = std::string("\"") + field + "\" is not a non-empty string";
+            return false;
+        }
+        const std::string& key = it->get_ref<const std::string&>();
+        for (char c : key)
+            if (static_cast<unsigned char>(c) >= 0x80) {
+                error = std::string("\"") + field + "\" is not ASCII";
+                return false;
+            }
+        out = key;
+        return true;
+    };
+    if (!readTextKey("title_key", m.titleKey) || !readTextKey("description_key", m.descriptionKey)) return false;
     if (const auto it = FindManifestField(doc, "scope"); it != doc.end()) {
         const std::string scope = it->is_string() ? it->get<std::string>() : std::string();
         if (scope == "presentation")
@@ -661,6 +679,44 @@ bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error
 std::span<const std::string_view> ManifestFields()
 {
     return kManifestFields;
+}
+
+std::set<std::string> OwnTextKeys(const std::filesystem::path& modDirectory)
+{
+    std::set<std::string> keys;
+    std::error_code ec;
+    for (std::filesystem::directory_iterator it(modDirectory / "text", ec), end; !ec && it != end; it.increment(ec)) {
+        if (!it->is_regular_file(ec)) continue;
+        const std::string name = it->path().filename().string();
+        if (!name.ends_with(".patch.json")) continue;
+        std::ifstream stream(it->path(), std::ios::binary);
+        const nlohmann::json doc = nlohmann::json::parse(stream, nullptr, false);
+        if (!doc.is_object()) continue;
+        const auto entries = doc.find("entries");
+        if (entries == doc.end() || !entries->is_object()) continue;
+        for (const auto& item : entries->items()) {
+            std::string key = item.key();
+            for (char& c : key) c = ascii::Lower(c);
+            keys.insert(std::move(key));
+        }
+    }
+    return keys;
+}
+
+std::vector<std::string> ManifestTextKeyProblems(const Manifest& manifest, const std::filesystem::path& modDirectory)
+{
+    std::vector<std::string> problems;
+    if (manifest.titleKey.empty() && manifest.descriptionKey.empty()) return problems;
+    const std::set<std::string> keys = OwnTextKeys(modDirectory);
+    const auto check = [&](const char* field, const std::string& key) {
+        std::string lower = key;
+        for (char& c : lower) c = ascii::Lower(c);
+        if (keys.contains(lower)) return;
+        problems.push_back(std::string(field) + " \"" + key + "\" has no text in the mod's text patches");
+    };
+    if (!manifest.titleKey.empty()) check("title_key", manifest.titleKey);
+    if (!manifest.descriptionKey.empty()) check("description_key", manifest.descriptionKey);
+    return problems;
 }
 
 // Whether `relative` (a generic path inside the mod) is a file a presentation mod may ship: the manifest, its scripts, text

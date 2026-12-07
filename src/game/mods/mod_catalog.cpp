@@ -178,6 +178,16 @@ bool ParseEntryJson(
         dst = it->get<std::string>();
         return true;
     };
+    const auto optTextKey = [&](const char* key, std::string& dst) -> bool {
+        const auto it = obj.find(key);
+        if (it == obj.end()) return true;
+        if (!it->is_string() || it->get_ref<const std::string&>().empty()) {
+            error = std::string("mod \"") + out.id + "\" \"" + key + "\" must be a non-empty string";
+            return false;
+        }
+        dst = it->get<std::string>();
+        return true;
+    };
 
     if (!reqString("id", out.id)) return false;
     if (!pack_path::PackDirectory(out.id)) {
@@ -194,6 +204,7 @@ bool ParseEntryJson(
         }
         out.description = descIt->get<std::string>();
     }
+    if (!optTextKey("title_key", out.titleKey) || !optTextKey("description_key", out.descriptionKey)) return false;
 
     // pack / packs (same contract as mod.json)
     const auto packIt = obj.find("pack");
@@ -335,6 +346,8 @@ json SerializeEntry(const CatalogEntry& e)
     obj["id"] = e.id;
     obj["title"] = e.title;
     if (!e.description.empty()) obj["description"] = e.description;
+    if (!e.titleKey.empty()) obj["title_key"] = e.titleKey;
+    if (!e.descriptionKey.empty()) obj["description_key"] = e.descriptionKey;
     obj["mod_version"] = e.modVersion;
     obj["packs"] = e.packs;
     obj["scope"] = e.scope == mod_pack::Scope::Presentation ? "presentation" : "world";

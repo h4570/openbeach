@@ -189,6 +189,7 @@ l0_mod_install.txt @hidden @l0
 l0_mod_catalog.txt @hidden @l0
 l0_mod_screen_conflicts.txt @hidden @l0
 l0_mod_screen_takeover.txt @hidden @l0
+l0_mod_meta_language.txt @hidden @l0
 l0_mod_hd_sprites.golden @l0
 l0_mod_hd_presentation.golden @l0
 l0_mod_hd_presentation_draw.txt @hidden @l0

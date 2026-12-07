@@ -5,6 +5,7 @@
 #include <functional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // What the mods screen edits (docs/modding/players/mods-screen.md): the installed mods, which of them are on and in what order, why
@@ -28,6 +29,13 @@ struct Conflict {
 
 // Finds the conflicts of one kind for a list of mods in load order.
 using ConflictSource = std::function<std::vector<Conflict>(std::span<const std::string> ids)>;
+
+// A text table lookup in the player's language: the UTF-8 text of `key`, empty when the table has no such key.
+using TextLookup = std::function<std::string(std::string_view key)>;
+
+// The title or description to show: `key`'s text from `lookup` when the manifest names a key and the table has it, else
+// `fallback` (which may be empty).
+std::string ResolveText(std::string_view key, std::string_view fallback, const TextLookup& lookup);
 
 // Why a mod cannot start on this list.
 enum class Problem {

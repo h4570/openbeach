@@ -31,6 +31,15 @@ bool IsAssetFile(std::string_view path)
 
 } // namespace
 
+std::string ResolveText(std::string_view key, std::string_view fallback, const TextLookup& lookup)
+{
+    if (!key.empty() && lookup) {
+        std::string text = lookup(key);
+        if (!text.empty()) return text;
+    }
+    return std::string(fallback);
+}
+
 ModList::ModList(
         std::vector<mod_pack::InstalledMod> installed, std::string packId, std::span<const std::string> active, int api, SemVer engine)
     : m_packId(std::move(packId)), m_api(api), m_engine(engine)
