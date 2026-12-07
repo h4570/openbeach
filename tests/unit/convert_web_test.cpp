@@ -266,6 +266,14 @@ OBL_TEST_CASE("convert.web_picked_files_cd_root_and_errors")
     OBL_REQUIRE(cd != nullptr);
     OBL_CHECK(Names(cd->List("")) == (std::vector<std::string>{"DATA1.HDR", "data1.cab"}));
 
+    // The US edition's executable names the game folder too, also in its 8.3 spelling.
+    for (const char* exe : {"SpringBreak.exe", "SPRINGBR.EXE"}) {
+        const auto us = web::OpenPickedFilesSource(
+                {{std::string("Spring Break/") + exe, 1}, {"Spring Break/Data/Sprites/BLSprite.hdr", 2}}, noRead, error);
+        OBL_REQUIRE(us != nullptr);
+        OBL_CHECK(Names(us->List("")) == (std::vector<std::string>{exe, "Data/"}));
+    }
+
     OBL_CHECK(web::OpenPickedFilesSource({{"Beach Life/readme.txt", 1}}, noRead, error) == nullptr);
     OBL_CHECK(error.find("no Beach Life installation") != std::string::npos);
     OBL_CHECK(web::OpenPickedFilesSource({{"Beach Life/BeachLife.exe", 1}, {"Beach Life/../x", 1}}, noRead, error) == nullptr);

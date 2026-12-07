@@ -2,6 +2,7 @@
 
 #include "importer/src/source/cabinet.h"
 #include "openbeach/importer/byte_source.h"
+#include "core/ascii_case.h"
 #include "core/sha256.h"
 
 #include <algorithm>
@@ -18,6 +19,7 @@ constexpr KnownExe kKnownExes[] = {
         {"bdbc06034f298aff45acb49c1c085c1e10ff676fb7d5ad08b99ea33e01e2dd94", ExeBuild::CdAug2002}, // European CD
         {"2f56a5a52128909e211609cbdaadfb2fd67883869660663e909dbd430ff6a401", ExeBuild::CdAug2002}, // UK/US CD
         {"2b2aa38d36fe34a799df7a6207f03c21b21afd028ef9e5f3a98137fbe26d52c0", ExeBuild::CdAug2002}, // French/German CD
+        {"f9fd478d7f0dd8b345c4e3291b034456f47c542a92f32b88c3eb92a9013d9496", ExeBuild::UsCdAug2002}, // US CD (SpringBreak.exe)
 };
 
 struct KnownData {
@@ -36,7 +38,12 @@ constexpr size_t kStampSize = 20;
 
 std::string_view Name(ExeBuild build)
 {
-    return build == ExeBuild::DigitalOct2002 ? "digital-2002-10" : "cd-2002-08";
+    switch (build) {
+    case ExeBuild::DigitalOct2002: return "digital-2002-10";
+    case ExeBuild::UsCdAug2002: return "us-2002-08";
+    case ExeBuild::CdAug2002: break;
+    }
+    return "cd-2002-08";
 }
 
 std::string_view Name(DataRevision revision)
@@ -47,6 +54,20 @@ std::string_view Name(DataRevision revision)
 std::span<const KnownExe> SupportedExes()
 {
     return kKnownExes;
+}
+
+bool IsExeName(std::string_view name)
+{
+    for (const std::string_view known : {kExePath, kUsExePath, kUsShortExePath})
+        if (ascii::EqualsNoCase(name, known)) return true;
+    return false;
+}
+
+std::optional<std::string> FindExe(const ByteSource& files)
+{
+    for (const std::string_view name : {kExePath, kUsExePath, kUsShortExePath})
+        if (auto path = FindFile(files, name)) return path;
+    return std::nullopt;
 }
 
 std::optional<ExeBuild> IdentifyExe(std::string_view sha256, std::span<const KnownExe> known)
@@ -76,9 +97,9 @@ bool IdentifySource(const ByteSource& files, Source& source, std::string& error,
 {
     source = {};
     error.clear();
-    auto exePath = FindFile(files, kExePath);
+    auto exePath = FindExe(files);
     if (!exePath) {
-        error = std::string(kExePath) + " not found under " + files.Describe("");
+        error = std::string(kExePath) + " not found (nor " + std::string(kUsExePath) + ") under " + files.Describe("");
         return false;
     }
     const auto exeBytes = files.ReadAll(*exePath);

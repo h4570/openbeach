@@ -503,9 +503,9 @@ bool ConvertCatalog(const ByteSource& source, PackSink& out, const json_schema::
 {
     BuildingList list;
     if (!ReadBuildingList(source, list, error)) return false;
-    const auto exePath = FindFile(source, "BeachLife.exe");
+    const auto exePath = FindExe(source);
     if (!exePath) {
-        error = "BeachLife.exe not found in " + source.Describe("");
+        error = "BeachLife.exe not found (nor SpringBreak.exe) in " + source.Describe("");
         return false;
     }
     auto exe = PeFile::Parse(source.ReadAll(*exePath).value_or(std::vector<uint8_t>()), error);

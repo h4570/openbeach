@@ -20,7 +20,7 @@ the producers' order, `pack.json` last), `cli/` (`main.cpp`) and `web/` (the bro
 | `exe_tables.h/.cpp` | `FindFootprints`: the footprint grids by content pattern (below). |
 | `gui_tables.h/.cpp` | `FindGuiTables`: the credits layout by structure (below) plus our own object browser lists, column headings and row buttons (the keys name entries of the user's text tables). |
 | `exe_scan.h` | Helpers of both searches: little-endian `u32`, identifiers at an address, a unique C string. |
-| `source.h/.cpp` | `IdentifySource`: the executable build by the SHA-256 of `BeachLife.exe` and the data revision by the stamp of `Data/Sprites/BLSprite.hdr` ([sources.md](../sources.md)), in an installation or on a CD root (the executable lies loose, the sprite header comes from the cabinets; the hashes are keyed by installation path either way); `FindInstalledFile` resolves installation paths ignoring ASCII case on every file system. Unknown hashes or stamps are refused. `KnownExe` and `ExeBuild` are public (`openbeach/importer/known_exe.h`) because `ImportOptions` takes a table of them. |
+| `source.h/.cpp` | `IdentifySource`: the executable build by the SHA-256 of `BeachLife.exe` (or the US edition's `SpringBreak.exe`) and the data revision by the stamp of `Data/Sprites/BLSprite.hdr` ([sources.md](../sources.md)), in an installation or on a CD root (the executable lies loose, the sprite header comes from the cabinets; the hashes are keyed by installation path either way); `FindInstalledFile` resolves installation paths ignoring ASCII case on every file system. Unknown hashes or stamps are refused. `KnownExe` and `ExeBuild` are public (`openbeach/importer/known_exe.h`) because `ImportOptions` takes a table of them. |
 | `cabinet.h/.cpp` | `Cabinet`: the CDs' InstallShield 6 cabinets (below); lists the files with their groups, finds one by path, extracts it streaming with size and MD5 checks. |
 | `cd_source.h/.cpp`, `spool.cpp` | `OpenCdSource`: a CD root as the installed tree it would install, large files through a `Spool` (`openbeach/importer/spool.h`; directory and memory spools) ([cabinets.md](cabinets.md#cd-as-an-installed-tree)). |
 | `byte_source.h`, `byte_source.cpp` | `ByteSource`: the importer's input as named files of bytes (`List`, `Size`, ranged `Read`, `ReadAll`); `FindFile` resolves paths ignoring ASCII case (an exact match wins); `OpenDirectorySource` (desktop) and `MemorySource` (browser files, synthetic tests). |
@@ -85,7 +85,7 @@ Library `obl_convert` (`importer/CMakeLists.txt`, headers included as `"importer
 
 **Browser adapter (`web/`).** The portable part (library `obl_import_web`, unit-tested in every build): `web_source.h`
 (`OpenIsoSource`: an ISO 9660 image with Joliet names; `OpenPickedFilesSource`: the files of a picked folder, rooted at
-the folder holding `BeachLife.exe` or `data1.hdr`) and `storage_sink.h` (`OpenStorageSink`: the pack under a key prefix
+the folder holding `BeachLife.exe`, `SpringBreak.exe` or `data1.hdr`) and `storage_sink.h` (`OpenStorageSink`: the pack under a key prefix
 of a `PackStorage`). The Emscripten part: `worker_main.cpp` (`obl_import`, binding those to JavaScript),
 `import_worker.js` (the Web Worker: `FileReaderSync` reads, Blobs while converting, OPFS after success),
 `shard.js` (the part of the sharded import that does not depend on the host, see "Sharded conversion") and

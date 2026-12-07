@@ -25,10 +25,23 @@ constexpr size_t kMaxFileBytes = 16u << 20;
 struct TableFile {
     const char* file;
     const char* language;
+    const char* alias; // another name the same language's table can have, or nullptr
 };
-// The game's language order; Windows-1250 applies to "pl" alone (text.schema.json, assets.md "Texts").
-constexpr TableFile kTableFiles[] = {{"text_uk.ble", "en"}, {"text_french.ble", "fr"}, {"text_italian.ble", "it"},
-        {"text_german.ble", "de"}, {"text_spanish.ble", "es"}, {"text_polish.ble", "pl"}};
+// The game's language order; Windows-1250 applies to "pl" alone (text.schema.json, assets.md "Texts"). The US edition
+// (Virtual Resort: Spring Break) ships a single English table, text_us.ble, where the other editions have text_uk.ble.
+constexpr TableFile kTableFiles[] = {{"text_uk.ble", "en", "text_us.ble"}, {"text_french.ble", "fr", nullptr},
+        {"text_italian.ble", "it", nullptr}, {"text_german.ble", "de", nullptr}, {"text_spanish.ble", "es", nullptr},
+        {"text_polish.ble", "pl", nullptr}};
+
+// The installed path of a table, under either of its names.
+std::optional<std::string> FindTableFile(const ByteSource& source, const TableFile& table)
+{
+    for (const char* file : {table.file, table.alias}) {
+        if (!file) continue;
+        if (auto path = FindFile(source, std::string("Data/") + file)) return path;
+    }
+    return std::nullopt;
+}
 
 // The file as UTF-16 units: each byte is XOR-ed with 0xFF, then pairs are read little-endian.
 bool DecodeUnits(std::span<const uint8_t> file, std::u16string& units, std::string& error)
@@ -158,7 +171,7 @@ bool ConvertTexts(const ByteSource& source, PackSink& out, const json_schema::Re
         };
         int converted = 0;
         for (const auto& table : kTableFiles) {
-            const auto path = FindFile(source, std::string("Data/") + table.file);
+            const auto path = FindTableFile(source, table);
             if (!path) continue;
             std::vector<uint8_t> bytes;
             if (!ReadBoundedFile(source, *path, kMaxFileBytes, bytes, error)) return false;
@@ -206,7 +219,7 @@ std::string InstalledLanguage(const ByteSource& source)
 bool HasTextTable(const ByteSource& source, std::string_view language)
 {
     for (const auto& table : kTableFiles)
-        if (language == table.language) return FindFile(source, std::string("Data/") + table.file).has_value();
+        if (language == table.language) return FindTableFile(source, table).has_value();
     return false;
 }
 
@@ -221,6 +234,9 @@ std::string ChooseLanguage(const ByteSource& source, std::string_view preferred)
 
 std::string LanguageOfAbbreviation(std::string_view abbreviation)
 {
+    // The US edition names its English GUI scripts `<base>_us.ble`; "us" is shorter than the table words below, so the loop
+    // would skip it.
+    if (ascii::EqualsNoCase(abbreviation, "us")) return "en";
     if (abbreviation.size() < 3) return {};
     for (const auto& table : kTableFiles) {
         std::string_view word = table.file;

@@ -59,6 +59,12 @@ obl::json_schema::Registry Schemas()
     return schemas;
 }
 
+std::string ReadFile(const std::filesystem::path& path)
+{
+    std::ifstream in(path, std::ios::binary);
+    return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+}
+
 // The engine's own table of the same bytes: its walk and the modulus is any prime (slots do not change the entries).
 std::vector<obl::text::Entry> EngineEntries(std::span<const uint8_t> bytes)
 {
@@ -294,6 +300,32 @@ OBL_TEST_CASE("convert.choose_language_takes_the_ini_then_the_preferred_then_the
     OBL_CHECK(choose("pl") == "pl"); // the INI's German has no table
     std::ofstream(root.path / "BeachLife.ini", std::ios::binary) << "[Language]\nLanguage=1\n";
     OBL_CHECK(choose("pl") == "fr");
+}
+
+OBL_TEST_CASE("convert.us_edition_text_table_is_english")
+{
+    // The US edition ships one table, text_us.ble; it is English (the INI's index 0) and converts to text/en.json.
+    const obl::test::TempPath root("obl-text-us");
+    std::filesystem::create_directories(root.path / "Data");
+    const auto table = Encode(Table(Pair(u"KEY", u"Value")));
+    std::ofstream(root.path / "Data" / "text_us.ble", std::ios::binary)
+            .write(reinterpret_cast<const char*>(table.data()), static_cast<std::streamsize>(table.size()));
+    std::ofstream(root.path / "BeachLife.ini", std::ios::binary) << "[Language]\nLanguage=0\n";
+    const auto source = obl::convert::OpenDirectorySource(root.path);
+    OBL_CHECK(HasTextTable(*source, "en"));
+    OBL_CHECK(!HasTextTable(*source, "fr"));
+    OBL_CHECK_EQ(InstalledLanguage(*source), std::string("en"));
+    OBL_CHECK_EQ(ChooseLanguage(*source, "fr"), std::string("en"));
+
+    int files = 0;
+    std::string error;
+    OBL_REQUIRE(ConvertTexts(*source, *obl::convert::OpenDirectorySink(root.path / "out"), Schemas(), files, error));
+    OBL_CHECK_EQ(files, 1);
+    const auto doc = nlohmann::json::parse(ReadFile(root.path / "out" / "text" / "en.json"));
+    OBL_CHECK_EQ(doc["language"], "en");
+    OBL_REQUIRE(doc["entries"].size() == 1);
+    OBL_CHECK_EQ(doc["entries"][0][0], "KEY");
+    OBL_CHECK_EQ(doc["entries"][0][1], "Value");
 }
 
 OBL_TEST_CASE("convert.installed_language_reads_the_game_ini")

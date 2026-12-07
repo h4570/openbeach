@@ -32,7 +32,9 @@ non-Polish languages, where the engine's reset screen always uses `MainMenu.ble`
 `exitgame` script; the exit screen has no layout to convert.
 
 A layout whose `*` fallback is absent from the revision is dropped (no guessing). A file absent from the revision is
-skipped. Several choices may name one file; it is written once.
+skipped. Several choices may name one file; it is written once. The US CD has no base scripts: its English front-end
+files are `Intro_us.ble`, `MainMenu_us.ble` and `gamewon_us.ble`. The converter reads `_us` as English and, since English
+is the engine's fallback language, uses such a variant as the `*` fallback.
 
 ## Conversion contract
 
@@ -70,6 +72,7 @@ The code page tables moved from the converter to `core/code_pages.*` (`CodePoint
 
 `convert.gui_layout_decode_code_pages` checks the code-page mapping and the undefined byte on invented bytes.
 `convert.gui_layout_refuses_without_fallback` checks that a revision without fallbacks writes nothing.
+`convert.gui_layout_us_edition_variants_are_the_fallback` checks that the US `_us` scripts become the `*` fallback.
 `data.convert_gui_layouts_of_installation` converts the installation, checks `layouts.json` (keys, fallbacks, file names)
 and, for every installed script, encodes the written text back to bytes and compares it with the installed file.
 `gui_layouts.resolve_follows_language_with_fallback`, `gui_layouts.read_text_encodes_the_code_page` and

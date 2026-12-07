@@ -63,9 +63,9 @@ bool ReadScript(const ByteSource& source, const std::string& file, std::string& 
 
 std::optional<PeFile> LoadExe(const ByteSource& source, std::string& error)
 {
-    const auto exePath = FindFile(source, kExePath);
+    const auto exePath = FindExe(source);
     if (!exePath) {
-        error = "BeachLife.exe not found in " + source.Describe("");
+        error = "BeachLife.exe not found (nor SpringBreak.exe) in " + source.Describe("");
         return std::nullopt;
     }
     auto bytes = source.ReadAll(*exePath);

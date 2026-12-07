@@ -94,9 +94,9 @@ private:
 
 std::optional<PeFile> ReadExe(const ByteSource& source, std::string& error)
 {
-    const auto path = FindFile(source, kExePath);
+    const auto path = FindExe(source);
     if (!path) {
-        error = "BeachLife.exe not found in " + source.Describe("");
+        error = "BeachLife.exe not found (nor SpringBreak.exe) in " + source.Describe("");
         return std::nullopt;
     }
     auto exe = PeFile::Parse(source.ReadAll(*path).value_or(std::vector<uint8_t>()), error);

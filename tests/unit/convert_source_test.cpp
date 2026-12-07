@@ -62,11 +62,12 @@ OBL_TEST_CASE("convert.sha256_fips_vectors")
 OBL_TEST_CASE("convert.identify_exe_and_data")
 {
     const auto supported = SupportedExes();
-    OBL_REQUIRE(supported.size() == 4);
+    OBL_REQUIRE(supported.size() == 5);
     OBL_CHECK(IdentifyExe(supported[0].sha256) == ExeBuild::DigitalOct2002);
     OBL_CHECK(IdentifyExe(supported[1].sha256) == ExeBuild::CdAug2002);
     OBL_CHECK(IdentifyExe(supported[2].sha256) == ExeBuild::CdAug2002);
     OBL_CHECK(IdentifyExe(supported[3].sha256) == ExeBuild::CdAug2002);
+    OBL_CHECK(IdentifyExe(supported[4].sha256) == ExeBuild::UsCdAug2002);
     OBL_CHECK(!IdentifyExe(std::string(64, '0')).has_value());
     std::string uppercaseHash(supported[0].sha256);
     for (char& c : uppercaseHash)
@@ -81,8 +82,41 @@ OBL_TEST_CASE("convert.identify_exe_and_data")
 
     OBL_CHECK_EQ(Name(ExeBuild::DigitalOct2002), std::string_view("digital-2002-10"));
     OBL_CHECK_EQ(Name(ExeBuild::CdAug2002), std::string_view("cd-2002-08"));
+    OBL_CHECK_EQ(Name(ExeBuild::UsCdAug2002), std::string_view("us-2002-08"));
     OBL_CHECK_EQ(Name(DataRevision::EuAug2002), std::string_view("eu-2002-08"));
     OBL_CHECK_EQ(Name(DataRevision::UkAug2002), std::string_view("uk-2002-08"));
+}
+
+OBL_TEST_CASE("convert.identify_us_edition_by_its_executable_name")
+{
+    // The US edition (Virtual Resort: Spring Break) calls its executable SpringBreak.exe; a plain ISO 9660 CD root holds
+    // only its 8.3 name. Its data carries the UK build stamp, so the executable alone names the edition.
+    OBL_CHECK(IsExeName("BeachLife.exe"));
+    OBL_CHECK(IsExeName("springbreak.EXE"));
+    OBL_CHECK(IsExeName("SPRINGBR.EXE"));
+    OBL_CHECK(!IsExeName("BeachLife.ini"));
+    OBL_CHECK(!IsExeName("SpringBreak.ini"));
+
+    const std::vector<uint8_t> exe = {'M', 'Z'};
+    const std::string hash = obl::sha256::Hex(exe);
+    const KnownExe known[] = {{hash, ExeBuild::UsCdAug2002}};
+    const std::string_view stamp("2002:08:06 16:16:02\0", 20);
+    for (const char* name : {"SpringBreak.exe", "SPRINGBR.EXE"}) {
+        MemorySource files;
+        files.Add(name, exe);
+        files.Add("Data/Sprites/BLSprite.hdr", {stamp.begin(), stamp.end()});
+        const auto found = FindExe(files);
+        OBL_REQUIRE(found.has_value());
+        OBL_CHECK_EQ(*found, std::string(name));
+        Source source;
+        std::string error;
+        OBL_REQUIRE(IdentifySource(files, source, error, known));
+        OBL_CHECK(source.exe == ExeBuild::UsCdAug2002);
+        OBL_CHECK(source.data == DataRevision::UkAug2002);
+        OBL_CHECK_EQ(source.sha256[*found], hash);
+    }
+    MemorySource none;
+    OBL_CHECK(!FindExe(none).has_value());
 }
 
 OBL_TEST_CASE("convert.identify_source_in_directory")
@@ -144,7 +178,7 @@ OBL_TEST_CASE("convert.identify_every_supported_revision")
     // Both builds with both data revisions, in an installation and with the header in a CD's place.
     const std::vector<uint8_t> exe = {'M', 'Z'};
     const std::string hash = obl::sha256::Hex(exe);
-    for (const ExeBuild build : {ExeBuild::DigitalOct2002, ExeBuild::CdAug2002})
+    for (const ExeBuild build : {ExeBuild::DigitalOct2002, ExeBuild::CdAug2002, ExeBuild::UsCdAug2002})
         for (const auto& [stamp, data] : {std::pair{std::string_view("2002:08:20 14:19:21\0", 20), DataRevision::EuAug2002},
                      std::pair{std::string_view("2002:08:06 16:16:02\0", 20), DataRevision::UkAug2002}}) {
             const KnownExe known[] = {{hash, build}};

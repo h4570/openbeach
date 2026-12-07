@@ -26,9 +26,9 @@ namespace {
 
 bool WriteExeGuiTables(const ByteSource& source, PackSink& pack, std::string& error)
 {
-    const auto path = FindFile(source, kExePath);
+    const auto path = FindExe(source);
     if (!path) {
-        error = std::string(kExePath) + " not found";
+        error = std::string(kExePath) + " not found (nor " + std::string(kUsExePath) + ")";
         return false;
     }
     auto bytes = source.ReadAll(*path);
@@ -70,7 +70,7 @@ bool ImportPack(
     std::string language = options.language ? *options.language
             : pick                          ? ChooseLanguage(source, *options.preferredLanguage)
                                             : InstalledLanguage(source);
-    const bool hasExe = FindFile(source, kExePath).has_value(); // a missing executable is the first step's message
+    const bool hasExe = FindExe(source).has_value(); // a missing executable is the first step's message
     if (language.empty() && (hasExe || !pick)) {
         error = pick ? "your copy of the game has no text tables" : "BeachLife.ini has no valid Language.Language; choose the language";
         return false;
