@@ -1,5 +1,6 @@
 #include "game/ui/screen_backdrop.h"
 
+#include "core/call_counter.h"
 #include "core/log.h"
 #include "core/png_read.h"
 #include "game/game/game_accessors.h"
@@ -11,6 +12,7 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <optional>
 
 namespace obl::ui::screen_backdrop {
 namespace {
@@ -21,17 +23,25 @@ std::string g_loadedScreen;
 std::vector<std::string> g_loadedMods;
 std::unique_ptr<Picture> g_picture;
 unsigned g_nextId;
+// Front-end frames that dropped the screen of the frame before: a test expects none while one menu replaces another.
+test::CallCounter g_lost("ScreenBackdropLost");
 
-std::string TopScreen()
+// The screen of the frame, empty for none. No value between two screens: a click marks the old dialog closing and adds the new
+// one, which opens at the next GUI update, so the frame drawn in between has no open picture.
+std::optional<std::string> TopScreen()
 {
     const GuiManager* gui = game::GetGuiManager();
-    if (!gui || !gui->m_dialogs) return {};
+    if (!gui || !gui->m_dialogs) return std::string();
+    bool changing = false;
     // Newest first, and the newest is drawn over the others. Opening and closing entries are not on the screen.
     for (const GuiManagerDialogNode* node = gui->m_dialogs->m_next; node != gui->m_dialogs; node = node->m_next) {
         const GuiManagerDialogEntry* entry = node->m_entry;
         const GuiDialogData* dialog = entry->m_dialog;
-        if (entry->m_state != 1 || dialog->m_x0 != 0 || dialog->m_y0 != 0 || dialog->m_x1 != kScreenWidth || dialog->m_y1 != kScreenHeight)
+        if (dialog->m_x0 != 0 || dialog->m_y0 != 0 || dialog->m_x1 != kScreenWidth || dialog->m_y1 != kScreenHeight) continue;
+        if (entry->m_state != 1) {
+            changing = true;
             continue;
+        }
         std::string key;
         gui_containers::ForEachChild(dialog->m_children, [&](const GuiWidget& widget) {
             if (widget.m_type != static_cast<int32_t>(GuiType::Tga) || widget.m_modHidden) return;
@@ -42,7 +52,8 @@ std::string TopScreen()
         });
         if (!key.empty()) return key;
     }
-    return {};
+    if (changing) return std::nullopt;
+    return std::string();
 }
 
 std::vector<uint8_t> ReadAll(const std::filesystem::path& path)
@@ -93,10 +104,14 @@ std::unique_ptr<Picture> Load(const ModFiles& files)
 
 void NoteRenderedFrame(bool inWorld)
 {
-    if (inWorld || pack_path::ActiveMods().empty())
+    if (inWorld || pack_path::ActiveMods().empty()) {
         g_screen.clear();
-    else
-        g_screen = TopScreen();
+        return;
+    }
+    auto screen = TopScreen();
+    if (!screen) return; // the backdrop stays: dropping it for one frame flickers (the browser even resizes its canvas)
+    if (screen->empty() && !g_screen.empty()) g_lost.Count();
+    g_screen = std::move(*screen);
 }
 
 void NoteFullscreenPicture(const char* path)

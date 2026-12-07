@@ -24,8 +24,32 @@ sdl-verify 1240 360
 await sdl-verified >= 2 5000
 expect sdl-probe-r 255
 expect sdl-probe-b 255
-boot-gameplay scenario 1
+# One menu replacing another keeps a screen in every frame: a frame without one drops the backdrop for a moment.
+gui-click MainMenu tip L0_MENU_TIP_START
+await frames 20
+gui-state ScenarioScreen
+expect-last visible 1
+gui-click ScenarioScreen tip L0_MENU_TIP_MENU
+await frames 20
+gui-state MainMenu
+expect-last visible 1
+gui-click MainMenu tip L0_MENU_TIP_OPTIONS
+await frames 20
+gui-click ExtrasScreen tip L0_MENU_TIP_CREDITS
+await frames 20
+gui-state CreditsScreen
+expect-last visible 1
+# Then the way into the game: scenario choice, loading screen, world.
+gui-click CreditsScreen tip L0_MENU_TIP_OPTIONS
+await frames 20
+gui-click ExtrasScreen tip L0_MENU_TIP_MENU
+await frames 20
+gui-click MainMenu tip L0_MENU_TIP_START
+await frames 20
+gui-click ScenarioScreen tip L0_MENU_TIP_PLAY
 await gameplay
+call-report ScreenBackdropLost
+expect-last calls 0
 res 800 600
 await frames 30
 window-size 1280 720

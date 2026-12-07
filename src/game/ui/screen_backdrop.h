@@ -17,7 +17,7 @@ struct Picture {
 };
 
 // Once per rendered game frame, after the GUI's update: outside the world the screen is the topmost open full-screen dialog's
-// picture, in the world there is none.
+// picture, in the world there is none. While one such dialog replaces another, the last screen stays.
 void NoteRenderedFrame(bool inWorld);
 // A screen picture drawn straight into the back buffer (a loading screen); it holds until the next rendered game frame.
 void NoteFullscreenPicture(const char* path);
