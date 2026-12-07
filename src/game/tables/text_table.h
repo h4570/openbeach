@@ -69,7 +69,7 @@ struct Table {
 };
 
 // MakeTable without reading a file: `entries` (the language's pairs, text_load.h), then `extra` appended
-// with Append, at most kMaxPairs. `path` is kept as the table's path (the pack file the pairs came from).
+// with Append. `path` is kept as the table's path (the pack file the pairs came from).
 Table MakeTable(std::string path, uint32_t modulus, std::span<const Entry> entries, std::span<const Entry> extra = {});
 
 } // namespace obl::text
