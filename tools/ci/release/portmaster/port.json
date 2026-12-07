@@ -1,0 +1,34 @@
+{
+  "version": 4,
+  "name": "openbeach.zip",
+  "items": [
+    "OpenBeach.sh",
+    "openbeach"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "OpenBeach",
+    "porter": [
+      "h4570"
+    ],
+    "desc": "An open-source engine reimplementation of Beach Life (2002). It plays on the files of your own copy of the game: the port ships no game data. Import your copy on a PC, copy openbeach-data.zip into the port folder and start the game.",
+    "desc_md": null,
+    "inst": "Copy openbeach-data.zip (ExportForAndroid.cmd or export-android.sh on the PC) into this port's folder, then start OpenBeach. A game data package is needed; there is no demo data in this port.",
+    "inst_md": null,
+    "genres": [
+      "simulation",
+      "strategy"
+    ],
+    "image": null,
+    "rtr": false,
+    "exp": true,
+    "runtime": [],
+    "store": [],
+    "availability": "full",
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ],
+    "min_glibc": "2.35"
+  }
+}

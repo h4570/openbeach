@@ -6,7 +6,7 @@
 
 <h1 align="center">OpenBeach — Beach Life (2002) &amp; Virtual Resort: Spring Break</h1>
 
-<h3 align="center">Play <em>Beach Life</em> (2002) on modern Windows, Linux, macOS, Android, or in your browser.</h3>
+<h3 align="center">Play <em>Beach Life</em> (2002) on modern Windows, Linux, macOS, Android, Linux handhelds, or in your browser.</h3>
 
 <p align="center">
   <a href="https://openbeach.app"><img src="https://img.shields.io/badge/Play_in_Browser-openbeach.app-0078D4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Play in Browser: openbeach.app"></a>
@@ -44,7 +44,7 @@
 
 **OpenBeach** is an open-source engine reimplementation of **Beach Life** (Deep Red Games / Eidos, 2002), the classic beach-resort management game.
 
-- **Runs everywhere:** Native builds for Windows and Linux, experimental builds for macOS and Android, plus an instant browser version.
+- **Runs everywhere:** Native builds for Windows and Linux, experimental builds for macOS, Android and Linux handhelds (PortMaster), plus an instant browser version.
 - **Original languages & saves:** Supports all six original game languages and automatically converts old `save*.dat` files.
 - **Built-in mod browser:** Browse and install mods in one click from the in-game **Mods** menu.
 - **Try without a disc:** Includes a small built-in demo scenario (**L0**) so you can test the game right away.
@@ -127,6 +127,17 @@ Tip: `AGENTS.md` in the archive also lets an AI coding agent run the setup for y
 </details>
 
 <details>
+<summary><b>Linux handhelds (PortMaster, experimental)</b></summary>
+
+1. Install **PortMaster** on your handheld (arm64 Linux, glibc 2.35+, with X11 or Wayland).
+2. To play the full game, import your copy of Beach Life on a PC first (Windows, Linux, or macOS).
+3. Run `ExportForAndroid.cmd` (Windows) or `export-android.sh` (Linux/macOS) to pack `openbeach-data.zip` — the same file the Android app imports.
+4. Copy `openbeach-data.zip` into the `openbeach` port folder on the handheld and start **OpenBeach** from the Ports menu. The first start unpacks it into `userdata/`, keeps your existing saves and starts the game fullscreen; later starts go straight to the game.
+5. Controls: left stick moves the cursor, A and B click, the D-pad and right stick scroll the map, X rotates, Start pauses and Select opens the menu ([PortMaster build](docs/build/portmaster.md)).
+
+</details>
+
+<details>
 <summary><b>Want to try OpenBeach without a copy of Beach Life? (L0 Demo)</b></summary>
 
 Every release ships with the **L0 pack** — a minimal map and building set built on the same mechanics as the full game, with no original assets required ([L0 tests](docs/build/ci-l0.md)):
@@ -147,6 +158,7 @@ Old `save<N>.dat` files (found in the `SaveGames` folder of the original Beach L
 2. Copy your `save<N>.dat` files into:
    - **Windows & Linux:** `game/userdata/SaveGames/`
    - **macOS:** `~/Library/Application Support/OpenBeach/userdata/SaveGames/`
+   - **Linux handhelds (PortMaster):** `ports/openbeach/userdata/SaveGames/`
    - **Development builds:** `run/SaveGames/`
 3. Start OpenBeach. It converts each slot automatically, moves the `.dat` originals to `SaveGames/legacy/`, and lists them under **Load game**. If a slot cannot be converted, it stays untouched and `openbeach.log` explains why ([how the conversion works](docs/architecture/data-formats/save-switch.md)).
 
@@ -188,7 +200,7 @@ OpenBeach is written in **C++20** with **SDL3** and compiles to native x86-64 / 
 
 ### Building from source
 
-Full instructions, including WebAssembly and Android builds: **[docs/build/building.md](docs/build/building.md)**.
+Full instructions, including WebAssembly, Android and PortMaster builds: **[docs/build/building.md](docs/build/building.md)**.
 
 <details>
 <summary><b>Windows (Visual Studio 2026)</b></summary>

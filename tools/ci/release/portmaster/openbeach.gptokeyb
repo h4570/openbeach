@@ -1,0 +1,44 @@
+# gptokeyb profile for OpenBeach on PortMaster (docs/build/portmaster.md). The left stick is the mouse; the right stick and the
+# D-pad scroll the map. Start is pause, Select is Esc (the game's menu), X turns the building or scenery being placed.
+
+# The cursor: the stick moves it, the deadzone keeps a resting stick still and the scale is the top speed at full push.
+left_analog_up = mouse_movement_up
+left_analog_down = mouse_movement_down
+left_analog_left = mouse_movement_left
+left_analog_right = mouse_movement_right
+mouse_scale = 8192
+deadzone_mode = scaled_radial
+deadzone = 2000
+deadzone_scale = 8
+deadzone_delay = 16
+
+# Camera: the right stick and the D-pad are the arrow keys; held keys repeat, like holding an arrow on a keyboard.
+right_analog_up = up
+right_analog_up = repeat
+right_analog_down = down
+right_analog_down = repeat
+right_analog_left = left
+right_analog_left = repeat
+right_analog_right = right
+right_analog_right = repeat
+up = up
+up = repeat
+down = down
+down = repeat
+left = left
+left = repeat
+right = right
+right = repeat
+
+# Clicks and placement. B starts the camera drag while it is held.
+a = mouse_left
+b = mouse_right
+x = space
+
+# Game speed, zoom, pause and menu.
+l1 = minus
+r1 = equals
+l2 = pagedown
+r2 = pageup
+start = p
+select = esc

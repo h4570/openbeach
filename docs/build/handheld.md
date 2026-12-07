@@ -39,3 +39,6 @@ release: copy that folder's contents beside the binary. A script in `Roms/PORTS`
 `OpenBeach.sh` holding `#!/bin/sh` and `exec /mnt/sdcard/ports/OpenBeach/launch.sh`. The game runs with `SDL_VIDEO_DRIVER=offscreen` and its window at the game's size (`Windowed=1`), so that client pixels are
 game pixels.
 
+Handhelds with a window system that use [PortMaster](portmaster.md) run the standard arm64 release instead; that port has none
+of the `OBL_HANDHELD` changes.
+
