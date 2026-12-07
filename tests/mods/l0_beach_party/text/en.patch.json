@@ -1,0 +1,20 @@
+{
+  "format": "obl.text_patch",
+  "version": 1,
+  "entries": {
+    "PARTY_OPEN": "Party",
+    "PARTY_OPEN_TIP": "Book a beach party",
+    "PARTY_TITLE": "Beach party",
+    "PARTY_BOOKED": "Booked hour:",
+    "PARTY_HOUR_9": "09:00",
+    "PARTY_HOUR_12": "12:00",
+    "PARTY_HOUR_17": "17:00",
+    "PARTY_COST_BOOKING": "Party booking",
+    "PARTY_INCOME_TICKETS": "Party tickets",
+    "PARTY_COST_SETUP": "Party setup",
+    "PARTY_INCOME_BONUS": "Party bonus",
+    "PARTY_COST_WASHOUT": "Party washout",
+    "PARTY_NOTIFY_HIT": "The beach party was a hit.",
+    "PARTY_NOTIFY_MISS": "The beach party was a washout."
+  }
+}

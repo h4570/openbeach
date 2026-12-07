@@ -1,0 +1,17 @@
+{
+  "format": "obl.gui_patch",
+  "version": 1,
+  "ops": [
+    {
+      "op": "add_control",
+      "dialog": "MainItem",
+      "id": "party_btn",
+      "control": "Button(B8, 70, 108, 46, l0_play_button, PARTY_OPEN, ModWorld:l0_beach_party.open=0, None, PARTY_OPEN_TIP)"
+    },
+    {
+      "op": "add_dialog",
+      "dialog": "DialogItem PartyDialog(210, 120, 590, 380, l0_play_panel, 0, 1) { Text(12, 12, 360, 32, PARTY_TITLE, 0, 16777215, 0) Text(12, 40, 150, 62, PARTY_BOOKED, 0, 16777215, 0) Variable(150, 40, 360, 62, ModVar:l0_beach_party.hour, 0, 16777215, 0) id=hour_value Variable(12, 70, 360, 92, ModValue:l0_beach_party.status, 0, 16777215, 0) id=status_value Button(12, 110, 112, 134, l0_play_button, PARTY_HOUR_9, ModWorld:l0_beach_party.book=9, None, PARTY_HOUR_9) id=book9_btn Button(12, 145, 112, 169, l0_play_button, PARTY_HOUR_12, ModWorld:l0_beach_party.book=12, None, PARTY_HOUR_12) id=book12_btn Button(12, 180, 112, 204, l0_play_button, PARTY_HOUR_17, ModWorld:l0_beach_party.book=17, None, PARTY_HOUR_17) id=book17_btn Button(260, 210, 360, 234, l0_play_button, L0_PLAY_EXITDIALOG, ExitDialog, None, L0_PLAY_EXITDIALOG) id=party_close_btn }",
+      "anchor": "center"
+    }
+  ]
+}
