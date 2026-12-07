@@ -288,10 +288,11 @@ void ReportTile(const std::vector<std::string>& args)
         OBL_LOG("autotest: FAILED tile-report %u %u off the map", x, y);
         return;
     }
-    const uint32_t flags = grid->Cell(x, y).m_flags;
+    const auto& cell = grid->Cell(x, y);
+    const uint32_t flags = cell.m_flags;
     const auto all = [&](uint32_t bits) { return (flags & bits) == bits ? 1 : 0; };
-    OBL_LOG("autotest: tile-report flags=%u grass=%d path=%d", flags, all(gui_modes_place::kGrassFlags),
-            all(gui_modes_place::kPavementFlags));
+    OBL_LOG("autotest: tile-report flags=%u grass=%d path=%d actor-height=%u", flags, all(gui_modes_place::kGrassFlags),
+            all(gui_modes_place::kPavementFlags), static_cast<unsigned>(cell.m_actorHeight));
 }
 
 } // namespace

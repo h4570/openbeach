@@ -301,6 +301,7 @@ struct BuildingFootprint {
     int m_width{};
     int m_height{};
     int32_t m_layers[4][kFootprintCells][kFootprintCells]{};
+    std::vector<uint8_t> m_actorHeight; // optional grid with kFootprintCells cells per row
 };
 
 // BUILD_<key> - building type. The fields are the reader contract of the building parser and the catalog loader.

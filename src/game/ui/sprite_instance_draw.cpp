@@ -4,6 +4,7 @@
 #include "game/ui/palette_modifiers.h"
 
 #include "game/game/game_accessors.h"
+#include "game/map/grid_cell.h"
 #include "core/log.h"
 #include "game/ui/map_view_access.h"
 #include "render_geometry.h"
@@ -69,9 +70,11 @@ Plan PlanInWorld(const Instance* instance, const float* world)
     Plan plan;
     plan.x = screen[0] + instance->GetDrawOffsetX();
     plan.y = screen[1] + instance->m_sprite->LogicalHotspotY(CurrentAnim(instance));
+    const auto* tile = instance->m_sprite->m_type == render_geometry::kTypeActor ? &ActorTile(world) : nullptr;
+    if (tile) plan.y -= tile->m_actorHeight;
     if (!Clip(instance, &plan)) return plan;
     const uint32_t mapDepth = view->GetDepth(world);
-    const uint16_t tileDepth = instance->m_sprite->m_type == render_geometry::kTypeActor ? ActorTileDepthOffset(view, world) : 0;
+    const uint16_t tileDepth = tile ? tile->m_zOffset : 0;
     plan.depth = render_geometry::InWorldDepth(mapDepth, tileDepth);
     return plan;
 }

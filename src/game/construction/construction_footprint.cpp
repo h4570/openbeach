@@ -12,6 +12,7 @@
 #include "game/game/rng.h"
 #include "game/objects/building_api.h"
 #include "game/objects/object_registry_api.h"
+#include "game/objects/object_manager_state.h"
 #include "game/map/grid_cell.h"
 #include "game/messages/message_state.h"
 #include "game/construction/placement_types.h"
@@ -124,6 +125,39 @@ struct GeometryEnv {
     }
 };
 
+// Recompute the render offset from the loaded definition and the completed tiles, including for older saves.
+void SetActorHeights(int id, bool enabled)
+{
+    const auto* building = GetBuilding(id);
+    if (!building || !building->m_definition) return;
+    const auto* footprint = building->m_definition->m_footprint.get();
+    if (!footprint || footprint->m_actorHeight.empty()) return;
+
+    GeometryEnv env;
+    ClearBuilding geometry;
+    if (!env.Building(id, &geometry)) return;
+    const bool turned = (geometry.rotation & 1) != 0;
+    const uint32_t width = static_cast<uint32_t>(geometry.gridWidth) + 2;
+    const uint32_t height = static_cast<uint32_t>(geometry.gridHeight) + 2;
+    const uint32_t columns = turned ? height : width, rows = turned ? width : height;
+    TileXY origin{static_cast<uint32_t>(geometry.tileX), static_cast<uint32_t>(geometry.tileY)};
+    int columnDirection = 0, rowDirection = 0;
+    env.Orient(&origin, rows, columns, &columnDirection, &rowDirection, geometry.rotation);
+    for (uint32_t row = 0; row < rows; ++row) {
+        TileXY tile = origin;
+        for (uint32_t column = 0; column < columns; ++column) {
+            const auto index = turned ? column * kFootprintStride + row : row * kFootprintStride + column;
+            const uint8_t lift = footprint->m_actorHeight[index];
+            if (lift != 0) {
+                auto& cell = game::GetGrid()->Cell(tile.x, tile.y);
+                cell.m_actorHeight = enabled && (cell.m_flags & kCellBuilding) ? lift : 0;
+            }
+            tile = env.Neighbour(tile, columnDirection);
+        }
+        origin = env.Neighbour(origin, rowDirection);
+    }
+}
+
 struct GameEnv : GeometryEnv {
     construction::ClearCell Cell(TileXY tile)
     {
@@ -178,6 +212,7 @@ void ClearFootprint(construction::Manager*, int id)
 {
     GameEnv env;
 
+    SetActorHeights(id, false);
     construction::ClearFootprint(id, env);
 }
 
@@ -186,6 +221,15 @@ void ApplyFootprint(construction::Manager*, uint32_t x, uint32_t y, int phase, i
     GameEnv env;
 
     construction::ApplyFootprint({x, y}, phase, mode, id, env);
+    if (phase != 0 && mode == 2) SetActorHeights(id, true);
+}
+
+void RestoreActorHeights(construction::Manager* manager)
+{
+    for (uint32_t objectId : game::GetObjectManager()->m_buildingIds) {
+        const int id = static_cast<int>(objectId);
+        if (IsBuilding(manager, id) == 0.0f) SetActorHeights(id, true);
+    }
 }
 
 // construction::ApplyBuildingToGrid: the building id; the manager is not used.

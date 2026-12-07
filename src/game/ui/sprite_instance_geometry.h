@@ -6,6 +6,11 @@
 
 #include <cstdint>
 
+namespace obl::map {
+struct GridCell;
+}
+
 namespace obl::ui {
-uint16_t ActorTileDepthOffset(ui::MapView* view, const float* world);
+const map::GridCell& ActorTile(const float* world);
+int ActorSurfaceHeight(const float* world);
 } // namespace obl::ui
