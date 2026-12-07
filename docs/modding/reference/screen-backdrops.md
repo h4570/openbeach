@@ -32,7 +32,8 @@ rectangle: for a picture wider than 4:3, one of its whole height.
 
 ## When it shows
 - Only while the front-end screen of that key is shown: the topmost open full-screen dialog's picture, or a loading screen.
-  Never over gameplay, and only while the game's frame is 800x600.
+  Never over gameplay, and only while the game's frame is 800x600. While one screen replaces another, the previous
+  backdrop stays until the new one opens.
 - The frame is drawn over the picture, so buttons, dialogs and clicks stay where they are. Screenshots and replays do not
   see the backdrop.
 - Of several active mods the last in load order that has the PNG wins; the placement file comes from the same mod. Files of
