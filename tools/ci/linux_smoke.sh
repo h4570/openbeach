@@ -4,11 +4,14 @@
 # to quit with SIGTERM (SDL turns it into its quit event) and expects a clean exit with code 0.
 #   tools/ci/linux_smoke.sh <unpacked release directory> [screenshot.png]
 # OBL_ARCH (x86_64|arm64, also aarch64) states which architecture the archive must contain; it defaults to the host's.
+# OBL_SMOKE_SCREEN sets the Xvfb screen (default 1280x1024x24). With OBL_WINDOWED=0 the game starts in borderless
+# fullscreen and has to cover that screen: 1280x800 is the Steam Deck's 16:10 panel (docs/build/steam-deck.md).
 # Needs Xvfb; the screenshot also needs xwd and ImageMagick's convert, and is skipped without them.
 set -euo pipefail
 
 dir="$(cd "$1" && pwd)"
 shot="${2:-}"
+screen="${OBL_SMOKE_SCREEN:-1280x1024x24}"
 case "${OBL_ARCH:-$(uname -m)}" in
     x86_64|amd64|x64) arch=x86_64; elf_machine='X86-64' ;;
     aarch64|arm64) arch=arm64; elf_machine='AArch64' ;;
@@ -33,7 +36,7 @@ trap cleanup EXIT
 cp -R "$dir/game/l0" "$work/game"
 log="$work/game/openbeach.log"
 
-Xvfb -displayfd 3 -screen 0 1280x1024x24 -nolisten tcp 3>"$work/display" 2>"$work/xvfb.log" &
+Xvfb -displayfd 3 -screen 0 "$screen" -nolisten tcp 3>"$work/display" 2>"$work/xvfb.log" &
 xvfb=$!
 for _ in $(seq 100); do [[ -s "$work/display" ]] && break; sleep 0.1; done
 [[ -s "$work/display" ]] || { echo "error: Xvfb did not start" >&2; cat "$work/xvfb.log" >&2; exit 1; }
@@ -77,6 +80,16 @@ grep -E "sdl window|sdl presenter|platform-main|process exit" "$log"
 if grep -q "OpenBeach icon was not set" "$log"; then
     echo "error: the window has no OpenBeach icon" >&2
     exit 1
+fi
+# Borderless fullscreen covers the Xvfb screen (config::Load reads OBL_WINDOWED): at the Steam Deck's 1280x800 the
+# presenter letterboxes the 4:3 game into 16:10, which is what this asserts was set up.
+if [[ "${OBL_WINDOWED:-1}" == 0 ]]; then
+    client="${screen%x*}"
+    if ! grep -q "borderless client ${client} at" "$log"; then
+        echo "error: fullscreen did not cover ${client}" >&2
+        cat "$log" >&2
+        exit 1
+    fi
 fi
 if [[ "$code" != 0 ]] || ! grep -q "platform-main: WinMain returned 0" "$log" || ! grep -q "process exit" "$log"; then
     echo "error: unclean exit (code $code)" >&2

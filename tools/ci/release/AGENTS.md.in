@@ -50,8 +50,9 @@ people, one file per language. Source and documentation: https://github.com/h457
 ## 1. Check the system
 [win]- Windows 10 or 11, x64 or arm64. PowerShell 5.1 or newer is part of Windows.
 [linux]- x86-64 or arm64 Linux with glibc 2.35 or newer: `ldd --version`. The game needs an X11 or Wayland session.
-[linux]- Run-time libraries: `README.en.txt`, "LIBRARIES" (Debian/Ubuntu package list). Without them SDL falls
-[linux]  back (no OpenGL: software rendering, no sound server: silence); a missing X11/Wayland library stops the window.
+[linux]- Run-time libraries: the archive carries SDL's X11 libraries in `game/lib`; do not install packages for them, and
+[linux]  do not move or delete `game/lib`. Wayland, OpenGL and audio come from the system (every Wayland session has them;
+[linux]  without OpenGL SDL draws in software, without a sound server the game is silent).
 [mac]- A Mac with Apple silicon and macOS 13.3 or newer: `uname -m` prints `arm64`, `sw_vers -productVersion` 13.3 or more.
 [mac]  Intel Macs cannot run it. The macOS version is experimental: tell the user so.
 [mac]- The app is not signed by Apple. If macOS refuses to start it, the user allows it once in System Settings, Privacy &

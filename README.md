@@ -6,7 +6,7 @@
 
 <h1 align="center">OpenBeach — Beach Life (2002) &amp; Virtual Resort: Spring Break</h1>
 
-<h3 align="center">Play <em>Beach Life</em> (2002) on modern Windows, Linux, macOS, Android, Linux handhelds, or in your browser.</h3>
+<h3 align="center">Play <em>Beach Life</em> (2002) on modern Windows, Linux (Steam Deck included), macOS, Android, Linux handhelds, or in your browser.</h3>
 
 <p align="center">
   <a href="https://openbeach.app"><img src="https://img.shields.io/badge/Play_in_Browser-openbeach.app-0078D4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Play in Browser: openbeach.app"></a>
@@ -18,6 +18,7 @@
   <a href="https://github.com/h4570/openbeach/actions/workflows/ci.yml"><img src="https://github.com/h4570/openbeach/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <img src="https://img.shields.io/badge/Windows-supported-0078D4?logo=pcgamingwiki&logoColor=white" alt="Windows: supported">
   <img src="https://img.shields.io/badge/Linux-supported-0078D4?logo=linux&logoColor=white" alt="Linux: supported">
+  <img src="https://img.shields.io/badge/Steam_Deck-experimental-FF7A59?logo=steam&logoColor=white" alt="Steam Deck: experimental">
   <img src="https://img.shields.io/badge/macOS-experimental-FF7A59?logo=apple&logoColor=white" alt="macOS: experimental">
   <img src="https://img.shields.io/badge/Android-experimental-FF7A59?logo=android&logoColor=white" alt="Android: experimental">
   <a href="docs/modding/index.md"><img src="https://img.shields.io/badge/Mods-stable%20core-2EA043?logo=lua&logoColor=white" alt="Mods: stable core"></a>
@@ -44,7 +45,7 @@
 
 **OpenBeach** is an open-source engine reimplementation of **Beach Life** (Deep Red Games / Eidos, 2002), the classic beach-resort management game.
 
-- **Runs everywhere:** Native builds for Windows and Linux, experimental builds for macOS, Android and Linux handhelds (PortMaster), plus an instant browser version.
+- **Runs everywhere:** Native builds for Windows and Linux, experimental builds for macOS, Android, Linux handhelds (PortMaster) and the Steam Deck (SteamOS / Game Mode), plus an instant browser version.
 - **Original languages & saves:** Supports all six original game languages and automatically converts old `save*.dat` files.
 - **Built-in mod browser:** Browse and install mods in one click from the in-game **Mods** menu.
 - **Try without a disc:** Includes a small built-in demo scenario (**L0**) so you can test the game right away.
@@ -72,7 +73,8 @@ Go to the **[Latest Release](https://github.com/h4570/openbeach/releases/latest)
 | **Windows (Portable)** | `openbeach-*-windows-x64.zip` | x64 (64-bit), no installer needed |
 | **Windows on ARM (Installer)** | `openbeach-*-windows-arm64-installer.exe` | **Recommended for Windows 11 on ARM** (arm64) |
 | **Windows on ARM (Portable)** | `openbeach-*-windows-arm64.zip` | arm64 (Windows 11 on ARM), no installer needed |
-| **Linux** | `openbeach-*-linux-x86_64.tar.gz` | x86-64, glibc 2.35+ (Debian 12, Ubuntu 22.04+) |
+| **Linux** | `openbeach-*-linux-x86_64.tar.gz` | x86-64, glibc 2.35+ (Debian 12, Ubuntu 22.04+); libraries included |
+| **Steam Deck** *(experimental)* | `openbeach-*-linux-x86_64.tar.gz` | SteamOS 3.x (Arch-based), add as a Non-Steam Game ([guide](docs/build/steam-deck.md)) |
 | **Linux on ARM** | `openbeach-*-linux-arm64.tar.gz` | arm64 (aarch64), glibc 2.35+ (Debian 12, Ubuntu 22.04+) |
 | **macOS** *(experimental)* | `openbeach-*-macos-arm64.dmg` | Apple silicon, macOS 13.3+ |
 | **Android** *(experimental)* | `openbeach-*-android-arm64.apk` | arm64, Android 8.0+ |
@@ -97,11 +99,23 @@ Tip: `AGENTS.md` in the archive also lets an AI coding agent run the setup for y
 <details>
 <summary><b>Linux instructions</b></summary>
 
-1. Extract `openbeach-*-linux-x86_64.tar.gz` on x86-64 or `openbeach-*-linux-arm64.tar.gz` on arm64 (both require glibc 2.35+, e.g. Debian 12 or Ubuntu 22.04 and later).
-2. Run `game/import.sh <path-to-iso-or-game-folder>` once (see `README.<language>.txt` for the full steps and optional system packages).
+1. Extract `openbeach-*-linux-x86_64.tar.gz` on x86-64 or `openbeach-*-linux-arm64.tar.gz` on arm64 (both require glibc 2.35+, e.g. Debian 12 or Ubuntu 22.04 and later). The archive carries the X11 libraries the game loads at run time, so no packages are needed for the window; Wayland, sound and OpenGL come from the system.
+2. Run `game/import.sh <path-to-iso-or-game-folder>` once (see `README.<language>.txt` for the full steps).
 3. Start `game/play.sh` or launch **OpenBeach** from your applications menu.
 
 Tip: `AGENTS.md` in the archive also lets an AI coding agent run the setup for you ([release archives](docs/build/releases.md)).
+
+</details>
+
+<details>
+<summary><b>Steam Deck instructions (SteamOS / Game Mode, experimental)</b></summary>
+
+1. Download `openbeach-*-linux-x86_64.tar.gz`. SteamOS is Arch-based and its root file system is read-only, so there is nothing to install: the archive carries the X11 libraries it needs, and SteamOS already has the Wayland, OpenGL and audio ones.
+2. In Desktop Mode, unpack it into a folder of your own (e.g. `~/OpenBeach`) and import your copy once: open a terminal in `game/` and run `./import.sh <path-to-iso-or-game-folder>` (or `./demo.sh` for the built-in demo).
+3. In Steam, choose **Games → Add a Non-Steam Game → Browse**, pick `game/play.sh` and add it. In Game Mode, start **OpenBeach** from your library.
+4. The Linux build has no joystick support, so Steam Input turns the Deck's controls into mouse and keyboard: right trackpad as the mouse, triggers as clicks, left stick as the arrow keys, A as Space, B as Esc, L1/R1 for the game speed ([Steam Deck guide](docs/build/steam-deck.md)).
+
+Community-tested only so far: the package is built and smoke-tested on the SteamOS base and at the Deck's 1280x800 panel size in CI, but not yet on the hardware.
 
 </details>
 
@@ -143,7 +157,7 @@ Tip: `AGENTS.md` in the archive also lets an AI coding agent run the setup for y
 Every release ships with the **L0 pack** — a minimal map and building set built on the same mechanics as the full game, with no original assets required ([L0 tests](docs/build/ci-l0.md)):
 
 - **Windows:** run `game\Demo.cmd` (or the Demo shortcut).
-- **Linux:** run `game/demo.sh`.
+- **Linux:** run `game/demo.sh` (on the Steam Deck too, from the Non-Steam Game's folder).
 - **macOS:** choose the demo on first launch, or run `open -a OpenBeach --args --demo`.
 - **Android:** tap the built-in L0 demo in the launcher.
 

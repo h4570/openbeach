@@ -48,6 +48,8 @@ STEP 2: IMPORT YOUR COPY (once, about 15 minutes)
 STEP 3: PLAY
 [win]  Double-click Play.cmd in the "game" folder.
 [linux]  ./play.sh   (in the "game" folder)
+[linux]  Steam Deck (SteamOS): unpack in Desktop Mode and add game/play.sh as a Non-Steam Game; the archive needs no
+[linux]  packages on the read-only system, and Steam Input makes the Deck's trackpad and triggers a mouse and clicks.
 [linux]  Do not run the game as root/sudo: the sound will not work.
 [linux]  The import also puts OpenBeach with its icon into your applications menu.
 [mac]  Start OpenBeach from Applications or Launchpad.
@@ -102,12 +104,15 @@ WHERE DO I GET AN .ISO FILE?
   or scratched, you can look for an image of your own edition of the game on the internet.
 [linux]
 [linux]LIBRARIES
-[linux]  SDL is built in and loads the system libraries at run time. A desktop install has them; otherwise:
+[linux]  The archive carries the X11 libraries the game loads at run time in game/lib, so it starts on a plain Linux
+[linux]  system, SteamOS and the Steam Deck included, without installing anything. The Wayland libraries, OpenGL and
+[linux]  audio come from the system (every Wayland session and SteamOS have them): without OpenGL the game draws with
+[linux]  SDL's software renderer, without a sound server it plays silently. If the window does not open on an unusual
+[linux]  system, the Debian/Ubuntu packages are:
 [linux]    sudo apt install libx11-6 libxext6 libxcursor1 libxi6 libxfixes3 libxrandr2 libxss1 \
 [linux]                     libwayland-client0 libwayland-cursor0 libwayland-egl1 libxkbcommon0 libdecor-0-0 \
 [linux]                     libgl1 libegl1 libasound2 libpulse0
-[linux]  (on Ubuntu 24.04 and later the ALSA package is libasound2t64). Without OpenGL the game draws with SDL's software
-[linux]  renderer; without a sound server it plays silently.
+[linux]  (on Ubuntu 24.04 and later the ALSA package is libasound2t64).
 
 PROBLEMS
 [win|linux]  OpenBeach is still under development: the campaign and the sandbox can be played, but you may meet bugs. Report them
