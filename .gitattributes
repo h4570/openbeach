@@ -1,4 +1,6 @@
 *.sh text eol=lf
+# gptokeyb reads its profile line by line; CRLF leaves the port without controls.
+*.gptokeyb text eol=lf
 # The executable of the macOS app bundle, a bash script without an extension.
 tools/ci/release/macos/openbeach-launcher text eol=lf
 # Pack data is read byte for byte (the GUI layout header ends in a bare LF, file hashes): no CRLF conversion on checkout.

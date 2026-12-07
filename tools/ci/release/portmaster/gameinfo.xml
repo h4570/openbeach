@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./OpenBeach.sh</path>
+    <name>OpenBeach</name>
+    <desc>An open-source engine reimplementation of Beach Life (2002). It plays on the files of your own copy of the game; no game data is included with this port.</desc>
+    <releasedate>20020614T000000</releasedate>
+    <developer>Deep Red Games</developer>
+    <publisher>Eidos Interactive</publisher>
+    <genre>Simulation</genre>
+  </game>
+</gameList>
