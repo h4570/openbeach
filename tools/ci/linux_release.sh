@@ -28,7 +28,7 @@ name="openbeach-$version-linux-$arch"
 # RUNPATH has to name the bundle too.
 OBL_SIM_BUILD_TYPE=RelWithDebInfo OBL_SIM_SKIP_CONVERSION=1 OBL_SIM_BUILD="$build" \
     bash "$root/tools/obl_sim_linux.sh" -DOBL_LINUX_WINDOWED=ON \
-    "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc -Wl,-rpath,\$ORIGIN/lib -Wl,--enable-new-dtags" "$@"
+    "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc" "$@"
 
 # The world hashes are the behaviour contract: the optimized build must reproduce the L0 references.
 l0="$build/l0-run"
@@ -83,6 +83,8 @@ rm -rf "$stripped"
 python3 "$root/tools/ci/release/bundle_libs.py" --lib-dir "$stage/game/lib" --arch "$arch" \
     libX11.so.6 libXext.so.6 libXcursor.so.1 libXi.so.6 libXfixes.so.3 libXrandr.so.2 libXss.so.1
 for bin in OpenBeach obl-convert obl_catalog_sign; do
+    # Set $ORIGIN/lib RUNPATH with patchelf (avoids CMake/Ninja swallowing $ORIGIN in linker flags).
+    patchelf --set-rpath '$ORIGIN/lib' "$stage/game/$bin"
     # A binary without the RUNPATH starts only on a desktop that has every library: fail before the archive exists.
     if ! readelf -d "$stage/game/$bin" | grep -E 'Library (runpath|rpath): \[[^]]*\$ORIGIN/lib' >/dev/null; then
         echo "error: game/$bin has no \$ORIGIN/lib runpath" >&2
