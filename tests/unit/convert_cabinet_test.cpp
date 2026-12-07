@@ -22,6 +22,7 @@
 #include <fstream>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace obl::convert;
@@ -95,28 +96,35 @@ constexpr uint32_t kDescriptors = 0x300; // file descriptors, relative to the fi
 constexpr uint32_t kGroups = 0x2000; // group nodes and descriptors, relative to the descriptor
 
 const std::string kSpriteContent = std::string("2002:08:20 14:19:21", 19) + std::string(1, '\0') + "our own sprite header bytes";
+// The US edition (Virtual Resort: Spring Break) carries the UK data revision's build stamp.
+const std::string kUsSpriteContent = std::string("2002:08:06 16:16:02", 19) + std::string(1, '\0') + "our own sprite header bytes";
 
 // A CD root with data1.hdr and data1.cab holding our entries.
 struct SyntheticCabinet {
     // Each fixture owns a unique directory; Write puts one volume set in a subdirectory of it.
     obl::test::TempPath dir{"obl_convert_cabinet"};
-    std::vector<Entry> entries = {
-            {"Data\\Sprites", "BLSprite.hdr", "EURO Comp", kSpriteContent},
-            {"", "readme.txt", "Docs", "plain stored text", 0},
-            {"", "\xC8\x96", "Docs", "", CabinetFile::kInvalid}, // an invalid placeholder with a garbage name
-            {"", "BeachLife.exe", "EURO Uncomp", "", 0, true},
-            {"", "BeachLife.ini", "Ess_A", "[A]"},
-            {"", "BEACHLIFE.ini", "Ess_B", "[B]"},
-            {"Docs",
-                    "L\xE9"
-                    "eme.htm",
-                    "Docs", "", 0, true},
-    };
+    std::vector<Entry> entries;
     std::vector<uint8_t> hdr, cab;
     std::vector<size_t> descriptorAt; // header offset of each entry's file descriptor
     std::vector<size_t> storedAt; // volume offset of each entry's stored bytes
 
-    SyntheticCabinet()
+    static std::vector<Entry> DefaultEntries()
+    {
+        return {
+                {"Data\\Sprites", "BLSprite.hdr", "EURO Comp", kSpriteContent},
+                {"", "readme.txt", "Docs", "plain stored text", 0},
+                {"", "\xC8\x96", "Docs", "", CabinetFile::kInvalid}, // an invalid placeholder with a garbage name
+                {"", "BeachLife.exe", "EURO Uncomp", "", 0, true},
+                {"", "BeachLife.ini", "Ess_A", "[A]"},
+                {"", "BEACHLIFE.ini", "Ess_B", "[B]"},
+                {"Docs",
+                        "L\xE9"
+                        "eme.htm",
+                        "Docs", "", 0, true},
+        };
+    }
+
+    explicit SyntheticCabinet(std::vector<Entry> files = DefaultEntries()) : entries(std::move(files))
     {
         PutU32(hdr, 0, 0x28635349);
         PutU32(hdr, 4, 0x0100600C);
@@ -592,6 +600,39 @@ OBL_TEST_CASE("convert.cd_source_presents_the_installed_tree")
         std::string error;
         OBL_CHECK(OpenCdSource(notGame, spool, error) == nullptr);
         OBL_CHECK(error.find("not in the cabinet") != std::string::npos);
+    }
+}
+
+OBL_TEST_CASE("convert.cd_source_us_edition")
+{
+    // The US edition (Virtual Resort: Spring Break) keeps its executable loose on the CD as SpringBreak.exe, or as
+    // SPRINGBR.EXE when the disc only has ISO 9660 names; the installed tree presents it under that name.
+    std::vector<Entry> entries = SyntheticCabinet::DefaultEntries();
+    for (Entry& entry : entries)
+        if (entry.name == "BeachLife.exe") entry.name = "SpringBreak.exe";
+    entries[0].content = kUsSpriteContent;
+    SyntheticCabinet fixture(std::move(entries));
+    obl::test::SyntheticExe exe;
+    exe.AddSection(".text", 0x1000, 0x200, obl::test::SyntheticExe::kCodeFlags);
+    const std::string hash = obl::sha256::Hex(exe.bytes);
+    const KnownExe known[] = {{hash, ExeBuild::UsCdAug2002}};
+    for (const char* exeName : {"SpringBreak.exe", "SPRINGBR.EXE"}) {
+        MemorySource disc;
+        disc.Add("data1.hdr", fixture.hdr);
+        disc.Add("DATA1.CAB", fixture.cab);
+        disc.Add(exeName, exe.bytes);
+        CountingSpool spool;
+        std::string error;
+        const auto cd = OpenCdSource(disc, spool, error);
+        if (!cd) std::printf("  error: %s\n", error.c_str());
+        OBL_REQUIRE(cd != nullptr);
+        OBL_CHECK(Names(*cd, "") == (std::vector<std::string>{"Data/", exeName}));
+        Source source;
+        OBL_REQUIRE(IdentifySource(*cd, source, error, known));
+        OBL_CHECK(source.exe == ExeBuild::UsCdAug2002);
+        OBL_CHECK(source.data == DataRevision::UkAug2002);
+        OBL_CHECK_EQ(source.sha256[exeName], hash);
+        OBL_CHECK_EQ(cd->ReadAll(exeName).value_or(std::vector<uint8_t>()).size(), exe.bytes.size());
     }
 }
 

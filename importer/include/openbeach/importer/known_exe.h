@@ -7,7 +7,7 @@
 
 namespace obl::convert {
 
-enum class ExeBuild { DigitalOct2002, CdAug2002 };
+enum class ExeBuild { DigitalOct2002, CdAug2002, UsCdAug2002 };
 
 struct KnownExe {
     std::string_view sha256; // lowercase hex

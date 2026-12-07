@@ -6,6 +6,7 @@
 | Installed file | Language |
 |---|---|
 | `text_uk.ble` | `en` |
+| `text_us.ble` | `en` (US CD) |
 | `text_french.ble` | `fr` |
 | `text_italian.ble` | `it` |
 | `text_german.ble` | `de` |
@@ -13,7 +14,8 @@
 | `text_polish.ble` | `pl` |
 
 A revision may lack some of them ([sources.md](../sources.md)): a missing table is skipped, and an installation with none
-is an error. The GUI scripts of `Data/Script/GUI` (`gui_polish`, `gamewon_pol`, `mainmenu_*`) are not text tables: they are
+is an error. `text_uk.ble` and `text_us.ble` are the same language: an edition has one of them, and a copy carrying both
+keeps `text_uk.ble`. The GUI scripts of `Data/Script/GUI` (`gui_polish`, `gamewon_pol`, `mainmenu_*`) are not text tables: they are
 GUI layouts ([game-data.md](../game-data.md#gui-layouts)) ([gui-layouts.md](gui-layouts.md)). The photo fonts
 (`Data/Fonts/photo16`, `photopol16`) are glyph fonts, converted by `obl-convert fonts` ([fonts.md](fonts.md)).
 
@@ -55,3 +57,5 @@ a duplicate key, a dropped trailing key, an embedded NUL and an unterminated val
 Polish and U+00B9 in Western, 0x92 is U+2019, undefined bytes, surrogate pairs) and the refusals.
 `data.convert_texts_of_installation` compares every installed table with the engine's own table of the same bytes after
 the same code-page mapping, and skips without an installation.
+`convert.us_edition_text_table_is_english` checks that `text_us.ble` is the English table, converts to `text/en.json` and
+is chosen when the INI asks for English.

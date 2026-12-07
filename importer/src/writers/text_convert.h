@@ -33,7 +33,8 @@ bool HasTextTable(const ByteSource& source, std::string_view language);
 std::string ChooseLanguage(const ByteSource& source, std::string_view preferred);
 
 // The language whose text table word (`french` of `text_french.ble`) starts with `abbreviation`, in any case and at least three
-// letters long (`fre`, `Polish`); empty if none. Installed files name their language variants this way (`MainMenu_ger.ble`).
+// letters long (`fre`, `Polish`); "us" is English (the US edition's `<base>_us.ble`); empty if none. Installed files name their
+// language variants this way (`MainMenu_ger.ble`).
 std::string LanguageOfAbbreviation(std::string_view abbreviation);
 
 } // namespace obl::convert

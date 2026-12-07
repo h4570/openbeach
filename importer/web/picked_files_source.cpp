@@ -91,7 +91,7 @@ std::unique_ptr<ByteSource> OpenPickedFilesSource(const std::vector<PickedFile>&
             return nullptr;
         }
         const std::string& leaf = parts.back();
-        if ((ascii::EqualsNoCase(leaf, kExePath) || ascii::EqualsNoCase(leaf, kCabinetHeaderPath)) &&
+        if ((obl::convert::IsExeName(leaf) || ascii::EqualsNoCase(leaf, kCabinetHeaderPath)) &&
                 (!rootDepth || parts.size() - 1 < *rootDepth)) {
             rootDepth = parts.size() - 1;
             root.assign(parts.begin(), parts.end() - 1);
@@ -99,7 +99,7 @@ std::unique_ptr<ByteSource> OpenPickedFilesSource(const std::vector<PickedFile>&
         paths.push_back(std::move(parts));
     }
     if (!rootDepth) {
-        error = "no Beach Life installation or CD among the picked files (no BeachLife.exe or data1.hdr)";
+        error = "no Beach Life installation or CD among the picked files (no BeachLife.exe, SpringBreak.exe or data1.hdr)";
         return nullptr;
     }
     std::map<std::string, File, std::less<>> byPath;

@@ -12,12 +12,14 @@ rest:
   flush, not necessarily a final block). Extraction streams chunk by chunk (the largest file is 467 MB) and checks
   the listed size and the stored MD5 at the end.
 - An uncompressed entry at offset 0 refers to an *external* file beside the cabinets, so the reader does not extract it.
-  Examples include setup files, readmes and `BeachLife.exe`; the executable's listed size of 1,613,824 differs from its actual size.
+  Examples include setup files, readmes and `BeachLife.exe` (the US CD's `SpringBreak.exe`); the executable's listed size
+  of 1,613,824 differs from its actual size.
 - Names are Windows-1252 (`Léeme.htm`), turned into UTF-8 with `/` separators; lookups ignore ASCII case. A path
   in more than one group is ambiguous and refused (the language variants of `BeachLife.ini` live in each `Ess_*`
   group).
 
-The game files are the groups `EURO Comp` (European and French/German CD) and `UK Comp` (UK/US and late English CD). Verified:
+The game files are the groups `EURO Comp` (European and French/German CD), `UK Comp` (UK/US and late English CD) and
+`US Comp` (US CD). Verified:
 `obl-convert cabinet verify` passes on both CDs (337 and 305 stored files, about 12 s each in Debug), and the 201
 files extracted from `EURO Comp` match the reference installation's European data byte for byte.
 
@@ -26,8 +28,9 @@ files extracted from `EURO Comp` match the reference installation's European dat
 the tree it would install, so every converter and `ImportPack` read a CD like an installation; `IsCdRoot` (a
 `data1.hdr` but no installed `Data/Sprites/BLSprite.hdr`) decides when `ImportPack` and the CLI's per-step commands wrap a
 source in it.
-- The tree is the stored files of the group holding `Data/Sprites/BLSprite.hdr` (`EURO Comp`, `UK Comp`; no group names
-  are hard-coded) plus the loose `BeachLife.exe` of the CD root. `BeachLife.ini` is not presented (one variant per
+- The tree is the stored files of the group holding `Data/Sprites/BLSprite.hdr` (`EURO Comp`, `UK Comp`, `US Comp`; no
+  group names are hard-coded) plus the loose executable of the CD root (`BeachLife.exe`, or `SpringBreak.exe` /
+  `SPRINGBR.EXE` on the US CD). `BeachLife.ini` is not presented (one variant per
   `Ess_*` group), so a CD import names its language (`--language`, the request's `language`).
 - Reads extract the whole file once: up to `CdSourceLimits::memory` (64 MB) into an in-memory cache with that byte
   budget (most recently read first), larger files (only `BLSprite.dat`) into a `Spool` (`openbeach/importer/spool.h`)

@@ -138,6 +138,29 @@ OBL_TEST_CASE("convert.gui_layout_routes_languages_by_file_name")
     OBL_CHECK(files == 6); // five scripts and layouts.json
 }
 
+OBL_TEST_CASE("convert.gui_layout_us_edition_variants_are_the_fallback")
+{
+    // The US edition has no base scripts: its English files are the `_us` variants. English is the engine's fallback
+    // language ("*"), so those variants become the fallback rather than an "en" choice the engine would never ask for.
+    const obl::test::TempPath tmp("obl-gui-layout-us");
+    const auto dir = tmp.path / "Data" / "Script" / "GUI";
+    std::filesystem::create_directories(dir);
+    for (const char* name : {"GUI.ble", "Intro_us.ble", "MainMenu_us.ble", "gamewon_us.ble", "MainMenu_uk.ble"})
+        std::ofstream(dir / name, std::ios::binary).write("\xBE", 1);
+    const auto out = tmp.path / "out";
+    int files = 0;
+    std::string error;
+    OBL_REQUIRE(ConvertGuiLayouts(
+            *obl::convert::OpenDirectorySource(tmp.path), *obl::convert::OpenDirectorySink(out), Schemas(), files, error));
+    const auto doc = nlohmann::ordered_json::parse(ReadFile(out / "gui" / "layouts.json"));
+    const nlohmann::ordered_json expected = {{"in_game", {{"*", "in_game.gui"}}}, {"intro", {{"*", "intro.gui"}}},
+            {"main_menu", {{"*", "main_menu.gui"}}}, {"reset_menu", {{"*", "main_menu.gui"}}}, {"game_won", {{"*", "game_won.gui"}}}};
+    OBL_CHECK(doc["layouts"] == expected);
+    OBL_CHECK(files == 5); // four scripts and layouts.json
+    OBL_CHECK(std::filesystem::exists(out / "gui" / "main_menu.gui"));
+    OBL_CHECK(!std::filesystem::exists(out / "gui" / "main_menu_en.gui"));
+}
+
 OBL_TEST_CASE("data.convert_gui_layouts_of_installation")
 {
     // Every installed GUI script the table names: the .gui file is the installed bytes decoded, and encoding the text back gives

@@ -182,9 +182,9 @@ int Footprints(const std::filesystem::path& installation)
         std::fprintf(stderr, "error: %s\n", error.c_str());
         return 1;
     }
-    const auto path = obl::convert::FindFile(*source, "BeachLife.exe");
+    const auto path = obl::convert::FindExe(*source);
     if (!path) {
-        std::fprintf(stderr, "error: BeachLife.exe not found in %s\n", installation.string().c_str());
+        std::fprintf(stderr, "error: BeachLife.exe not found (nor SpringBreak.exe) in %s\n", installation.string().c_str());
         return 1;
     }
     auto bytes = source->ReadAll(*path);

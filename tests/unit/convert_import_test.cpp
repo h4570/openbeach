@@ -81,6 +81,8 @@ std::vector<uint8_t> GameExe()
 
 // The sprite archive's build stamp of the European data revision (IdentifyData).
 constexpr std::string_view kEuStamp = "2002:08:20 14:19:21";
+// The UK and US editions share this data revision.
+constexpr std::string_view kUsStamp = "2002:08:06 16:16:02";
 
 // A 2 x 2 TGA: color-mapped 8-bit with a 24-bit palette of two entries.
 std::vector<uint8_t> Tga()
@@ -480,6 +482,43 @@ OBL_TEST_CASE("convert.import_in_shards_equals_import_alone")
     }
     OBL_CHECK_EQ(spool.created, 1);
     OBL_CHECK(first == second);
+}
+
+OBL_TEST_CASE("convert.import_synthetic_us_installation")
+{
+    // The US edition (Virtual Resort: Spring Break): SpringBreak.exe, a single text_us.ble and the `_us` GUI scripts.
+    // The pack must come out with the English fallback layouts and text/en.json.
+    const std::vector<uint8_t> exe = GameExe();
+    const std::string hash = obl::sha256::Hex(exe);
+    const KnownExe known[] = {{hash, ExeBuild::UsCdAug2002}};
+    Files files = Installation(exe);
+    files.erase("BeachLife.exe");
+    files.Add("SpringBreak.exe", exe);
+    files.erase("Data/text_uk.ble");
+    files.Add("Data/text_us.ble", TextTable("\"KEY00_NAME\" \"Hut\"\n"));
+    for (const char* base : {"Intro", "MainMenu", "gamewon"}) {
+        files.erase(std::string("Data/Script/GUI/") + base + ".ble");
+        files.Add(std::string("Data/Script/GUI/") + base + "_us.ble", Encoded("// " + std::string(base) + "\r\n"));
+    }
+    const auto [spriteHeader, spriteData] = obl::test::Archive("Walker", kUsStamp);
+    files.Add("Data/Sprites/BLSprite.hdr", spriteHeader);
+    files.Add("Data/Sprites/BLSprite.dat", spriteData);
+
+    const Imported imported = Import(SourceOf(files), known, "en");
+    OBL_REQUIRE(imported.ok);
+    OBL_CHECK(imported.steps == kSteps);
+    const auto manifest = imported.pack.Read("pack.json");
+    OBL_REQUIRE(manifest.has_value());
+    const auto document = nlohmann::ordered_json::parse(manifest->begin(), manifest->end());
+    OBL_CHECK_EQ(document["language"], "en");
+    const auto layouts = imported.pack.Read("gui/layouts.json");
+    OBL_REQUIRE(layouts.has_value());
+    const auto layoutDocument = nlohmann::ordered_json::parse(layouts->begin(), layouts->end());
+    for (const char* layout : {"main_menu", "reset_menu", "intro", "game_won", "in_game"})
+        OBL_CHECK(layoutDocument["layouts"][layout].contains("*"));
+    OBL_CHECK_EQ(layoutDocument["layouts"]["main_menu"]["*"], "main_menu.gui");
+    OBL_CHECK(imported.pack.Read("text/en.json").has_value());
+    OBL_CHECK(imported.pack.Read("images/screens/menu.png").has_value());
 }
 
 OBL_TEST_CASE("convert.import_refusals_name_their_step")

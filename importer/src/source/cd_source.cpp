@@ -178,7 +178,7 @@ std::unique_ptr<ByteSource> OpenCdSource(const ByteSource& cd, Spool& spool, std
     }
     auto source = std::make_unique<CdSource>(cd, spool, std::move(*cabinet), *headerPath, limits);
     for (const size_t file : files) source->AddStored(file);
-    if (const auto exe = FindFile(cd, kExePath)) source->AddLoose(*exe);
+    if (const auto exe = FindExe(cd)) source->AddLoose(*exe);
     return source;
 }
 

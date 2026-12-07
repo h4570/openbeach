@@ -102,6 +102,15 @@ bool ConvertGuiLayouts(const ByteSource& source, PackSink& out, const json_schem
                 scripts[name].emplace(language, *dir + "/" + entry.name);
             }
         }
+        // The US edition has no base scripts: its English GUI files are the `_us` variants. English is the engine's fallback
+        // language ("*"), so such a variant stands in for the missing fallback rather than being dropped with it.
+        for (auto& [name, byLanguage] : scripts) {
+            if (byLanguage.contains("*")) continue;
+            const auto english = byLanguage.find("en");
+            if (english == byLanguage.end()) continue;
+            byLanguage.emplace("*", english->second);
+            byLanguage.erase(english);
+        }
         // Which choices exist in this revision; a layout without its "*" fallback is dropped rather than guessed.
         std::vector<std::pair<const char*, LayoutChoice>> present;
         for (const auto& role : kRoles) {
