@@ -64,6 +64,15 @@
     .facts li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 10px; height: 10px; border-radius: 50%; background: var(--sea); }
     .guide-link { margin: 14px 0 0; font-size: 14px; }
     .guide-link a { color: var(--red); font-weight: 600; }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; }
+    .hero-cta a { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; font-size: 14px;
+        font-weight: 600; text-decoration: none; transition: transform .12s, background .12s; }
+    .hero-cta a:hover { transform: translateY(-1px); }
+    .hero-cta .cta-dl { background: var(--navy); color: #fff; box-shadow: 0 4px 14px #0a1f3c33; }
+    .hero-cta .cta-dl:hover { background: #12315c; }
+    .hero-cta .cta-discord { background: #5865F2; color: #fff; box-shadow: 0 4px 14px #5865f244; }
+    .hero-cta .cta-discord:hover { background: #4752c4; }
+    .hero-cta svg { width: 17px; height: 17px; flex: none; }
     .flags-title { margin: 14px 0 6px; font-size: 14px; font-weight: 600; }
     .flags { display: flex; flex-wrap: wrap; gap: 6px; }
     .flag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 6px; border-radius: 999px; background: #ffffffc4; font-size: 13px; }
@@ -242,10 +251,11 @@
         font-weight: 700; color: var(--navy); background: var(--sun); }
     /* Each column's share is its image's width / height, so that all three come out equally tall without a crop. */
     .shots { display: grid; grid-template-columns: 1.3443fr 1.3358fr 1.1906fr 0.8971fr; gap: 14px; align-items: start; }
-    .shots figure { margin: 0; }
-    .shots img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 10px 28px #06152c66; }
+    .shots-mods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; margin-top: 16px; }
+    .shots figure, .shots-mods figure { margin: 0; }
+    .shots img, .shots-mods img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 10px 28px #06152c66; }
     .shots .phone img { border-radius: 0; box-shadow: none; }
-    .shots figcaption { margin-top: 6px; color: #fff; font-size: 14px; text-align: center; }
+    .shots figcaption, .shots-mods figcaption { margin-top: 6px; color: #fff; font-size: 14px; text-align: center; }
     .about { margin-top: 28px; padding: 18px 24px 20px; border-radius: 16px; background: #ffffffd9; }
     .about h2 { margin: 0 0 10px; }
     .about p { margin: 0 0 10px; }
@@ -260,7 +270,7 @@
     footer .langs a:hover { color: var(--sun); }
     @media (max-width: 860px) {
         .hero { grid-template-columns: minmax(0, 1fr); }
-        .shots { grid-template-columns: minmax(0, 1fr); }
+        .shots, .shots-mods { grid-template-columns: minmax(0, 1fr); }
         .shots .phone { justify-self: center; width: min(300px, 100%); }
         h1 { font-size: 32px; }
         header img { height: 56px; }
@@ -298,9 +308,11 @@
             <li data-t="factPlatforms">Works on <strong>Android</strong> and <strong>iPhone</strong> phones, and on <strong>Windows</strong>, <strong>macOS</strong> and <strong>Linux</strong> computers, in any modern browser</li>
             <li data-t="factMods">Built-in <strong>mod support</strong>, even in the browser</li>
             <li data-t="fact2">Your copy stays on your machine, nothing is uploaded</li>
-            <li data-t="fact3">Saves live in this browser, and you can export them</li>
-            <li data-t="fact4">Open source on GitHub</li>
         </ul>
+        <div class="hero-cta">
+            <a class="cta-dl" href="https://github.com/h4570/openbeach/releases/latest" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14Z"/><path d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.969a.749.749 0 1 1 1.06 1.06l-3.25 3.25a.749.749 0 0 1-1.06 0L4.22 6.78a.749.749 0 1 1 1.06-1.06l1.97 1.969Z"/></svg><span data-t="ctaDownload">Download installer</span></a>
+            <a class="cta-discord" href="https://discord.gg/PtJqgwGtZm" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span data-t="ctaDiscord">Join Discord</span></a>
+        </div>
         <p class="guide-link"><a href="windows-11/" data-guide data-t="guideLink">Beach Life not working on Windows 10 or 11?</a></p>
         <p class="flags-title" data-t="flagsTitle">Game languages</p>
         <div class="flags">
@@ -411,11 +423,16 @@
         <figure><a href="screenshots/browser.jpg"><img src="screenshots/browser.jpg" alt="Beach Life game running in a browser tab with OpenBeach" data-alt="shot3Alt" width="1193" height="1002" loading="lazy"></a><figcaption data-t="shot3">The game in your browser</figcaption></figure>
         <figure class="phone"><img src="screenshots/phone.webp" alt="Beach Life game running on a phone in OpenBeach, with Space and Esc keys" data-alt="phoneShotAlt" width="654" height="729" loading="lazy"><figcaption data-t="phoneShot">The game on a phone</figcaption></figure>
     </div>
+    <div class="shots-mods">
+        <figure><a href="screenshots/mods.jpg"><img src="screenshots/mods.jpg" alt="OpenBeach in-game Mods menu with installed mods and settings" data-alt="modShot1Alt" width="800" height="600" loading="lazy"></a><figcaption data-t="modShot1">In-game Mods menu</figcaption></figure>
+        <figure><a href="screenshots/mod-building.jpg"><img src="screenshots/mod-building.jpg" alt="New building mod in Beach Life (Full Moon Stage)" data-alt="modShot2Alt" width="800" height="600" loading="lazy"></a><figcaption data-t="modShot2">New building mod</figcaption></figure>
+        <figure><a href="screenshots/mod-stats.jpg"><img src="screenshots/mod-stats.jpg" alt="Stats overlay mod in Beach Life (Money Makers)" data-alt="modShot3Alt" width="800" height="600" loading="lazy"></a><figcaption data-t="modShot3">Stats overlay mod</figcaption></figure>
+    </div>
 </section>
 <section class="about hide-playing">
     <h2 data-t="aboutTitle">About the Beach Life game</h2>
     <p data-t="about1">Beach Life (released as Virtual Resort: Spring Break in the UK and US) is a 2002 tropical resort tycoon game developed by Deep Red Games and published by Eidos Interactive. You build and manage an island holiday resort — placing hotels, beach bars, nightclubs, attractions and paths, hiring staff and keeping holidaymakers happy.</p>
-    <p data-t="about2">The game includes a twelve-island campaign and a sandbox mode where you design your own resort at your own pace. OpenBeach is an open-source engine that lets you play your own copy of this classic PC game in a modern browser or as a desktop app.</p>
+    <p data-t="about2">The game includes a twelve-island campaign and a sandbox mode where you design your own resort at your own pace. OpenBeach is an open-source engine that lets you play your own copy of this classic PC game in a modern browser or as a desktop app — with widescreen support, custom scenarios, and HD mod assets.</p>
 </section>
 <section class="faq hide-playing" id="faq">
     <h2 data-t="faqTitle">Questions and answers</h2>
@@ -427,7 +444,7 @@
     <details><summary data-t="faq2q">Can I play Beach Life on a Mac or on Linux?</summary>
         <p data-t="faq2a">Yes. A current desktop browser on a Mac or a Linux PC runs the web page too; Chrome and Edge are the best tested, so if something breaks in another browser, please report it on GitHub. There are also downloads for Linux and, experimentally, for macOS (see the question about installing the game).</p></details>
     <details><summary data-t="faq12q">Can I install the game on my computer instead of using the browser?</summary>
-        <p data-t="faq12a">Yes. Every release on GitHub has a Windows installer and zip, a Linux archive and an experimental macOS disk image for Apple silicon. Download the one for your system and start it; it asks for your own copy of Beach Life the first time (the zip and the Linux archive come with a README that explains the same). No GitHub account is needed.</p>
+        <p data-t="faq12a">Yes. Every release on GitHub has a Windows installer and zip (x64 &amp; ARM64), a Linux archive (x64 &amp; ARM64), and experimental macOS (Apple silicon) and Android APK builds. Each native release also includes the built-in L0 demo pack so you can try the engine without a disc. No GitHub account is needed.</p>
         <p><a href="https://github.com/h4570/openbeach/releases/latest" target="_blank" rel="noopener" data-t="faq12link">Open the releases on GitHub</a></p></details>
     <details><summary data-t="faq3q">Does it work on a phone or tablet?</summary>
         <p data-t="faq3a">Experimentally. Touch controls are new and still rough: tap to click, drag with one finger to move the map, press and hold to keep the left button down, tap with two fingers to right-click and drag with two fingers to scroll. While placing a building, drag a finger to aim and lift it to place; the Space and Esc buttons below the game turn the building and leave the mode. The game keeps about 1 GB of data in the browser, so a desktop or laptop is still the better choice.</p></details>
@@ -440,7 +457,7 @@
     <details><summary data-t="faq7q">Which languages can I play in?</summary>
         <p data-t="faq7a">The ones your copy has: English for the UK/US and the later English CDs, and French, German, Italian, Polish and Spanish for the European and the French/German CDs. You pick the language on the screen before the game starts.</p></details>
     <details><summary data-t="faq8q">Where are my saves, and can I move them?</summary>
-        <p data-t="faq8a">Saves are kept in this browser only, so clearing its site data deletes them. "Download saves" keeps a copy and "Import saves" loads it again, also on another computer.</p></details>
+        <p data-t="faq8a">In the browser, saves are kept in site storage only, so clearing its data deletes them — use "Download saves" and "Import saves" to back them up or move them. Native desktop builds also automatically convert original save*.dat files.</p></details>
     <details><summary data-t="faq13q">How do I install mods?</summary>
         <p data-t="faq13a">Open <strong>Mods</strong> from the main menu, then choose <strong>Install from file</strong> and select the ZIP. On desktop and in the browser you can also drop the ZIP onto the open Mods screen. On Android, use the system file picker.</p>
         <p data-t="faq13b">To install from a catalog on any platform, choose <strong>Mods → Catalogs → Add catalog</strong>, enter its HTTPS address and confirm the notice. Select an entry and choose <strong>Install</strong>. Then switch the mod on from the Mods screen.</p>

@@ -30,6 +30,12 @@
 <p align="center"><img src="assets/screenshots/browser.jpg" alt="OpenBeach running the game in a browser tab" width="640"></p>
 
 <p align="center">
+  <img src="assets/screenshots/mods.jpg" alt="In-game Mods menu" width="212">
+  <img src="assets/screenshots/mod-building.jpg" alt="New building mod (Full Moon Stage)" width="212">
+  <img src="assets/screenshots/mod-stats.jpg" alt="Stats overlay mod (Money Makers)" width="212">
+</p>
+
+<p align="center">
   <img src="assets/screenshots/night.jpg" alt="A night at the resort" width="320">
   <img src="assets/screenshots/staff.jpg" alt="Managing the staff" width="320">
 </p>
