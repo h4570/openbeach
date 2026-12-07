@@ -742,6 +742,25 @@ void Reader::Footprint(tables::BuildingDef& b, const json& d)
                         static_cast<int32_t>(layer < 2 ? formats::CellWordFromRecord(cells.at(column)) : cells.at(column).get<uint32_t>());
         }
     }
+    if (const auto& layers = d.at("layers"); layers.contains("actor_height")) {
+        const auto& rows = layers.at("actor_height");
+        if (rows.size() != height + 2 || width != static_cast<size_t>(b.m_GridWidth) || height != static_cast<size_t>(b.m_GridHeight))
+            throw std::runtime_error("actor_height footprint size");
+        grid->m_actorHeight.resize(rows.size() * kColumns);
+        for (size_t row = 0; row < rows.size(); ++row) {
+            const auto& cells = rows.at(row);
+            if (cells.size() != width + 2) throw std::runtime_error("actor_height columns");
+            for (size_t column = 0; column < cells.size(); ++column) {
+                const int lift = cells.at(column).get<int>();
+                const int placement = grid->m_layers[0][row][column];
+                const int work = grid->m_layers[1][row][column];
+                constexpr uint32_t kWalkableWork = 0x80000000u | 0x800u; // free land or built (e.g. a dance floor)
+                if (lift < 0 || lift > 255 || (lift != 0 && (placement == 0 || placement == 0x200 || !(work & kWalkableWork))))
+                    throw std::runtime_error("actor_height requires a value from 0 to 255 on an occupied, walkable tile");
+                grid->m_actorHeight[row * kColumns + column] = static_cast<uint8_t>(lift);
+            }
+        }
+    }
     b.m_footprint = std::move(grid);
 }
 } // namespace

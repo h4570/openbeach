@@ -51,7 +51,7 @@ Validated against `data/schemas/building.schema.json`. Required fields are marke
 | `events` | array (max 5) | Event catalog keys for stage/club shows. |
 | `anims` | array (max 8) | Secondary animated sprites: `{ sprite, points: [[x,y] x 4], flag }`. |
 | `staff_files` | `{ male?, female? }` | Text keys for staff names. |
-| `footprint` | `{ size: [w, h], layers: { placement, work, depth, body } }` | `(h + 2) x (w + 2)` grids of placement mask, builder work points, actor depth lift, and body/surface bits. |
+| `footprint` | `{ size: [w, h], layers: { placement, work, depth, body, actor_height? } }` | `(h + 2) x (w + 2)` grids of placement mask, builder work points, actor depth lift, and body/surface bits. The optional `actor_height` layer raises actors by the given number of unzoomed pixels on occupied cells marked `free_land` or `built` in `work` after construction. The layer rotates with the building. |
 
 ## Build panel and tooltips
 

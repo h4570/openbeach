@@ -12,6 +12,7 @@ struct GridCell {
     uint32_t m_flags = 0; // terrain and occupation bits (docs/architecture/map.md)
     std::vector<ObjectId> m_objects;
     uint16_t m_zOffset = 0; // depth offset (the "layer 2" numbers 0x32...0x578 of ApplyFootprint)
+    uint8_t m_actorHeight = 0; // unzoomed pixels above the terrain on a built surface
 };
 
 } // namespace obl::map

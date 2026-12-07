@@ -51,6 +51,7 @@ void AnchorRect(const Instance* instance, int rect[4], const float* world)
     ui::MapView* view = GetMapView();
     int screen[2];
     view->WorldToScreen(world, screen);
+    if (instance->m_sprite->m_type == render_geometry::kTypeActor) screen[1] -= ActorSurfaceHeight(world);
     const render_geometry::Rect r = render_geometry::AnchorRect({screen[0], screen[1]}, view->m_cameraX, view->m_cameraY,
             DrawOffsetX(instance), MetricsOf(instance->m_sprite, CurrentAnim(instance)));
     rect[0] = r.left;
@@ -61,11 +62,15 @@ void AnchorRect(const Instance* instance, int rect[4], const float* world)
 
 } // namespace
 
-uint16_t ActorTileDepthOffset(ui::MapView* view, const float* world)
+const map::GridCell& ActorTile(const float* world)
 {
-    uint32_t tile[4]; // WorldToTile writes two words; spare room costs nothing
-    ui::MapView::WorldToTile(tile, world);
-    return game::GetGrid()->Cell(tile[0], tile[1]).m_zOffset;
+    const auto tile = MapView::WorldToTile(world);
+    return game::GetGrid()->Cell(tile.x, tile.y);
+}
+
+int ActorSurfaceHeight(const float* world)
+{
+    return ActorTile(world).m_actorHeight;
 }
 
 namespace {
@@ -84,7 +89,9 @@ WorldPos ComputeWorldPos(const Instance* instance, const float* world)
     pos.x = screen[0] + DrawOffsetX(instance);
     pos.y = screen[1] + instance->m_sprite->LogicalHotspotY(CurrentAnim(instance));
     const uint32_t mapDepth = view->GetDepth(world);
-    const uint16_t tileDepth = instance->m_sprite->m_type == render_geometry::kTypeActor ? ActorTileDepthOffset(view, world) : 0;
+    const auto* tile = instance->m_sprite->m_type == render_geometry::kTypeActor ? &ActorTile(world) : nullptr;
+    if (tile) pos.y -= tile->m_actorHeight;
+    const uint16_t tileDepth = tile ? tile->m_zOffset : 0;
     pos.depth = static_cast<int16_t>(render_geometry::DrawDepth(mapDepth, tileDepth));
     return pos;
 }

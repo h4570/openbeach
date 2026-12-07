@@ -18,6 +18,7 @@
 #include "game/objects/object_manager_state.h"
 #include "game/ui/renderer_types.h"
 #include "game/ui/sprite.h"
+#include "game/ui/sprite_instance_geometry.h"
 #include "core/call_counter.h"
 
 #include <cstdint>
@@ -99,7 +100,7 @@ struct GameEnv {
         int buffer[2] = {};
         const int* at = GetMapView()->ProjectWorldPoint(buffer, copy);
         out[0] = at[0];
-        out[1] = at[1];
+        out[1] = at[1] - ui::ActorSurfaceHeight(world);
     }
     int32_t DrawOffsetX() { return (SpriteOf(guest))->GetDrawOffsetX(); }
     int32_t HotspotY()

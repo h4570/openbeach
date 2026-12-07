@@ -52,6 +52,7 @@ void SpawnHoarding(construction::Manager* manager, int buildingId);
 void ClearFootprint(construction::Manager* manager, int buildingId);
 void ApplyFootprint(construction::Manager* manager, uint32_t tileX, uint32_t tileY, int phase, int mode, int buildingId);
 void ApplyBuildingToGrid(construction::Manager* manager, int buildingId);
+void RestoreActorHeights(construction::Manager* manager);
 
 // The builder assignment (src/game/construction/construction_jobs.h).
 int AssignBuilderToNearestJob(construction::Manager* manager, int builderId, const float* position, int mode, uint32_t* outIsBuild);

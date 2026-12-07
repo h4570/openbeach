@@ -1,0 +1,44 @@
+# A raised floor and stair tile are activated by finishing construction.
+# The same footprint positions and offsets are reconstructed from the saved building.
+# @env OBL_PACK=l0
+# @env OBL_MODS=l0_actor_height
+seed 1
+fixed-dt 0.02
+boot-gameplay scenario 1
+await gameplay
+step 50
+command place-building key=RAISED_STAGE x=57 y=62 dir=0
+step 4
+object-find building RAISED_STAGE
+expect-last count 1
+object-report $id
+expect-last build-job 1
+tile-report 57 61
+expect-last actor-height 0
+step 4500
+object-find building RAISED_STAGE
+object-report $id
+expect-last build-job 0
+tile-report 57 61
+expect-last actor-height 24
+tile-report 56 62
+expect-last actor-height 12
+tile-report 55 62
+expect-last actor-height 0
+save-obl testlogs/l0_mod_actor_height.obl.save
+load-obl-save testlogs/l0_mod_actor_height.obl.save
+await world-loaded
+tile-report 57 61
+expect-last actor-height 24
+tile-report 56 62
+expect-last actor-height 12
+object-find building RAISED_STAGE
+command demolish object=$id
+step 4500
+object-find building RAISED_STAGE
+expect-last count 0
+tile-report 57 61
+expect-last actor-height 0
+tile-report 56 62
+expect-last actor-height 0
+quit

@@ -62,6 +62,7 @@ void LoadSubsystems(World& world)
         game::obl_load::ReadManager(kind, world);
     game::obl_load::ReadView(world.m_mapView);
     for (const char* kind : {"CleaningManager", "ConstructionManager", "Weather"}) game::obl_load::ReadManager(kind, world);
+    construction::runtime::RestoreActorHeights(world.m_constructionManager.get());
     gui::LoadingBarSetProgress(1.0f);
 }
 

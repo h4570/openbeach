@@ -466,6 +466,18 @@
               },
               "description": "(h + 2) rows of (w + 2) cells, as the engine reads them. Depth offset per cell (lifts the sprites of actors standing in front of the building); 0 leaves the cell's offset."
             },
+            "actor_height": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 255
+                }
+              },
+              "description": "Optional (h + 2) by (w + 2) grid of vertical actor offsets in unzoomed pixels. Nonzero cells must be occupied and marked free_land or built in the work layer."
+            },
             "body": {
               "type": "array",
               "items": {
