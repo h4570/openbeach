@@ -4,11 +4,12 @@ The `sim` step `L0 tests without game data` runs `tools/ci/l0_sim_tests.sh` befo
 runs on forks without the secrets. The script builds obl-sim (without conversion), makes `build/l0-run/` holding only
 `packs/l0/` (a copy of the committed `data/packs/l0/`), an empty `Data/` and a `BeachLife.ini` with only the settings
 version (without it the game ignores the scripts' `@gameini` values), and runs `obl_sim_tests.py --filter l0_boot
-l0_gameplay l0_guests l0_goal l0_builders "l0_breeze_*" "l0_bot_*"` on it. The Breeze tests exercise hiring and
-dismissal, scenery placement and removal with replay, and show and beer mods. The scripts select the pack with
-`@env OBL_PACK=l0`, and the bot runs of
-`tests/bots/l0/` (entries `l0_bot_<run>`) get it from the runner. A loader that reaches for an imported file
-stops the run (FatalError), so a pass proves the L0 scenario needs no imported data. The bot run `build_tree` wins the L0
+l0_gameplay l0_guests l0_goal l0_builders "l0_breeze_*" "l0_bot_*" "l0_mod_*"` on it. The Breeze tests exercise hiring
+and dismissal, scenery placement and removal with replay, and show and beer mods; `"l0_mod_*"` adds every headless mod
+script and mod golden hash. The windowed mod scripts run in the next CI step, `Mod tests on L0`. The scripts select the
+pack with `@env OBL_PACK=l0`, and the bot runs of `tests/bots/l0/` (entries `l0_bot_<run>`) get it from the runner. A
+loader that reaches for an imported file stops the run (FatalError), so a pass proves the L0 scenario needs no imported
+data. The bot run `build_tree` wins the L0
 goal (every offered building finished before 17:00 on day 1) with the `build-tree-s1` bot; its tolerance bands
 (`tests/bots/l0/build_tree.bands.json`) are checked by `tools/bot_runs.py` in the `Scenario bots` step and by the Windows
 ctest `headless_bot_l0_build_tree` (the runner sets `OBL_PACK=l0`). Here the bot is checked by outcome only. Local check in WSL (warm build): 4/4 passed, about 3 s of test time. Run it with a native Linux build and game directory:

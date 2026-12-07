@@ -1,7 +1,8 @@
-"""Game directories for parallel headless runs (tools/obl_sim_tests.py, tools/bot_runs.py --jobs).
+"""Game directories for parallel runs (tools/obl_sim_tests.py, headless and --windowed, and tools/bot_runs.py --jobs).
 
-A headless run writes into its game directory: BeachLife.ini (rewritten per test), openbeach.log, progress.json,
-SaveGames/, replays/ (command_record), world-hashes/, captures/, testlogs/headless/ (fixtures) and *-dump.json.
+A run writes into its game directory: BeachLife.ini (rewritten per test), openbeach.log, progress.json,
+SaveGames/, replays/ (command_record), world-hashes/, captures/, mods/ (a windowed script installs and removes a mod),
+mod-cache/ (recipe outputs), testlogs/headless/ (fixtures) and *-dump.json.
 Parallel runs therefore each get a worker directory made of symlinks to the prepared game directory, with those
 writable items as private copies (new top-level files land in the worker directory itself). Symlinks need extra rights on Windows: there link_item falls back to junctions and hard links, but --jobs still defaults to 1.
 """
@@ -16,7 +17,7 @@ from pathlib import Path
 
 # Copied, not linked: the files and directories a run changes (compared ignoring case: the installation has `Data`).
 COPIED_FILES = {"beachlife.ini", "openbeach.ini", "progress.json"}
-COPIED_DIRS = {"savegames", "photos", "replays", "world-hashes", "captures"}
+COPIED_DIRS = {"savegames", "photos", "replays", "world-hashes", "captures", "mods", "mod-cache"}
 # Left out: the log is written fresh; testlogs holds the workers themselves, a worker starts with an empty one (its
 # fixtures are written by an earlier entry of the same worker: tools/obl_sim_tests.py runs those in one job).
 LEFT_OUT = {"openbeach.log", "testlogs"}

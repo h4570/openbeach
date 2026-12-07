@@ -25,8 +25,9 @@ OBL_SIM_BUILD=~/obl-win OBL_SIM_SKIP_CONVERSION=1 bash tools/obl_sim_linux.sh -D
 python3 tools/obl_sim_tests.py --windowed --game-dir ~/obl-game --sim ~/obl-win/bin/OpenBeach
 ```
 The `@check` oracles need `python3-pil` (the WSL image has no pip; their frame checks passed when run from Windows on the
-Linux captures). CI (job `windowed`, [ci.md](../build/ci.md)) runs the same set; it has no `run/golden/`, so every
-`expect-shot` there logs SKIP. The private set takes its references from the data package and fails on a SKIP.
+Linux captures). CI (the `sim` job's `Mod tests on L0` step, [ci.md](../build/ci.md)) runs every windowed `l0_mod_*`
+and `l0_official_*` script, two processes at once; it has no `run/golden/`, so every `expect-shot` there logs SKIP. The
+private set takes its references from the data package and fails on a SKIP.
 
 ## Skipped scripts
 `# @linux-windowed-skip <reason>`, all of one kind:
