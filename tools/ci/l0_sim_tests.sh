@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The L0 scenario tests on obl-sim without any game data of the player (docs/build/ci.md): builds obl-sim, makes a game
 # directory that holds only the committed own pack (data/packs/l0/) and runs the @headless L0 scripts on it with
-# OBL_PACK=l0 (their @env header). A loader reaching for a converted or imported file stops the run (FatalError).
+# OBL_PACK=l0 (their @env header), the l0_mod_* headless scripts and golden hashes included. A loader reaching for a
+# converted or imported file stops the run (FatalError). The windowed l0_mod_* scripts run in the next CI step.
 #   tools/ci/l0_sim_tests.sh [extra cmake -D options...]
 # Game directory: build/l0-run/ (git-ignored), or $OBL_L0_GAME_DIR; it is recreated on every run.
 set -euo pipefail
@@ -27,4 +28,4 @@ done
 # (settings::LoadMain keeps the defaults) and l0_gameplay reads language 0.
 printf '[Beach Life Options]\nVersion=1\n' > "$game/BeachLife.ini"
 python3 "$root/tools/obl_sim_tests.py" --no-build --build-dir "$build" --game-dir "$game" \
-    --filter l0_boot l0_gameplay l0_guests l0_goal l0_builders "l0_breeze_*" "l0_bot_*"
+    --filter l0_boot l0_gameplay l0_guests l0_goal l0_builders "l0_breeze_*" "l0_bot_*" "l0_mod_*"
