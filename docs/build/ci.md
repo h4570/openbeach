@@ -32,9 +32,8 @@ whatever a release needs runs in this file, after `release` and on its outputs `
   and attaches `openbeach-<version>-linux-arm64.tar.gz`;
 - `windows`: builds the x64 zip and installer on `windows-2025`, runs the same L0 references, starts the packed game
   and the silently installed one hidden and attaches both;
-- `windows-arm64`: builds the arm64 zip natively on `windows-11-vs2026-arm`, runs the same L0 references, starts the
-  packed game hidden, checks its PE machine and attaches `openbeach-<version>-windows-arm64.zip` (no installer: Inno Setup
-  has no arm64 compiler);
+- `windows-arm64`: builds the arm64 zip and installer natively on `windows-11-vs2026-arm`, runs the same L0 references,
+  starts the packed game and the silently installed one hidden, checks the PE machine and attaches both;
 - `macos` (experimental): builds the arm64 disk image on `macos-15`, runs the same L0 references, starts the demo from
   the packed app and attaches the `.dmg`;
 - `android` (experimental): cross-compiles `libmain.so` for `arm64-v8a` on `ubuntu-24.04`, packages and signs the APK

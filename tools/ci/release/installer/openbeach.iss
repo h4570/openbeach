@@ -1,7 +1,7 @@
 ﻿; The Windows installer (docs/build/releases.md): installs the staged release (tools/ci/release/stage.py) for the current
 ; user, asks for the .iso of the player's Beach Life CD and the game language, imports the copy with game\scripts\import.ps1
 ; and opens the README in the game's language. Built by tools/ci/windows_release.ps1:
-;   ISCC /DAppVersion=<v> /DStageDir=<staged release> /DRepoDir=<checkout> /O<dir> /F<name> openbeach.iss
+;   ISCC /DAppVersion=<v> /DStageDir=<staged release> /DRepoDir=<checkout> [/DArch=x64|arm64] /O<dir> /F<name> openbeach.iss
 ; Command line: /ISO=<file> imports that image; /GAMELANG=en|fr|it|de|es|pl picks the language. A silent run without /ISO
 ; installs only (CI smoke test), so the player imports later with Import.cmd.
 
@@ -13,6 +13,14 @@
 #endif
 #ifndef RepoDir
   #define RepoDir "..\..\..\.."
+#endif
+#ifndef Arch
+  #define Arch "x64"
+#endif
+#if Arch == "arm64"
+  #define InnoArch "arm64"
+#else
+  #define InnoArch "x64compatible"
 #endif
 
 [Setup]
@@ -31,8 +39,8 @@ PrivilegesRequired=lowest
 DefaultDirName={autopf}\OpenBeach
 DisableProgramGroupPage=yes
 DefaultGroupName=OpenBeach
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
+ArchitecturesAllowed={#InnoArch}
+ArchitecturesInstallIn64BitMode={#InnoArch}
 MinVersion=10.0
 WizardStyle=modern
 SetupIconFile={#RepoDir}\assets\logo\openbeach.ico
