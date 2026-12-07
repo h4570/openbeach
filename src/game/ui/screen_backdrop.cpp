@@ -32,14 +32,14 @@ std::optional<std::string> TopScreen()
 {
     const GuiManager* gui = game::GetGuiManager();
     if (!gui || !gui->m_dialogs) return std::string();
-    bool changing = false;
+    bool keepCurrent = false;
     // Newest first, and the newest is drawn over the others. Opening and closing entries are not on the screen.
     for (const GuiManagerDialogNode* node = gui->m_dialogs->m_next; node != gui->m_dialogs; node = node->m_next) {
         const GuiManagerDialogEntry* entry = node->m_entry;
         const GuiDialogData* dialog = entry->m_dialog;
         if (dialog->m_x0 != 0 || dialog->m_y0 != 0 || dialog->m_x1 != kScreenWidth || dialog->m_y1 != kScreenHeight) continue;
         if (entry->m_state != 1) {
-            changing = true;
+            keepCurrent = true;
             continue;
         }
         std::string key;
@@ -51,8 +51,10 @@ std::optional<std::string> TopScreen()
             key = ScreenKey(static_cast<const GuiTgaData&>(widget).m_name); // the last one is on top
         });
         if (!key.empty()) return key;
+        // OpenBeach's own full-screen dialogs (ModsScreen, ExtraScenarios, WorldOptions) draw themselves without a Tga child.
+        keepCurrent = true;
     }
-    if (changing) return std::nullopt;
+    if (keepCurrent) return std::nullopt;
     return std::string();
 }
 

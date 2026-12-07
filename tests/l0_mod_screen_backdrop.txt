@@ -39,11 +39,27 @@ gui-click ExtrasScreen tip L0_MENU_TIP_CREDITS
 await frames 20
 gui-state CreditsScreen
 expect-last visible 1
-# Then the way into the game: scenario choice, loading screen, world.
+# Then back to the main menu, open the Mods screen (no Tga child: keeps the backdrop), and into the game.
 gui-click CreditsScreen tip L0_MENU_TIP_OPTIONS
 await frames 20
 gui-click ExtrasScreen tip L0_MENU_TIP_MENU
 await frames 20
+gui-state MainMenu
+expect-last visible 1
+gui-click MainMenu id mods_button
+await frames 20
+gui-state ModsScreen
+expect-last visible 1
+# OpenBeach's own front-end screens have no Tga child and keep the active menu backdrop.
+sdl-verify 40 360
+await sdl-verified >= 3 5000
+expect sdl-probe-r 255
+expect sdl-probe-g 0
+expect sdl-probe-b 255
+gui-click ModsScreen target back
+await frames 20
+gui-state MainMenu
+expect-last visible 1
 gui-click MainMenu tip L0_MENU_TIP_START
 await frames 20
 gui-click ScenarioScreen tip L0_MENU_TIP_PLAY
@@ -55,7 +71,7 @@ await frames 30
 window-size 1280 720
 await frames 10
 sdl-verify 40 360
-await sdl-verified >= 3 5000
+await sdl-verified >= 4 5000
 expect sdl-probe-r 0
 expect sdl-probe-b 0
 expect sdl-bar-mismatches 0
