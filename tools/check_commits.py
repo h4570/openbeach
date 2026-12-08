@@ -13,7 +13,7 @@ import sys
 
 TYPES = "feat|fix|perf|refactor|test|docs|build|ci|chore|revert"
 SCOPES = "game|importer|site|platform|saves|tools"
-SUBJECT = re.compile(rf"^(?:{TYPES})(?:\((?:{SCOPES})\))?!?: [a-z0-9`].*[^.]$")
+SUBJECT = re.compile(rf"^(?:{TYPES})(?:\((?:{SCOPES})\))?!?: [a-z0-9`].*(?<!\.)$")
 MAX_LENGTH = 72
 # Written by git or by the release tool.
 EXEMPT = re.compile(r"^(Merge |Revert \"|chore\(main\): release )")
@@ -24,9 +24,10 @@ PR_SUFFIX = re.compile(r" \(#\d+\)$")
 def subject_problem(subject: str) -> str | None:
     if EXEMPT.match(subject):
         return None
-    if len(PR_SUFFIX.sub("", subject)) > MAX_LENGTH:
+    title = PR_SUFFIX.sub("", subject)
+    if len(title) > MAX_LENGTH:
         return f"longer than {MAX_LENGTH} characters"
-    if not SUBJECT.match(subject):
+    if not SUBJECT.match(title):
         return "not `type(scope): subject` in lowercase, without a trailing period"
     return None
 
@@ -50,7 +51,8 @@ def main() -> int:
     for message in messages:
         problem = message_problem(message)
         if problem:
-            print(f"{message.splitlines()[0]}: {problem}")
+            # An empty message has no line to name it by.
+            print(f"{message.split(chr(10), 1)[0] or '(empty subject)'}: {problem}")
             failed += 1
     print(f"Commits: {len(messages)} checked, {failed} failed")
     return 1 if failed else 0
