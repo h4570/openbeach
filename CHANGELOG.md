@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.21.0](https://github.com/h4570/openbeach/compare/v1.20.1...v1.21.0) (2026-12-11)
+
+
+### Features
+
+* **game:** show the mod author on the mods screen and in catalogs ([#502](https://github.com/h4570/openbeach/issues/502)) ([5b4c443](https://github.com/h4570/openbeach/commit/5b4c443b72c24f1c7464585a5003b446ba63dc05)), closes [#501](https://github.com/h4570/openbeach/issues/501)
+
+
+### Bug Fixes
+
+* **tools:** close three gaps in the commit subject check ([#500](https://github.com/h4570/openbeach/issues/500)) ([2f36dd1](https://github.com/h4570/openbeach/commit/2f36dd153916b52e46d39ebdb2390ae5ae224150))
+
 ## [1.20.1](https://github.com/h4570/openbeach/compare/v1.20.0...v1.20.1) (2026-12-07)
 
 
