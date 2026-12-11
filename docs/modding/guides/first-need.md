@@ -33,6 +33,7 @@ Guest needs affect the simulation, so `scope` is `"world"`:
   "version": 1,
   "id": "l0_yoga",
   "title": "L0 Yoga",
+  "author": "Your Name",
   "mod_version": "1.0.0",
   "pack": "l0",
   "scope": "world"

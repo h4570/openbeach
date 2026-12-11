@@ -30,6 +30,7 @@ In a qualified name such as `ModValue:my_mod.Status-2` or `ModVar.my_mod.Status-
   "id": "my_mod",
   "title": "My mod",
   "title_key": "MY_MOD_TITLE",
+  "author": "Your Name",
   "description": "Busier summers: more guests arrive in July and August.",
   "description_key": "MY_MOD_DESCRIPTION",
   "mod_version": "1.0.0",
@@ -41,6 +42,9 @@ In a qualified name such as `ModValue:my_mod.Status-2` or `ModVar.my_mod.Status-
 }
 ```
 - `id`: the directory name; a mod [ID](#names).
+- `author`: who made the mod, one line of 1 to 64 bytes of UTF-8, shown as-is under the version on the Mods screen card,
+  in **Installed** and in **Browse**. `tools/build_catalog.py` refuses a mod without it and copies it into the catalog entry;
+  the game itself still loads a mod that names none (made before 1.21.0) and shows no author line for it.
 - `description` (optional): 1 to 500 bytes of UTF-8 saying what the mod does, in the mod's own language; the Mods screen
   shows it under the title, and `tools/build_catalog.py` copies it into the catalog entry. An older game ignores it.
 - `title_key`, `description_key` (optional): text table keys that translate `title` and `description` into the player's
@@ -177,7 +181,8 @@ its settings and hears each change (`mod-setting <mod> <id> <value>` does what t
 `tools/runtests.ps1` copies to `run/mods/`. `text_load_test` covers the text patches; `tests/l0_mod_text_patch.txt` runs the mod
 `tests/mods/l0_patch`. `tests/l0_mod_meta_language.txt` runs `tests/mods/l0_meta_language`, whose two language patches translate
 the title and description the Mods screen shows; `mod_pack_test` and `mod_list_test` cover the keys, their fallback and the
-`--check-mods` check. `catalog_patch_test` covers the catalog patches; `tests/l0_mod_catalog_patch.txt` builds the
+`--check-mods` check. `tests/l0_mod_author.txt` shows `author` on the card of `tests/mods/l0_author` and of a catalog entry;
+`mod_pack_test`, `mod_catalog_test` and `tools/tests/test_build_catalog.py` cover its limits. `catalog_patch_test` covers the catalog patches; `tests/l0_mod_catalog_patch.txt` builds the
 building that the mod `tests/mods/l0_catalog` adds, and `tests/l0_mod_building.txt` exercises the complete worked example
 `tests/mods/l0_ice_stand` (build panel icon, placement, construction, day/night goldens, guest purchases, sound, save/reload). `convert_save_checks_test` and `command_recorder_test` cover the mod lists of
 saves and replays; `tests/l0_mod_save.txt` saves with the test mod, reloads with it, and is refused with another mod list (`claim-mods`,

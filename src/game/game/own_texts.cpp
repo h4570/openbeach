@@ -125,6 +125,7 @@ constexpr Row kModsRows[] = {
                         u"La fuente en l\u00ednea oficial no est\u00e1 disponible actualmente",
                         u"Oficjalne \u017ar\u00f3d\u0142o online jest obecnie niedost\u0119pne"}},
         {"OBL_MODS_CAT_LICENSE", {u"License: %s", u"Licence : %s", u"Licenza: %s", u"Lizenz: %s", u"Licencia: %s", u"Licencja: %s"}},
+        {"OBL_MODS_AUTHOR", {u"By %s", u"Par %s", u"Di %s", u"Von %s", u"Por %s", u"Autor: %s"}},
         {"OBL_MODS_CAT_FROM", {u"Source: %s", u"Source : %s", u"Fonte: %s", u"Quelle: %s", u"Fuente: %s", u"\u0179r\u00f3d\u0142o: %s"}},
         {"OBL_MODS_CAT_THIRD_PARTY", {u"Third-party", u"Tiers", u"Terze parti", u"Drittanbieter", u"Terceros", u"Zewn\u0119trzne"}},
         {"OBL_MODS_CAT_URL_HINT",

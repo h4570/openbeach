@@ -1599,6 +1599,14 @@ struct GuiModsPanel final : ui::GuiLeaf<ui::GuiWidget> {
         return out;
     }
 
+    // "By <author>" under the version line; a mod that names no author (older ones may not) shows nothing there.
+    int AuthorLine(int x, int y, int width, const std::string& author) const
+    {
+        if (author.empty()) return 0;
+        Label(0, x, y, width, Format(Lookup("OBL_MODS_AUTHOR"), {Utf8ToEngine(author)}), m_pal.grey);
+        return own::LineHeight(0) + 2;
+    }
+
     // A world mod switched on or off since the game started: the running world still has the old list.
     bool PendingRestart(const mods::Entry& entry) const
     {
@@ -1632,7 +1640,8 @@ struct GuiModsPanel final : ui::GuiLeaf<ui::GuiWidget> {
         RebuildTargets();
         MarkDirty();
         if (const mods::Entry* entry = m_list ? m_list->Find(id) : nullptr; entry && entry->mod.valid)
-            OBL_LOG("mods screen: selected %s title=%s description=%s", id.c_str(), TitleOf(*entry).c_str(), DescriptionOf(*entry).c_str());
+            OBL_LOG("mods screen: selected %s title=%s description=%s author=%s", id.c_str(), TitleOf(*entry).c_str(),
+                    DescriptionOf(*entry).c_str(), entry->mod.manifest.author.c_str());
     }
 
     void SelectFirstOverlap()
@@ -1761,7 +1770,9 @@ struct GuiModsPanel final : ui::GuiLeaf<ui::GuiWidget> {
         y += own::LineHeight(2) + 6;
         if (sel.mod.valid) {
             Label(0, ix, y, iw, Meta(sel.mod.manifest.modVersion, sel.mod.manifest.scope), m_pal.grey);
-            y += lh0 + 8;
+            y += lh0 + 2;
+            y += AuthorLine(ix, y, iw, sel.mod.manifest.author);
+            y += 6;
             const std::string description = DescriptionOf(sel);
             if (!description.empty()) y += Paragraph(ix, y, iw, Utf8ToEngine(description), 4, limit, m_pal.ink);
         }
@@ -1913,8 +1924,9 @@ struct GuiModsPanel final : ui::GuiLeaf<ui::GuiWidget> {
         sub += kDot;
         sub += Utf8ToEngine(row.catalogTitle);
         Label(0, x0 + 12, y + 22, right - x0 - 12, sub, m_pal.grey);
-        AddTarget("select." + id, x0, y, x1, y + kRowH, [this, id] {
+        AddTarget("select." + id, x0, y, x1, y + kRowH, [this, id, author = row.entry.author] {
             g_selectedCatalogId = id;
+            OBL_LOG("mods screen: catalog selected %s author=%s", id.c_str(), author.c_str());
             RebuildTargets();
             MarkDirty();
         });
@@ -1941,6 +1953,7 @@ struct GuiModsPanel final : ui::GuiLeaf<ui::GuiWidget> {
         meta += Format(Lookup("OBL_MODS_CAT_LICENSE"), {Utf8ToEngine(e.license)});
         Label(0, ix, y, iw, meta, m_pal.grey);
         y += lh0 + 2;
+        y += AuthorLine(ix, y, iw, e.author);
         std::u16string source = Format(Lookup("OBL_MODS_CAT_FROM"), {Utf8ToEngine(row->catalogTitle)});
         const mods::StoredCatalog* catalog = m_catalogStore.Find(row->catalogUrl);
         if (!catalog || !catalog->official) source += u" (" + Lookup("OBL_MODS_CAT_THIRD_PARTY") + u")";

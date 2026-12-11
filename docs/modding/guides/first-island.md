@@ -14,6 +14,7 @@ Create `mods/coral_atoll/mod.json`:
   "version": 1,
   "id": "coral_atoll",
   "title": "Coral Atoll",
+  "author": "Your Name",
   "mod_version": "1.0.0",
   "scope": "world",
   "api": 1,

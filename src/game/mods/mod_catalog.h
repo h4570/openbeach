@@ -44,6 +44,7 @@ struct CatalogEntry {
     std::string description; // optional, as in mod.json
     std::string titleKey; // optional `title_key` copied from mod.json
     std::string descriptionKey; // optional `description_key` copied from mod.json
+    std::string author; // copied from mod.json; tools/build_catalog.py requires it, older catalogs may lack it
     std::string modVersion;
     std::vector<std::string> packs;
     mod_pack::Scope scope = mod_pack::Scope::World;

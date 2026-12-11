@@ -348,6 +348,42 @@ OBL_TEST_CASE("mod_catalog.description_is_optional_and_kept_in_the_store")
     }
 }
 
+OBL_TEST_CASE("mod_catalog.author_is_kept_in_the_store_and_may_be_missing_in_older_catalogs")
+{
+    test::TempPath dir("mod-catalog-author");
+    std::filesystem::create_directory(dir.path);
+    const std::string url = "https://example.org/catalog.json";
+    std::string error;
+
+    // A catalog built before the field still lists its mods, without an author.
+    mods::Catalog older;
+    OBL_REQUIRE(mods::ParseCatalog(MakeSignedCatalog(SampleCatalogJson()), url, false, older, error));
+    OBL_CHECK(older.mods[0].author.empty());
+
+    auto doc = SampleCatalogJson();
+    doc["mods"][0]["author"] = "Larry";
+    mods::Catalog parsed;
+    OBL_REQUIRE(mods::ParseCatalog(MakeSignedCatalog(doc), url, false, parsed, error));
+    OBL_CHECK_EQ(parsed.mods[0].author, "Larry");
+
+    mods::CatalogStore store;
+    OBL_REQUIRE(store.AddOrUpdate(url, parsed, false, false, error) == mods::CatalogStore::UpdateStatus::Added);
+    OBL_REQUIRE(store.Save(dir.path, error));
+    mods::CatalogStore reloaded;
+    OBL_REQUIRE(reloaded.Load(dir.path, error));
+    OBL_REQUIRE(reloaded.Find(url) && reloaded.Find(url)->mods.size() == 1);
+    OBL_CHECK_EQ(reloaded.Find(url)->mods[0].author, "Larry");
+
+    for (const nlohmann::json& bad : {nlohmann::json(""), nlohmann::json(7),
+                 nlohmann::json(std::string(mod_pack::kMaxAuthorBytes + 1, 'x')), nlohmann::json("two\nlines")}) {
+        auto badDoc = SampleCatalogJson();
+        badDoc["mods"][0]["author"] = bad;
+        mods::Catalog refused;
+        OBL_CHECK(!mods::ParseCatalog(MakeSignedCatalog(badDoc), url, false, refused, error));
+        OBL_CHECK(error.find("author") != std::string::npos);
+    }
+}
+
 // The mods screen once offered Update for every installed mod, the same version included.
 OBL_TEST_CASE("mod_catalog.offers_update_only_for_an_older_installed_version")
 {

@@ -3,6 +3,7 @@
   "version": 1,
   "id": "scenario_template",
   "title": "Scenario Template",
+  "author": "Your Name",
   "mod_version": "0.1.0",
   "scope": "world",
   "api": 1,

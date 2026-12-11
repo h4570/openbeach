@@ -57,6 +57,8 @@ def build_mod_zip(mod_dir: Path, out_zip: Path) -> tuple[int, str]:
     return len(data), hashlib.sha256(data).hexdigest()
 
 
+# formats/mod_pack.h kMaxAuthorBytes.
+MAX_AUTHOR_BYTES = 64
 # The engine's rule (core/engine_version.h): three numbers, no leading zeros.
 ENGINE_VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 
@@ -75,6 +77,11 @@ def build_entry(mod_dir: Path, out_dir: Path, default_license: str | None) -> di
         raise ValueError(f"{manifest_path}: missing title")
     if not isinstance(mod_version, str) or not mod_version:
         raise ValueError(f"{manifest_path}: missing mod_version")
+    # The game shows the author on the Browse card and accepts a mod.json without one; a catalog lists only mods that name theirs.
+    author = manifest.get("author")
+    if not (isinstance(author, str) and 0 < len(author.encode("utf-8")) <= MAX_AUTHOR_BYTES
+            and not any(ord(c) < 0x20 or ord(c) == 0x7F for c in author)):
+        raise ValueError(f"{manifest_path}: author is missing or not one line of 1 to {MAX_AUTHOR_BYTES} bytes")
 
     zip_name = f"{mod_id}-{mod_version}.zip"
     size, sha256 = build_mod_zip(mod_dir, out_dir / zip_name)
@@ -82,6 +89,7 @@ def build_entry(mod_dir: Path, out_dir: Path, default_license: str | None) -> di
     entry: dict = {
         "id": mod_id,
         "title": title,
+        "author": author,
         "mod_version": mod_version,
     }
     if "pack" in manifest:

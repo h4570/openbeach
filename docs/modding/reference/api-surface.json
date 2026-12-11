@@ -2372,6 +2372,13 @@
     },
     {
       "group": "manifest.field",
+      "name": "author",
+      "stability": "stable",
+      "added_in": "1.21.0",
+      "doc": "mods.md"
+    },
+    {
+      "group": "manifest.field",
       "name": "bindings",
       "stability": "stable",
       "added_in": "1.14.0",

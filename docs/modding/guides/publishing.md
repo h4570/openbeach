@@ -15,8 +15,8 @@
 
 ## Steps
 
-1. Check the source with [check_mod.py](../reference/check-mods.md) on each target pack. Pick a version and include a license
-   for the files you distribute.
+1. Check the source with [check_mod.py](../reference/check-mods.md) on each target pack. Pick a version, name yourself in `author`
+   and include a license for the files you distribute.
 2. ZIP the mod folder with its `mod.json` directly inside that folder. Its name must equal the manifest id. For example,
    run `python -m zipfile -c mod_template-1.0.0.zip mod_template` from the directory above the template.
 3. Install the ZIP from **Mods** and test it on the target pack. Share the ZIP directly or publish it at an HTTPS address.

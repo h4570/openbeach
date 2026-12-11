@@ -11,7 +11,7 @@ A separate frozen list at `tests/unit/mod_api_surface_frozen.txt` protects stabl
 | [Lua commands](lua-commands.md) | 141 |
 | [World scripts](world-scripts.md) | 156 |
 | [Object scripts](object-scripts.md) | 44 |
-| [Manifest](manifest.md) | 22 |
+| [Manifest](manifest.md) | 23 |
 | [GUI patches](gui.md) | 36 |
 | [Take-over areas](takeover.md) | 22 |
 | [Data formats](formats.md) | 45 |

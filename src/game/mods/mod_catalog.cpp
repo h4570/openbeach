@@ -205,6 +205,13 @@ bool ParseEntryJson(
         out.description = descIt->get<std::string>();
     }
     if (!optTextKey("title_key", out.titleKey) || !optTextKey("description_key", out.descriptionKey)) return false;
+    if (const auto authorIt = obj.find("author"); authorIt != obj.end()) {
+        if (!authorIt->is_string() || !mod_pack::IsValidAuthor(authorIt->get_ref<const std::string&>())) {
+            error = "mod \"" + out.id + "\" \"author\" must be one line of 1 to " + std::to_string(mod_pack::kMaxAuthorBytes) + " bytes";
+            return false;
+        }
+        out.author = authorIt->get<std::string>();
+    }
 
     // pack / packs (same contract as mod.json)
     const auto packIt = obj.find("pack");
@@ -348,6 +355,7 @@ json SerializeEntry(const CatalogEntry& e)
     if (!e.description.empty()) obj["description"] = e.description;
     if (!e.titleKey.empty()) obj["title_key"] = e.titleKey;
     if (!e.descriptionKey.empty()) obj["description_key"] = e.descriptionKey;
+    if (!e.author.empty()) obj["author"] = e.author;
     obj["mod_version"] = e.modVersion;
     obj["packs"] = e.packs;
     obj["scope"] = e.scope == mod_pack::Scope::Presentation ? "presentation" : "world";

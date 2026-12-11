@@ -28,6 +28,7 @@ The event changes the simulation, so the mod is a world mod. It declares the act
   "version": 1,
   "id": "l0_beach_party",
   "title": "L0 beach party",
+  "author": "Your Name",
   "mod_version": "1.0.0",
   "pack": "l0",
   "scope": "world",

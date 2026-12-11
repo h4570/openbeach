@@ -4,6 +4,7 @@
   "version": 1,
   "id": "sample_world",
   "title": "Sample world mod",
+  "author": "Sample Author",
   "description": "An invented manifest that exercises the world-only fields.",
   "mod_version": "1.2.0",
   "packs": ["base", "l0"],

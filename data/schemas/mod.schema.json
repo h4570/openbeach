@@ -196,6 +196,13 @@
       "minLength": 1,
       "maxLength": 500
     },
+    "author": {
+      "description": "Who made the mod, shown on the Mods screen: one line of 1 to 64 UTF-8 bytes (the reader counts bytes). Optional for the game; tools/build_catalog.py refuses a mod without it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[^\\x00-\\x1F\\x7F]+$"
+    },
     "title_key": {
       "description": "Optional: the text table key that translates `title` in the player's language (docs/modding/reference/mods.md). `title` is the fallback.",
       "type": "string",
