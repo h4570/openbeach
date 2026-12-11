@@ -1,9 +1,12 @@
+import contextlib
+import io
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from check_commits import message_problem, subject_problem
+from check_commits import main, message_problem, subject_problem
 
 
 class SubjectTests(unittest.TestCase):
@@ -21,6 +24,20 @@ class SubjectTests(unittest.TestCase):
         title = "feat: " + "a" * 66
         self.assertIsNone(subject_problem(title + " (#19)"))
         self.assertIsNotNone(subject_problem(title + "a (#19)"))
+
+    def test_a_subject_of_one_character_is_enough(self):
+        self.assertIsNone(subject_problem("feat: a"))
+        self.assertIsNotNone(subject_problem("feat: ."))
+        self.assertIsNotNone(subject_problem("feat: a."))
+
+    def test_the_pull_request_number_does_not_hide_a_trailing_period(self):
+        self.assertIsNotNone(subject_problem("feat: add a thing. (#19)"))
+
+    def test_reports_an_empty_subject(self):
+        out = io.StringIO()
+        with mock.patch.object(sys, "argv", ["check_commits.py", ""]), contextlib.redirect_stdout(out):
+            self.assertEqual(main(), 1)
+        self.assertIn("(empty subject)", out.getvalue())
 
     def test_reads_only_the_subject_of_a_message(self):
         self.assertIsNone(message_problem("feat: add a thing\n\nA body of Any Form."))
