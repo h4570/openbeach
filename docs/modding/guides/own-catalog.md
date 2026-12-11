@@ -30,7 +30,7 @@ python game/build_catalog.py --mods-dir mods --out-dir site --key-file catalog.k
   --check-mods --game-dir game/l0 --pack l0
 ```
 It runs the engine's mod check on each mod, packs `<id>-<mod_version>.zip` deterministically, fills `size`, `sha256` and
-`license` (from `mod.json`, or `--license`), signs `catalog.json` and verifies it with the engine's parser. The ZIPs and
+`license` (from `mod.json`, or `--license`), copies each mod's `author` (required), signs `catalog.json` and verifies it with the engine's parser. The ZIPs and
 the catalog land in `site/`. `--title` and `--url` are required for any catalog but the official one; add
 `--ephemeral-key` instead of `--key-file` to check without the real key.
 

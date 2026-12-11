@@ -41,6 +41,8 @@ inline constexpr size_t kMaxWorldActions = 64;
 inline constexpr size_t kMaxObjectParams = 64;
 // `description` in mod.json and in a catalog entry: a few lines the mods screen shows, in UTF-8 bytes.
 inline constexpr size_t kMaxDescriptionBytes = 500;
+// `author` in mod.json and in a catalog entry: one short line next to the version, in UTF-8 bytes.
+inline constexpr size_t kMaxAuthorBytes = 64;
 // takes_over names for the engine's actions: "action." and the action's name from formats/key_actions.h.
 inline constexpr std::string_view kTakeOverActionPrefix = "action.";
 
@@ -80,6 +82,7 @@ struct Manifest {
     std::string description; // optional, what the mod does in the player's words; empty when the manifest names none
     std::string titleKey; // optional `title_key`: the text table key that translates `title` in the player's language
     std::string descriptionKey; // optional `description_key`: as `titleKey`, for `description`
+    std::string author; // optional who made the mod, shown as-is; empty when the manifest names none
     std::string modVersion;
     std::vector<std::string> packs; // the pack ids the mod starts on (`pack` or `packs`)
     std::vector<std::string> requiredMods; // mod ids that must be active and earlier in the load order
@@ -114,6 +117,16 @@ inline bool Recorded(const ActiveMod& mod)
 // Whether `a` and `b` refuse to run together: either names the other in `conflicts`, so a mod need not know every mod that
 // refuses to run beside it.
 bool AreIncompatible(const Manifest& a, const Manifest& b);
+
+// Whether `author` fits mod.json and a catalog entry: 1 to kMaxAuthorBytes bytes on one line, so a name cannot push the
+// card's other lines away. Inline: obl_catalog_sign reads catalogs without linking the rest of this module.
+inline bool IsValidAuthor(std::string_view author)
+{
+    if (author.empty() || author.size() > kMaxAuthorBytes) return false;
+    for (const char c : author)
+        if (static_cast<unsigned char>(c) < 0x20 || c == 0x7f) return false;
+    return true;
+}
 
 // False with `error` when `text` is not a valid mod.json.
 bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error);

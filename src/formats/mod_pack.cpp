@@ -27,7 +27,7 @@ std::optional<std::vector<ActiveMod>> g_override; // test support: what saves an
 OptionValues g_chosenOptions; // the next new game's choice
 std::optional<OptionValues> g_loadOptions; // while a save loads: what it recorded
 
-constexpr std::string_view kManifestFields[] = {"format", "version", "id", "title", "title_key", "description", "description_key",
+constexpr std::string_view kManifestFields[] = {"format", "version", "id", "title", "title_key", "description", "description_key", "author",
         "mod_version", "pack", "packs", "requires", "conflicts", "scope", "api", "engine_min", "settings", "world_options", "actions",
         "bindings", "world_actions", "object_params", "takes_over"};
 
@@ -575,6 +575,13 @@ bool ParseManifest(std::string_view text, Manifest& manifest, std::string& error
             return false;
         }
         m.description = it->get<std::string>();
+    }
+    if (const auto it = FindManifestField(doc, "author"); it != doc.end()) {
+        if (!it->is_string() || !IsValidAuthor(it->get_ref<const std::string&>())) {
+            error = "author is not one line of 1 to " + std::to_string(kMaxAuthorBytes) + " bytes";
+            return false;
+        }
+        m.author = it->get<std::string>();
     }
     const auto readTextKey = [&](const char* field, std::string& out) {
         const auto it = FindManifestField(doc, field);

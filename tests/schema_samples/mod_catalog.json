@@ -9,6 +9,7 @@
     {
       "id": "sample_mod",
       "title": "Sample mod",
+      "author": "Sample Author",
       "description": "An invented catalog entry.",
       "mod_version": "1.0.0",
       "packs": ["base", "l0"],

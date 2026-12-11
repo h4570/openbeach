@@ -1,0 +1,10 @@
+{
+  "format": "obl.mod",
+  "version": 1,
+  "id": "l0_author",
+  "title": "Author Test",
+  "author": "Test Author",
+  "mod_version": "1.0.0",
+  "pack": "l0",
+  "scope": "presentation"
+}

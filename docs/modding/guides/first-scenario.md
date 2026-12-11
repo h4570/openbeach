@@ -14,6 +14,7 @@ Create `mods/sunny_cove/mod.json`:
   "version": 1,
   "id": "sunny_cove",
   "title": "Sunny Cove",
+  "author": "Your Name",
   "mod_version": "1.0.0",
   "scope": "world",
   "api": 1,

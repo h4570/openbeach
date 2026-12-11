@@ -5,5 +5,5 @@ per mod under `mods/`, named like the `id` in its `mod.json`.
 
 | Part | What it is |
 |---|---|
-| [mod.json](mod.json) | The manifest: id, title, `mod_version`, target pack and license. |
+| [mod.json](mod.json) | The manifest: id, title, author, `mod_version`, target pack and license. |
 | [text](text/index.md) | An English text patch. |

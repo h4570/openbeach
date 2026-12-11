@@ -122,6 +122,7 @@ lua.command_field:set-game-speed.level
 lua.command_field:set-paused.paused
 manifest.field:actions
 manifest.field:api
+manifest.field:author
 manifest.field:bindings
 manifest.field:conflicts
 manifest.field:description

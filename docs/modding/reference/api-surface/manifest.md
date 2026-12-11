@@ -7,6 +7,7 @@ This list is generated from [api-surface.json](../api-surface.json). The stabili
 |---|---|---|---|---|
 | `manifest.field` | `actions` | **Stability:** `stable` | 1.14.0 | — |
 | `manifest.field` | `api` | **Stability:** `stable` | 1.14.0 | — |
+| `manifest.field` | `author` | **Stability:** `stable` | 1.21.0 | — |
 | `manifest.field` | `bindings` | **Stability:** `stable` | 1.14.0 | — |
 | `manifest.field` | `conflicts` | **Stability:** `stable` | 1.14.0 | — |
 | `manifest.field` | `description` | **Stability:** `stable` | 1.15.0 | — |

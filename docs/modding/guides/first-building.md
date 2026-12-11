@@ -44,6 +44,7 @@ A new building changes the simulation, so `scope` is `"world"` (the default):
   "version": 1,
   "id": "l0_ice_stand",
   "title": "Ice Cream Stand",
+  "author": "Your Name",
   "mod_version": "1.0.0",
   "pack": "l0",
   "scope": "world"

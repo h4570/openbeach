@@ -11,6 +11,7 @@ This guide makes a world mod that pays the player a bonus at the start of each d
   "version": 1,
   "id": "daily_bonus",
   "title": "Daily bonus",
+  "author": "Your Name",
   "mod_version": "1.0.0",
   "pack": "base"
 }

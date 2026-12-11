@@ -22,6 +22,13 @@
         "id": { "$ref": "#/$defs/mod_id" },
         "title": { "type": "string", "minLength": 1 },
         "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "author": {
+          "description": "Who made the mod (copied from mod.json). tools/build_catalog.py always writes it; the game also reads entries without it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[^\\x00-\\x1F\\x7F]+$"
+        },
         "title_key": {
           "description": "Optional: the text key that translates `title` in the player's language (copied from mod.json).",
           "type": "string",

@@ -57,7 +57,8 @@ class BuildCatalogTests(unittest.TestCase):
     def make_mod(self, root: Path, extra: dict) -> Path:
         mod_dir = root / "sample"
         mod_dir.mkdir()
-        manifest = {"format": "obl.mod", "version": 1, "id": "sample", "title": "Sample", "mod_version": "1.0.0", "pack": "l0"}
+        manifest = {"format": "obl.mod", "version": 1, "id": "sample", "title": "Sample", "author": "Sam",
+                    "mod_version": "1.0.0", "pack": "l0"}
         manifest.update(extra)
         (mod_dir / "mod.json").write_text(json.dumps(manifest), encoding="utf-8")
         return mod_dir
@@ -93,6 +94,23 @@ class BuildCatalogTests(unittest.TestCase):
                 root = Path(tmp)
                 with self.assertRaises(ValueError):
                     build_catalog.build_entry(self.make_mod(root, {"description": bad}), root / "out", "MIT")
+
+    def test_author_is_required_copied_and_checked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            entry = build_catalog.build_entry(self.make_mod(root, {"author": "Ada \u0141ucja"}), root / "out", "MIT")
+            self.assertEqual(entry["author"], "Ada \u0141ucja")
+            self.assertEqual(build_catalog.build_entry(MODS_DIR / "frame_counter", root / "official", "MIT")["author"], "h4570")
+        for bad in (None, "", "x" * 65, "two\nlines", 7):
+            with self.subTest(author=bad), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                mod_dir = self.make_mod(root, {"author": bad})
+                if bad is None:
+                    manifest = json.loads((mod_dir / "mod.json").read_text(encoding="utf-8"))
+                    del manifest["author"]
+                    (mod_dir / "mod.json").write_text(json.dumps(manifest), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "author"):
+                    build_catalog.build_entry(mod_dir, root / "out", "MIT")
 
     def test_title_and_description_keys_are_copied_and_checked(self):
         with tempfile.TemporaryDirectory() as tmp:

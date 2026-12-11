@@ -287,6 +287,7 @@ bool ExecuteGuiControlCommand(const std::string& name, const std::vector<std::st
                         nlohmann::json::array({{
                                 {"id", modId},
                                 {"title", "Catalog Test Mod"},
+                                {"author", "Catalog Author"},
                                 {"mod_version", "1.0.0"},
                                 {"packs", {"l0"}},
                                 {"scope", "presentation"},

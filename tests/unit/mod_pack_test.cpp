@@ -281,6 +281,23 @@ OBL_TEST_CASE("mod_pack.description_is_optional_and_bounded")
     }
 }
 
+OBL_TEST_CASE("mod_pack.author_is_optional_and_one_short_line")
+{
+    const std::string head = R"({"format":"obl.mod","version":1,"id":"m","title":"T","mod_version":"1","pack":"l0")";
+    mod_pack::Manifest manifest;
+    std::string error;
+    // Absent: a mod made before the field keeps loading.
+    OBL_CHECK(mod_pack::ParseManifest(head + "}", manifest, error) && manifest.author.empty());
+    OBL_CHECK(mod_pack::ParseManifest(head + R"(,"author":"Ada \u0141ucja"})", manifest, error));
+    OBL_CHECK_EQ(manifest.author, std::string("Ada \xc5\x81ucja"));
+    const std::string longest(mod_pack::kMaxAuthorBytes, 'x');
+    OBL_CHECK(mod_pack::ParseManifest(head + R"(,"author":")" + longest + R"("})", manifest, error));
+    for (const std::string bad : {std::string(R"("")"), std::string("7"), "\"" + longest + "x\"", std::string(R"("two\nlines")")}) {
+        OBL_CHECK(!mod_pack::ParseManifest(head + R"(,"author":)" + bad + "}", manifest, error));
+        OBL_CHECK(error.find("author") != std::string::npos);
+    }
+}
+
 OBL_TEST_CASE("mod_pack.title_and_description_keys_are_optional_and_checked_against_the_mods_patches")
 {
     const std::string head = R"({"format":"obl.mod","version":1,"id":"m","title":"T","mod_version":"1","pack":"l0")";

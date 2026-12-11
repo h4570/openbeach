@@ -4,6 +4,7 @@
   "version": 1,
   "id": "mod_template",
   "title": "Text mod template",
+  "author": "Your Name",
   "mod_version": "1.0.0",
   "pack": "l0",
   "scope": "world"
