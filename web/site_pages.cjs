@@ -123,6 +123,14 @@ function guidePage(template, style, code) {
     html = setHead(html, code, kGuideSlug, texts.title, texts.description);
     html = html.replace(/@HOME@/g, pagePath(code)).replace("@LANGUAGES@", escapeHtml(texts.languages)).replace("@LANGLINKS@", links.join("\n    "));
     html = fillTexts(html, texts);
+    const trail = {
+        "@context": "https://schema.org", "@type": "BreadcrumbList",
+        itemListElement: [
+            {"@type": "ListItem", position: 1, name: "OpenBeach", item: kOrigin + pagePath(code)},
+            {"@type": "ListItem", position: 2, name: "Windows 11", item: kOrigin + pagePath(code, kGuideSlug)},
+        ],
+    };
+    html = html.replace("</head>", `<script type="application/ld+json">${JSON.stringify(trail)}</script>\n</head>`);
     return absolutePaths(html, code);
 }
 
@@ -151,6 +159,7 @@ function main() {
     const index = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
     const guide = fs.readFileSync(path.join(__dirname, "windows-11.html"), "utf8");
     const style = index.match(/<style>\s*([\s\S]*?)<\/style>/)[1];
+    fs.cpSync(path.join(__dirname, "assets"), path.join(site, "assets"), {recursive: true});
     for (const code of kLanguageCodes) {
         const folder = code === "en" ? "" : code;
         write(site, path.join(folder, "index.html"), mainPage(index, code));

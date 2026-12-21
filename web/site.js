@@ -112,6 +112,50 @@ function fillPageLanguages() {
     });
 }
 
+// Offer the hint once per tab. Hover and focus keep it open until the visitor leaves or dismisses it.
+function wireStarTip() {
+    const repository = element("repository");
+    const link = element("github");
+    const tip = element("star-tip");
+    if (!repository || !link || !tip) return;
+    const seenKey = "openbeach-star-tip";
+    let timer;
+    function hide() {
+        clearTimeout(timer);
+        tip.hidden = true;
+    }
+    function reveal(automatic = false) {
+        clearTimeout(timer);
+        try {
+            if (automatic && sessionStorage.getItem(seenKey)) return;
+            sessionStorage.setItem(seenKey, "1");
+        } catch (error) {
+            // Without session storage we cannot limit automatic reminders.
+            if (automatic) return;
+        }
+        tip.hidden = false;
+        if (automatic) timer = setTimeout(hide, 6000);
+    }
+    repository.addEventListener("pointerenter", (event) => {
+        if (event.pointerType === "mouse") reveal();
+    });
+    repository.addEventListener("pointerleave", () => {
+        if (document.activeElement !== link) hide();
+    });
+    link.addEventListener("focus", () => reveal());
+    link.addEventListener("blur", hide);
+    link.addEventListener("click", hide);
+    document.addEventListener("keydown", (event) => {
+        if (!tip.hidden && event.key === "Escape") hide();
+    });
+    document.addEventListener("pointerdown", (event) => {
+        if (!tip.hidden && !repository.contains(event.target)) hide();
+    });
+    timer = setTimeout(() => {
+        if (!document.hidden && !document.body.classList.contains("playing") && !globalThis.scrollY) reveal(true);
+    }, 4000);
+}
+
 async function hasPack() {
     let dir = await navigator.storage.getDirectory();
     try {
@@ -337,7 +381,10 @@ function fitChrome() {
     canvas.style.setProperty("--chrome-fit", `${Math.ceil(room)}px`);
 }
 
-if (typeof ResizeObserver !== "undefined") new ResizeObserver(fitChrome).observe(document.querySelector(".page"));
+// Resizing the canvas also changes the observed page. Write on the next frame, outside the observer's delivery cycle.
+if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => requestAnimationFrame(fitChrome)).observe(document.querySelector(".page"));
+}
 
 // A right drag locks the pointer, so the map keeps moving past the tab's edge and the release stays in the page, where the
 // canvas swallows the context menu; outside the tab it would open the menu of whatever is under the pointer. A browser
@@ -572,6 +619,7 @@ async function startSite() {
 // The check awaits this.
 applyPageLanguage(choosePageLanguage());
 fillPageLanguages();
+wireStarTip();
 var siteStarted = startSite().catch((error) => {
     setLine("drop-status", "storageError", {message: error.message});
     show("import");

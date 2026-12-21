@@ -81,14 +81,19 @@ function fakeElement(id) {
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
+// The fake DOM and each rendered page need the same controls.
+const pageIds = ["canvas", "import", "import-folder", "import-iso", "import-status", "loading", "loading-text", "start", "start-button",
+    "import-saves", "start-status", "ended", "import-progress", "import-main", "import-step", "import-percent", "import-sub",
+    "import-count", "import-bars", "drop", "drop-status", "game-bar", "fullscreen", "exit-fullscreen", "site-language",
+    "start-language", "start-language-row", "key-space", "key-escape", "failed", "failed-reason", "previous-log",
+    "repository", "github", "star-tip"];
+
 // One page load: `opfs` is the OPFS tree (null: no OPFS), `search` the URL's query.
-async function loadPage({opfs = {}, search = "", languages = ["pl-PL"], stored = {}, fixed = ""} = {}) {
-    const ids = ["canvas", "import", "import-folder", "import-iso", "import-status", "loading", "loading-text", "start", "start-button",
-        "import-saves", "start-status", "ended", "import-progress", "import-main", "import-step", "import-percent", "import-sub",
-        "import-count", "import-bars", "drop", "drop-status", "game-bar", "fullscreen", "exit-fullscreen", "site-language",
-        "start-language", "start-language-row", "key-space", "key-escape", "failed", "failed-reason", "previous-log"];
-    const elements = Object.fromEntries(ids.map((id) => [id, fakeElement(id)]));
+async function loadPage({opfs = {}, search = "", languages = ["pl-PL"], stored = {}, fixed = "", session = new Map()} = {}) {
+    const elements = Object.fromEntries(pageIds.map((id) => [id, fakeElement(id)]));
     elements["loading-text"].textContent = "Loading...";
+    elements["star-tip"].hidden = true;
+    elements.repository.contains = (node) => [elements.repository, elements.github, elements["star-tip"]].includes(node);
     Object.assign(elements["key-space"].dataset, {code: "Space", key: " "});
     Object.assign(elements["key-escape"].dataset, {code: "Escape", key: "Escape"});
     const translated = fakeElement("translated");
@@ -129,6 +134,12 @@ async function loadPage({opfs = {}, search = "", languages = ["pl-PL"], stored =
         console,
         URLSearchParams,
         MutationObserver: FakeMutationObserver,
+        ResizeObserver: class {
+            constructor(callback) { page.resize = callback; }
+            observe(target) { page.container = target; }
+        },
+        requestAnimationFrame(callback) { page.nextFrame = callback; },
+        matchMedia: () => ({matches: false}),
         KeyboardEvent: class {
             constructor(type, init) {
                 this.type = type;
@@ -142,6 +153,17 @@ async function loadPage({opfs = {}, search = "", languages = ["pl-PL"], stored =
             }
         },
         Worker: FakeWorker,
+        setTimeout(callback, delay) {
+            page.timer = {callback, delay};
+            return page.timer;
+        },
+        clearTimeout(timer) {
+            if (page.timer === timer) page.timer = null;
+        },
+        sessionStorage: {
+            getItem: (key) => session.get(key),
+            setItem: (key, value) => session.set(key, value),
+        },
         location: {search, pathname: fixed ? `/${fixed}/` : "/", reload() {
             page.reloads++;
         }},
@@ -162,6 +184,7 @@ async function loadPage({opfs = {}, search = "", languages = ["pl-PL"], stored =
         }}} : {language: languages[0], languages},
         document: {
             getElementById: (id) => elements[id],
+            querySelector: (selector) => selector === ".page" ? body : null,
             createElement: (tag) => fakeElement(tag),
             body,
             documentElement: {lang: fixed, dataset: fixed ? {fixedLanguage: ""} : {}, requestFullscreen() {
@@ -208,8 +231,11 @@ function checkLanguagePages(siteDir) {
             const html = fs.readFileSync(path.join(siteDir, name), "utf8");
             check(html.includes(`<html lang="${code}"`), `pages: ${name} is in ${code}`);
             check(html.includes(`<link rel="canonical" href="${url}">`), `pages: ${name} names its own address`);
-            const alternates = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].map((m) => m[1]);
-            check(alternates.join() === [...codes, "x-default"].join(), `pages: ${name} lists every language and the default`);
+            const alternates = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)];
+            check(alternates.length === codes.length + 1 && [...codes, "x-default"].every((other) => {
+                const folder = other === "en" || other === "x-default" ? "" : other + "/";
+                return alternates.some(([, lang, href]) => lang === other && href === `https://openbeach.app/${folder}${slug}`);
+            }), `pages: ${name} points to the same page in each language and the default`);
             const langLinks = codes.every((other) => {
                 const target = `/${other === "en" ? "" : other + "/"}${slug}`;
                 return html.includes(`<a href="${target}" hreflang="${other}" lang="${other}">`);
@@ -221,8 +247,18 @@ function checkLanguagePages(siteDir) {
             const title = html.match(/<title>([^<]+)<\/title>/);
             check(title !== null && !/^OpenBeach\s*:/.test(title[1]) && /^[A-ZÁÉÍÓÚÀÈÌÒÙÄÖÜŁŚŹŻĆŃ]/.test(title[1]),
                 `pages: the title of ${name} starts capitalized without a brand prefix`);
+            check((html.match(/<h1\b/g) || []).length === 1, `pages: ${name} has one main heading`);
+            const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.+)<\/script>/g)].map((m) => JSON.parse(m[1]));
+            const home = code === "en" ? "/" : `/${code}/`;
             if (slug === "") {
-                const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.+)<\/script>/g)].map((m) => JSON.parse(m[1]));
+                check(html.includes(`href="${home}windows-11/" data-guide`), `pages: ${name} links to the guide in its language`);
+                const tip = html.match(/<span\b[^>]*\sid="star-tip"[^>]*>([^<]*)<\/span>/);
+                check(html.includes('aria-describedby="star-tip"') && tip?.[1] === kSiteTexts[code].ctaStar &&
+                    html.includes('href="https://github.com/h4570/openbeach"'), `pages: ${name} invites stars in its language`);
+                const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+                check(pageIds.every((id) => ids.includes(id)), `pages: ${name} has all importer and game controls`);
+                check(new Set(ids).size === ids.length && [...html.matchAll(/href="#([^"]+)"/g)].every(([, id]) => ids.includes(id)),
+                    `pages: ${name} has unique IDs and working fragment links`);
                 const game = blocks.find((data) => data["@type"] === "VideoGame");
                 check(game && game.inLanguage === code && game.url === url && game.sameAs === "https://en.wikipedia.org/wiki/Beach_Life",
                     `pages: ${name} carries localized VideoGame structured data`);
@@ -238,6 +274,10 @@ function checkLanguagePages(siteDir) {
                     mods.acceptedAnswer.text.includes(kSiteTexts[code].faq13scenarios),
                     `pages: ${name} includes both localized mod links in the structured answer`);
                 check(html.includes(`alt="${kSiteTexts[code].shot1Alt}"`), `pages: ${name} translates screenshot alt text`);
+            } else {
+                const trail = blocks.find((data) => data["@type"] === "BreadcrumbList")?.itemListElement;
+                check(trail?.length === 2 && trail[0].item === "https://openbeach.app" + home && trail[1].item === url &&
+                    html.includes(`<a href="${home}">OpenBeach</a>`), `pages: ${name} links back to its language in the breadcrumb`);
             }
             check(!/@[A-Z0-9]+@/.test(html), `pages: ${name} has no unfilled marker`);
             check(!/(?:src|href)="(?![a-z]+:|\/|#|\?)/.test(html), `pages: ${name} loads its files by absolute path`);
@@ -245,12 +285,45 @@ function checkLanguagePages(siteDir) {
         }
     }
     const english = fs.readFileSync(path.join(siteDir, "index.html"), "utf8");
+    const assets = [...english.matchAll(/(?:src="|href="|url\(")\/(assets\/[^"]+)"/g)].map((m) => m[1]);
+    for (const file of new Set(assets)) check(fs.existsSync(path.join(siteDir, file)), `pages: ${file} is included in the output`);
     check(/<h1><span data-t="heroTitle">Beach Life,<\/span>/.test(english), "pages: the headline names the game");
     check(english.includes("Virtual Resort: Spring Break"), "pages: the page names the UK/US title");
     check(/<title>[^<]*Beach Life game[^<]*<\/title>/.test(english), "pages: the title says \"Beach Life game\", the search most players type");
 }
 
+async function checkStarTip() {
+    const session = new Map();
+    const page = await loadPage({session});
+    const tip = page.elements["star-tip"];
+    check(tip.hidden && page.timer.delay === 4000, "star tip: waits four seconds");
+    page.timer.callback();
+    check(!tip.hidden && page.timer.delay === 6000, "star tip: shows for six seconds");
+    page.timer.callback();
+    check(tip.hidden, "star tip: closes automatically");
+    const again = await loadPage({session});
+    again.timer.callback();
+    check(again.elements["star-tip"].hidden, "star tip: no second reminder in this tab");
+    await page.elements.repository.fire("pointerenter", {pointerType: "mouse"});
+    check(!tip.hidden, "star tip: hover still works");
+    page.documentListeners.keydown({key: "Escape"});
+    check(tip.hidden, "star tip: Escape dismisses it");
+    await page.elements.github.fire("focus");
+    check(!tip.hidden, "star tip: keyboard focus shows it");
+    page.documentListeners.pointerdown({target: page.elements.drop});
+    check(tip.hidden, "star tip: an outside press dismisses it");
+    for (const reason of ["playing", "hidden", "scrolled", "blocked storage"]) {
+        const skip = await loadPage({session: reason === "blocked storage" ? null : new Map()});
+        if (reason === "playing") skip.context.show(null);
+        if (reason === "hidden") skip.context.document.hidden = true;
+        if (reason === "scrolled") skip.context.scrollY = 500;
+        skip.timer.callback();
+        check(skip.elements["star-tip"].hidden, `star tip: no automatic reminder with ${reason}`);
+    }
+}
+
 async function main() {
+    await checkStarTip();
     const packTree = () => ({packs: {base: {"pack.json": new Uint8Array([1])}}});
 
     // No pack: the picker shows and the game script stays out.
@@ -466,6 +539,12 @@ async function main() {
     await page.elements["start-button"].fire("click");
     check(started === 1 && page.visible().length === 0 && page.elements.canvas.focused && page.body.classList.contains("playing") &&
         !page.elements["game-bar"].hidden, "click: main starts, the layers hide, the frame takes the tab and the canvas has focus");
+    page.container.offsetHeight = 730;
+    canvas.offsetHeight = 600;
+    page.resize();
+    check(!canvas.style.props["--chrome-fit"], "resolution: the resize observer does not resize its own target during delivery");
+    page.nextFrame();
+    check(canvas.style.props["--chrome-fit"] === "130px", "resolution: the next frame reserves space for the wrapped game bar");
     await page.elements.fullscreen.fire("click");
     check(page.fullscreenRequests === 1 && page.elements.canvas.fullscreenRequests === undefined,
         "click: the bar's button asks for fullscreen of the page, not of the canvas (SDL would size the canvas to the screen)");
