@@ -18,10 +18,15 @@ backend has its own video and audio drivers. The target links with `-sENVIRONMEN
 
 ## Site
 One static directory, our code only (no game data), assembled by `tools/web_site.sh <browser bin> <importer bin> <out>`:
-`site.js`, `site_text.js` and `robots.txt` from `web/`, the pages and the sitemap rendered by `web/site_pages.cjs`, the logo and the icons from `assets/logo/` (the mark as `favicon.svg`, `favicon.ico` and `apple-touch-icon.png` rendered from it), the screenshots from `assets/screenshots/`, the link previews from `assets/social/` (`tools/og_image.mjs` draws them: one per language, named in each page's `og:image`), `OpenBeach.js/.wasm` (the pre-js is compiled in), `obl-import-web.js/.wasm`
+`site.js`, `site_text.js` and `robots.txt` from `web/`, the pages and the sitemap rendered by `web/site_pages.cjs`, the logo and the icons from `assets/logo/` (the mark as `favicon.svg`, `favicon.ico` and `apple-touch-icon.png` rendered from it), the screenshots from `assets/screenshots/`, the link previews from `assets/social/` (`tools/og_image.mjs` draws them: one per language, named in each page's `og:image`), `OpenBeach.js/.wasm` (the pre-js is compiled in), `obl-import-web.js/.wasm`,
 `import_worker.js`, `language_ini.js` and `shard.js` from the importer build, and `.nojekyll`. `tools/wasm_linux.sh` assembles it in `$build/site`
 and the CI job `wasm` uploads it as the artifact `browser-site` after a green run. To try it, unpack it and serve it on
 localhost (`python3 -m http.server`): OPFS and Web Locks need a secure context, and the worker does not load from `file:`.
+
+`site_pages.cjs` copies `web/assets/` to `/assets/` alongside the pages. The footer credits the adaptation of the
+Beach Cover-Up menu illustration (larry, CC BY 4.0). DM Sans is served locally with its license. The home page and
+the Windows guide share the style block in `web/index.html`. The guide links back to the home page in the same
+language, both in the breadcrumb and its `BreadcrumbList` data.
 
 The head carries what a search result and a shared link show: the title, the description, the canonical address (which also covers `?import`), Open Graph tags, hreflang links, a schema.org `WebSite` block, where Google takes the site name from, a `VideoGame` block for Beach Life, and a localized `FAQPage` block generated from the visible questions and answers. The title and the description say "Beach Life game" in each page's language (the bare name is an everyday phrase, and "Beach Life game" is the search most players type) and give its UK/US title, "Virtual Resort: Spring Break", the name many searches use. `web/site_check.cjs` checks them on every page.
 
@@ -32,7 +37,11 @@ A language page has `<html data-fixed-language>`: `site.js` keeps its language w
 The page comes in the game's six languages (`site_text.js`), the root picked from `navigator.languages` with English as the fallback; the
 switch in the header is remembered in `localStorage`. Right after an import the game takes the page's language if the copy has it.
 
-`web/site.js` is the page's logic. It adds the game script only once OPFS holds `packs/base`, because the pre-js takes
+The static banner introduces the game. Once the files are ready, `web/site.js` moves the start controls into the banner and
+the introduction below it, keeping keyboard order aligned with the page. Starting the game restores the introduction to the
+hidden banner and leaves the canvas in its original frame.
+
+`web/site.js` adds the game script only once OPFS holds `packs/base`, because the pre-js takes
 the Web Lock and copies the pack as soon as it loads. Without a pack, or with `?import` in the URL ("Import the game
 again" on the ready layer), it shows the drop zone. A folder or a disc image, dropped or picked, goes to `import_worker.js`
 (`{source: "files"}` with each file's `webkitRelativePath`, or `paths` for a dropped folder; `{source: "iso"}`). Bars replace
