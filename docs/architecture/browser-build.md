@@ -37,7 +37,11 @@ A language page has `<html data-fixed-language>`: `site.js` keeps its language w
 The page comes in the game's six languages (`site_text.js`), the root picked from `navigator.languages` with English as the fallback; the
 switch in the header is remembered in `localStorage`. Right after an import the game takes the page's language if the copy has it.
 
-`web/site.js` is the page's logic. It adds the game script only once OPFS holds `packs/base`, because the pre-js takes
+The static banner introduces the game. Once the files are ready, `web/site.js` moves the start controls into the banner and
+the introduction below it, keeping keyboard order aligned with the page. Starting the game restores the introduction to the
+hidden banner and leaves the canvas in its original frame.
+
+`web/site.js` adds the game script only once OPFS holds `packs/base`, because the pre-js takes
 the Web Lock and copies the pack as soon as it loads. Without a pack, or with `?import` in the URL ("Import the game
 again" on the ready layer), it shows the drop zone. A folder or a disc image, dropped or picked, goes to `import_worker.js`
 (`{source: "files"}` with each file's `webkitRelativePath`, or `paths` for a dropped folder; `{source: "iso"}`). Bars replace

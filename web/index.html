@@ -71,6 +71,7 @@
     header { background: white; }
     .topbar { justify-content: space-between; min-height: 78px; gap: 20px; font-size: 15px; font-weight: 650; }
     .brand { gap: 7px; font-size: 27px; letter-spacing: -.055em; font-weight: 900; }
+    .topbar .brand { text-transform: lowercase; }
     .links { gap: clamp(18px, 2.4vw, 38px); }
     .links a, .cta-discord { padding-block: 9px; white-space: nowrap; }
     .links a:hover, .switch:hover, .guide-link a:hover { color: var(--blue); }
@@ -155,12 +156,27 @@
     .spinner i { display: block; width: 35%; height: 100%; border-radius: 99px; background: var(--blue); animation: slide 1.3s ease-in-out infinite alternate; }
     @keyframes slide { from { margin-left: 0; } to { margin-left: 65%; } }
     .layer button.play { font-size: 20px; padding-inline: 50px; }
-    .foot { display: grid; justify-items: center; gap: 12px; }
-    .field, .secondary { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
-    .field select, .secondary > * { font-size: 14px; padding: 8px 14px; min-height: 40px; }
-    .field select { border: 1px solid #b1c8df; border-radius: 10px; }
+    .field, .secondary, .start-actions { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+    .secondary > * { font-size: 14px; padding: 8px 14px; min-height: 40px; }
     .secondary > :hover { background: #edf6ff; }
     #start-status:empty { display: none; }
+
+    /* Once the game is ready the start controls and the introduction trade places. */
+    #start { width: 53%; align-items: flex-start; text-align: left; padding: 0; gap: 22px; --copy: #294a69; }
+    #start h2 { font-size: clamp(43px, 4.55vw, 68px); font-weight: 920; letter-spacing: -.055em; margin-bottom: 8px; }
+    .start-actions { gap: 14px 24px; justify-content: flex-start; }
+    #start-button { min-width: 182px; min-height: 62px; padding: 12px 24px; font-size: 23px; border-radius: 15px; }
+    #start-button::before { content: ""; border: 9px solid transparent; border-right: 0; border-left: 15px solid currentColor; }
+    .field { font-weight: 600; }
+    .field select { min-height: 46px; padding: 8px 14px; border: 1px solid #b1c8df; border-radius: 10px; background: white; }
+    #start .secondary { justify-content: flex-start; gap: 8px; margin-top: 8px; }
+    #start .soft { margin-top: -8px; }
+    .screen .intro { width: 100%; padding: 24px 36px; display: grid; align-items: center; grid-template-columns: 1fr 1.15fr; gap: 18px 48px; }
+    .screen h1 { font-size: clamp(48px, 4.3vw, 69px); grid-row: 1 / 3; }
+    .screen h1 em { font-size: .64em; }
+    .screen .lead { max-width: none; margin: 0; font-size: 17px; }
+    .screen .hero-cta .play { display: none; }
+    .screen .cta-dl { min-height: 42px; font-size: 15px; padding: 10px 15px; }
 
     /* SDL sets the canvas's pixel size (the game's 800x600 and up) and an inline CSS size; the page scales it to the largest
        box of the canvas's own aspect left beside the frame and its bar (site.js keeps --aspect at width / height, and
@@ -365,6 +381,11 @@
         .links { grid-area: 2 / 1; gap: 26px; }
         .links .cta-discord { display: flex; }
         .intro { width: 51%; }
+        .screen .intro { gap: 16px 24px; padding: 16px; }
+        .screen .lead { font-size: 16px; }
+        #start { width: 55%; gap: 16px; }
+        #start-button { min-width: 144px; min-height: 52px; font-size: 20px; }
+        .start-actions { gap: 12px; }
         .seascape { mask-image: linear-gradient(90deg, transparent, #0006 38%, black 65%); }
         .banner .wrap { padding-block: 34px 100px; min-height: 450px; }
         .hero-cta { gap: 8px; }
@@ -399,6 +420,19 @@
         .banner { display: flex; flex-direction: column-reverse; }
         .banner .wrap { min-height: 0; padding-block: 30px 12px; }
         .intro { text-align: center; width: 100%; }
+        #start { width: 100%; align-items: center; text-align: center; gap: 14px; }
+        #start h2 { font-size: clamp(30px, 10.5vw, 54px); margin-bottom: 4px; }
+        #start-button { min-width: 0; padding: 10px 24px; min-height: 48px; font-size: 19px; border-radius: 12px; }
+        #start-button::before { border-width: 7px 0 7px 12px; }
+        .start-actions, #start .secondary { justify-content: center; }
+        .field { font-size: 13px; gap: 6px; }
+        .field select { font-size: 14px; padding: 7px; min-height: 40px; }
+        #start .secondary { gap: 7px; margin-top: 2px; }
+        #start .secondary > * { font-size: 13px; padding: 8px 12px; min-height: 38px; }
+        #start .soft { margin: 0; font-size: 14px; max-width: 310px; }
+        .screen .intro { display: flex; flex-direction: column; padding: 18px 10px; }
+        .screen h1 { width: 100%; font-size: min(11.8vw, 64px); }
+        .screen .lead { font-size: 15px; }
         h1 { font-size: clamp(44px, 13.5vw, 74px); }
         h1 em { font-size: .64em; }
         .lead { margin: 16px auto 20px; }
@@ -477,8 +511,8 @@
 <main>
     <div class="banner hide-playing">
         <img class="seascape" src="assets/sea.webp" alt="" width="1983" height="793" fetchpriority="high">
-        <div class="wrap">
-            <div class="intro">
+        <div class="wrap" id="banner-content">
+            <div class="intro" id="intro">
                 <h1><span data-t="heroTitle">Beach Life,</span> <em data-t="heroAccent">now in the browser.</em></h1>
                 <p class="lead" data-t="lead">Build your own island resort in Beach Life, the 2002 tycoon game also known as Virtual Resort: Spring Break. OpenBeach lets you play your copy without installing the game.</p>
                 <div class="hero-cta">
@@ -489,7 +523,7 @@
         </div>
     </div>
     <div class="frame" id="play" tabindex="-1">
-        <div class="screen">
+        <div class="screen" id="screen">
             <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
             <div id="import" class="layer" hidden>
                 <div id="drop">
@@ -528,18 +562,18 @@
                 <noscript>The game needs JavaScript.</noscript></div>
             <div id="start" class="layer" hidden>
                 <h2 data-t="ready">Game loaded</h2>
-                <button id="start-button" class="play" data-t="play">Play</button>
-                <div class="foot">
+                <div class="start-actions">
+                    <button id="start-button" class="play" data-t="play">Play</button>
                     <div id="start-language-row" class="field" hidden><label for="start-language" data-t="language">Game language</label><select id="start-language"></select></div>
-                    <div class="secondary">
-                        <button onclick="Module.downloadSaves()" data-t="downloadSaves">Download saves</button>
-                        <label><span data-t="importSaves">Import saves</span><input id="import-saves" type="file" accept=".json"></label>
-                        <button onclick="location.search='?import'" data-t="importAgain">Import the game again</button>
-                        <button id="previous-log" hidden data-t="downloadPreviousLog">Download the last log</button>
-                    </div>
-                    <p class="soft" data-t="savesNote">Saves live only in this browser. Clearing its data deletes them.</p>
-                    <p id="start-status" role="status" class="soft"></p>
                 </div>
+                <div class="secondary">
+                    <button onclick="Module.downloadSaves()" data-t="downloadSaves">Download saves</button>
+                    <label><span data-t="importSaves">Import saves</span><input id="import-saves" type="file" accept=".json"></label>
+                    <button onclick="location.search='?import'" data-t="importAgain">Import the game again</button>
+                    <button id="previous-log" hidden data-t="downloadPreviousLog">Download the last log</button>
+                </div>
+                <p class="soft" data-t="savesNote">Saves live only in this browser. Clearing its data deletes them.</p>
+                <p id="start-status" role="status" class="soft"></p>
             </div>
             <div id="ended" class="layer" hidden>
                 <h2 data-t="ended">The game ended</h2>

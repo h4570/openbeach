@@ -16,10 +16,23 @@ const element = (id) => document.getElementById(id);
 
 // `null` is the running game: the page gives the frame the tab and shows the canvas.
 function show(id) {
+    const ready = id === "start";
+    const wasReady = !element("start").hidden;
+    // A visitor who followed #play should see the controls move up. Leave readers further down the page alone.
+    const atPanel = ready && !wasReady && globalThis.scrollY > 0 && element("play").getBoundingClientRect().bottom > 0;
+    // Keep keyboard and reading order in sync with the banner. Leave the canvas in its frame.
+    if (ready !== wasReady) {
+        element("banner-content").appendChild(element(ready ? "start" : "intro"));
+        element("screen").appendChild(element(ready ? "intro" : "start"));
+    }
     for (const layer of kLayers) element(layer).hidden = layer !== id;
     const playing = id === null;
     document.body.classList.toggle("playing", playing);
     element("game-bar").hidden = !playing;
+    if (atPanel) {
+        element("start").scrollIntoView({block: "center"});
+        if (document.activeElement === element("play")) element("start-button").focus();
+    }
 }
 
 // ---- The page's language ----------------------------------------------------------------------------------------------

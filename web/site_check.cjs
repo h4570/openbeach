@@ -57,6 +57,9 @@ function fakeElement(id) {
         replaceChildren(...nodes) {
             this.children = nodes;
         },
+        appendChild(node) {
+            node.parentElement = this;
+        },
         requestFullscreen() {
             this.fullscreenRequests = (this.fullscreenRequests || 0) + 1;
         },
@@ -86,11 +89,13 @@ const pageIds = ["canvas", "import", "import-folder", "import-iso", "import-stat
     "import-saves", "start-status", "ended", "import-progress", "import-main", "import-step", "import-percent", "import-sub",
     "import-count", "import-bars", "drop", "drop-status", "game-bar", "fullscreen", "exit-fullscreen", "site-language",
     "start-language", "start-language-row", "key-space", "key-escape", "failed", "failed-reason", "previous-log",
-    "repository", "github", "star-tip"];
+    "repository", "github", "star-tip", "banner-content", "intro", "play", "screen"];
 
 // One page load: `opfs` is the OPFS tree (null: no OPFS), `search` the URL's query.
 async function loadPage({opfs = {}, search = "", languages = ["pl-PL"], stored = {}, fixed = "", session = new Map()} = {}) {
     const elements = Object.fromEntries(pageIds.map((id) => [id, fakeElement(id)]));
+    elements["banner-content"].appendChild(elements.intro);
+    elements.screen.appendChild(elements.start);
     elements["loading-text"].textContent = "Loading...";
     elements["star-tip"].hidden = true;
     elements.repository.contains = (node) => [elements.repository, elements.github, elements["star-tip"]].includes(node);
@@ -329,6 +334,7 @@ async function main() {
     // No pack: the picker shows and the game script stays out.
     let page = await loadPage();
     check(page.visible().join() === "import", "no pack: only the importer shows");
+    check(page.elements.intro.parentElement === page.elements["banner-content"], "no pack: the banner introduces the game");
     check(page.scripts.length === 0, "no pack: the game script is not added");
 
     // The page follows the browser's first language it has, and a stored choice wins.
@@ -511,6 +517,8 @@ async function main() {
     await flush();
     const startSelect = page.elements["start-language"];
     check(page.visible().join() === "start", "game files ready: the ready layer shows");
+    check(page.elements.start.parentElement === page.elements["banner-content"] && page.elements.intro.parentElement === page.elements.screen,
+        "game files ready: start controls come first and the same introduction moves below");
     check(page.elements["previous-log"].hidden, "previous log: without one the start layer offers none");
     previousLog = true;
     page.context.Module.onGameFilesReady(10);
@@ -539,6 +547,8 @@ async function main() {
     await page.elements["start-button"].fire("click");
     check(started === 1 && page.visible().length === 0 && page.elements.canvas.focused && page.body.classList.contains("playing") &&
         !page.elements["game-bar"].hidden, "click: main starts, the layers hide, the frame takes the tab and the canvas has focus");
+    check(page.elements.intro.parentElement === page.elements["banner-content"] && page.elements.start.parentElement === page.elements.screen,
+        "click: the introduction returns to the hidden banner, leaving the frame for the game");
     page.container.offsetHeight = 730;
     canvas.offsetHeight = 600;
     page.resize();
@@ -613,6 +623,19 @@ async function main() {
     // A stored pack starts the game at once, without the picker.
     check(page.scripts.length === 1 && page.visible().join() === "loading", "pack stored: the game script is added at once");
     check(page.workers.length === 0, "pack stored: no import runs");
+    page.context.scrollY = 500;
+    page.context.document.activeElement = page.elements.play;
+    let panelBottom = 240;
+    page.elements.play.getBoundingClientRect = () => ({bottom: panelBottom});
+    let scrolls = 0;
+    page.elements.start.scrollIntoView = () => scrolls++;
+    page.context.show("start");
+    check(scrolls === 1 && page.elements["start-button"].focused && page.elements.start.parentElement === page.elements["banner-content"],
+        "pack stored: focus follows the start controls from the loading panel");
+    page.context.show("loading");
+    panelBottom = -200;
+    page.context.show("start");
+    check(scrolls === 1, "pack stored: becoming ready leaves a reader further down the page alone");
 
     // ?import shows the picker even with a pack; a disc image goes to the worker as the image.
     page = await loadPage({opfs: packTree(), search: "?import"});
