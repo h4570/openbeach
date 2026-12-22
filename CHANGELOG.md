@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.22.0](https://github.com/h4570/openbeach/compare/v1.21.0...v1.22.0) (2026-12-22)
+
+
+### Features
+
+* **site:** redesign the browser home page and windows guide ([#504](https://github.com/h4570/openbeach/issues/504)) ([8638506](https://github.com/h4570/openbeach/commit/86385069567be76eba5a64f6b36a9ce1afd1a866))
+
 ## [1.21.0](https://github.com/h4570/openbeach/compare/v1.20.1...v1.21.0) (2026-12-11)
 
 
